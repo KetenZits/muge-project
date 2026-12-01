@@ -1,4 +1,4 @@
-import type { Conversation, Message } from "@/types";
+import type { Conversation, Message } from "@/types/message";
 
 export const conversations: Conversation[] = Array.from(
   { length: 10 },

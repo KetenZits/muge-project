@@ -27,14 +27,13 @@ import {
 import type {
   Bookmark,
   Comment,
-  Conversation,
   Follow,
-  Message,
   Notification,
   Post,
   PreparedPostImage,
   TeamRecruitment,
 } from "@/types";
+import type { Conversation, Message } from "@/types/message";
 const json = (data: unknown) => HttpResponse.json(data as never);
 const id = (v: string | readonly string[] | undefined) => String(v ?? "");
 async function postsWithLocalComments(): Promise<Post[]> {

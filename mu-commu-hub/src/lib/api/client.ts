@@ -3,15 +3,14 @@ import type {
   Club,
   Comment,
   Competition,
-  Conversation,
   Event,
   Follow,
-  Message,
   Notification,
   Post,
   TeamRecruitment,
   User,
 } from "@/types";
+import type { Conversation, Message } from "@/types/message";
 import type { Interaction } from "@/lib/db";
 import type { CreatePostOptions } from "@/lib/db/post-repository";
 import { imageMetadataSchema } from "@/lib/validation/post-images";

@@ -5,8 +5,8 @@ import type {
   Post,
   TeamRecruitment,
   User,
-  WorkMode,
 } from "@/types";
+import type { WorkMode } from "@/types/team";
 
 export interface PeopleFilters {
   query: string;

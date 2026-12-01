@@ -1,43 +1,63 @@
-export type Role = "student" | "organizer" | "admin";
+import type { EntityId, ISODateString, Locale } from "./common";
 
-export interface User {
-  id: string;
+/**
+ * Canonical dual-mode availability tags displayed on student profiles.
+ * Localized to Thai/English in the UI layer.
+ */
+export type OpenToOption =
+  | "hangouts"
+  | "sports"
+  | "hobbies"
+  | "study_groups"
+  | "projects"
+  | "competitions"
+  | "hackathons"
+  | "research";
+
+/** Optional external social handles and links on a student profile. */
+export interface SocialLinks {
+  instagram?: string;
+  line?: string;
+  github?: string;
+  linkedin?: string;
+  portfolio?: string;
+}
+
+/**
+ * Normalized student profile record (table: `user_profiles`).
+ * Primary key: `id`. Unique index: `username`, `email`.
+ */
+export interface UserProfile {
+  id: EntityId;
   username: string;
-  name: string;
-  initials: string;
+  displayName: string;
+  email: string;
+  avatarUrl: string | null;
+  bio: string;
   faculty: string;
   major: string;
+  /** Academic year (1–6, accommodating 6-year health science programs at Mahidol). */
   year: number;
-  bio: string;
-  skills: string[];
   interests: string[];
-  availability: string[];
-  avatarColor: string;
-  followersCount: number;
-  followingCount: number;
-  achievements?: string[];
-  role?: Role;
-  email?: string;
-  displayRole?: string;
+  skills: string[];
+  openTo: OpenToOption[];
+  socialLinks: SocialLinks;
+  preferredLocale?: Locale;
+  createdAt: ISODateString;
+  updatedAt: ISODateString;
 }
 
-export interface Profile extends User {
-  achievements: string[];
-  projects: string[];
-}
-
-export interface Interest {
-  id: string;
-  name: string;
-}
-
-export interface Skill {
-  id: string;
-  name: string;
-}
-
-export interface Follow {
-  id: string;
-  userId: string;
-  targetId: string;
+/**
+ * Visual profile showcase entry (table: `gallery_items`).
+ * Powers the Instagram-style hobby/artwork/activity gallery on `/profile/[username]`.
+ * Foreign key: `userId` -> `UserProfile.id`.
+ */
+export interface GalleryItem {
+  id: EntityId;
+  userId: EntityId;
+  imageUrl: string;
+  caption: string;
+  tags: string[];
+  createdAt: ISODateString;
+  updatedAt: ISODateString;
 }

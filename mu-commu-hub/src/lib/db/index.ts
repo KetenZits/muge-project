@@ -2,15 +2,14 @@ import Dexie, { type EntityTable } from "dexie";
 import type {
   Bookmark,
   Comment,
-  Conversation,
   Draft,
   Follow,
-  Message,
   Notification,
   Post,
   StoredPostImage,
   TeamRecruitment,
 } from "@/types";
+import type { Conversation, Message } from "@/types/message";
 export interface Interaction {
   id: string;
   kind: "like" | "teamRequest" | "join" | "eventRsvp";

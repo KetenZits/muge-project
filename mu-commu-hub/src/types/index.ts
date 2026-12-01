@@ -1,13 +1,85 @@
-export type { Role, User, Profile, Interest, Skill, Follow } from "./user";
-export type { PostCategory, Post, Comment, Draft, Bookmark } from "./post";
+// ============================================================================
+// MU Connect V7 — Normalized Relational Domain Types (Canonical Exports)
+// ============================================================================
+
 export type {
+  EntityId,
+  ISODateString,
+  Locale,
+  ActivityMode,
+  WorkMode,
+  PaginationParams,
+  PaginatedResult,
+  ApiError,
+  ApiResponseMeta,
+  ApiResponse,
+} from "./common";
+
+export type {
+  OpenToOption,
+  SocialLinks,
+  UserProfile,
+  GalleryItem,
+} from "./user";
+
+export type {
+  EventCategory,
+  EventStatus,
+  EventParticipationStatus,
+  CampusEvent,
+  EventParticipation,
+} from "./event";
+
+export type {
+  CommunityCategory,
+  CommunityMemberRole,
+  Community,
+  CommunityMember,
+  CommunityPost,
+} from "./community";
+
+export type {
+  CasualConnectCategory,
+  SeriousConnectCategory,
+  ConnectCategory,
+  ConnectListingStatus,
+  ConnectRequestStatus,
+  ConnectListing,
+  ConnectRequest,
+} from "./connect";
+
+export type {
+  ConversationType,
+  GroupConversationType,
+  Conversation,
+  Message,
+} from "./chat";
+
+// ============================================================================
+// Legacy V6 Compatibility Re-exports (Scheduled for removal in Phases 1–5)
+// New V7 code must use the canonical V7 types exported above.
+// ============================================================================
+
+export type {
+  Role,
+  User,
+  Profile,
+  Interest,
+  Skill,
+  Follow,
+  Event,
+  Club,
+} from "./legacy-v6";
+export type {
+  PostCategory,
+  Post,
+  Comment,
+  Draft,
+  Bookmark,
   PostImageMetadata,
   PreparedPostImage,
   StoredPostImage,
 } from "./post";
-export type { WorkMode, TeamRole, TeamRecruitment } from "./team";
+export type { TeamRole, TeamRecruitment } from "./team";
 export type { Competition } from "./competition";
-export type { Event } from "./event";
-export type { Club } from "./community";
 export type { Notification } from "./notification";
-export type { Message, Conversation } from "./message";
