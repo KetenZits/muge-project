@@ -1,44 +1,26 @@
 "use client";
 
 import { useEffect } from "react";
-import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Search } from "lucide-react";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { CreateCommunityPostModal } from "@/features/communities/components/create-community-post-modal";
 import { CreateConnectListingModal } from "@/features/connect/components/create-connect-listing-modal";
 import { CreateEventModal } from "@/features/home/components/create-event-modal";
 import { useTranslation } from "@/hooks/use-translation";
-import { useAuthStore } from "@/stores/auth-store";
 import { useUiStore } from "@/stores/ui-store";
 import { AppSidebar } from "./app-sidebar";
 import { AppTopbar } from "./app-topbar";
+import { GlobalSearchPalette } from "./global-search-palette";
 import { MobileBottomNav } from "./mobile-bottom-nav";
-import {
-  CORE_NAV_ITEMS,
-  PLACEHOLDER_USER,
-  getActiveSection,
-} from "./nav-config";
+import { getActiveSection } from "./nav-config";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const { t, isHydrated } = useTranslation();
+  const { t } = useTranslation();
   const toggleSidebar = useUiStore((s) => s.toggleSidebar);
-  const searchPaletteOpen = useUiStore((s) => s.searchPaletteOpen);
   const setSearchPaletteOpen = useUiStore((s) => s.setSearchPaletteOpen);
-  const currentUser = useAuthStore((s) => s.currentUser);
 
   const activeSection = getActiveSection(pathname);
-  const profileUsername =
-    (isHydrated ? currentUser?.username : null) ?? PLACEHOLDER_USER.username;
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -83,51 +65,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         <MobileBottomNav />
 
-        {/* Global Search Dialog Placeholder (Phase 4) */}
-        <Dialog open={searchPaletteOpen} onOpenChange={setSearchPaletteOpen}>
-          <DialogContent className="rounded-card border border-border-subtle bg-surface-card p-6 sm:max-w-md">
-            <DialogHeader>
-              <DialogTitle className="flex items-center gap-2 text-lg font-semibold text-ink">
-                <Search className="size-4 text-brand-blue" aria-hidden="true" />
-                {t.common.searchDialogTitle}
-              </DialogTitle>
-              <DialogDescription className="pt-1 text-sm leading-relaxed text-muted-ink">
-                {t.common.searchDialogDescription}
-              </DialogDescription>
-            </DialogHeader>
-
-            <div className="grid grid-cols-1 gap-1.5 pt-1">
-              {CORE_NAV_ITEMS.map((item) => {
-                const Icon = item.icon;
-                const href =
-                  item.key === "profile"
-                    ? `/profile/${profileUsername}`
-                    : item.href;
-                return (
-                  <Link
-                    key={item.key}
-                    href={href}
-                    onClick={() => setSearchPaletteOpen(false)}
-                    className="flex min-h-11 items-center gap-3 rounded-xl border border-border-subtle bg-canvas/70 px-3.5 text-sm font-medium text-ink transition-colors hover:border-brand-blue/35 hover:bg-brand-blue-tint hover:text-brand-blue"
-                  >
-                    <Icon className="size-4 shrink-0" aria-hidden="true" />
-                    <span>{t.nav[item.key]}</span>
-                  </Link>
-                );
-              })}
-            </div>
-
-            <DialogFooter className="-mx-6 -mb-6 rounded-b-card border-t border-border-subtle bg-canvas/60 px-6 py-3.5">
-              <button
-                type="button"
-                onClick={() => setSearchPaletteOpen(false)}
-                className="inline-flex min-h-11 items-center justify-center rounded-xl border border-border-subtle bg-surface-card px-4 text-sm font-semibold text-ink transition-colors hover:bg-canvas"
-              >
-                {t.actions.close}
-              </button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+        {/* Global Command Search Palette (⌘K / Ctrl+K) */}
+        <GlobalSearchPalette />
 
         {/* All 3 Global V7 Creation Modals */}
         <CreateEventModal />

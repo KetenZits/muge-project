@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/tooltip";
 import { useMediaUrl } from "@/hooks/use-media-url";
 import { useTranslation } from "@/hooks/use-translation";
+import { useUnreadCount } from "@/hooks/use-unread-count";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores/auth-store";
 import { useUiStore } from "@/stores/ui-store";
@@ -43,9 +44,13 @@ export function AppSidebar() {
   const storedCollapsed = useUiStore((s) => s.sidebarCollapsed);
   const openCreateModal = useUiStore((s) => s.openCreateModal);
   const currentUser = useAuthStore((s) => s.currentUser);
+  const { unreadCount } = useUnreadCount();
 
   const collapsed = isHydrated ? storedCollapsed : false;
   const activeUser = isHydrated ? currentUser : null;
+  const visibleUnreadCount = isHydrated ? unreadCount : 0;
+  const unreadBadgeText =
+    visibleUnreadCount > 9 ? "9+" : String(visibleUnreadCount);
 
   const displayName = activeUser?.displayName ?? PLACEHOLDER_USER.displayName;
   const username = activeUser?.username ?? PLACEHOLDER_USER.username;
@@ -193,6 +198,7 @@ export function AppSidebar() {
           const active = isNavItemActive(pathname, item);
           const label = t.nav[item.key];
           const href = item.key === "profile" ? profileHref : item.href;
+          const showUnread = item.key === "messages" && visibleUnreadCount > 0;
 
           if (collapsed) {
             return (
@@ -200,7 +206,11 @@ export function AppSidebar() {
                 <TooltipTrigger asChild>
                   <Link
                     href={href}
-                    aria-label={label}
+                    aria-label={
+                      showUnread
+                        ? `${label} (${visibleUnreadCount} ${t.messages.unreadBadgeLabel})`
+                        : label
+                    }
                     aria-current={active ? "page" : undefined}
                     className={cn(
                       "relative flex min-h-11 min-w-11 items-center justify-center rounded-xl transition-colors",
@@ -210,7 +220,15 @@ export function AppSidebar() {
                     )}
                   >
                     <Icon className="size-5" aria-hidden="true" />
-                    {active && (
+                    {showUnread && (
+                      <span
+                        data-testid="sidebar-unread-badge"
+                        className="absolute -top-0.5 -right-0.5 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[var(--accent-messages)] px-1 text-[10px] font-bold leading-none tabular-nums text-white ring-2 ring-surface-card"
+                      >
+                        {unreadBadgeText}
+                      </span>
+                    )}
+                    {active && !showUnread && (
                       <span
                         aria-hidden="true"
                         className={cn(
@@ -222,7 +240,7 @@ export function AppSidebar() {
                   </Link>
                 </TooltipTrigger>
                 <TooltipContent side="right" sideOffset={10}>
-                  {label}
+                  {showUnread ? `${label} (${unreadBadgeText})` : label}
                 </TooltipContent>
               </Tooltip>
             );
@@ -244,12 +262,20 @@ export function AppSidebar() {
                 <Icon className="size-5 shrink-0" aria-hidden="true" />
                 <span className="truncate">{label}</span>
               </span>
-              {active && (
+              {showUnread ? (
+                <span
+                  data-testid="sidebar-unread-badge"
+                  aria-label={`${visibleUnreadCount} ${t.messages.unreadBadgeLabel}`}
+                  className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-[var(--accent-messages)] px-1.5 text-[11px] font-bold leading-none tabular-nums text-white"
+                >
+                  {unreadBadgeText}
+                </span>
+              ) : active ? (
                 <Check
                   className="size-4 shrink-0 opacity-90"
                   aria-hidden="true"
                 />
-              )}
+              ) : null}
             </Link>
           );
         })}

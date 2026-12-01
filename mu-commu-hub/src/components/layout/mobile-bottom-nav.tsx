@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslation } from "@/hooks/use-translation";
+import { useUnreadCount } from "@/hooks/use-unread-count";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores/auth-store";
 import {
@@ -15,8 +16,12 @@ export function MobileBottomNav() {
   const pathname = usePathname();
   const { t, isHydrated } = useTranslation();
   const currentUser = useAuthStore((s) => s.currentUser);
+  const { unreadCount } = useUnreadCount();
   const profileUsername =
     (isHydrated ? currentUser?.username : null) ?? PLACEHOLDER_USER.username;
+  const visibleUnreadCount = isHydrated ? unreadCount : 0;
+  const unreadBadgeText =
+    visibleUnreadCount > 9 ? "9+" : String(visibleUnreadCount);
 
   return (
     <nav
@@ -30,11 +35,17 @@ export function MobileBottomNav() {
           const label = t.nav[item.key];
           const href =
             item.key === "profile" ? `/profile/${profileUsername}` : item.href;
+          const showUnread = item.key === "messages" && visibleUnreadCount > 0;
 
           return (
             <li key={item.key} className="min-w-0">
               <Link
                 href={href}
+                aria-label={
+                  showUnread
+                    ? `${label} (${visibleUnreadCount} ${t.messages.unreadBadgeLabel})`
+                    : undefined
+                }
                 aria-current={active ? "page" : undefined}
                 className={cn(
                   "relative flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 text-center transition-colors",
@@ -54,11 +65,19 @@ export function MobileBottomNav() {
                 )}
                 <span
                   className={cn(
-                    "flex h-7 w-10 items-center justify-center rounded-full transition-colors",
+                    "relative flex h-7 w-10 items-center justify-center rounded-full transition-colors",
                     active && item.accentBgClass,
                   )}
                 >
                   <Icon className="size-[18px]" aria-hidden="true" />
+                  {showUnread && (
+                    <span
+                      data-testid="mobile-nav-unread-badge"
+                      className="absolute -top-1 -right-0.5 inline-flex h-[16px] min-w-[16px] items-center justify-center rounded-full bg-[var(--accent-messages)] px-1 text-[10px] font-bold leading-none tabular-nums text-white ring-2 ring-white"
+                    >
+                      {unreadBadgeText}
+                    </span>
+                  )}
                 </span>
                 <span
                   className={cn(
