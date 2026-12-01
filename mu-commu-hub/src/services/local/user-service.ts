@@ -1,0 +1,350 @@
+import { deleteImageBlob, isBlobDbUri } from "@/lib/db/media-store";
+import { getV7Db } from "@/lib/db/v7-db";
+import { DEFAULT_DEMO_USER_ID, getActiveDemoUserId } from "@/lib/db/v7-session";
+import { ensureSeeded } from "@/lib/seed/v7-seed";
+import {
+  addGalleryItemSchema,
+  patchProfileSchema,
+  updateProfileSchema,
+} from "@/lib/validation";
+import type {
+  AddGalleryItemInput,
+  IUserService,
+  UpdateProfileInput,
+  UserSearchFilters,
+} from "@/services/contracts";
+import type {
+  ApiResponse,
+  EntityId,
+  GalleryItem,
+  PaginatedResult,
+  PaginationParams,
+  UserProfile,
+} from "@/types";
+import {
+  fail,
+  generateId,
+  handleServiceError,
+  matchesAnyText,
+  matchesText,
+  ok,
+  paginate,
+  zodFail,
+} from "./helpers";
+
+function computeRelevanceScore(
+  candidate: UserProfile,
+  viewer: UserProfile | null,
+): number {
+  if (!viewer) return 0;
+  let score = 0;
+  const viewerInterests = new Set(
+    viewer.interests.map((item) => item.toLocaleLowerCase()),
+  );
+  const viewerSkills = new Set(
+    viewer.skills.map((item) => item.toLocaleLowerCase()),
+  );
+  const viewerOpenTo = new Set(viewer.openTo);
+
+  for (const interest of candidate.interests) {
+    if (viewerInterests.has(interest.toLocaleLowerCase())) score += 3;
+  }
+  for (const skill of candidate.skills) {
+    if (viewerSkills.has(skill.toLocaleLowerCase())) score += 2;
+  }
+  for (const open of candidate.openTo) {
+    if (viewerOpenTo.has(open)) score += 1;
+  }
+  if (candidate.faculty !== viewer.faculty) {
+    // Light boost for cross-faculty discovery, aligned with Mahidol survey goals
+    score += 1;
+  }
+  return score;
+}
+
+export class LocalUserService implements IUserService {
+  async getCurrentUser(): Promise<ApiResponse<UserProfile | null>> {
+    try {
+      await ensureSeeded();
+      const db = getV7Db();
+      const activeId = getActiveDemoUserId();
+      const user =
+        (await db.users.get(activeId)) ??
+        (await db.users.get(DEFAULT_DEMO_USER_ID)) ??
+        null;
+      return ok(user);
+    } catch (error) {
+      return handleServiceError(error, "Could not load the current user profile.");
+    }
+  }
+
+  async getByUsername(
+    username: string,
+  ): Promise<ApiResponse<UserProfile | null>> {
+    try {
+      await ensureSeeded();
+      const normalized = username.trim().replace(/^@/, "").toLocaleLowerCase();
+      if (!normalized) return ok(null);
+
+      const db = getV7Db();
+      const exact = await db.users.where("username").equals(normalized).first();
+      if (exact) return ok(exact);
+
+      const all = await db.users.toArray();
+      const found =
+        all.find((u) => u.username.toLocaleLowerCase() === normalized) ?? null;
+      return ok(found);
+    } catch (error) {
+      return handleServiceError(error, "Could not load this student profile.");
+    }
+  }
+
+  async getByIds(ids: EntityId[]): Promise<ApiResponse<UserProfile[]>> {
+    try {
+      await ensureSeeded();
+      const uniqueIds = [...new Set(ids.filter(Boolean))];
+      if (uniqueIds.length === 0) return ok([]);
+
+      const db = getV7Db();
+      const rows = await db.users.where("id").anyOf(uniqueIds).toArray();
+      const byId = new Map(rows.map((u) => [u.id, u]));
+      const ordered = uniqueIds
+        .map((id) => byId.get(id))
+        .filter((u): u is UserProfile => u !== undefined);
+      return ok(ordered);
+    } catch (error) {
+      return handleServiceError(error, "Could not load student profiles.");
+    }
+  }
+
+  async searchUsers(
+    filters?: UserSearchFilters,
+  ): Promise<ApiResponse<PaginatedResult<UserProfile>>> {
+    try {
+      await ensureSeeded();
+      const db = getV7Db();
+      const [allUsers, viewer] = await Promise.all([
+        db.users.toArray(),
+        db.users.get(getActiveDemoUserId()),
+      ]);
+
+      const query = filters?.query?.trim() ?? "";
+      const faculty = filters?.faculty?.trim() ?? "";
+      const major = filters?.major?.trim() ?? "";
+      const interest = filters?.interest?.trim() ?? "";
+      const skill = filters?.skill?.trim() ?? "";
+      const openTo = filters?.openTo;
+      const year = filters?.year;
+
+      const filtered = allUsers.filter((user) => {
+        if (
+          query &&
+          !matchesAnyText(
+            [
+              user.displayName,
+              user.username,
+              user.bio,
+              user.faculty,
+              user.major,
+              ...user.interests,
+              ...user.skills,
+            ],
+            query,
+          )
+        ) {
+          return false;
+        }
+        if (faculty && faculty !== "all" && !matchesText(user.faculty, faculty)) {
+          return false;
+        }
+        if (major && !matchesText(user.major, major)) {
+          return false;
+        }
+        if (typeof year === "number" && user.year !== year) {
+          return false;
+        }
+        if (
+          interest &&
+          !user.interests.some((item) => matchesText(item, interest))
+        ) {
+          return false;
+        }
+        if (skill && !user.skills.some((item) => matchesText(item, skill))) {
+          return false;
+        }
+        if (openTo && !user.openTo.includes(openTo)) {
+          return false;
+        }
+        return true;
+      });
+
+      const sortBy = filters?.sortBy ?? "relevance";
+      const sorted = [...filtered].sort((a, b) => {
+        if (sortBy === "name_asc") {
+          return a.displayName.localeCompare(b.displayName);
+        }
+        if (sortBy === "newest") {
+          return Date.parse(b.createdAt) - Date.parse(a.createdAt);
+        }
+        const diff =
+          computeRelevanceScore(b, viewer ?? null) -
+          computeRelevanceScore(a, viewer ?? null);
+        return diff !== 0 ? diff : a.displayName.localeCompare(b.displayName);
+      });
+
+      return ok(paginate(sorted, filters));
+    } catch (error) {
+      return handleServiceError(error, "Could not search students.");
+    }
+  }
+
+  async updateProfile(
+    input: UpdateProfileInput,
+  ): Promise<ApiResponse<UserProfile>> {
+    try {
+      await ensureSeeded();
+
+      const parsedPatch = patchProfileSchema.safeParse(input);
+      if (!parsedPatch.success) {
+        return zodFail(parsedPatch.error);
+      }
+
+      const db = getV7Db();
+      const userId = getActiveDemoUserId();
+
+      let updatedProfile: UserProfile | null = null;
+      let validationFailure: ApiResponse<UserProfile> | null = null;
+
+      await db.transaction("rw", db.users, async () => {
+        const existing = await db.users.get(userId);
+        if (!existing) {
+          return;
+        }
+
+        const mergedEditable = {
+          displayName: parsedPatch.data.displayName ?? existing.displayName,
+          bio: parsedPatch.data.bio ?? existing.bio,
+          faculty: parsedPatch.data.faculty ?? existing.faculty,
+          major: parsedPatch.data.major ?? existing.major,
+          year: parsedPatch.data.year ?? existing.year,
+          avatarUrl:
+            parsedPatch.data.avatarUrl !== undefined
+              ? parsedPatch.data.avatarUrl
+              : existing.avatarUrl,
+          interests: parsedPatch.data.interests ?? existing.interests,
+          skills: parsedPatch.data.skills ?? existing.skills,
+          openTo: parsedPatch.data.openTo ?? existing.openTo,
+          socialLinks:
+            parsedPatch.data.socialLinks !== undefined
+              ? { ...existing.socialLinks, ...parsedPatch.data.socialLinks }
+              : existing.socialLinks,
+          preferredLocale:
+            parsedPatch.data.preferredLocale ?? existing.preferredLocale,
+        };
+
+        const fullCheck = updateProfileSchema.safeParse(mergedEditable);
+        if (!fullCheck.success) {
+          validationFailure = zodFail(fullCheck.error);
+          return;
+        }
+
+        const next: UserProfile = {
+          ...existing,
+          ...fullCheck.data,
+          avatarUrl:
+            fullCheck.data.avatarUrl !== undefined
+              ? fullCheck.data.avatarUrl
+              : existing.avatarUrl,
+          socialLinks: fullCheck.data.socialLinks ?? existing.socialLinks,
+          updatedAt: new Date().toISOString(),
+        };
+
+        await db.users.put(next);
+        updatedProfile = next;
+      });
+
+      if (validationFailure) return validationFailure;
+      if (!updatedProfile) {
+        return fail("NOT_FOUND", "Current user profile could not be found.");
+      }
+      return ok(updatedProfile);
+    } catch (error) {
+      return handleServiceError(error, "Could not update your profile.");
+    }
+  }
+
+  async getGallery(
+    userId: EntityId,
+    pagination?: PaginationParams,
+  ): Promise<ApiResponse<PaginatedResult<GalleryItem>>> {
+    try {
+      await ensureSeeded();
+      const db = getV7Db();
+      const rows = await db.galleryItems
+        .where("userId")
+        .equals(userId)
+        .toArray();
+
+      rows.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+      return ok(paginate(rows, pagination));
+    } catch (error) {
+      return handleServiceError(error, "Could not load gallery items.");
+    }
+  }
+
+  async addGalleryItem(
+    input: AddGalleryItemInput,
+  ): Promise<ApiResponse<GalleryItem>> {
+    try {
+      await ensureSeeded();
+
+      const parsed = addGalleryItemSchema.safeParse(input);
+      if (!parsed.success) {
+        return zodFail(parsed.error);
+      }
+
+      const db = getV7Db();
+      const nowIso = new Date().toISOString();
+      const item: GalleryItem = {
+        id: generateId("gal"),
+        userId: getActiveDemoUserId(),
+        imageUrl: parsed.data.imageUrl,
+        caption: parsed.data.caption,
+        tags: parsed.data.tags,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      };
+
+      await db.galleryItems.put(item);
+      return ok(item);
+    } catch (error) {
+      return handleServiceError(error, "Could not add gallery photo.");
+    }
+  }
+
+  async deleteGalleryItem(
+    itemId: EntityId,
+  ): Promise<ApiResponse<{ id: EntityId }>> {
+    try {
+      await ensureSeeded();
+      const db = getV7Db();
+      const userId = getActiveDemoUserId();
+
+      const existing = await db.galleryItems.get(itemId);
+      if (!existing) {
+        return fail("NOT_FOUND", "Gallery item not found.");
+      }
+      if (existing.userId !== userId) {
+        return fail("FORBIDDEN", "You can only delete your own gallery photos.");
+      }
+
+      await db.galleryItems.delete(itemId);
+      if (isBlobDbUri(existing.imageUrl)) {
+        await deleteImageBlob(existing.imageUrl);
+      }
+      return ok({ id: itemId });
+    } catch (error) {
+      return handleServiceError(error, "Could not delete gallery photo.");
+    }
+  }
+}

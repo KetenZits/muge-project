@@ -11,14 +11,16 @@ import {
   MessageSquarePlus,
   Plus,
 } from "lucide-react";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { useMediaUrl } from "@/hooks/use-media-url";
 import { useTranslation } from "@/hooks/use-translation";
 import { cn } from "@/lib/utils";
+import { useAuthStore } from "@/stores/auth-store";
 import { useUiStore } from "@/stores/ui-store";
 import {
   CORE_NAV_ITEMS,
@@ -26,13 +28,33 @@ import {
   isNavItemActive,
 } from "./nav-config";
 
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return PLACEHOLDER_USER.initials;
+  return parts
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase() ?? "")
+    .join("");
+}
+
 export function AppSidebar() {
   const pathname = usePathname();
   const { t, locale, setLocale, toggleLocale, isHydrated } = useTranslation();
   const storedCollapsed = useUiStore((s) => s.sidebarCollapsed);
   const openCreateModal = useUiStore((s) => s.openCreateModal);
+  const currentUser = useAuthStore((s) => s.currentUser);
 
   const collapsed = isHydrated ? storedCollapsed : false;
+  const activeUser = isHydrated ? currentUser : null;
+
+  const displayName = activeUser?.displayName ?? PLACEHOLDER_USER.displayName;
+  const username = activeUser?.username ?? PLACEHOLDER_USER.username;
+  const initials = getInitials(displayName);
+  const facultySubtitle = activeUser
+    ? `${activeUser.faculty} · ${t.common.yearPrefix} ${activeUser.year}`
+    : t.common.placeholderFaculty;
+  const avatarSrc = useMediaUrl(activeUser?.avatarUrl);
+  const profileHref = `/profile/${username}`;
 
   return (
     <aside
@@ -170,13 +192,14 @@ export function AppSidebar() {
           const Icon = item.icon;
           const active = isNavItemActive(pathname, item);
           const label = t.nav[item.key];
+          const href = item.key === "profile" ? profileHref : item.href;
 
           if (collapsed) {
             return (
               <Tooltip key={item.key}>
                 <TooltipTrigger asChild>
                   <Link
-                    href={item.href}
+                    href={href}
                     aria-label={label}
                     aria-current={active ? "page" : undefined}
                     className={cn(
@@ -208,7 +231,7 @@ export function AppSidebar() {
           return (
             <Link
               key={item.key}
-              href={item.href}
+              href={href}
               aria-current={active ? "page" : undefined}
               className={cn(
                 "group flex min-h-11 items-center justify-between gap-3 rounded-xl px-3.5 text-sm transition-colors",
@@ -232,7 +255,7 @@ export function AppSidebar() {
         })}
       </nav>
 
-      {/* Bottom Footer: Language Toggle + Independent Notice + Placeholder User Chip */}
+      {/* Bottom Footer: Language Toggle + Current Student Chip + Independent Notice */}
       <div
         className={cn(
           "shrink-0 space-y-3 border-t border-border-subtle py-3.5",
@@ -291,42 +314,46 @@ export function AppSidebar() {
           </div>
         )}
 
-        {/* Placeholder User Chip */}
+        {/* Live Hydrated User Chip */}
         {collapsed ? (
           <Tooltip>
             <TooltipTrigger asChild>
               <Link
-                href={`/profile/${PLACEHOLDER_USER.username}`}
+                href={profileHref}
                 aria-label={t.actions.viewProfile}
+                data-testid="sidebar-user-chip"
                 className="flex min-h-11 min-w-11 items-center justify-center rounded-xl transition-colors hover:bg-canvas"
               >
                 <Avatar size="default">
+                  {avatarSrc && <AvatarImage src={avatarSrc} alt={displayName} />}
                   <AvatarFallback className="bg-brand-blue-tint font-semibold text-brand-blue">
-                    {PLACEHOLDER_USER.initials}
+                    {initials}
                   </AvatarFallback>
                 </Avatar>
               </Link>
             </TooltipTrigger>
             <TooltipContent side="right" sideOffset={10}>
-              {PLACEHOLDER_USER.displayName} · {t.common.placeholderFaculty}
+              {displayName} · {facultySubtitle}
             </TooltipContent>
           </Tooltip>
         ) : (
           <Link
-            href={`/profile/${PLACEHOLDER_USER.username}`}
+            href={profileHref}
+            data-testid="sidebar-user-chip"
             className="flex min-h-11 items-center gap-3 rounded-xl border border-border-subtle bg-canvas/70 px-2.5 py-2 transition-colors hover:bg-brand-blue-tint/50"
           >
             <Avatar size="default">
+              {avatarSrc && <AvatarImage src={avatarSrc} alt={displayName} />}
               <AvatarFallback className="bg-brand-blue-tint font-semibold text-brand-blue">
-                {PLACEHOLDER_USER.initials}
+                {initials}
               </AvatarFallback>
             </Avatar>
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-semibold leading-tight text-ink">
-                {PLACEHOLDER_USER.displayName}
+                {displayName}
               </p>
               <p className="truncate text-xs leading-tight text-muted-ink">
-                {t.common.placeholderFaculty}
+                {facultySubtitle}
               </p>
             </div>
           </Link>

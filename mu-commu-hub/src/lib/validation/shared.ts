@@ -112,8 +112,9 @@ export const safeHttpUrlSchema = z
   }, "Enter a valid http:// or https:// URL");
 
 /**
- * Validates image URLs across Phase 2 (local `/images/...` and `blob:` object URLs)
- * and Phase 6 (CDN `https://` URLs), rejecting unsafe schemes and protocol-relative URLs.
+ * Validates image URLs across Phase 2 (local `/images/...`, `blob:` object URLs,
+ * and `blob-db://<id>` IndexedDB media references) and Phase 6 (CDN `https://` URLs),
+ * rejecting unsafe schemes and protocol-relative URLs.
  */
 export const safeImageUrlSchema = z
   .string()
@@ -122,6 +123,9 @@ export const safeImageUrlSchema = z
   .max(2048, "Image URL is too long")
   .refine((value) => {
     if (value.startsWith("/") && !value.startsWith("//")) {
+      return true;
+    }
+    if (/^blob-db:\/\/[a-zA-Z0-9_-]+$/.test(value)) {
       return true;
     }
     try {

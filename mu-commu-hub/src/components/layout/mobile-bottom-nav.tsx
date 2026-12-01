@@ -4,11 +4,19 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslation } from "@/hooks/use-translation";
 import { cn } from "@/lib/utils";
-import { CORE_NAV_ITEMS, isNavItemActive } from "./nav-config";
+import { useAuthStore } from "@/stores/auth-store";
+import {
+  CORE_NAV_ITEMS,
+  PLACEHOLDER_USER,
+  isNavItemActive,
+} from "./nav-config";
 
 export function MobileBottomNav() {
   const pathname = usePathname();
-  const { t } = useTranslation();
+  const { t, isHydrated } = useTranslation();
+  const currentUser = useAuthStore((s) => s.currentUser);
+  const profileUsername =
+    (isHydrated ? currentUser?.username : null) ?? PLACEHOLDER_USER.username;
 
   return (
     <nav
@@ -20,11 +28,13 @@ export function MobileBottomNav() {
           const Icon = item.icon;
           const active = isNavItemActive(pathname, item);
           const label = t.nav[item.key];
+          const href =
+            item.key === "profile" ? `/profile/${profileUsername}` : item.href;
 
           return (
             <li key={item.key} className="min-w-0">
               <Link
-                href={item.href}
+                href={href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
                   "relative flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 text-center transition-colors",

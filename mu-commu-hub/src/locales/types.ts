@@ -23,6 +23,8 @@ export interface TranslationDictionary {
     switchLanguage: string;
     signOut: string;
     viewProfile: string;
+    resetDemoData: string;
+    resettingDemoData: string;
     returnToLogin: string;
     close: string;
     skipToContent: string;
@@ -46,6 +48,9 @@ export interface TranslationDictionary {
     accountMenuLabel: string;
     placeholderUserLabel: string;
     placeholderFaculty: string;
+    yearPrefix: string;
+    resetDemoDataSuccess: string;
+    resetDemoDataError: string;
     searchDialogTitle: string;
     searchDialogDescription: string;
     createDialogTitleEvent: string;

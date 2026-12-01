@@ -12,17 +12,20 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Plus,
+  RotateCcw,
   Search,
   UserRound,
 } from "lucide-react";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { useMediaUrl } from "@/hooks/use-media-url";
 import { useTranslation } from "@/hooks/use-translation";
 import { cn } from "@/lib/utils";
+import { useAuthStore } from "@/stores/auth-store";
 import { useUiStore } from "@/stores/ui-store";
 import {
   PLACEHOLDER_USER,
@@ -30,6 +33,15 @@ import {
   getActiveSection,
   getTopbarTitle,
 } from "./nav-config";
+
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return PLACEHOLDER_USER.initials;
+  return parts
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase() ?? "")
+    .join("");
+}
 
 export function AppTopbar() {
   const pathname = usePathname();
@@ -39,7 +51,21 @@ export function AppTopbar() {
   const openCreateModal = useUiStore((s) => s.openCreateModal);
   const setSearchPaletteOpen = useUiStore((s) => s.setSearchPaletteOpen);
 
+  const currentUser = useAuthStore((s) => s.currentUser);
+  const isLoading = useAuthStore((s) => s.isLoading);
+  const resetDemoData = useAuthStore((s) => s.resetDemoData);
+
   const collapsed = isHydrated ? storedCollapsed : false;
+  const activeUser = isHydrated ? currentUser : null;
+  const displayName = activeUser?.displayName ?? PLACEHOLDER_USER.displayName;
+  const username = activeUser?.username ?? PLACEHOLDER_USER.username;
+  const initials = getInitials(displayName);
+  const facultySubtitle = activeUser
+    ? `${activeUser.faculty} · ${t.common.yearPrefix} ${activeUser.year}`
+    : t.common.placeholderFaculty;
+  const avatarSrc = useMediaUrl(activeUser?.avatarUrl);
+  const profileHref = `/profile/${username}`;
+
   const activeSection = getActiveSection(pathname);
   const sectionStyle = SECTION_STYLES[activeSection];
   const pageTitle = getTopbarTitle(pathname, t);
@@ -187,11 +213,13 @@ export function AppTopbar() {
             <button
               type="button"
               aria-label={t.common.accountMenuLabel}
+              data-testid="topbar-account-trigger"
               className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl transition-colors hover:bg-canvas"
             >
               <Avatar size="default">
+                {avatarSrc && <AvatarImage src={avatarSrc} alt={displayName} />}
                 <AvatarFallback className="bg-brand-blue-tint font-semibold text-brand-blue">
-                  {PLACEHOLDER_USER.initials}
+                  {initials}
                 </AvatarFallback>
               </Avatar>
             </button>
@@ -200,20 +228,20 @@ export function AppTopbar() {
             <DropdownMenu.Content
               align="end"
               sideOffset={8}
-              className="z-50 w-60 rounded-2xl border border-border-subtle bg-surface-card p-1.5 shadow-lg"
+              className="z-50 w-64 rounded-2xl border border-border-subtle bg-surface-card p-1.5 shadow-lg"
             >
               <div className="border-b border-border-subtle px-3 py-2.5">
                 <p className="truncate text-sm font-semibold text-ink">
-                  {PLACEHOLDER_USER.displayName}
+                  {displayName}
                 </p>
                 <p className="truncate text-xs text-muted-ink">
-                  @{PLACEHOLDER_USER.username} · {t.common.placeholderFaculty}
+                  @{username} · {facultySubtitle}
                 </p>
               </div>
               <div className="py-1">
                 <DropdownMenu.Item asChild>
                   <Link
-                    href={`/profile/${PLACEHOLDER_USER.username}`}
+                    href={profileHref}
                     className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-3 text-sm font-medium text-ink outline-none hover:bg-canvas focus:bg-canvas"
                   >
                     <UserRound
@@ -232,6 +260,24 @@ export function AppTopbar() {
                     aria-hidden="true"
                   />
                   <span>{t.actions.switchLanguage}</span>
+                </DropdownMenu.Item>
+                <DropdownMenu.Item
+                  disabled={isLoading}
+                  onSelect={() => {
+                    void resetDemoData();
+                  }}
+                  data-testid="reset-demo-data-item"
+                  className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-3 text-sm font-medium text-ink outline-none hover:bg-canvas focus:bg-canvas data-[disabled]:pointer-events-none data-[disabled]:opacity-50"
+                >
+                  <RotateCcw
+                    className="size-4 shrink-0 text-muted-ink"
+                    aria-hidden="true"
+                  />
+                  <span>
+                    {isLoading
+                      ? t.actions.resettingDemoData
+                      : t.actions.resetDemoData}
+                  </span>
                 </DropdownMenu.Item>
               </div>
               <DropdownMenu.Separator className="my-1 h-px bg-border-subtle" />

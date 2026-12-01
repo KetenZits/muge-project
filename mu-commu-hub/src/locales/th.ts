@@ -21,6 +21,8 @@ export const th: TranslationDictionary = {
     switchLanguage: "สลับเป็นภาษาอังกฤษ",
     signOut: "กลับไปหน้าเข้าสู่ระบบ",
     viewProfile: "ดูโปรไฟล์",
+    resetDemoData: "รีเซ็ตข้อมูลตัวอย่าง",
+    resettingDemoData: "กำลังรีเซ็ตข้อมูล...",
     returnToLogin: "กลับไปหน้าเข้าสู่ระบบ",
     close: "ปิด",
     skipToContent: "ข้ามไปยังเนื้อหาหลัก",
@@ -48,6 +50,9 @@ export const th: TranslationDictionary = {
     accountMenuLabel: "เมนูบัญชีผู้ใช้",
     placeholderUserLabel: "นักศึกษาตัวอย่าง",
     placeholderFaculty: "ICT · ปี 1",
+    yearPrefix: "ปี",
+    resetDemoDataSuccess: "รีเซ็ตข้อมูลตัวอย่างกลับเป็นค่าเริ่มต้นเรียบร้อยแล้ว",
+    resetDemoDataError: "ไม่สามารถรีเซ็ตข้อมูลตัวอย่างได้ กรุณาลองใหม่อีกครั้ง",
     searchDialogTitle: "ค้นหาทั่วทั้งแคมปัส",
     searchDialogDescription:
       "ค้นหากิจกรรมที่กำลังจะมาถึง กลุ่มความสนใจข้ามคณะ โพสต์นัดสายชิลล์ และทีมแข่งโปรเจกต์ ระบบค้นหาเต็มรูปแบบจะเปิดใช้งานใน Phase 2–4",

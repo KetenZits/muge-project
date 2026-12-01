@@ -21,6 +21,8 @@ export const en: TranslationDictionary = {
     switchLanguage: "Switch to Thai",
     signOut: "Return to login",
     viewProfile: "View profile",
+    resetDemoData: "Reset demo data",
+    resettingDemoData: "Resetting demo data...",
     returnToLogin: "Return to login",
     close: "Close",
     skipToContent: "Skip to main content",
@@ -48,6 +50,9 @@ export const en: TranslationDictionary = {
     accountMenuLabel: "Account menu",
     placeholderUserLabel: "Demo Student",
     placeholderFaculty: "ICT · Year 1",
+    yearPrefix: "Year",
+    resetDemoDataSuccess: "Demo data has been reset to fresh Mahidol sample records.",
+    resetDemoDataError: "Could not reset demo data. Please try again.",
     searchDialogTitle: "Campus search",
     searchDialogDescription:
       "Search across upcoming campus events, cross-faculty communities, casual hangouts, and project teams. Full search indexing activates once Phase 2 local data and Phase 4 discovery are wired.",
