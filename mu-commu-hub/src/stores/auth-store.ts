@@ -99,6 +99,7 @@ export const useAuthStore = create<AuthState>((set) => ({
           isLoading: false,
           error: null,
         });
+        useUiStore.getState().bumpDataRevision();
         return res.data;
       }
       setActiveDemoUserId(DEFAULT_DEMO_USER_ID);
@@ -131,6 +132,7 @@ export const useAuthStore = create<AuthState>((set) => ({
           isLoading: false,
           error: null,
         });
+        useUiStore.getState().bumpDataRevision();
         toast.success(t.common.resetDemoDataSuccess);
         return true;
       }

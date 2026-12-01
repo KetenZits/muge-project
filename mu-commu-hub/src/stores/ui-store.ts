@@ -10,14 +10,20 @@ export interface UiState {
   locale: Locale;
   sidebarCollapsed: boolean;
   activeCreateModal: CreateModalKind;
+  createEventDefaultDate: string | null;
   searchPaletteOpen: boolean;
+  dataRevision: number;
   setLocale: (locale: Locale) => void;
   toggleLocale: () => void;
   toggleSidebar: () => void;
   setSidebarCollapsed: (collapsed: boolean) => void;
-  openCreateModal: (kind: Exclude<CreateModalKind, null>) => void;
+  openCreateModal: (
+    kind: Exclude<CreateModalKind, null>,
+    options?: { defaultDate?: string | null },
+  ) => void;
   closeCreateModal: () => void;
   setSearchPaletteOpen: (open: boolean) => void;
+  bumpDataRevision: () => void;
 }
 
 export const DEFAULT_LOCALE: Locale = "th";
@@ -28,7 +34,9 @@ export const useUiStore = create<UiState>()(
       locale: DEFAULT_LOCALE,
       sidebarCollapsed: false,
       activeCreateModal: null,
+      createEventDefaultDate: null,
       searchPaletteOpen: false,
+      dataRevision: 0,
 
       setLocale: (locale) => set({ locale }),
       toggleLocale: () =>
@@ -36,9 +44,17 @@ export const useUiStore = create<UiState>()(
       toggleSidebar: () =>
         set((state) => ({ sidebarCollapsed: !state.sidebarCollapsed })),
       setSidebarCollapsed: (collapsed) => set({ sidebarCollapsed: collapsed }),
-      openCreateModal: (kind) => set({ activeCreateModal: kind }),
-      closeCreateModal: () => set({ activeCreateModal: null }),
+      openCreateModal: (kind, options) =>
+        set({
+          activeCreateModal: kind,
+          createEventDefaultDate:
+            kind === "event" ? (options?.defaultDate ?? null) : null,
+        }),
+      closeCreateModal: () =>
+        set({ activeCreateModal: null, createEventDefaultDate: null }),
       setSearchPaletteOpen: (open) => set({ searchPaletteOpen: open }),
+      bumpDataRevision: () =>
+        set((state) => ({ dataRevision: state.dataRevision + 1 })),
     }),
     {
       name: "mu-connect-v7-ui",

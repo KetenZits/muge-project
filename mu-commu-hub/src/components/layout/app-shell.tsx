@@ -14,23 +14,32 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { CreateEventModal } from "@/features/home/components/create-event-modal";
 import { useTranslation } from "@/hooks/use-translation";
+import { useAuthStore } from "@/stores/auth-store";
 import { useUiStore } from "@/stores/ui-store";
 import { AppSidebar } from "./app-sidebar";
 import { AppTopbar } from "./app-topbar";
 import { MobileBottomNav } from "./mobile-bottom-nav";
-import { CORE_NAV_ITEMS, getActiveSection } from "./nav-config";
+import {
+  CORE_NAV_ITEMS,
+  PLACEHOLDER_USER,
+  getActiveSection,
+} from "./nav-config";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const { t } = useTranslation();
+  const { t, isHydrated } = useTranslation();
   const toggleSidebar = useUiStore((s) => s.toggleSidebar);
   const activeCreateModal = useUiStore((s) => s.activeCreateModal);
   const closeCreateModal = useUiStore((s) => s.closeCreateModal);
   const searchPaletteOpen = useUiStore((s) => s.searchPaletteOpen);
   const setSearchPaletteOpen = useUiStore((s) => s.setSearchPaletteOpen);
+  const currentUser = useAuthStore((s) => s.currentUser);
 
   const activeSection = getActiveSection(pathname);
+  const profileUsername =
+    (isHydrated ? currentUser?.username : null) ?? PLACEHOLDER_USER.username;
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -49,12 +58,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, [toggleSidebar, setSearchPaletteOpen]);
 
-  const createModalTitle =
-    activeCreateModal === "event"
-      ? t.common.createDialogTitleEvent
-      : activeCreateModal === "listing"
-        ? t.common.createDialogTitleListing
-        : t.common.createDialogTitlePost;
+  const isPlaceholderCreateModal =
+    activeCreateModal === "listing" || activeCreateModal === "post";
+
+  const placeholderCreateTitle =
+    activeCreateModal === "listing"
+      ? t.common.createDialogTitleListing
+      : t.common.createDialogTitlePost;
 
   return (
     <TooltipProvider delayDuration={150}>
@@ -98,10 +108,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <div className="grid grid-cols-1 gap-1.5 pt-1">
               {CORE_NAV_ITEMS.map((item) => {
                 const Icon = item.icon;
+                const href =
+                  item.key === "profile"
+                    ? `/profile/${profileUsername}`
+                    : item.href;
                 return (
                   <Link
                     key={item.key}
-                    href={item.href}
+                    href={href}
                     onClick={() => setSearchPaletteOpen(false)}
                     className="flex min-h-11 items-center gap-3 rounded-xl border border-border-subtle bg-canvas/70 px-3.5 text-sm font-medium text-ink transition-colors hover:border-brand-blue/35 hover:bg-brand-blue-tint hover:text-brand-blue"
                   >
@@ -124,9 +138,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </DialogContent>
         </Dialog>
 
-        {/* Phase 1 Create Composer Placeholder */}
+        {/* Global Create Event Modal (Phase 3.1) */}
+        <CreateEventModal />
+
+        {/* Remaining Create Composer Placeholders (Phase 3.2 / 3.3) */}
         <Dialog
-          open={activeCreateModal !== null}
+          open={isPlaceholderCreateModal}
           onOpenChange={(open) => {
             if (!open) closeCreateModal();
           }}
@@ -134,7 +151,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <DialogContent className="rounded-card border border-border-subtle bg-surface-card p-6 sm:max-w-md">
             <DialogHeader>
               <DialogTitle className="text-lg font-semibold text-ink">
-                {createModalTitle}
+                {placeholderCreateTitle}
               </DialogTitle>
               <DialogDescription className="pt-1 text-sm leading-relaxed text-muted-ink">
                 {t.common.createDialogDescription}
