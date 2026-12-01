@@ -742,4 +742,225 @@ export const en: TranslationDictionary = {
     notFoundDescription:
       "This campus link doesn't exist or may have moved in MU Connect V7.",
   },
+  welcome: {
+    nav: {
+      explore: "Explore",
+      features: "Features",
+      getStarted: "Get Started",
+      enterCampus: "Enter Campus",
+      signIn: "Sign In",
+      openCalendar: "Open Calendar",
+    },
+    hero: {
+      headlineLead: "Your Mahidol Campus,",
+      headlineAccent: "Connected.",
+      subtitle:
+        "One calm dual-mode hub for Salaya & Phaya Thai students — jump into casual badminton, art jams, and board games or recruit cross-faculty teams for hackathons and projects.",
+      primaryCta: "Start Exploring",
+      secondaryCta: "Watch how it works",
+      watermarks: [
+        "SALAYA · 13.79°N",
+        "CROSS-FACULTY",
+        "CASUAL & TEAMS",
+        "18+ MAJORS",
+      ],
+      previewTrigger: "Cycle live preview",
+      previewLiveCaption: "Interactive MU Connect V7 workspace preview",
+      tabCalendar: "Campus Calendar",
+      tabCasual: "Casual Hangouts",
+      tabTeams: "Project Teams",
+      calendarTitle: "Upcoming around Salaya",
+      calendarItem1: "Evening Badminton Rally · Courts 3–4",
+      calendarMeta1: "Thu 17:30 · Salaya Sports Complex · 10/12 going",
+      calendarItem2: "Sunset Sketching & Art Jam",
+      calendarMeta2: "Sat 16:30 · Prince Mahidol Hall Lawn · Open to all",
+      casualTitle: "Low-pressure hobby partners",
+      casualItem1: "Board Game Night @ MLC 2nd Floor",
+      casualMeta1: "Casual · 3 of 4 spots · ICT & MUIC",
+      casualItem2: "Film Photo Walk around Salaya",
+      casualMeta2: "Casual · 2 of 5 spots · Beginner-friendly",
+      teamsTitle: "Cross-faculty competition teams",
+      teamsItem1: "Mahidol HealthTech Hackathon Squad",
+      teamsMeta1: "Serious · Need UI/UX Designer & Pitch Lead",
+      teamsItem2: "Smart Campus AI Navigator Build",
+      teamsMeta2: "Serious · ICT + Engineering · Hybrid",
+    },
+    journey: {
+      heading: "Five connected spaces built around how students actually meet",
+      subheading:
+        "From never missing an event in LINE OpenChat to forming your next cross-faculty crew.",
+      scrollHint: "Scroll to follow the campus path",
+      stops: {
+        calendar: {
+          tag: "01 · Calendar",
+          title: "Campus Calendar",
+          description:
+            "Every sports night, art jam, workshop, and hackathon pinned cleanly by date — never buried under 500 OpenChat messages.",
+          badge: "74% top student request",
+        },
+        communities: {
+          tag: "02 · Communities",
+          title: "Interest Communities",
+          description:
+            "Cross-faculty clubs for badminton, sketching, board games, gaming, and builders with pinned discussion boards and group events.",
+          badge: "64% cross-faculty demand",
+        },
+        connect: {
+          tag: "03 · Connect",
+          title: "Dual-Mode Connect",
+          description:
+            "Switch effortlessly between low-pressure Teal casual hangouts and structured Indigo competition & project teams.",
+          badge: "Casual + Serious modes",
+        },
+        chat: {
+          tag: "04 · Messages",
+          title: "Direct & Event Chat",
+          description:
+            "Message peers directly or jump into auto-provisioned event group chats with photo attachments and saved drafts.",
+          badge: "Auto event rooms",
+        },
+        profile: {
+          tag: "05 · Profile",
+          title: "Visual Student Profile",
+          description:
+            "Showcase hobbies, sketches, and hackathon demos in an IG-style photo gallery with shared-interest highlights.",
+          badge: "IG-style visual gallery",
+        },
+      },
+    },
+    pillars: {
+      leadLabel: "Dual-Mode Campus Architecture",
+      heading: "Built for every side of student life",
+      subheading:
+        "Whether you want to unwind over shuttlecocks after class or ship an award-winning prototype across faculties.",
+      casual: {
+        title: "Casual & Fun",
+        subtitle: "Sports, board games, sketching, cafe walks, and chill hangouts with zero pressure.",
+        tags: "Badminton · Art Jam · Board Games · Gaming",
+      },
+      serious: {
+        title: "Teams & Projects",
+        subtitle: "Clear roles, deadlines, and skill matching for hackathons, research, and startups.",
+        tags: "Hackathons · Competitions · Startups · Research",
+      },
+      network: {
+        title: "Cross-Faculty Network",
+        subtitle: "Meet classmates beyond your own building — ICT, MUIC, Engineering, Science, Music, Liberal Arts & more.",
+        tags: "12+ Faculties · Shared Interests · Direct Chat",
+      },
+    },
+    dotMatrix: {
+      primaryStat: "73%",
+      secondaryStat: "100+",
+      secondaryLabel: "Mahidol students surveyed",
+      headline: "eager to connect across faculties beyond their own major",
+      caption: "1 dot = 1 new connection across faculties",
+      footnote:
+        "Grounded in our independent 100-student campus discovery survey (not an official Mahidol University publication).",
+    },
+    showcase: {
+      lockupSubtitle: "One calm hub for Salaya, Phaya Thai, and every interest in between.",
+      featuredHeading: "Happening across campus communities",
+      spotlights: {
+        badminton: {
+          label: "SALAYA BADMINTON",
+          subtitle: "Weekly doubles rallies across 6 faculties at Salaya Sports Complex",
+          tag: "Casual · Sports",
+        },
+        artJam: {
+          label: "ART & SKETCH JAM",
+          subtitle: "Sunset watercolor, film photography, and sketchbook swaps by Prince Mahidol Hall",
+          tag: "Casual · Creative",
+        },
+        hackathon: {
+          label: "MU HACKATHON TEAM",
+          subtitle: "Developers, designers, and health-science leads teaming up for national builds",
+          tag: "Serious · Team",
+        },
+      },
+      marqueeTop: [
+        "BOARD GAMES",
+        "SALAYA RUNNERS",
+        "GAMING HUB",
+        "PHOTO & FILM",
+      ],
+      marqueeBottom: [
+        "STARTUP PITCH",
+        "TECH BUILDERS",
+        "CAFE STUDY",
+        "ACOUSTIC JAM",
+      ],
+      ctaButton: "Explore Campus Now",
+    },
+    finalCta: {
+      headlineLead: "Start your journey with your",
+      headlineAccent: "NEW FRIEND",
+      subtitle:
+        "Join casual sports nights, creative jams, and cross-faculty project teams across Mahidol — all in one calm hub.",
+      ctaButton: "Start",
+    },
+    footer: {
+      disclaimer:
+        "Independent student concept · Not an official Mahidol University website. All demo profiles and records run locally in your browser.",
+      copyright: "© 2026 MU Connect",
+      calendar: "Calendar",
+      communities: "Communities",
+      connect: "Connect",
+      signIn: "Sign In",
+    },
+  },
+  login: {
+    backToWelcome: "Back to Welcome",
+    storyHeadline: "Meet friends across Mahidol faculties.",
+    storySubtitle:
+      "Jump into casual sports and creative hangouts, or assemble your cross-faculty competition team — all in one structured campus hub.",
+    storyCaption: "Illustrative campus collaboration scene · Independent student prototype",
+    title: "Sign in to MU Connect",
+    subtitle: "Enter the local V7 campus workspace with your demo student account.",
+    emailLabel: "Mahidol Student Email",
+    passwordLabel: "Password",
+    showPassword: "Show password",
+    hidePassword: "Hide password",
+    demoNotice:
+      "Local demo sign-in stored in IndexedDB — real Mahidol email authentication arrives in Phase 6.",
+    demoPickerToggle: "Switch seeded demo student",
+    demoPickerLabel: "Sign in as demo student",
+    demoPickerHint: "Optional: test the workspace from another faculty student's perspective.",
+    continueCta: "Continue to Campus",
+    continuing: "Opening campus...",
+    skipToCalendar: "Skip straight to Calendar",
+    initErrorTitle: "Could not initialize local demo database",
+    retryInit: "Retry setup",
+  },
+  onboarding: {
+    stepLabel1: "Step 1 of 2",
+    stepLabel2: "Step 2 of 2",
+    skipForNow: "Skip for now",
+    back: "Back",
+    nextStep: "Next: Interests & Skills",
+    finishCta: "Enter MU Connect",
+    saving: "Saving profile...",
+    step1Title: "Set up your campus identity",
+    step1Subtitle:
+      "Tell classmates across faculties who you are and what kind of campus energy you're looking for.",
+    displayNameLabel: "Display name",
+    facultyLabel: "Faculty / College",
+    majorLabel: "Major / Program",
+    yearLabel: "Academic year",
+    openToHeading: "What are you mostly here for?",
+    openToHint: "Pick casual hangouts, serious teams, or both — you can change this anytime.",
+    step2Title: "Pick your interests & skills",
+    step2Subtitle:
+      "These highlight shared common ground with students across Mahidol and personalize Connect.",
+    interestsHeading: "Interests & Hobbies",
+    interestsHint: "Select at least 2 interests",
+    skillsHeading: "Skills & Strengths",
+    skillsHint: "Select at least 1 skill",
+    validationDisplayName: "Enter at least 2 characters for your display name.",
+    validationMajor: "Enter your major or program (at least 2 characters).",
+    validationInterests: "Pick at least 2 interests so peers can find common ground.",
+    validationSkills: "Pick at least 1 skill to complete your campus profile.",
+    completedToast: "Welcome to MU Connect! Your campus profile is ready.",
+    saveErrorToast: "Could not save your onboarding profile. Please check your inputs.",
+  },
 };

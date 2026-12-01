@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Inter, Kanit } from "next/font/google";
+import { Fraunces, Inter, Kanit } from "next/font/google";
 import { Toaster } from "sonner";
 import { ClientProviders } from "@/components/providers";
 import "./globals.css";
@@ -18,6 +18,14 @@ const kanit = Kanit({
   display: "swap",
 });
 
+const fraunces = Fraunces({
+  subsets: ["latin"],
+  weight: ["600", "700"],
+  style: ["italic"],
+  variable: "--font-display-accent",
+  display: "swap",
+});
+
 export const metadata: Metadata = {
   title: "MU Connect — Dual-Mode Campus Hub",
   description:
@@ -33,7 +41,7 @@ export default function RootLayout({
     <html
       lang="th"
       suppressHydrationWarning
-      className={`${inter.variable} ${kanit.variable}`}
+      className={`${inter.variable} ${kanit.variable} ${fraunces.variable}`}
     >
       <body className="min-h-dvh bg-canvas font-sans text-ink antialiased">
         <ClientProviders>{children}</ClientProviders>

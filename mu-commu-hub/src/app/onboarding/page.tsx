@@ -1,4 +1,5 @@
-import { OnboardingView } from "@/features/auth-views";
-export default function Page() {
+import { OnboardingView } from "@/features/auth/onboarding-view";
+
+export default function OnboardingPage() {
   return <OnboardingView />;
 }

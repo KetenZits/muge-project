@@ -679,4 +679,146 @@ export interface TranslationDictionary {
     notFoundTitle: string;
     notFoundDescription: string;
   };
+  welcome: {
+    nav: {
+      explore: string;
+      features: string;
+      getStarted: string;
+      enterCampus: string;
+      signIn: string;
+      openCalendar: string;
+    };
+    hero: {
+      headlineLead: string;
+      headlineAccent: string;
+      subtitle: string;
+      primaryCta: string;
+      secondaryCta: string;
+      watermarks: [string, string, string, string];
+      previewTrigger: string;
+      previewLiveCaption: string;
+      tabCalendar: string;
+      tabCasual: string;
+      tabTeams: string;
+      calendarTitle: string;
+      calendarItem1: string;
+      calendarMeta1: string;
+      calendarItem2: string;
+      calendarMeta2: string;
+      casualTitle: string;
+      casualItem1: string;
+      casualMeta1: string;
+      casualItem2: string;
+      casualMeta2: string;
+      teamsTitle: string;
+      teamsItem1: string;
+      teamsMeta1: string;
+      teamsItem2: string;
+      teamsMeta2: string;
+    };
+    journey: {
+      heading: string;
+      subheading: string;
+      scrollHint: string;
+      stops: {
+        calendar: { tag: string; title: string; description: string; badge: string };
+        communities: { tag: string; title: string; description: string; badge: string };
+        connect: { tag: string; title: string; description: string; badge: string };
+        chat: { tag: string; title: string; description: string; badge: string };
+        profile: { tag: string; title: string; description: string; badge: string };
+      };
+    };
+    pillars: {
+      leadLabel: string;
+      heading: string;
+      subheading: string;
+      casual: { title: string; subtitle: string; tags: string };
+      serious: { title: string; subtitle: string; tags: string };
+      network: { title: string; subtitle: string; tags: string };
+    };
+    dotMatrix: {
+      primaryStat: string;
+      secondaryStat: string;
+      secondaryLabel: string;
+      headline: string;
+      caption: string;
+      footnote: string;
+    };
+    showcase: {
+      lockupSubtitle: string;
+      featuredHeading: string;
+      spotlights: {
+        badminton: { label: string; subtitle: string; tag: string };
+        artJam: { label: string; subtitle: string; tag: string };
+        hackathon: { label: string; subtitle: string; tag: string };
+      };
+      marqueeTop: [string, string, string, string];
+      marqueeBottom: [string, string, string, string];
+      ctaButton: string;
+    };
+    finalCta: {
+      headlineLead: string;
+      headlineAccent: string;
+      subtitle: string;
+      ctaButton: string;
+    };
+    footer: {
+      disclaimer: string;
+      copyright: string;
+      calendar: string;
+      communities: string;
+      connect: string;
+      signIn: string;
+    };
+  };
+  login: {
+    backToWelcome: string;
+    storyHeadline: string;
+    storySubtitle: string;
+    storyCaption: string;
+    title: string;
+    subtitle: string;
+    emailLabel: string;
+    passwordLabel: string;
+    showPassword: string;
+    hidePassword: string;
+    demoNotice: string;
+    demoPickerToggle: string;
+    demoPickerLabel: string;
+    demoPickerHint: string;
+    continueCta: string;
+    continuing: string;
+    skipToCalendar: string;
+    initErrorTitle: string;
+    retryInit: string;
+  };
+  onboarding: {
+    stepLabel1: string;
+    stepLabel2: string;
+    skipForNow: string;
+    back: string;
+    nextStep: string;
+    finishCta: string;
+    saving: string;
+    step1Title: string;
+    step1Subtitle: string;
+    displayNameLabel: string;
+    facultyLabel: string;
+    majorLabel: string;
+    yearLabel: string;
+    openToHeading: string;
+    openToHint: string;
+    step2Title: string;
+    step2Subtitle: string;
+    interestsHeading: string;
+    interestsHint: string;
+    skillsHeading: string;
+    skillsHint: string;
+    validationDisplayName: string;
+    validationMajor: string;
+    validationInterests: string;
+    validationSkills: string;
+    completedToast: string;
+    saveErrorToast: string;
+  };
 }

@@ -4,7 +4,6 @@ import {
   format,
   differenceInCalendarDays,
 } from "date-fns";
-export { peopleMatchScore as matchScore } from "./discovery";
 export const relative = (date: string) =>
   formatDistanceToNow(new Date(date), { addSuffix: true });
 export const shortDate = (date: string) =>

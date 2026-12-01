@@ -1,0 +1,179 @@
+/* ============================================================================
+ * MU Connect V7 — Blueprint Grid + Scroll-Scrubbed Storytelling Styles (/)
+ * Scoped strictly to Welcome page components.
+ * ============================================================================ */
+
+.welcome-blueprint-grid {
+  background-color: #f8fafc;
+  background-image:
+    linear-gradient(to right, rgba(226, 232, 240, 0.72) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(226, 232, 240, 0.72) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+.welcome-perspective-stage {
+  perspective: 720px;
+}
+
+.welcome-perspective-floor {
+  background-image:
+    linear-gradient(to right, rgba(23, 70, 140, 0.14) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(23, 70, 140, 0.14) 1px, transparent 1px);
+  background-size: 52px 52px;
+  transform: rotateX(64deg) scale(1.85);
+  transform-origin: center top;
+  mask-image: radial-gradient(
+    ellipse 70% 75% at 50% 25%,
+    #000 18%,
+    transparent 82%
+  );
+  -webkit-mask-image: radial-gradient(
+    ellipse 70% 75% at 50% 25%,
+    #000 18%,
+    transparent 82%
+  );
+}
+
+.welcome-navy-grid {
+  background-color: #0b1f3a;
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+  background-size: 56px 56px;
+}
+
+/* ============================================================================
+ * Upgrade 1: Full-Bleed Seamless Infinite Dual-Row Marquee
+ * Each strip holds 2 identical sibling half-tracks (>2400px each) so
+ * translating -50% creates a mathematically invisible loop on 1920px+ screens.
+ * ============================================================================ */
+
+@keyframes welcome-marquee-left {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes welcome-marquee-right {
+  0% {
+    transform: translate3d(-50%, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.welcome-marquee-strip-left {
+  display: flex;
+  width: max-content;
+  animation: welcome-marquee-left 44s linear infinite;
+  will-change: transform;
+}
+
+.welcome-marquee-strip-right {
+  display: flex;
+  width: max-content;
+  animation: welcome-marquee-right 48s linear infinite;
+  will-change: transform;
+}
+
+.welcome-marquee-wrapper:hover .welcome-marquee-strip-left,
+.welcome-marquee-wrapper:hover .welcome-marquee-strip-right {
+  animation-play-state: paused;
+}
+
+/* ============================================================================
+ * Upgrade 2: Sequential 3D Scroll-Connected Journey Cards
+ * ============================================================================ */
+
+.journey-3d-stage {
+  perspective: 1400px;
+  perspective-origin: 50% 45%;
+}
+
+.journey-3d-track {
+  transform-style: preserve-3d;
+}
+
+.journey-3d-card {
+  transform-style: preserve-3d;
+  will-change: transform, opacity;
+}
+
+.journey-3d-hover-layer {
+  transform-style: preserve-3d;
+  transition:
+    transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    0 24px 48px -22px rgba(11, 31, 58, 0.24),
+    0 8px 18px -10px rgba(23, 70, 140, 0.14);
+}
+
+.journey-3d-hover-layer:hover {
+  transform: translate3d(0, -6px, 14px) rotateX(2deg) rotateY(-2deg);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    0 32px 60px -22px rgba(11, 31, 58, 0.32),
+    0 12px 24px -12px rgba(23, 70, 140, 0.18);
+}
+
+.journey-3d-float-svg {
+  transform: translateZ(24px);
+}
+
+/* ============================================================================
+ * Pulse Ring (Hero) & Continuous Wave Underline (Final CTA)
+ * ============================================================================ */
+
+@keyframes welcome-pulse-ring {
+  0% {
+    transform: scale(1);
+    opacity: 0.55;
+  }
+  70% {
+    transform: scale(1.42);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.42);
+    opacity: 0;
+  }
+}
+
+.welcome-pulse-ring {
+  animation: welcome-pulse-ring 2.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+@keyframes welcome-wave-flow {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.welcome-wave-loop {
+  animation: welcome-wave-flow 3.6s linear infinite;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .welcome-marquee-strip-left,
+  .welcome-marquee-strip-right,
+  .welcome-pulse-ring,
+  .welcome-wave-loop {
+    animation: none !important;
+    transform: none !important;
+  }
+
+  .journey-3d-hover-layer,
+  .journey-3d-hover-layer:hover {
+    transform: none !important;
+  }
+}

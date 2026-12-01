@@ -1,4 +1,5 @@
-import { LoginView } from "@/features/auth-views";
-export default function Page() {
+import { LoginView } from "@/features/auth/login-view";
+
+export default function LoginPage() {
   return <LoginView />;
 }

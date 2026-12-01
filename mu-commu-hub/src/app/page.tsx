@@ -1,1 +1,5 @@
-export { default } from "@/features/landing-view";
+import { WelcomeView } from "@/features/welcome/welcome-view";
+
+export default function WelcomePage() {
+  return <WelcomeView />;
+}
