@@ -1,5 +1,6 @@
 import { AppShell } from "@/components/layout/app-shell";
-export default function CommunityLayout({
+
+export default function AppRoutesLayout({
   children,
 }: {
   children: React.ReactNode;

@@ -1,118 +1,161 @@
 "use client";
-import { Suspense, useEffect } from "react";
-import dynamic from "next/dynamic";
-import { usePathname } from "next/navigation";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { ErrorState } from "@/components/ui";
-import { motionTiming } from "@/lib/motion/config";
-import { useApp } from "@/stores/app";
-import { Sidebar, Topbar, MobileNav } from "./navigation";
-import { SidebarProvider } from "@/components/ui/sidebar";
-import { TooltipProvider } from "@/components/ui/tooltip";
-import { PageLoading } from "./page-loading";
 
-const CreatePostModal = dynamic(() =>
-  import("@/components/posts/create-post-modal").then(
-    (module) => module.CreatePostModal,
-  ),
-);
-const SearchPalette = dynamic(() =>
-  import("./search-palette").then((module) => module.SearchPalette),
-);
+import { useEffect } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { Search } from "lucide-react";
+import { toast } from "sonner";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { useTranslation } from "@/hooks/use-translation";
+import { useUiStore } from "@/stores/ui-store";
+import { AppSidebar } from "./app-sidebar";
+import { AppTopbar } from "./app-topbar";
+import { MobileBottomNav } from "./mobile-bottom-nav";
+import { CORE_NAV_ITEMS, getActiveSection } from "./nav-config";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
-  const ready = useApp((s) => s.ready);
-  const error = useApp((s) => s.error);
-  const sessionStatus = useApp((s) => s.sessionStatus);
-  const sessionError = useApp((s) => s.sessionError);
-  const initializeSession = useApp((s) => s.initializeSession);
-  const load = useApp((s) => s.load);
-  const createOpen = useApp((s) => s.createOpen);
-  const searchOpen = useApp((s) => s.searchOpen);
-  const setSearchOpen = useApp((s) => s.setSearchOpen);
   const pathname = usePathname();
-  const reducedMotion = useReducedMotion();
+  const { t } = useTranslation();
+  const toggleSidebar = useUiStore((s) => s.toggleSidebar);
+  const activeCreateModal = useUiStore((s) => s.activeCreateModal);
+  const closeCreateModal = useUiStore((s) => s.closeCreateModal);
+  const searchPaletteOpen = useUiStore((s) => s.searchPaletteOpen);
+  const setSearchPaletteOpen = useUiStore((s) => s.setSearchPaletteOpen);
+
+  const activeSection = getActiveSection(pathname);
+
   useEffect(() => {
-    const openSearch = (event: KeyboardEvent) => {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (!(event.metaKey || event.ctrlKey)) return;
+      const key = event.key.toLowerCase();
+      if (key === "b") {
         event.preventDefault();
-        setSearchOpen(true);
+        toggleSidebar();
+      } else if (key === "k") {
+        event.preventDefault();
+        setSearchPaletteOpen(!useUiStore.getState().searchPaletteOpen);
       }
     };
-    document.addEventListener("keydown", openSearch);
-    return () => document.removeEventListener("keydown", openSearch);
-  }, [setSearchOpen]);
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [toggleSidebar, setSearchPaletteOpen]);
+
+  const createModalTitle =
+    activeCreateModal === "event"
+      ? t.common.createDialogTitleEvent
+      : activeCreateModal === "listing"
+        ? t.common.createDialogTitleListing
+        : t.common.createDialogTitlePost;
+
   return (
-    <TooltipProvider delayDuration={200}>
-      <SidebarProvider
-        className="app-shell min-h-screen"
-        data-section={pathname.split("/")[1] || "home"}
+    <TooltipProvider delayDuration={150}>
+      <div
+        data-section={activeSection}
+        className="flex min-h-dvh w-full bg-canvas text-ink"
       >
         <a href="#main-content" className="skip-link">
-          Skip to content
+          {t.actions.skipToContent}
         </a>
-        <Sidebar />
-        <div className="min-h-screen min-w-0 flex-1">
-          <Topbar />
-          <div className="page-wrap px-4 pb-28 pt-7 md:px-8 lg:pb-10 lg:pt-9">
-            <motion.main
-              key={pathname}
-              initial={false}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{
-                duration: reducedMotion ? 0 : motionTiming.normal,
-                ease: motionTiming.easeOut,
-              }}
-              id="main-content"
-              tabIndex={-1}
-              className="min-w-0 outline-none"
-            >
-              <AnimatePresence mode="wait" initial={false}>
-                <motion.div
-                  key={
-                    sessionError
-                      ? "error"
-                      : !ready
-                        ? "loading"
-                        : error
-                          ? "error"
-                          : "content"
-                  }
-                  initial={reducedMotion ? false : { opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  transition={{
-                    duration: reducedMotion ? 0 : motionTiming.fast,
-                  }}
-                >
-                  {sessionError ? (
-                    <ErrorState
-                      title="Could not restore your demo profile"
-                      description={sessionError}
-                      onRetry={initializeSession}
-                    />
-                  ) : !ready || sessionStatus === "initializing" ? (
-                    <PageLoading pathname={pathname} />
-                  ) : error ? (
-                    <ErrorState
-                      title="Could not load the demo"
-                      description={error}
-                      onRetry={load}
-                    />
-                  ) : (
-                    <Suspense fallback={<PageLoading pathname={pathname} />}>
-                      {children}
-                    </Suspense>
-                  )}
-                </motion.div>
-              </AnimatePresence>
-            </motion.main>
-          </div>
+
+        <AppSidebar />
+
+        <div className="flex min-h-dvh min-w-0 flex-1 flex-col overflow-x-clip">
+          <AppTopbar />
+
+          <main
+            id="main-content"
+            tabIndex={-1}
+            className="mx-auto w-full max-w-[1200px] flex-1 px-4 pt-6 pb-24 outline-none sm:px-6 lg:px-8 lg:pt-8 lg:pb-10"
+          >
+            {children}
+          </main>
         </div>
-        <MobileNav />
-        {createOpen && <CreatePostModal />}
-        {searchOpen && <SearchPalette />}
-      </SidebarProvider>
+
+        <MobileBottomNav />
+
+        {/* Phase 1 Search Dialog Placeholder */}
+        <Dialog open={searchPaletteOpen} onOpenChange={setSearchPaletteOpen}>
+          <DialogContent className="rounded-card border border-border-subtle bg-surface-card p-6 sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2 text-lg font-semibold text-ink">
+                <Search className="size-4 text-brand-blue" aria-hidden="true" />
+                {t.common.searchDialogTitle}
+              </DialogTitle>
+              <DialogDescription className="pt-1 text-sm leading-relaxed text-muted-ink">
+                {t.common.searchDialogDescription}
+              </DialogDescription>
+            </DialogHeader>
+
+            <div className="grid grid-cols-1 gap-1.5 pt-1">
+              {CORE_NAV_ITEMS.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <Link
+                    key={item.key}
+                    href={item.href}
+                    onClick={() => setSearchPaletteOpen(false)}
+                    className="flex min-h-11 items-center gap-3 rounded-xl border border-border-subtle bg-canvas/70 px-3.5 text-sm font-medium text-ink transition-colors hover:border-brand-blue/35 hover:bg-brand-blue-tint hover:text-brand-blue"
+                  >
+                    <Icon className="size-4 shrink-0" aria-hidden="true" />
+                    <span>{t.nav[item.key]}</span>
+                  </Link>
+                );
+              })}
+            </div>
+
+            <DialogFooter className="-mx-6 -mb-6 rounded-b-card border-t border-border-subtle bg-canvas/60 px-6 py-3.5">
+              <button
+                type="button"
+                onClick={() => setSearchPaletteOpen(false)}
+                className="inline-flex min-h-11 items-center justify-center rounded-xl border border-border-subtle bg-surface-card px-4 text-sm font-semibold text-ink transition-colors hover:bg-canvas"
+              >
+                {t.actions.close}
+              </button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        {/* Phase 1 Create Composer Placeholder */}
+        <Dialog
+          open={activeCreateModal !== null}
+          onOpenChange={(open) => {
+            if (!open) closeCreateModal();
+          }}
+        >
+          <DialogContent className="rounded-card border border-border-subtle bg-surface-card p-6 sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle className="text-lg font-semibold text-ink">
+                {createModalTitle}
+              </DialogTitle>
+              <DialogDescription className="pt-1 text-sm leading-relaxed text-muted-ink">
+                {t.common.createDialogDescription}
+              </DialogDescription>
+            </DialogHeader>
+
+            <DialogFooter className="-mx-6 -mb-6 rounded-b-card border-t border-border-subtle bg-canvas/60 px-6 py-3.5">
+              <button
+                type="button"
+                onClick={() => {
+                  closeCreateModal();
+                  toast.info(t.common.comingSoonInPhase3);
+                }}
+                className="inline-flex min-h-11 items-center justify-center rounded-xl bg-brand-blue px-4 text-sm font-semibold text-white transition-colors hover:bg-brand-blue-hover"
+              >
+                {t.actions.close}
+              </button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      </div>
     </TooltipProvider>
   );
 }

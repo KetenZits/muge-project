@@ -1,9 +1,10 @@
-import { ProfileView } from "@/features/detail-views";
-export default async function Page({
+import { ProfileScaffold } from "@/components/scaffolds/profile-scaffold";
+
+export default async function ProfileDetailPage({
   params,
 }: {
   params: Promise<{ username: string }>;
 }) {
   const { username } = await params;
-  return <ProfileView username={username} />;
+  return <ProfileScaffold username={username} />;
 }
