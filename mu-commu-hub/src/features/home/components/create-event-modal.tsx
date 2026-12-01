@@ -30,9 +30,9 @@ import {
   type CreateEventSchemaInput,
 } from "@/lib/validation";
 import type { TranslationDictionary } from "@/locales";
-import { eventService } from "@/services";
+import { communityService, eventService } from "@/services";
 import { useUiStore } from "@/stores/ui-store";
-import type { ActivityMode, EventCategory } from "@/types";
+import type { ActivityMode, Community, EventCategory } from "@/types";
 import {
   fromDateTimeLocalValue,
   getDefaultEventDateRange,
@@ -112,12 +112,16 @@ export function CreateEventModal() {
 
   const activeCreateModal = useUiStore((s) => s.activeCreateModal);
   const createEventDefaultDate = useUiStore((s) => s.createEventDefaultDate);
+  const createEventDefaultCommunityId = useUiStore(
+    (s) => s.createEventDefaultCommunityId,
+  );
   const closeCreateModal = useUiStore((s) => s.closeCreateModal);
   const bumpDataRevision = useUiStore((s) => s.bumpDataRevision);
 
   const isOpen = activeCreateModal === "event";
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [uploadingImage, setUploadingImage] = useState(false);
+  const [communities, setCommunities] = useState<Community[]>([]);
 
   const {
     register,
@@ -139,12 +143,14 @@ export function CreateEventModal() {
       location: "",
       facultyScope: "all",
       maxParticipants: 16,
+      communityId: undefined,
     },
   });
 
-  // Reset form cleanly whenever modal opens (with optional prefilled calendar date)
+  // Reset form cleanly whenever modal opens (with optional prefilled calendar date & community)
   useEffect(() => {
     if (!isOpen) return;
+    let cancelled = false;
     const range = getDefaultEventDateRange(createEventDefaultDate);
     reset({
       title: "",
@@ -157,8 +163,19 @@ export function CreateEventModal() {
       location: "",
       facultyScope: "all",
       maxParticipants: 16,
+      communityId: createEventDefaultCommunityId ?? undefined,
     });
-  }, [isOpen, createEventDefaultDate, reset]);
+
+    void communityService.listCommunities({ pageSize: 50 }).then((res) => {
+      if (!cancelled && res.success) {
+        setCommunities(res.data.items);
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, createEventDefaultDate, createEventDefaultCommunityId, reset]);
 
   const selectedMode = useWatch({ control, name: "mode" });
   const coverImageUrl = useWatch({ control, name: "coverImageUrl" });
@@ -221,7 +238,11 @@ export function CreateEventModal() {
   };
 
   const onSubmit = async (values: CreateEventSchemaInput) => {
-    const res = await eventService.createEvent(values);
+    const payload: CreateEventSchemaInput = {
+      ...values,
+      communityId: values.communityId?.trim() ? values.communityId : undefined,
+    };
+    const res = await eventService.createEvent(payload);
     if (!res.success) {
       toast.error(res.error.message || t.createEvent.createErrorToast);
       return;
@@ -229,13 +250,16 @@ export function CreateEventModal() {
 
     const created = res.data;
     const dateKey = toLocalDateKey(created.startAt);
+    const createdFromCommunity = Boolean(createEventDefaultCommunityId);
     bumpDataRevision();
     closeCreateModal();
     toast.success(t.createEvent.createdToast);
-    router.push(
-      `/home?date=${encodeURIComponent(dateKey)}&event=${encodeURIComponent(created.id)}`,
-      { scroll: false },
-    );
+    if (!createdFromCommunity) {
+      router.push(
+        `/home?date=${encodeURIComponent(dateKey)}&event=${encodeURIComponent(created.id)}`,
+        { scroll: false },
+      );
+    }
   };
 
   return (
@@ -377,6 +401,40 @@ export function CreateEventModal() {
                 </select>
               </div>
             </div>
+
+            {/* Optional Linked Community Selector (shown when communities loaded) */}
+            {communities.length > 0 && (
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="create-event-community"
+                  className="block text-sm font-semibold text-ink"
+                >
+                  {t.events.detailCommunityLabel}
+                </label>
+                <Controller
+                  control={control}
+                  name="communityId"
+                  render={({ field }) => (
+                    <select
+                      id="create-event-community"
+                      data-testid="create-event-community"
+                      value={field.value ?? ""}
+                      onChange={(e) =>
+                        field.onChange(e.target.value ? e.target.value : undefined)
+                      }
+                      className="min-h-11 w-full rounded-xl border border-input bg-surface-card px-3 text-sm text-ink focus:border-brand-blue"
+                    >
+                      <option value="">—</option>
+                      {communities.map((comm) => (
+                        <option key={comm.id} value={comm.id}>
+                          {comm.name}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                />
+              </div>
+            )}
 
             {/* Start & End Date/Time */}
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

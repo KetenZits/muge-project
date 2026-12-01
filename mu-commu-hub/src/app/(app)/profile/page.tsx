@@ -1,5 +1,20 @@
-import { redirect } from "next/navigation";
+"use client";
+
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { PageSkeleton } from "@/components/shared/loading-skeleton";
+import { useAuthStore } from "@/stores/auth-store";
 
 export default function ProfileIndexPage() {
-  redirect("/profile/tester");
+  const router = useRouter();
+  const isInitialized = useAuthStore((s) => s.isInitialized);
+  const currentUser = useAuthStore((s) => s.currentUser);
+
+  useEffect(() => {
+    if (!isInitialized) return;
+    const targetUsername = currentUser?.username ?? "tester";
+    router.replace(`/profile/${encodeURIComponent(targetUsername)}`);
+  }, [isInitialized, currentUser?.username, router]);
+
+  return <PageSkeleton />;
 }

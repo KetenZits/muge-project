@@ -2,15 +2,24 @@
 
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
-import type { Locale } from "@/types";
+import type { ActivityMode, Locale } from "@/types";
 
 export type CreateModalKind = "event" | "listing" | "post" | null;
+
+export interface OpenCreateModalOptions {
+  defaultDate?: string | null;
+  defaultCommunityId?: string | null;
+  defaultListingMode?: ActivityMode | null;
+}
 
 export interface UiState {
   locale: Locale;
   sidebarCollapsed: boolean;
   activeCreateModal: CreateModalKind;
   createEventDefaultDate: string | null;
+  createEventDefaultCommunityId: string | null;
+  createPostDefaultCommunityId: string | null;
+  createListingDefaultMode: ActivityMode | null;
   searchPaletteOpen: boolean;
   dataRevision: number;
   setLocale: (locale: Locale) => void;
@@ -19,7 +28,7 @@ export interface UiState {
   setSidebarCollapsed: (collapsed: boolean) => void;
   openCreateModal: (
     kind: Exclude<CreateModalKind, null>,
-    options?: { defaultDate?: string | null },
+    options?: OpenCreateModalOptions,
   ) => void;
   closeCreateModal: () => void;
   setSearchPaletteOpen: (open: boolean) => void;
@@ -35,6 +44,9 @@ export const useUiStore = create<UiState>()(
       sidebarCollapsed: false,
       activeCreateModal: null,
       createEventDefaultDate: null,
+      createEventDefaultCommunityId: null,
+      createPostDefaultCommunityId: null,
+      createListingDefaultMode: null,
       searchPaletteOpen: false,
       dataRevision: 0,
 
@@ -49,9 +61,21 @@ export const useUiStore = create<UiState>()(
           activeCreateModal: kind,
           createEventDefaultDate:
             kind === "event" ? (options?.defaultDate ?? null) : null,
+          createEventDefaultCommunityId:
+            kind === "event" ? (options?.defaultCommunityId ?? null) : null,
+          createPostDefaultCommunityId:
+            kind === "post" ? (options?.defaultCommunityId ?? null) : null,
+          createListingDefaultMode:
+            kind === "listing" ? (options?.defaultListingMode ?? null) : null,
         }),
       closeCreateModal: () =>
-        set({ activeCreateModal: null, createEventDefaultDate: null }),
+        set({
+          activeCreateModal: null,
+          createEventDefaultDate: null,
+          createEventDefaultCommunityId: null,
+          createPostDefaultCommunityId: null,
+          createListingDefaultMode: null,
+        }),
       setSearchPaletteOpen: (open) => set({ searchPaletteOpen: open }),
       bumpDataRevision: () =>
         set((state) => ({ dataRevision: state.dataRevision + 1 })),

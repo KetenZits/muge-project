@@ -1,0 +1,483 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useForm, useWatch } from "react-hook-form";
+import { ImagePlus, LoaderCircle, Pin, X } from "lucide-react";
+import { toast } from "sonner";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { useMediaUrl } from "@/hooks/use-media-url";
+import { useTranslation } from "@/hooks/use-translation";
+import {
+  deleteImageBlob,
+  isBlobDbUri,
+  saveImageBlob,
+} from "@/lib/db/media-store";
+import {
+  createCommunityPostSchema,
+  type CreateCommunityPostSchemaInput,
+} from "@/lib/validation";
+import type { TranslationDictionary } from "@/locales";
+import { communityService } from "@/services";
+import { useAuthStore } from "@/stores/auth-store";
+import { useUiStore } from "@/stores/ui-store";
+import type { Community } from "@/types";
+
+const MAX_POST_PHOTOS = 4;
+
+function localizePostError(
+  field: keyof CreateCommunityPostSchemaInput,
+  rawMessage: string | undefined,
+  t: TranslationDictionary,
+): string | undefined {
+  if (!rawMessage) return undefined;
+  const err = t.createPost.errors;
+  if (field === "communityId") return err.communityRequired;
+  if (field === "title") {
+    return /140/i.test(rawMessage) ? err.titleLong : err.titleShort;
+  }
+  if (field === "content") {
+    return /3,000|3000/i.test(rawMessage) ? err.contentLong : err.contentShort;
+  }
+  if (field === "imageUrls") return err.maxImages;
+  return rawMessage;
+}
+
+function UploadedPhotoPreview({
+  uri,
+  index,
+  onRemove,
+}: {
+  uri: string;
+  index: number;
+  onRemove: () => void;
+}) {
+  const { t } = useTranslation();
+  const resolved = useMediaUrl(uri);
+
+  return (
+    <div
+      data-testid="create-post-image-preview"
+      className="relative aspect-[4/3] overflow-hidden rounded-xl border border-border-subtle bg-canvas"
+    >
+      {resolved && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={resolved}
+          alt={`${t.createPost.imagesLabel} ${index + 1}`}
+          className="size-full object-cover"
+        />
+      )}
+      <button
+        type="button"
+        onClick={onRemove}
+        aria-label={t.createPost.removePhoto}
+        className="absolute top-1.5 right-1.5 inline-flex size-8 items-center justify-center rounded-lg bg-slate-900/80 text-white transition-colors hover:bg-slate-900"
+      >
+        <X className="size-4" aria-hidden="true" />
+      </button>
+    </div>
+  );
+}
+
+export function CreateCommunityPostModal() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const { t } = useTranslation();
+
+  const activeCreateModal = useUiStore((s) => s.activeCreateModal);
+  const createPostDefaultCommunityId = useUiStore(
+    (s) => s.createPostDefaultCommunityId,
+  );
+  const closeCreateModal = useUiStore((s) => s.closeCreateModal);
+  const bumpDataRevision = useUiStore((s) => s.bumpDataRevision);
+  const currentUser = useAuthStore((s) => s.currentUser);
+
+  const isOpen = activeCreateModal === "post";
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [communities, setCommunities] = useState<Community[]>([]);
+  const [uploadingImage, setUploadingImage] = useState(false);
+
+  const {
+    register,
+    control,
+    handleSubmit,
+    reset,
+    setValue,
+    getValues,
+    formState: { errors, isSubmitting },
+  } = useForm<CreateCommunityPostSchemaInput>({
+    resolver: zodResolver(createCommunityPostSchema),
+    defaultValues: {
+      communityId: "",
+      title: "",
+      content: "",
+      imageUrls: [],
+      isPinned: false,
+    },
+  });
+
+  useEffect(() => {
+    if (!isOpen) return;
+    let cancelled = false;
+
+    const currentUserId = currentUser?.id ?? "u0";
+    void Promise.all([
+      communityService.listCommunities({ pageSize: 50, sortBy: "popular" }),
+      communityService.listCommunities({
+        memberId: currentUserId,
+        pageSize: 50,
+      }),
+    ]).then(([allRes, joinedRes]) => {
+      if (cancelled) return;
+      const all = allRes.success ? allRes.data.items : [];
+      const joined = joinedRes.success ? joinedRes.data.items : [];
+      setCommunities(all);
+
+      const defaultId =
+        createPostDefaultCommunityId ||
+        joined[0]?.id ||
+        all[0]?.id ||
+        "";
+
+      reset({
+        communityId: defaultId,
+        title: "",
+        content: "",
+        imageUrls: [],
+        isPinned: false,
+      });
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, createPostDefaultCommunityId, currentUser?.id, reset]);
+
+  const titleValue = useWatch({ control, name: "title" }) ?? "";
+  const contentValue = useWatch({ control, name: "content" }) ?? "";
+  const imageUrls = useWatch({ control, name: "imageUrls" }) ?? [];
+
+  const handleFilesSelected = async (
+    event: React.ChangeEvent<HTMLInputElement>,
+  ) => {
+    const selectedFiles = Array.from(event.target.files ?? []);
+    event.target.value = "";
+    if (selectedFiles.length === 0) return;
+
+    const current = getValues("imageUrls") ?? [];
+    const remainingSlots = MAX_POST_PHOTOS - current.length;
+    if (remainingSlots <= 0) {
+      toast.error(t.createPost.maxImagesToast);
+      return;
+    }
+
+    const toProcess = selectedFiles.slice(0, remainingSlots);
+    if (selectedFiles.length > remainingSlots) {
+      toast.info(t.createPost.maxImagesToast);
+    }
+
+    setUploadingImage(true);
+    try {
+      const addedUris: string[] = [];
+      for (const file of toProcess) {
+        const uri = await saveImageBlob(file);
+        addedUris.push(uri);
+      }
+      setValue("imageUrls", [...current, ...addedUris], {
+        shouldValidate: true,
+      });
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : t.createPost.imageErrorToast,
+      );
+    } finally {
+      setUploadingImage(false);
+    }
+  };
+
+  const handleRemovePhoto = (index: number) => {
+    const current = getValues("imageUrls") ?? [];
+    const removed = current[index];
+    const next = current.filter((_, idx) => idx !== index);
+    setValue("imageUrls", next, { shouldValidate: true });
+    if (isBlobDbUri(removed)) {
+      void deleteImageBlob(removed);
+    }
+  };
+
+  const handleDialogClose = (open: boolean) => {
+    if (!open) {
+      const unsaved = getValues("imageUrls") ?? [];
+      for (const uri of unsaved) {
+        if (isBlobDbUri(uri)) {
+          void deleteImageBlob(uri);
+        }
+      }
+      closeCreateModal();
+    }
+  };
+
+  const onSubmit = async (values: CreateCommunityPostSchemaInput) => {
+    const res = await communityService.createPost(values);
+    if (!res.success) {
+      toast.error(res.error.message || t.createPost.createErrorToast);
+      return;
+    }
+
+    const targetCommunity = communities.find((c) => c.id === values.communityId);
+    bumpDataRevision();
+    closeCreateModal();
+    toast.success(t.createPost.createdToast);
+
+    if (targetCommunity) {
+      const targetPath = `/communities/${targetCommunity.slug}`;
+      if (pathname !== targetPath) {
+        router.push(`${targetPath}?tab=board`, { scroll: false });
+      } else {
+        router.replace(`${targetPath}?tab=board`, { scroll: false });
+      }
+    }
+  };
+
+  return (
+    <Dialog open={isOpen} onOpenChange={handleDialogClose}>
+      <DialogContent
+        data-testid="create-post-modal"
+        className="flex max-h-[90dvh] w-[calc(100%-1.5rem)] max-w-xl flex-col gap-0 overflow-hidden rounded-card border border-border-subtle bg-surface-card p-0 sm:max-w-xl"
+      >
+        <DialogHeader className="shrink-0 border-b border-border-subtle px-5 py-4 pr-14 sm:px-6">
+          <DialogTitle className="text-lg font-bold tracking-tight text-ink">
+            {t.createPost.modalTitle}
+          </DialogTitle>
+          <DialogDescription className="text-sm text-muted-ink">
+            {t.createPost.modalDescription}
+          </DialogDescription>
+        </DialogHeader>
+
+        <form
+          onSubmit={handleSubmit(onSubmit)}
+          noValidate
+          className="flex min-h-0 flex-1 flex-col"
+        >
+          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-5 sm:px-6">
+            {/* Community Selector */}
+            <div className="space-y-1.5">
+              <label
+                htmlFor="create-post-community"
+                className="block text-sm font-semibold text-ink"
+              >
+                {t.createPost.communityLabel}
+              </label>
+              <select
+                id="create-post-community"
+                data-testid="create-post-community"
+                aria-invalid={Boolean(errors.communityId)}
+                {...register("communityId")}
+                className="min-h-11 w-full rounded-xl border border-input bg-surface-card px-3 text-sm text-ink focus:border-[var(--accent-communities)]"
+              >
+                {communities.map((comm) => (
+                  <option key={comm.id} value={comm.id}>
+                    {comm.name}
+                  </option>
+                ))}
+              </select>
+              {errors.communityId && (
+                <p role="alert" className="text-xs font-medium text-destructive">
+                  {localizePostError("communityId", errors.communityId.message, t)}
+                </p>
+              )}
+            </div>
+
+            {/* Title */}
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <label
+                  htmlFor="create-post-title"
+                  className="block text-sm font-semibold text-ink"
+                >
+                  {t.createPost.titleLabel}
+                </label>
+                <span className="text-xs tabular-nums text-muted-ink">
+                  {titleValue.length} / 140
+                </span>
+              </div>
+              <input
+                id="create-post-title"
+                type="text"
+                maxLength={140}
+                data-testid="create-post-title"
+                placeholder={t.createPost.titlePlaceholder}
+                aria-invalid={Boolean(errors.title)}
+                {...register("title")}
+                className="min-h-11 w-full rounded-xl border border-input bg-surface-card px-3.5 text-sm text-ink placeholder:text-muted-ink focus:border-[var(--accent-communities)]"
+              />
+              {errors.title && (
+                <p role="alert" className="text-xs font-medium text-destructive">
+                  {localizePostError("title", errors.title.message, t)}
+                </p>
+              )}
+            </div>
+
+            {/* Content */}
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <label
+                  htmlFor="create-post-content"
+                  className="block text-sm font-semibold text-ink"
+                >
+                  {t.createPost.contentLabel}
+                </label>
+                <span className="text-xs tabular-nums text-muted-ink">
+                  {contentValue.length} / 3,000
+                </span>
+              </div>
+              <textarea
+                id="create-post-content"
+                rows={4}
+                maxLength={3000}
+                data-testid="create-post-content"
+                placeholder={t.createPost.contentPlaceholder}
+                aria-invalid={Boolean(errors.content)}
+                {...register("content")}
+                className="w-full rounded-xl border border-input bg-surface-card px-3.5 py-2.5 text-sm leading-relaxed text-ink placeholder:text-muted-ink focus:border-[var(--accent-communities)]"
+              />
+              {errors.content && (
+                <p role="alert" className="text-xs font-medium text-destructive">
+                  {localizePostError("content", errors.content.message, t)}
+                </p>
+              )}
+            </div>
+
+            {/* Multi-Image Uploader (up to 4) */}
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-sm font-semibold text-ink">
+                  {t.createPost.imagesLabel}
+                </span>
+                <span className="text-xs tabular-nums text-muted-ink">
+                  {imageUrls.length} / {MAX_POST_PHOTOS}
+                </span>
+              </div>
+
+              <input
+                ref={fileInputRef}
+                type="file"
+                multiple
+                accept="image/jpeg,image/png,image/webp"
+                data-testid="create-post-image-input"
+                onChange={(e) => {
+                  void handleFilesSelected(e);
+                }}
+                className="sr-only"
+              />
+
+              {imageUrls.length > 0 && (
+                <div className="grid grid-cols-2 gap-2.5">
+                  {imageUrls.map((uri, idx) => (
+                    <UploadedPhotoPreview
+                      key={`${uri}-${idx}`}
+                      uri={uri}
+                      index={idx}
+                      onRemove={() => handleRemovePhoto(idx)}
+                    />
+                  ))}
+                </div>
+              )}
+
+              {imageUrls.length < MAX_POST_PHOTOS && (
+                <div className="flex flex-col items-start gap-1.5 sm:flex-row sm:items-center sm:gap-3">
+                  <button
+                    type="button"
+                    disabled={uploadingImage}
+                    onClick={() => fileInputRef.current?.click()}
+                    className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-dashed border-input bg-canvas/80 px-4 text-sm font-semibold text-ink transition-colors hover:border-[var(--accent-communities)] hover:bg-[var(--tint-communities)]/50 hover:text-[var(--accent-communities-text)]"
+                  >
+                    {uploadingImage ? (
+                      <LoaderCircle
+                        className="size-4 animate-spin"
+                        aria-hidden="true"
+                      />
+                    ) : (
+                      <ImagePlus className="size-4" aria-hidden="true" />
+                    )}
+                    <span>
+                      {uploadingImage
+                        ? t.createPost.uploadingPhoto
+                        : t.createPost.addPhotos}
+                    </span>
+                  </button>
+                  <span className="text-xs text-muted-ink">
+                    {t.createPost.imagesHint}
+                  </span>
+                </div>
+              )}
+
+              {errors.imageUrls && (
+                <p role="alert" className="text-xs font-medium text-destructive">
+                  {localizePostError("imageUrls", errors.imageUrls.message, t)}
+                </p>
+              )}
+            </div>
+
+            {/* Optional Pin Toggle */}
+            <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border border-border-subtle bg-canvas/70 px-3.5 py-3">
+              <input
+                type="checkbox"
+                data-testid="create-post-pin-checkbox"
+                {...register("isPinned")}
+                className="mt-0.5 size-4 rounded border-input accent-[var(--accent-communities)]"
+              />
+              <span className="min-w-0 space-y-0.5">
+                <span className="flex items-center gap-1.5 text-sm font-semibold text-ink">
+                  <Pin
+                    className="size-3.5 text-[var(--accent-communities-text)]"
+                    aria-hidden="true"
+                  />
+                  {t.createPost.pinLabel}
+                </span>
+                <span className="block text-xs text-muted-ink">
+                  {t.createPost.pinDescription}
+                </span>
+              </span>
+            </label>
+          </div>
+
+          <DialogFooter className="m-0 shrink-0 flex-row items-center justify-end gap-2 rounded-none border-t border-border-subtle bg-canvas/60 px-5 py-3.5 sm:px-6">
+            <button
+              type="button"
+              onClick={() => handleDialogClose(false)}
+              className="inline-flex min-h-11 items-center justify-center rounded-xl border border-border-subtle bg-surface-card px-4 text-sm font-semibold text-ink transition-colors hover:bg-canvas"
+            >
+              {t.createPost.cancel}
+            </button>
+            <button
+              type="submit"
+              data-testid="create-post-submit"
+              disabled={isSubmitting || uploadingImage}
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[var(--accent-communities)] px-5 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
+            >
+              {isSubmitting && (
+                <LoaderCircle
+                  className="size-4 animate-spin"
+                  aria-hidden="true"
+                />
+              )}
+              <span>
+                {isSubmitting ? t.createPost.submitting : t.createPost.submit}
+              </span>
+            </button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}

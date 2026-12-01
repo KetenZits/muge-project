@@ -1,0 +1,404 @@
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { createRequire } from "node:module";
+
+const require = createRequire(import.meta.url);
+const { chromium } = require("playwright-core");
+
+const PORT = 3462;
+const BASE_URL = `http://127.0.0.1:${PORT}`;
+
+async function waitForServer(url, timeoutMs = 20000) {
+  const started = Date.now();
+  while (Date.now() - started < timeoutMs) {
+    try {
+      const res = await fetch(url);
+      if (res.status < 500) return;
+    } catch {
+      // retry until server listens
+    }
+    await new Promise((r) => setTimeout(r, 300));
+  }
+  throw new Error(`Timed out waiting for server at ${url}`);
+}
+
+const server = spawn(
+  process.execPath,
+  [
+    "node_modules/next/dist/bin/next",
+    "start",
+    "-H",
+    "127.0.0.1",
+    "-p",
+    String(PORT),
+  ],
+  { stdio: ["ignore", "pipe", "pipe"] },
+);
+
+let browser;
+try {
+  await waitForServer(`${BASE_URL}/profile/tester`);
+
+  const executablePaths = [
+    process.env.CHROME_PATH,
+    "C:/Program Files/Google/Chrome/Application/chrome.exe",
+    "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
+    "C:/Program Files/Microsoft/Edge/Application/msedge.exe",
+  ].filter(Boolean);
+
+  let launchError;
+  for (const executablePath of [undefined, ...executablePaths]) {
+    try {
+      browser = await chromium.launch(
+        executablePath ? { executablePath, headless: true } : { headless: true },
+      );
+      break;
+    } catch (err) {
+      launchError = err;
+    }
+  }
+  if (!browser) throw launchError;
+
+  const consoleErrors = [];
+  const pageErrors = [];
+
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+  });
+  const page = await context.newPage();
+  page.on("console", (msg) => {
+    if (msg.type() === "error" || /hydration|mismatch/i.test(msg.text())) {
+      consoleErrors.push(`[${msg.type()}] ${msg.text()}`);
+    }
+  });
+  page.on("pageerror", (err) => pageErrors.push(err.message));
+
+  const tinyPngBase64 =
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+
+  // 1. /profile redirects to /profile/tester and renders header + 4 seeded gallery photos
+  await page.goto(`${BASE_URL}/profile`, { waitUntil: "networkidle" });
+  await page.waitForFunction(
+    () => window.location.pathname === "/profile/tester",
+    { timeout: 10000 },
+  );
+  await page.waitForSelector('[data-v7-ready="true"]', { timeout: 10000 });
+  await page.waitForSelector('[data-testid="profile-header"]', {
+    timeout: 10000,
+  });
+  await page.waitForSelector('[data-testid="profile-gallery-grid"]');
+
+  const initialTiles = await page
+    .locator('[data-testid="profile-gallery-grid"] button[data-testid^="gallery-tile-"]')
+    .count();
+  assert.equal(initialTiles, 4, `Expected 4 seeded gallery tiles for @tester, got ${initialTiles}`);
+
+  // 2. GalleryLightbox navigation (click tile, Next, Prev, Escape)
+  await page
+    .locator('[data-testid="profile-gallery-grid"] button[data-testid^="gallery-tile-"]')
+    .first()
+    .click();
+  await page.waitForSelector('[data-testid="gallery-lightbox"]');
+  const firstCaption = await page
+    .locator('[data-testid="gallery-lightbox-caption"]')
+    .innerText();
+  await page.locator('[data-testid="gallery-lightbox-next"]').click();
+  await page.waitForTimeout(100);
+  const secondCaption = await page
+    .locator('[data-testid="gallery-lightbox-caption"]')
+    .innerText();
+  assert.notEqual(
+    secondCaption,
+    firstCaption,
+    "Lightbox Next button must advance to the next photo",
+  );
+  await page.keyboard.press("Escape");
+  await page.waitForSelector('[data-testid="gallery-lightbox"]', {
+    state: "detached",
+  });
+
+  // 3. Add Photo modal (blob-db:// PNG upload) -> appears in grid & persists across reload
+  await page.locator('[data-testid="profile-add-photo-btn"]').click();
+  await page.waitForSelector('[data-testid="add-gallery-modal"]');
+
+  await page.locator('[data-testid="add-gallery-file-input"]').setInputFiles({
+    name: "salaya-sunset.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(tinyPngBase64, "base64"),
+  });
+  await page.waitForSelector('[data-testid="add-gallery-preview"]');
+  await page
+    .locator('[data-testid="add-gallery-caption"]')
+    .fill("Phase 3.4 Sunset sketch behind Prince Mahidol Hall");
+  await page
+    .locator('[data-testid="add-gallery-tags"]')
+    .fill("Salaya, Sketching");
+  await page.locator('[data-testid="add-gallery-submit"]').click();
+  await page.waitForSelector('[data-testid="add-gallery-modal"]', {
+    state: "detached",
+  });
+
+  await page.waitForFunction(
+    () =>
+      document.querySelectorAll(
+        '[data-testid="profile-gallery-grid"] button[data-testid^="gallery-tile-"]',
+      ).length === 5,
+  );
+
+  // Reload to verify blob-db:// persistence
+  await page.reload({ waitUntil: "networkidle" });
+  await page.waitForSelector('[data-testid="profile-gallery-grid"]');
+  assert.equal(
+    await page
+      .locator('[data-testid="profile-gallery-grid"] button[data-testid^="gallery-tile-"]')
+      .count(),
+    5,
+    "Uploaded gallery photo must persist across reload",
+  );
+
+  // 4. Open newly added photo in Lightbox and 2-step Delete it -> persists across reload
+  await page
+    .locator('[data-testid="profile-gallery-grid"] button[data-testid^="gallery-tile-"]')
+    .first()
+    .click();
+  await page.waitForSelector('[data-testid="gallery-lightbox"]');
+  assert.match(
+    await page.locator('[data-testid="gallery-lightbox-caption"]').innerText(),
+    /Phase 3\.4 Sunset sketch/,
+  );
+
+  await page.locator('[data-testid="gallery-delete-btn"]').click();
+  await page.waitForSelector('[data-testid="gallery-confirm-delete-btn"]');
+  await page.locator('[data-testid="gallery-confirm-delete-btn"]').click();
+  await page.waitForFunction(
+    () =>
+      document.querySelectorAll(
+        '[data-testid="profile-gallery-grid"] button[data-testid^="gallery-tile-"]',
+      ).length === 4,
+  );
+  // Close lightbox if still open on remaining photo
+  if ((await page.locator('[data-testid="gallery-lightbox"]').count()) > 0) {
+    await page.keyboard.press("Escape");
+    await page.waitForSelector('[data-testid="gallery-lightbox"]', {
+      state: "detached",
+    });
+  }
+
+  await page.reload({ waitUntil: "networkidle" });
+  await page.waitForSelector('[data-testid="profile-gallery-grid"]');
+  assert.equal(
+    await page
+      .locator('[data-testid="profile-gallery-grid"] button[data-testid^="gallery-tile-"]')
+      .count(),
+    4,
+    "Deleted photo must remain deleted across reload",
+  );
+
+  // 5. Edit Profile Dialog — update Display Name, Bio, Interests, and Avatar (blob-db://)
+  await page.locator('[data-testid="profile-edit-btn"]').click();
+  await page.waitForSelector('[data-testid="edit-profile-dialog"]');
+
+  await page.locator('[data-testid="edit-profile-avatar-input"]').setInputFiles({
+    name: "new-avatar.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(tinyPngBase64, "base64"),
+  });
+  await page.waitForTimeout(150);
+
+  await page
+    .locator('[data-testid="edit-profile-display-name"]')
+    .fill("Tester Salaya V7");
+  await page
+    .locator('[data-testid="edit-profile-bio"]')
+    .fill("Updated bio for Phase 3.4 verification — Salaya ICT student.");
+  await page
+    .locator('[data-testid="edit-profile-interests"]')
+    .fill("Badminton, Sketching, Web Development, Photography");
+
+  await page.locator('[data-testid="edit-profile-submit"]').click();
+  await page.waitForSelector('[data-testid="edit-profile-dialog"]', {
+    state: "detached",
+  });
+
+  assert.equal(
+    await page.locator('[data-testid="profile-display-name"]').innerText(),
+    "Tester Salaya V7",
+  );
+  assert.match(
+    await page.locator('[data-testid="profile-bio"]').innerText(),
+    /Updated bio for Phase 3\.4/,
+  );
+
+  // Sidebar must also reflect updated display name immediately
+  assert.match(
+    await page.locator("aside").innerText(),
+    /Tester Salaya V7/,
+    "App Sidebar must reflect updated display name immediately",
+  );
+
+  // Reload to verify persistence
+  await page.reload({ waitUntil: "networkidle" });
+  await page.waitForSelector('[data-testid="profile-display-name"]');
+  assert.equal(
+    await page.locator('[data-testid="profile-display-name"]').innerText(),
+    "Tester Salaya V7",
+  );
+
+  // 6. URL-synced Profile Tabs: events, listings, communities
+  await page.locator('[data-testid="profile-tab-events"]').click();
+  await page.waitForFunction(
+    () => new URLSearchParams(window.location.search).get("tab") === "events",
+  );
+  await page.waitForSelector('[data-testid="profile-panel-events"]');
+  assert.ok(
+    (await page
+      .locator('[data-testid="profile-panel-events"] article[data-event-id]')
+      .count()) >= 3,
+    "@tester should show joined/hosted events",
+  );
+
+  await page.locator('[data-testid="profile-tab-listings"]').click();
+  await page.waitForFunction(
+    () => new URLSearchParams(window.location.search).get("tab") === "listings",
+  );
+  await page.waitForSelector('[data-testid="profile-panel-listings"]');
+  assert.ok(
+    (await page
+      .locator('[data-testid="profile-panel-listings"] article[data-listing-id]')
+      .count()) >= 1,
+    "@tester should show authored listing cl10",
+  );
+
+  await page.locator('[data-testid="profile-tab-communities"]').click();
+  await page.waitForFunction(
+    () =>
+      new URLSearchParams(window.location.search).get("tab") === "communities",
+  );
+  await page.waitForSelector('[data-testid="profile-panel-communities"]');
+  assert.ok(
+    (await page
+      .locator('[data-testid="profile-panel-communities"] article[data-community-id]')
+      .count()) >= 3,
+    "@tester should show joined communities",
+  );
+
+  // 7. Peer profile (/profile/nattapong.w?tab=settings): hides own-profile actions & Settings, shows shared cue + Message handoff
+  await page.goto(`${BASE_URL}/profile/nattapong.w?tab=settings`, {
+    waitUntil: "networkidle",
+  });
+  await page.waitForSelector('[data-testid="profile-header"]');
+  assert.equal(
+    await page.locator('[data-testid="profile-edit-btn"]').count(),
+    0,
+    "Peer profile must hide Edit Profile button",
+  );
+  assert.equal(
+    await page.locator('[data-testid="profile-add-photo-btn"]').count(),
+    0,
+    "Peer profile must hide Add Photo button",
+  );
+  assert.equal(
+    await page.locator('[data-testid="profile-tab-settings"]').count(),
+    0,
+    "Peer profile must hide Settings tab",
+  );
+  assert.equal(
+    await page.locator('[data-testid="profile-settings-panel"]').count(),
+    0,
+    "Peer profile must not render Settings panel even when ?tab=settings",
+  );
+  await page.waitForSelector('[data-testid="profile-shared-cue"]');
+
+  await page.locator('[data-testid="profile-message-btn"]').click();
+  await page.waitForFunction(
+    () =>
+      window.location.pathname === "/messages" &&
+      Boolean(new URLSearchParams(window.location.search).get("conversation")),
+  );
+
+  // 8. Unknown username renders friendly Not Found state
+  await page.goto(`${BASE_URL}/profile/does-not-exist`, {
+    waitUntil: "networkidle",
+  });
+  await page.waitForSelector('[data-testid="profile-not-found"]');
+
+  // 9. Own Profile Settings tab: TH <-> EN toggle, Switch Demo Student, Reset Demo Data
+  await page.goto(`${BASE_URL}/profile/tester?tab=settings`, {
+    waitUntil: "networkidle",
+  });
+  await page.waitForSelector('[data-testid="profile-settings-panel"]');
+  assert.equal(await page.evaluate(() => document.documentElement.lang), "th");
+
+  await page.locator('[data-testid="settings-locale-en"]').click();
+  await page.waitForTimeout(150);
+  assert.equal(await page.evaluate(() => document.documentElement.lang), "en");
+  assert.match(
+    await page.locator('[data-testid="profile-tab-gallery"]').innerText(),
+    /Gallery/,
+  );
+
+  await page.locator('[data-testid="settings-locale-th"]').click();
+  await page.waitForTimeout(150);
+  assert.equal(await page.evaluate(() => document.documentElement.lang), "th");
+  assert.match(
+    await page.locator('[data-testid="profile-tab-gallery"]').innerText(),
+    /แกลเลอรี/,
+  );
+
+  // Switch Demo Student to u1 (@pimchanok.s)
+  await page
+    .locator('[data-testid="settings-switch-user-select"]')
+    .selectOption("u1");
+  await page.waitForFunction(
+    () => window.location.pathname === "/profile/pimchanok.s",
+    { timeout: 10000 },
+  );
+  await page.waitForSelector('[data-testid="profile-edit-btn"]');
+
+  // Open Settings on @pimchanok.s and Reset Demo Data -> restores @tester
+  await page.locator('[data-testid="profile-tab-settings"]').click();
+  await page.waitForSelector('[data-testid="settings-reset-demo-btn"]');
+  await page.locator('[data-testid="settings-reset-demo-btn"]').click();
+  await page.waitForFunction(
+    () => window.location.pathname === "/profile/tester",
+    { timeout: 10000 },
+  );
+  await page.waitForFunction(() => {
+    const el = document.querySelector('[data-testid="profile-display-name"]');
+    return el && el.textContent?.trim() === "Tester";
+  });
+
+  // 10. Responsive 0-horizontal-overflow check across 320px–1440px
+  for (const route of [
+    "/profile/tester",
+    "/profile/tester?tab=settings",
+    "/profile/nattapong.w",
+  ]) {
+    await page.goto(`${BASE_URL}${route}`, { waitUntil: "networkidle" });
+    for (const width of [320, 390, 768, 1024, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.waitForTimeout(100);
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - window.innerWidth,
+      );
+      assert.ok(
+        overflow <= 0,
+        `Horizontal overflow ${overflow}px on ${route} at ${width}px`,
+      );
+    }
+  }
+
+  assert.deepEqual(pageErrors, [], `Page errors: ${pageErrors.join("; ")}`);
+  assert.deepEqual(
+    consoleErrors,
+    [],
+    `Console/hydration errors: ${consoleErrors.join("; ")}`,
+  );
+
+  console.log(
+    "PASS: Phase 3.4 /profile/[username] verified — /profile redirect, IG Gallery Lightbox, Add/Delete blob-db:// persistence, Edit Profile + Avatar live Sidebar sync, Events/Listings/Communities tabs, Peer view guards + Shared Interests + Message handoff, Not Found guard, Settings TH↔EN + Switch Demo Student + Reset Demo Data, and 0 overflow across 320px–1440px!",
+  );
+} finally {
+  if (browser) await browser.close();
+  server.kill();
+}

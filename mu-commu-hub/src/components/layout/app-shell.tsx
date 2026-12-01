@@ -4,7 +4,6 @@ import { useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Search } from "lucide-react";
-import { toast } from "sonner";
 import {
   Dialog,
   DialogContent,
@@ -14,6 +13,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { CreateCommunityPostModal } from "@/features/communities/components/create-community-post-modal";
+import { CreateConnectListingModal } from "@/features/connect/components/create-connect-listing-modal";
 import { CreateEventModal } from "@/features/home/components/create-event-modal";
 import { useTranslation } from "@/hooks/use-translation";
 import { useAuthStore } from "@/stores/auth-store";
@@ -31,8 +32,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { t, isHydrated } = useTranslation();
   const toggleSidebar = useUiStore((s) => s.toggleSidebar);
-  const activeCreateModal = useUiStore((s) => s.activeCreateModal);
-  const closeCreateModal = useUiStore((s) => s.closeCreateModal);
   const searchPaletteOpen = useUiStore((s) => s.searchPaletteOpen);
   const setSearchPaletteOpen = useUiStore((s) => s.setSearchPaletteOpen);
   const currentUser = useAuthStore((s) => s.currentUser);
@@ -57,14 +56,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, [toggleSidebar, setSearchPaletteOpen]);
-
-  const isPlaceholderCreateModal =
-    activeCreateModal === "listing" || activeCreateModal === "post";
-
-  const placeholderCreateTitle =
-    activeCreateModal === "listing"
-      ? t.common.createDialogTitleListing
-      : t.common.createDialogTitlePost;
 
   return (
     <TooltipProvider delayDuration={150}>
@@ -92,7 +83,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         <MobileBottomNav />
 
-        {/* Phase 1 Search Dialog Placeholder */}
+        {/* Global Search Dialog Placeholder (Phase 4) */}
         <Dialog open={searchPaletteOpen} onOpenChange={setSearchPaletteOpen}>
           <DialogContent className="rounded-card border border-border-subtle bg-surface-card p-6 sm:max-w-md">
             <DialogHeader>
@@ -138,40 +129,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </DialogContent>
         </Dialog>
 
-        {/* Global Create Event Modal (Phase 3.1) */}
+        {/* All 3 Global V7 Creation Modals */}
         <CreateEventModal />
-
-        {/* Remaining Create Composer Placeholders (Phase 3.2 / 3.3) */}
-        <Dialog
-          open={isPlaceholderCreateModal}
-          onOpenChange={(open) => {
-            if (!open) closeCreateModal();
-          }}
-        >
-          <DialogContent className="rounded-card border border-border-subtle bg-surface-card p-6 sm:max-w-md">
-            <DialogHeader>
-              <DialogTitle className="text-lg font-semibold text-ink">
-                {placeholderCreateTitle}
-              </DialogTitle>
-              <DialogDescription className="pt-1 text-sm leading-relaxed text-muted-ink">
-                {t.common.createDialogDescription}
-              </DialogDescription>
-            </DialogHeader>
-
-            <DialogFooter className="-mx-6 -mb-6 rounded-b-card border-t border-border-subtle bg-canvas/60 px-6 py-3.5">
-              <button
-                type="button"
-                onClick={() => {
-                  closeCreateModal();
-                  toast.info(t.common.comingSoonInPhase3);
-                }}
-                className="inline-flex min-h-11 items-center justify-center rounded-xl bg-brand-blue px-4 text-sm font-semibold text-white transition-colors hover:bg-brand-blue-hover"
-              >
-                {t.actions.close}
-              </button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+        <CreateCommunityPostModal />
+        <CreateConnectListingModal />
       </div>
     </TooltipProvider>
   );
