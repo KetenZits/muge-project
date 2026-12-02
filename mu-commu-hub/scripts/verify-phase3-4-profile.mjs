@@ -326,13 +326,24 @@ try {
   await page.waitForSelector('[data-testid="edit-section-vibe"]');
   await page.waitForSelector('[data-testid="edit-section-social"]');
 
-  // Verify 0px vertical misalignment between Faculty & Major inputs
-  const editFacultyBox = await page
-    .locator('[data-testid="edit-profile-faculty"]')
-    .boundingBox();
-  const editMajorBox = await page
-    .locator('[data-testid="edit-profile-major"]')
-    .boundingBox();
+  // Verify 0px vertical misalignment between Faculty & Major inputs (after dialog open animation settles)
+  await page.waitForTimeout(260);
+  const { editFacultyBox, editMajorBox } = await page.evaluate(() => {
+    const f = document
+      .querySelector('[data-testid="edit-profile-faculty"]')
+      ?.getBoundingClientRect();
+    const m = document
+      .querySelector('[data-testid="edit-profile-major"]')
+      ?.getBoundingClientRect();
+    return {
+      editFacultyBox: f
+        ? { x: f.x, y: f.y, width: f.width, height: f.height }
+        : null,
+      editMajorBox: m
+        ? { x: m.x, y: m.y, width: m.width, height: m.height }
+        : null,
+    };
+  });
   assert.ok(
     editFacultyBox &&
       editMajorBox &&
@@ -544,6 +555,34 @@ try {
     /Gallery/,
   );
 
+  // Verify EditProfileDialog bilingual EN copy (Quick-Jump pills & Dual-Mode headings)
+  await page.locator('[data-testid="profile-edit-btn"]').click();
+  await page.waitForSelector('[data-testid="edit-profile-dialog"]');
+  assert.match(
+    await page.locator('[data-testid="edit-profile-quick-jump"]').innerText(),
+    /Identity/,
+  );
+  assert.match(
+    await page.locator('[data-testid="edit-profile-quick-jump"]').innerText(),
+    /Interests & Vibe/,
+  );
+  assert.match(
+    await page.locator('[data-testid="edit-profile-quick-jump"]').innerText(),
+    /Social Links/,
+  );
+  assert.match(
+    await page.locator('[data-testid="edit-open-to-casual"]').innerText(),
+    /Casual & Fun/,
+  );
+  assert.match(
+    await page.locator('[data-testid="edit-open-to-serious"]').innerText(),
+    /Teams & Projects/,
+  );
+  await page.keyboard.press("Escape");
+  await page.waitForSelector('[data-testid="edit-profile-dialog"]', {
+    state: "detached",
+  });
+
   await page.locator('[data-testid="settings-locale-th"]').click();
   await page.waitForTimeout(150);
   assert.equal(await page.evaluate(() => document.documentElement.lang), "th");
@@ -629,6 +668,29 @@ try {
           mobileChecks.railTop < mobileChecks.gridTop,
           `Active on Campus carousel must sit above Gallery grid on mobile/tablet (${width}px), got ${JSON.stringify(mobileChecks)}`,
         );
+
+        if (width === 320 || width === 390) {
+          await page.locator('[data-testid="profile-edit-btn"]').click();
+          await page.waitForSelector('[data-testid="edit-profile-dialog"]');
+          await page.waitForTimeout(100);
+          const dialogOverflow = await page.evaluate(() => {
+            const dlg = document.querySelector(
+              '[data-testid="edit-profile-dialog"]',
+            );
+            const docOverflow =
+              document.documentElement.scrollWidth - window.innerWidth;
+            const dlgOverflow = dlg ? dlg.scrollWidth - dlg.clientWidth : 999;
+            return { docOverflow, dlgOverflow };
+          });
+          assert.ok(
+            dialogOverflow.docOverflow <= 0 && dialogOverflow.dlgOverflow <= 1,
+            `EditProfileDialog horizontal overflow at ${width}px: ${JSON.stringify(dialogOverflow)}`,
+          );
+          await page.keyboard.press("Escape");
+          await page.waitForSelector('[data-testid="edit-profile-dialog"]', {
+            state: "detached",
+          });
+        }
       }
     }
   }

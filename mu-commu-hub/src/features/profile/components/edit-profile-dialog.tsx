@@ -386,7 +386,7 @@ function EditProfileForm({
         <nav
           aria-label={t.editProfile.modalTitle}
           data-testid="edit-profile-quick-jump"
-          className="mt-3 flex flex-wrap items-center gap-1.5"
+          className="mt-3 flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           {quickJumpItems.map((item) => {
             const active = activeSection === item.id;
@@ -398,7 +398,7 @@ function EditProfileForm({
                 aria-current={active ? "true" : undefined}
                 onClick={() => handleJumpToSection(item.id)}
                 className={cn(
-                  "inline-flex min-h-9 items-center rounded-full px-3 text-xs font-semibold transition-colors",
+                  "inline-flex min-h-9 shrink-0 items-center whitespace-nowrap rounded-full px-3 text-xs font-semibold transition-colors",
                   active
                     ? "bg-[#17468C] text-white"
                     : "bg-[#F4F6F9] text-slate-600 hover:bg-slate-200/70 hover:text-slate-900",
@@ -1053,7 +1053,7 @@ function EditProfileForm({
           </span>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex w-full items-center gap-2 sm:w-auto">
           <button
             type="button"
             onClick={handleCancel}
@@ -1065,7 +1065,7 @@ function EditProfileForm({
             type="submit"
             data-testid="edit-profile-submit"
             disabled={isSubmitting || uploadingAvatar}
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-[12px] bg-[#17468C] px-6 text-sm font-semibold text-white shadow-2xs transition-colors hover:bg-[#0F3672] disabled:opacity-60"
+            className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-[12px] bg-[#17468C] px-6 text-sm font-semibold text-white shadow-2xs transition-colors hover:bg-[#0F3672] disabled:opacity-60 sm:flex-none"
           >
             {isSubmitting && (
               <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
