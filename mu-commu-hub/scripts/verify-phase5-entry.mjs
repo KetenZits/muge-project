@@ -72,7 +72,7 @@ try {
   };
 
   // =========================================================================
-  // 1. Welcome Page (/): Hero Preview, Ultrawide Marquee, Sequential 3D Journey & Rising-Circle Final CTA
+  // 1. Zero-Flash First-Visit Check (/ on fresh context)
   // =========================================================================
   const context = await browser.newContext({
     viewport: { width: 1440, height: 900 },
@@ -80,6 +80,175 @@ try {
   const page = await context.newPage();
   attachErrorListeners(page);
 
+  // Capture exact Frame-0 pre-paint DOM state right as DOMContentLoaded fires (before JS effects finish)
+  await page.addInitScript(() => {
+    window.__MU_FRAME0__ = null;
+    document.addEventListener(
+      "DOMContentLoaded",
+      () => {
+        const preloaderEl = document.querySelector("[data-welcome-preloader]");
+        const contentEl = document.querySelector("[data-welcome-page-content]");
+        window.__MU_FRAME0__ = {
+          attr: document.documentElement.dataset.muPreloader ?? null,
+          preloaderDisplay: preloaderEl
+            ? window.getComputedStyle(preloaderEl).display
+            : null,
+          contentVisibility: contentEl
+            ? window.getComputedStyle(contentEl).visibility
+            : null,
+        };
+      },
+      { once: true },
+    );
+  });
+
+  await page.goto(`${BASE_URL}/`, { waitUntil: "domcontentloaded" });
+
+  const frame0 = await page.evaluate(() => window.__MU_FRAME0__);
+  assert.equal(
+    frame0?.attr,
+    "active",
+    `Expected html[data-mu-preloader="active"] on Frame 0, got ${JSON.stringify(frame0)}`,
+  );
+  assert.notEqual(
+    frame0?.preloaderDisplay,
+    "none",
+    `Expected [data-welcome-preloader] visibly displayed on Frame 0, got ${frame0?.preloaderDisplay}`,
+  );
+  assert.equal(
+    frame0?.contentVisibility,
+    "hidden",
+    `Expected [data-welcome-page-content] hidden on Frame 0 to prevent Hero flash, got ${frame0?.contentVisibility}`,
+  );
+
+  // Confirm deconstructed blueprint pieces exist and NO Skip button / NO % counter / NO progress bar exist
+  await page.waitForSelector('[data-testid="preloader-piece-nav"]');
+  await page.waitForSelector('[data-testid="preloader-piece-calendar"]');
+  await page.waitForSelector('[data-testid="preloader-piece-casual"]');
+  await page.waitForSelector('[data-testid="preloader-piece-serious"]');
+
+  assert.equal(
+    await page.locator('[data-welcome-preloader] button').count(),
+    0,
+    "Preloader must NOT render any Skip or interactive buttons",
+  );
+  assert.equal(
+    await page.locator('[data-welcome-preloader] [role="progressbar"]').count(),
+    0,
+    "Preloader must NOT render any progress bar",
+  );
+  assert.equal(
+    await page.locator('[data-testid="preloader-percent"]').count(),
+    0,
+    "Preloader must NOT render any percentage counter",
+  );
+  const preloaderText = await page
+    .locator('[data-welcome-preloader]')
+    .innerText();
+  assert.ok(
+    !/\d+%|\bSkip\b/i.test(preloaderText),
+    `Preloader must not contain any % counter or Skip text, got: ${preloaderText}`,
+  );
+
+  // 0 horizontal overflow while preloader is active at 1440px
+  const preloaderOverflowDesktop = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
+  );
+  assert.ok(
+    preloaderOverflowDesktop <= 0,
+    `Horizontal overflow ${preloaderOverflowDesktop}px during preloader at 1440px`,
+  );
+
+  // Wait for 3-act magnetic assembly + seamless reveal handoff to finish cleanly
+  await page.waitForSelector('[data-welcome-preloader]', {
+    state: "detached",
+    timeout: 6000,
+  });
+
+  // Verify data-mu-preloader cleaned up, scroll unlocked, page content visible, and sessionStorage set
+  const postState = await page.evaluate(() => {
+    const contentEl = document.querySelector("[data-welcome-page-content]");
+    return {
+      attr: document.documentElement.dataset.muPreloader ?? null,
+      bodyOverflow: window.getComputedStyle(document.body).overflowY,
+      contentVisibility: contentEl
+        ? window.getComputedStyle(contentEl).visibility
+        : null,
+      seen: window.sessionStorage.getItem("mu-connect-v7-preloader-seen"),
+    };
+  });
+  assert.equal(
+    postState.attr,
+    null,
+    "data-mu-preloader must be deleted once assembly completes",
+  );
+  assert.notEqual(
+    postState.bodyOverflow,
+    "hidden",
+    `body scroll must be unlocked after preloader, got ${postState.bodyOverflow}`,
+  );
+  assert.equal(
+    postState.contentVisibility,
+    "visible",
+    "Welcome page content must be visible after preloader handoff",
+  );
+  assert.equal(
+    postState.seen,
+    "1",
+    "sessionStorage mu-connect-v7-preloader-seen must be '1'",
+  );
+
+  // =========================================================================
+  // 2. Repeat Visit / Reload Check (same session -> Hero visible on Frame 0)
+  // =========================================================================
+  await page.reload({ waitUntil: "networkidle" });
+  await page.waitForSelector('[data-v7-ready="true"]', { timeout: 10000 });
+  const repeatFrame0 = await page.evaluate(() => window.__MU_FRAME0__);
+  assert.equal(
+    repeatFrame0?.attr,
+    null,
+    "Repeat visit within same session must NOT set data-mu-preloader='active'",
+  );
+  assert.equal(
+    repeatFrame0?.contentVisibility,
+    "visible",
+    "Repeat visit must paint Welcome page content visible immediately on Frame 0",
+  );
+  assert.equal(
+    await page.locator('[data-welcome-preloader]').count(),
+    0,
+    "Repeat visit must not keep preloader mounted",
+  );
+
+  // =========================================================================
+  // 3. Forced Replay (/?preloader=1) + Mobile Active Overflow Check (320px)
+  // =========================================================================
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto(`${BASE_URL}/?preloader=1`, { waitUntil: "domcontentloaded" });
+  const replayFrame0 = await page.evaluate(() => window.__MU_FRAME0__);
+  assert.equal(
+    replayFrame0?.attr,
+    "active",
+    "/?preloader=1 must force-activate preloader synchronously on Frame 0",
+  );
+  await page.waitForSelector('[data-welcome-preloader]', { timeout: 5000 });
+
+  const preloaderOverflowMobile = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
+  );
+  assert.ok(
+    preloaderOverflowMobile <= 0,
+    `Horizontal overflow ${preloaderOverflowMobile}px during preloader at 320px`,
+  );
+
+  // Wait for forced replay animation to finish naturally (no Skip button)
+  await page.waitForSelector('[data-welcome-preloader]', {
+    state: "detached",
+    timeout: 6000,
+  });
+
+  // Return to desktop 1440px on clean / (session already marked seen -> instant Hero)
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(`${BASE_URL}/`, { waitUntil: "networkidle" });
   await page.waitForSelector('[data-v7-ready="true"]', { timeout: 10000 });
   await page.waitForSelector('[data-testid="welcome-page"]');
@@ -115,10 +284,9 @@ try {
   await page.locator('[data-testid="hero-preview-cycle-btn"]').click();
   await page.waitForSelector('[data-testid="hero-preview-panel-calendar"]');
 
-  // -------------------------------------------------------------------------
-  // Upgrade 2 Check: Sequential 3D Scroll-Connected Journey (1440px)
-  // At scroll top (before scrubbing), Card 01 is visible (>0.9), Card 05 is hidden (<0.2)
-  // -------------------------------------------------------------------------
+  // =========================================================================
+  // 4. Sequential 3D Scroll-Connected Journey (1440px)
+  // =========================================================================
   const initialCard01Opacity = await page
     .locator('[data-testid="journey-stop-calendar"]')
     .evaluate((el) => Number(window.getComputedStyle(el).opacity));
@@ -135,7 +303,6 @@ try {
     `Expected Journey Card 05 opacity < 0.2 initially before scroll, got ${initialCard05Opacity}`,
   );
 
-  // Scroll smoothly through the entire page (including pinned Journey & Final CTA)
   const totalHeight = await page.evaluate(() => document.body.scrollHeight);
   const scrollSteps = 22;
   for (let i = 1; i <= scrollSteps; i += 1) {
@@ -145,10 +312,8 @@ try {
     );
     await page.waitForTimeout(140);
   }
-  // Allow GSAP scrub: 1 to settle completely at bottom
   await page.waitForTimeout(1200);
 
-  // After scrubbing past Journey, all 5 cards must be revealed (> 0.85)
   for (const key of [
     "calendar",
     "communities",
@@ -165,7 +330,6 @@ try {
     );
   }
 
-  // Verify Dot-Matrix M canvas has visible dimensions
   const dotCanvasBox = await page
     .locator('[data-testid="dot-matrix-canvas"]')
     .boundingBox();
@@ -174,10 +338,9 @@ try {
     "Dot-matrix M canvas must have visible non-zero size",
   );
 
-  // -------------------------------------------------------------------------
-  // Upgrade 1 Check: Seamless Ultrawide Marquee (1440px & 1920px)
-  // Each half-track must exceed viewport width (>= 1920px) with 0 horizontal overflow
-  // -------------------------------------------------------------------------
+  // =========================================================================
+  // 5. Seamless Ultrawide Marquee (1440px & 1920px)
+  // =========================================================================
   for (const width of [1440, 1920]) {
     await page.setViewportSize({ width, height: 900 });
     await page.waitForTimeout(120);
@@ -206,9 +369,9 @@ try {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.waitForTimeout(150);
 
-  // -------------------------------------------------------------------------
-  // Upgrade 3 Check: Rising-Circle Final CTA + Wave Underline + TH <-> EN + Start -> /login
-  // -------------------------------------------------------------------------
+  // =========================================================================
+  // 6. Rising-Circle Final CTA + Wave Underline + TH <-> EN + Start -> /login
+  // =========================================================================
   await page.evaluate(() =>
     window.scrollTo({ top: document.body.scrollHeight, behavior: "instant" }),
   );
@@ -230,7 +393,6 @@ try {
     "NEW FRIEND animated SVG wave underline must render visibly",
   );
 
-  // Check Thai default then switch to English and verify exact Final CTA headline
   assert.equal(await page.evaluate(() => document.documentElement.lang), "th");
   assert.match(
     await page.locator('[data-testid="final-cta-heading"]').innerText(),
@@ -249,7 +411,6 @@ try {
     /Start/,
   );
 
-  // Click the Final CTA Start button -> navigates to /login
   await page.locator('[data-testid="final-cta-start-btn"]').click();
   await page.waitForFunction(() => window.location.pathname === "/login", {
     timeout: 10000,
@@ -257,7 +418,7 @@ try {
   await page.waitForSelector('[data-testid="login-page"]');
 
   // =========================================================================
-  // 2. Full Entry Flow: /login -> /onboarding -> /home -> /profile/tester -> repeat /login skip
+  // 7. Full Entry Flow: /login -> /onboarding -> /home -> /profile/tester -> repeat /login skip
   // =========================================================================
   assert.match(await page.locator("h1").innerText(), /Sign in to MU Connect/);
 
@@ -267,7 +428,6 @@ try {
   });
   await page.waitForSelector('[data-testid="onboarding-step-1"]');
 
-  // Toggle EN -> TH -> EN on /onboarding
   await page.locator('[data-testid="onboarding-locale-toggle"]').click();
   await page.waitForTimeout(120);
   assert.equal(await page.evaluate(() => document.documentElement.lang), "th");
@@ -275,7 +435,6 @@ try {
   await page.waitForTimeout(120);
   assert.equal(await page.evaluate(() => document.documentElement.lang), "en");
 
-  // Step 1: Update Display Name, Faculty, openTo
   await page
     .locator('[data-testid="onboarding-display-name"]')
     .fill("Tester Mahidol V7");
@@ -286,7 +445,6 @@ try {
   await page.locator('[data-testid="onboarding-next-btn"]').click();
   await page.waitForSelector('[data-testid="onboarding-step-2"]');
 
-  // Step 2: Select additional interest & skill and submit
   await page.locator('[data-testid="onboarding-interest-gaming"]').click();
   await page.locator('[data-testid="onboarding-skill-pitching"]').click();
   await page.locator('[data-testid="onboarding-finish-btn"]').click();
@@ -295,7 +453,6 @@ try {
     timeout: 10000,
   });
 
-  // Verify persisted onboarding profile changes on /profile/tester across full reload
   await page.goto(`${BASE_URL}/profile/tester`, { waitUntil: "networkidle" });
   await page.waitForSelector('[data-testid="profile-display-name"]');
   assert.equal(
@@ -315,7 +472,6 @@ try {
     "Onboarding edits must persist in mu-connect-v7 across full reload",
   );
 
-  // Revisit /login and sign in again -> skips completed onboarding straight to /home
   await page.goto(`${BASE_URL}/login`, { waitUntil: "networkidle" });
   await page.waitForSelector('[data-testid="login-submit-btn"]');
   await page.locator('[data-testid="login-submit-btn"]').click();
@@ -324,7 +480,7 @@ try {
   });
 
   // =========================================================================
-  // 3. prefers-reduced-motion: reduce check on / (ALL 5 Journey cards + Final CTA immediately opacity: 1)
+  // 8. prefers-reduced-motion: reduce (bypasses preloader on Frame 0 + all sections opacity: 1)
   // =========================================================================
   const reducedCtx = await browser.newContext({
     viewport: { width: 1440, height: 900 },
@@ -332,9 +488,41 @@ try {
   });
   const reducedPage = await reducedCtx.newPage();
   attachErrorListeners(reducedPage);
+  await reducedPage.addInitScript(() => {
+    window.__MU_FRAME0__ = null;
+    document.addEventListener(
+      "DOMContentLoaded",
+      () => {
+        const contentEl = document.querySelector("[data-welcome-page-content]");
+        window.__MU_FRAME0__ = {
+          attr: document.documentElement.dataset.muPreloader ?? null,
+          contentVisibility: contentEl
+            ? window.getComputedStyle(contentEl).visibility
+            : null,
+        };
+      },
+      { once: true },
+    );
+  });
 
   await reducedPage.goto(`${BASE_URL}/`, { waitUntil: "networkidle" });
   await reducedPage.waitForSelector('[data-testid="welcome-page"]');
+  const reducedFrame0 = await reducedPage.evaluate(() => window.__MU_FRAME0__);
+  assert.equal(
+    reducedFrame0?.attr,
+    null,
+    "Under prefers-reduced-motion, pre-paint script must bypass data-mu-preloader='active'",
+  );
+  assert.equal(
+    reducedFrame0?.contentVisibility,
+    "visible",
+    "Under prefers-reduced-motion, Hero must paint visible immediately on Frame 0",
+  );
+  assert.equal(
+    await reducedPage.locator('[data-welcome-preloader]').count(),
+    0,
+    "Under prefers-reduced-motion, preloader must unmount immediately",
+  );
 
   for (const selector of [
     '[data-testid="welcome-beat-hero"]',
@@ -362,13 +550,13 @@ try {
   await reducedCtx.close();
 
   // =========================================================================
-  // 4. Responsive 0-horizontal-overflow check on /, /login, /onboarding (320px–1920px)
+  // 9. Responsive 0-horizontal-overflow check on /, /login, /onboarding (320px–1920px)
   // =========================================================================
   for (const route of ["/", "/login", "/onboarding"]) {
     await page.goto(`${BASE_URL}${route}`, { waitUntil: "networkidle" });
     for (const width of [320, 390, 768, 1024, 1440, 1920]) {
       await page.setViewportSize({ width, height: 900 });
-      await page.waitForTimeout(120);
+      await page.waitForTimeout(100);
       const overflow = await page.evaluate(
         () => document.documentElement.scrollWidth - window.innerWidth,
       );
@@ -387,7 +575,7 @@ try {
   );
 
   console.log(
-    "PASS: Phase 5.1 Entry Flow (/, /login, /onboarding) verified — seamless ultrawide marquee (>=1920px half-tracks), sequential 3D Journey reveal (Card 01 -> 05 + glowing connectors), Rising-Circle Final CTA with Fraunces NEW FRIEND + SVG wave underline (Student Voices removed), reduced-motion visibility, TH↔EN switching, full / -> /login -> /onboarding -> /home persistence, and 0 overflow across 320px–1920px!",
+    "PASS: Phase 5.2 Zero-Flash Deconstructed-to-Assembled Preloader & Entry Flow verified — Frame-0 pre-paint gate (0ms Hero flash, 0 hydration warnings), no Skip/progress bar, 3-act magnetic Hero assembly, seamless handoff + sessionStorage, instant repeat bypass, /?preloader=1 replay, reduced-motion 0ms bypass, ultrawide marquee, 3D Journey, Rising-Circle Final CTA, TH↔EN, onboarding persistence, and 0 overflow across 320px–1920px!",
   );
 } finally {
   if (browser) await browser.close();

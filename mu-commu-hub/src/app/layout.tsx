@@ -32,6 +32,8 @@ export const metadata: Metadata = {
     "Independent student community prototype for Mahidol University students — campus events calendar, cross-faculty interest communities, casual hangouts, and project teams.",
 };
 
+const PRELOADER_BOOTSTRAP_SCRIPT = `(function(){try{if(window.location.pathname!=="/")return;if(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;var q=new URLSearchParams(window.location.search);if(q.get("preloader")==="1"||!window.sessionStorage.getItem("mu-connect-v7-preloader-seen")){document.documentElement.dataset.muPreloader="active";}}catch(e){}})();`;
+
 export default function RootLayout({
   children,
 }: {
@@ -43,6 +45,11 @@ export default function RootLayout({
       suppressHydrationWarning
       className={`${inter.variable} ${kanit.variable} ${fraunces.variable}`}
     >
+      <head>
+        <script
+          dangerouslySetInnerHTML={{ __html: PRELOADER_BOOTSTRAP_SCRIPT }}
+        />
+      </head>
       <body className="min-h-dvh bg-canvas font-sans text-ink antialiased">
         <ClientProviders>{children}</ClientProviders>
         <Toaster position="bottom-right" richColors />

@@ -743,6 +743,16 @@ export const th: TranslationDictionary = {
       "ลิงก์นี้อาจไม่มีอยู่หรือถูกย้ายเส้นทางใน MU Connect V7 แล้ว",
   },
   welcome: {
+    preloader: {
+      ariaLabel: "กำลังเตรียมพื้นที่คอมมูนิตี้ MU Connect",
+      chipSalaya: "SALAYA · 13.79°N",
+      chipFaculties: "18+ คณะ",
+      calendarTitle: "ปฏิทินกิจกรรมในมอ",
+      casualTitle: "ตีแบดเย็นศาลายา",
+      casualMeta: "คืนนี้ 18:00 · คอร์ท 3",
+      seriousTitle: "ทีม MU Hackathon",
+      seriousMeta: "เปิดรับ 2 คน · UI & Dev",
+    },
     nav: {
       explore: "สำรวจ",
       features: "จุดเด่น",

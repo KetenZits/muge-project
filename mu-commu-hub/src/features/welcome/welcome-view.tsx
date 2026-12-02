@@ -8,6 +8,7 @@ import { JourneySection } from "./components/journey-section";
 import { PillarsSection } from "./components/pillars-section";
 import { ShowcaseMarqueeSection } from "./components/showcase-marquee-section";
 import { WelcomeNavbar } from "./components/welcome-navbar";
+import { WelcomePreloader } from "./components/welcome-preloader";
 
 export function WelcomeView() {
   return (
@@ -15,15 +16,18 @@ export function WelcomeView() {
       data-testid="welcome-page"
       className="min-h-dvh w-full overflow-x-clip bg-[#F8FAFC] text-ink"
     >
-      <WelcomeNavbar />
-      <main id="main-content" tabIndex={-1} className="outline-none">
-        <HeroSection />
-        <JourneySection />
-        <PillarsSection />
-        <DotMatrixSection />
-        <ShowcaseMarqueeSection />
-        <FinalCtaFooterSection />
-      </main>
+      <WelcomePreloader />
+      <div data-welcome-page-content="">
+        <WelcomeNavbar />
+        <main id="main-content" tabIndex={-1} className="outline-none">
+          <HeroSection />
+          <JourneySection />
+          <PillarsSection />
+          <DotMatrixSection />
+          <ShowcaseMarqueeSection />
+          <FinalCtaFooterSection />
+        </main>
+      </div>
     </div>
   );
 }

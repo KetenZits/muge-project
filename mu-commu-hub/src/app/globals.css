@@ -438,6 +438,39 @@
 }
 
 /* ============================================================================
+ * Zero-Flash Pre-Paint Visibility Gate for Welcome Preloader (/)
+ * Activated synchronously by the inline <head> bootstrap script before Frame 0.
+ * ============================================================================ */
+
+[data-welcome-preloader] {
+  display: none;
+}
+
+html[data-mu-preloader="active"] body {
+  overflow: hidden;
+}
+
+html[data-mu-preloader="active"] [data-welcome-preloader] {
+  display: flex;
+  opacity: 1;
+  visibility: visible;
+}
+
+html[data-mu-preloader="revealing"] [data-welcome-preloader] {
+  display: flex;
+  visibility: visible;
+  pointer-events: none;
+}
+
+html[data-mu-preloader="active"] [data-welcome-page-content] {
+  visibility: hidden;
+}
+
+html[data-mu-preloader="revealing"] [data-welcome-page-content] {
+  visibility: visible;
+}
+
+/* ============================================================================
  * Reduced Motion Accessibility
  * ============================================================================ */
 

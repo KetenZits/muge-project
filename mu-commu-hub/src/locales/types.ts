@@ -680,6 +680,16 @@ export interface TranslationDictionary {
     notFoundDescription: string;
   };
   welcome: {
+    preloader: {
+      ariaLabel: string;
+      chipSalaya: string;
+      chipFaculties: string;
+      calendarTitle: string;
+      casualTitle: string;
+      casualMeta: string;
+      seriousTitle: string;
+      seriousMeta: string;
+    };
     nav: {
       explore: string;
       features: string;

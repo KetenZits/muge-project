@@ -743,6 +743,16 @@ export const en: TranslationDictionary = {
       "This campus link doesn't exist or may have moved in MU Connect V7.",
   },
   welcome: {
+    preloader: {
+      ariaLabel: "Preparing MU Connect campus workspace",
+      chipSalaya: "SALAYA · 13.79°N",
+      chipFaculties: "18+ FACULTIES",
+      calendarTitle: "Campus Calendar",
+      casualTitle: "Salaya Badminton",
+      casualMeta: "Tonight 18:00 · Court 3",
+      seriousTitle: "MU Hackathon Team",
+      seriousMeta: "2 spots open · UI & Dev",
+    },
     nav: {
       explore: "Explore",
       features: "Features",
