@@ -3,17 +3,41 @@
 import { useRef, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, useWatch } from "react-hook-form";
-import { Camera, LoaderCircle, Trash2 } from "lucide-react";
+import {
+  AtSign,
+  Award,
+  BookOpen,
+  Briefcase,
+  Camera,
+  Check,
+  ChevronDown,
+  Code2,
+  Coffee,
+  FlaskConical,
+  Globe,
+  Layers,
+  LoaderCircle,
+  MessageCircle,
+  Palette,
+  Trash2,
+  Trophy,
+  type LucideIcon,
+} from "lucide-react";
 import { toast } from "sonner";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  ACADEMIC_YEARS,
+  CASUAL_VIBE_OPTIONS,
+  MAHIDOL_FACULTIES,
+  SERIOUS_VIBE_OPTIONS,
+} from "@/features/auth/onboarding-constants";
 import { useMediaUrl } from "@/hooks/use-media-url";
 import { useTranslation } from "@/hooks/use-translation";
 import {
@@ -23,7 +47,6 @@ import {
 } from "@/lib/db/media-store";
 import { cn } from "@/lib/utils";
 import {
-  OPEN_TO_OPTIONS,
   updateProfileSchema,
   type UpdateProfileSchemaInput,
 } from "@/lib/validation";
@@ -32,6 +55,7 @@ import { userService } from "@/services";
 import { useAuthStore } from "@/stores/auth-store";
 import { useUiStore } from "@/stores/ui-store";
 import type { OpenToOption, UserProfile } from "@/types";
+import { TagChipInput } from "./tag-chip-input";
 
 export interface EditProfileDialogProps {
   open: boolean;
@@ -40,27 +64,7 @@ export interface EditProfileDialogProps {
   onSaved: (updated: UserProfile) => void;
 }
 
-const MAHIDOL_FACULTIES = [
-  "Information and Communication Technology",
-  "Mahidol University International College (MUIC)",
-  "Engineering",
-  "Science",
-  "Liberal Arts",
-  "College of Music",
-  "Pharmacy",
-  "Medical Technology",
-  "Nursing",
-  "Environment and Resource Studies",
-  "Social Sciences and Humanities",
-  "Physical Therapy",
-  "Medicine Siriraj Hospital",
-  "Medicine Ramathibodi Hospital",
-  "Dentistry",
-  "Veterinary Science",
-  "Public Health",
-] as const;
-
-const QUICK_INTEREST_SUGGESTIONS = [
+const INTEREST_SUGGESTIONS = [
   "Badminton",
   "Board Games",
   "Sketching",
@@ -69,7 +73,41 @@ const QUICK_INTEREST_SUGGESTIONS = [
   "Web Development",
   "UI/UX Design",
   "Cafe Hopping",
+  "Running",
+  "Gaming",
+  "Music",
 ] as const;
+
+const SKILL_SUGGESTIONS = [
+  "TypeScript",
+  "React",
+  "Next.js",
+  "Python",
+  "Figma",
+  "UI/UX",
+  "Pitching",
+  "Marketing",
+  "Video Editing",
+  "Illustration",
+  "Data Analysis",
+  "C++",
+] as const;
+
+const EDIT_OPEN_TO_ICONS: Record<OpenToOption, LucideIcon> = {
+  hangouts: Coffee,
+  sports: Trophy,
+  hobbies: Palette,
+  study_groups: BookOpen,
+  projects: Layers,
+  competitions: Award,
+  hackathons: Code2,
+  research: FlaskConical,
+};
+
+type SectionKey = "identity" | "vibe" | "social";
+
+const INPUT_CLASS =
+  "h-11 w-full rounded-[12px] border border-[#D8E1EC] bg-[#F8FAFC]/60 text-sm text-slate-900 placeholder:text-slate-400 transition-colors hover:border-[#B6C5D8] focus:border-[#17468C] focus:bg-white motion-reduce:transition-none";
 
 function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -77,21 +115,6 @@ function getInitials(name: string): string {
     .slice(0, 2)
     .map((p) => p[0]?.toUpperCase() ?? "")
     .join("");
-}
-
-function parseCommaList(raw: string, maxItems: number): string[] {
-  const seen = new Set<string>();
-  const out: string[] = [];
-  for (const part of raw.split(",")) {
-    const cleaned = part.trim();
-    if (!cleaned) continue;
-    const key = cleaned.toLocaleLowerCase();
-    if (seen.has(key)) continue;
-    seen.add(key);
-    out.push(cleaned);
-    if (out.length >= maxItems) break;
-  }
-  return out;
 }
 
 function localizeFieldError(
@@ -128,12 +151,14 @@ function EditProfileForm({
   const { t } = useTranslation();
   const refreshCurrentUser = useAuthStore((s) => s.refreshCurrentUser);
   const bumpDataRevision = useUiStore((s) => s.bumpDataRevision);
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  const [interestsText, setInterestsText] = useState(
-    profile.interests.join(", "),
-  );
-  const [skillsText, setSkillsText] = useState(profile.skills.join(", "));
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const yearButtonRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const identityRef = useRef<HTMLElement | null>(null);
+  const vibeRef = useRef<HTMLElement | null>(null);
+  const socialRef = useRef<HTMLElement | null>(null);
+
+  const [activeSection, setActiveSection] = useState<SectionKey>("identity");
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [tempUploadedUri, setTempUploadedUri] = useState<string | null>(null);
 
@@ -142,7 +167,7 @@ function EditProfileForm({
     control,
     handleSubmit,
     setValue,
-    formState: { errors, isSubmitting },
+    formState: { errors, isSubmitting, isDirty },
   } = useForm<UpdateProfileSchemaInput>({
     resolver: zodResolver(updateProfileSchema),
     defaultValues: {
@@ -168,17 +193,36 @@ function EditProfileForm({
   const watchedAvatarUrl = useWatch({ control, name: "avatarUrl" });
   const watchedDisplayName = useWatch({ control, name: "displayName" });
   const watchedBio = useWatch({ control, name: "bio" });
+  const watchedYear = useWatch({ control, name: "year" });
   const watchedInterests = useWatch({ control, name: "interests" });
+  const watchedSkills = useWatch({ control, name: "skills" });
   const watchedOpenTo = useWatch({ control, name: "openTo" });
   const watchedSocial = useWatch({ control, name: "socialLinks" });
 
   const resolvedAvatarSrc = useMediaUrl(watchedAvatarUrl ?? null);
+  const bioLength = (watchedBio ?? "").length;
 
   const facultyOptions: readonly string[] = MAHIDOL_FACULTIES.includes(
     profile.faculty as (typeof MAHIDOL_FACULTIES)[number],
   )
     ? MAHIDOL_FACULTIES
     : [profile.faculty, ...MAHIDOL_FACULTIES];
+
+  const handleJumpToSection = (section: SectionKey) => {
+    setActiveSection(section);
+    const refMap: Record<SectionKey, React.RefObject<HTMLElement | null>> = {
+      identity: identityRef,
+      vibe: vibeRef,
+      social: socialRef,
+    };
+    const prefersReduced =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    refMap[section].current?.scrollIntoView({
+      behavior: prefersReduced ? "auto" : "smooth",
+      block: "start",
+    });
+  };
 
   const handleAvatarFileChange = async (
     e: React.ChangeEvent<HTMLInputElement>,
@@ -216,26 +260,32 @@ function EditProfileForm({
     setValue("avatarUrl", null, { shouldDirty: true, shouldValidate: true });
   };
 
+  const handleYearKeyDown = (
+    e: React.KeyboardEvent<HTMLButtonElement>,
+    index: number,
+  ) => {
+    let nextIndex: number | null = null;
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") {
+      nextIndex = (index + 1) % ACADEMIC_YEARS.length;
+    } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
+      nextIndex = (index - 1 + ACADEMIC_YEARS.length) % ACADEMIC_YEARS.length;
+    }
+    if (nextIndex !== null) {
+      e.preventDefault();
+      setValue("year", ACADEMIC_YEARS[nextIndex], {
+        shouldDirty: true,
+        shouldValidate: true,
+      });
+      yearButtonRefs.current[nextIndex]?.focus();
+    }
+  };
+
   const handleToggleOpenTo = (option: OpenToOption) => {
     const current = watchedOpenTo ?? [];
     const next = current.includes(option)
       ? current.filter((item) => item !== option)
       : [...current, option];
     setValue("openTo", next, { shouldDirty: true, shouldValidate: true });
-  };
-
-  const handleToggleQuickInterest = (interest: string) => {
-    const current = parseCommaList(interestsText, 15);
-    const exists = current.some(
-      (item) => item.toLocaleLowerCase() === interest.toLocaleLowerCase(),
-    );
-    const next = exists
-      ? current.filter(
-          (item) => item.toLocaleLowerCase() !== interest.toLocaleLowerCase(),
-        )
-      : [...current, interest].slice(0, 15);
-    setInterestsText(next.join(", "));
-    setValue("interests", next, { shouldDirty: true, shouldValidate: true });
   };
 
   const handleSocialChange = (
@@ -294,7 +344,6 @@ function EditProfileForm({
       return;
     }
 
-    // Clean up replaced local blob avatar if any
     if (
       profile.avatarUrl &&
       isBlobDbUri(profile.avatarUrl) &&
@@ -311,9 +360,11 @@ function EditProfileForm({
     toast.success(t.editProfile.savedToast);
   };
 
-  const normalizedInterestSet = new Set(
-    (watchedInterests ?? []).map((i) => i.toLocaleLowerCase()),
-  );
+  const quickJumpItems: readonly { id: SectionKey; label: string }[] = [
+    { id: "identity", label: t.editProfile.sectionIdentity },
+    { id: "vibe", label: t.editProfile.sectionVibe },
+    { id: "social", label: t.editProfile.sectionSocial },
+  ];
 
   return (
     <form
@@ -323,26 +374,59 @@ function EditProfileForm({
       noValidate
       className="flex min-h-0 flex-1 flex-col"
     >
-      <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-5 sm:px-6">
-        {/* Avatar Section */}
-        <div className="flex flex-wrap items-center gap-4 rounded-2xl border border-border-subtle bg-canvas/60 p-4">
-          <Avatar className="size-20 shrink-0 ring-2 ring-brand-blue-tint">
-            {resolvedAvatarSrc && (
-              <AvatarImage
-                src={resolvedAvatarSrc}
-                alt={watchedDisplayName || profile.displayName}
-                data-testid="edit-profile-avatar-preview"
-              />
-            )}
-            <AvatarFallback className="bg-brand-blue-tint text-lg font-bold text-brand-blue">
-              {getInitials(watchedDisplayName || profile.displayName)}
-            </AvatarFallback>
-          </Avatar>
+      {/* Sticky White Header + Quick-Jump Section Pills */}
+      <DialogHeader className="shrink-0 gap-0 border-b border-[#E5EBF2] bg-white px-5 pt-5 pb-3.5 pr-14 sm:px-6">
+        <DialogTitle className="text-lg font-bold tracking-tight text-slate-900">
+          {t.editProfile.modalTitle}
+        </DialogTitle>
+        <DialogDescription className="mt-1 text-sm text-slate-500">
+          {t.editProfile.modalDescription}
+        </DialogDescription>
 
-          <div className="min-w-0 flex-1 space-y-2">
-            <p className="text-sm font-semibold text-ink">
-              {t.editProfile.avatarLabel}
-            </p>
+        <nav
+          aria-label={t.editProfile.modalTitle}
+          data-testid="edit-profile-quick-jump"
+          className="mt-3 flex flex-wrap items-center gap-1.5"
+        >
+          {quickJumpItems.map((item) => {
+            const active = activeSection === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                data-testid={`edit-jump-${item.id}`}
+                aria-current={active ? "true" : undefined}
+                onClick={() => handleJumpToSection(item.id)}
+                className={cn(
+                  "inline-flex min-h-9 items-center rounded-full px-3 text-xs font-semibold transition-colors",
+                  active
+                    ? "bg-[#17468C] text-white"
+                    : "bg-[#F4F6F9] text-slate-600 hover:bg-slate-200/70 hover:text-slate-900",
+                )}
+              >
+                {item.label}
+              </button>
+            );
+          })}
+        </nav>
+      </DialogHeader>
+
+      {/* Scrollable 3-Card Section Body */}
+      <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-4 py-5 sm:px-6">
+        {/* ================================================================
+            SECTION CARD 1: Profile Photo, Identity & Aligned Academic Grid
+           ================================================================ */}
+        <section
+          ref={identityRef}
+          data-testid="edit-section-identity"
+          className="scroll-mt-4 space-y-5 rounded-2xl border border-[#E5EBF2] bg-white p-5"
+        >
+          <h3 className="text-sm font-bold tracking-tight text-slate-900">
+            {t.editProfile.sectionIdentity}
+          </h3>
+
+          {/* Tactile Avatar Card Row */}
+          <div className="flex flex-wrap items-center gap-4 rounded-[12px] border border-[#E5EBF2] bg-[#F8FAFC]/70 p-3.5">
             <input
               ref={fileInputRef}
               type="file"
@@ -353,359 +437,555 @@ function EditProfileForm({
               }}
               className="sr-only"
             />
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                disabled={uploadingAvatar}
-                onClick={() => fileInputRef.current?.click()}
-                className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border-subtle bg-surface-card px-3.5 text-xs font-semibold text-ink hover:border-brand-blue/40 hover:bg-brand-blue-tint hover:text-brand-blue disabled:opacity-60"
+
+            <button
+              type="button"
+              disabled={uploadingAvatar}
+              onClick={() => fileInputRef.current?.click()}
+              aria-label={t.editProfile.changeAvatar}
+              className="group relative shrink-0 rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#17468C]"
+            >
+              <Avatar className="size-20 ring-4 ring-slate-100">
+                {resolvedAvatarSrc && (
+                  <AvatarImage
+                    src={resolvedAvatarSrc}
+                    alt={watchedDisplayName || profile.displayName}
+                    data-testid="edit-profile-avatar-preview"
+                  />
+                )}
+                <AvatarFallback className="bg-[#EAF1FC] text-lg font-bold text-[#17468C]">
+                  {getInitials(watchedDisplayName || profile.displayName)}
+                </AvatarFallback>
+              </Avatar>
+              <span
+                aria-hidden="true"
+                className="absolute inset-0 flex items-center justify-center rounded-full bg-slate-950/45 text-white opacity-0 transition-opacity group-hover:opacity-100"
               >
                 {uploadingAvatar ? (
-                  <LoaderCircle
-                    className="size-4 animate-spin"
-                    aria-hidden="true"
-                  />
+                  <LoaderCircle className="size-5 animate-spin" />
                 ) : (
-                  <Camera className="size-4" aria-hidden="true" />
+                  <Camera className="size-5" />
                 )}
-                <span>
-                  {uploadingAvatar
-                    ? t.editProfile.uploadingAvatar
-                    : t.editProfile.changeAvatar}
-                </span>
-              </button>
+              </span>
+            </button>
 
-              {watchedAvatarUrl && (
+            <div className="min-w-0 flex-1 space-y-2">
+              <div>
+                <p className="text-sm font-semibold text-slate-900">
+                  {t.editProfile.avatarLabel}
+                </p>
+                <p className="text-xs text-slate-500">
+                  {t.editProfile.avatarHint}
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
-                  onClick={handleRemoveAvatar}
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-border-subtle bg-surface-card px-3 text-xs font-semibold text-muted-ink hover:border-destructive/40 hover:text-destructive"
+                  disabled={uploadingAvatar}
+                  onClick={() => fileInputRef.current?.click()}
+                  className="inline-flex min-h-11 items-center gap-2 rounded-[12px] border border-[#D8E1EC] bg-white px-3.5 text-xs font-semibold text-slate-800 transition-colors hover:border-[#17468C]/40 hover:bg-[#EAF1FC]/50 hover:text-[#17468C] disabled:opacity-60"
                 >
-                  <Trash2 className="size-3.5" aria-hidden="true" />
-                  <span>{t.editProfile.removeAvatar}</span>
+                  {uploadingAvatar ? (
+                    <LoaderCircle
+                      className="size-4 animate-spin"
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <Camera className="size-4" aria-hidden="true" />
+                  )}
+                  <span>
+                    {uploadingAvatar
+                      ? t.editProfile.uploadingAvatar
+                      : t.editProfile.changeAvatar}
+                  </span>
                 </button>
+
+                {watchedAvatarUrl && (
+                  <button
+                    type="button"
+                    onClick={handleRemoveAvatar}
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-[12px] px-3 text-xs font-semibold text-rose-600 transition-colors hover:bg-rose-50"
+                  >
+                    <Trash2 className="size-3.5" aria-hidden="true" />
+                    <span>{t.editProfile.removeAvatar}</span>
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Display Name */}
+          <div className="space-y-1.5">
+            <label
+              htmlFor="edit-profile-display-name"
+              className="block text-sm leading-5 font-semibold text-slate-900"
+            >
+              {t.editProfile.displayNameLabel}
+            </label>
+            <input
+              id="edit-profile-display-name"
+              type="text"
+              maxLength={60}
+              data-testid="edit-profile-display-name"
+              {...register("displayName")}
+              className={cn(INPUT_CLASS, "px-3.5")}
+            />
+            {errors.displayName && (
+              <p role="alert" className="text-xs font-semibold text-destructive">
+                {localizeFieldError(
+                  "displayName",
+                  errors.displayName.message,
+                  t,
+                )}
+              </p>
+            )}
+          </div>
+
+          {/* Bio with Amber-Warning Live Counter */}
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <label
+                htmlFor="edit-profile-bio"
+                className="text-sm leading-5 font-semibold text-slate-900"
+              >
+                {t.editProfile.bioLabel}
+              </label>
+              <span
+                className={cn(
+                  "text-xs font-medium tabular-nums",
+                  bioLength >= 360
+                    ? "font-semibold text-amber-700"
+                    : "text-slate-500",
+                )}
+              >
+                {bioLength} / 400
+              </span>
+            </div>
+            <textarea
+              id="edit-profile-bio"
+              rows={3}
+              maxLength={400}
+              data-testid="edit-profile-bio"
+              placeholder={t.editProfile.bioPlaceholder}
+              {...register("bio")}
+              className="w-full rounded-[12px] border border-[#D8E1EC] bg-[#F8FAFC]/60 px-3.5 py-2.5 text-sm leading-relaxed text-slate-900 placeholder:text-slate-400 transition-colors hover:border-[#B6C5D8] focus:border-[#17468C] focus:bg-white"
+            />
+          </div>
+
+          {/* Row 1 (Zero-Misalignment 2-Column Grid): Faculty & Major */}
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <label
+                htmlFor="edit-profile-faculty"
+                className="block text-sm leading-5 font-semibold text-slate-900"
+              >
+                {t.editProfile.facultyLabel}
+              </label>
+              <div className="relative">
+                <select
+                  id="edit-profile-faculty"
+                  data-testid="edit-profile-faculty"
+                  {...register("faculty")}
+                  className={cn(
+                    INPUT_CLASS,
+                    "appearance-none truncate pr-10 pl-3.5",
+                  )}
+                >
+                  {facultyOptions.map((fac) => (
+                    <option key={fac} value={fac}>
+                      {fac}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown
+                  className="pointer-events-none absolute top-1/2 right-3.5 size-4 -translate-y-1/2 text-slate-500"
+                  aria-hidden="true"
+                />
+              </div>
+              {errors.faculty && (
+                <p role="alert" className="text-xs font-semibold text-destructive">
+                  {localizeFieldError("faculty", errors.faculty.message, t)}
+                </p>
+              )}
+            </div>
+
+            <div className="space-y-1.5">
+              <label
+                htmlFor="edit-profile-major"
+                className="block text-sm leading-5 font-semibold text-slate-900"
+              >
+                {t.editProfile.majorLabel}
+              </label>
+              <input
+                id="edit-profile-major"
+                type="text"
+                maxLength={120}
+                data-testid="edit-profile-major"
+                {...register("major")}
+                className={cn(INPUT_CLASS, "px-3.5")}
+              />
+              {errors.major && (
+                <p role="alert" className="text-xs font-semibold text-destructive">
+                  {localizeFieldError("major", errors.major.message, t)}
+                </p>
               )}
             </div>
           </div>
-        </div>
 
-        {/* Display Name */}
-        <div className="space-y-1.5">
-          <label
-            htmlFor="edit-profile-display-name"
-            className="block text-sm font-semibold text-ink"
-          >
-            {t.editProfile.displayNameLabel}
-          </label>
-          <input
-            id="edit-profile-display-name"
-            type="text"
-            maxLength={60}
-            data-testid="edit-profile-display-name"
-            {...register("displayName")}
-            className="min-h-11 w-full rounded-xl border border-input bg-surface-card px-3.5 text-sm text-ink placeholder:text-muted-ink focus:border-brand-blue"
-          />
-          {errors.displayName && (
-            <p role="alert" className="text-xs font-medium text-destructive">
-              {localizeFieldError(
-                "displayName",
-                errors.displayName.message,
-                t,
-              )}
-            </p>
-          )}
-        </div>
-
-        {/* Bio */}
-        <div className="space-y-1.5">
-          <div className="flex items-center justify-between">
-            <label
-              htmlFor="edit-profile-bio"
-              className="text-sm font-semibold text-ink"
-            >
-              {t.editProfile.bioLabel}
-            </label>
-            <span className="text-xs tabular-nums text-muted-ink">
-              {(watchedBio ?? "").length} / 400
-            </span>
-          </div>
-          <textarea
-            id="edit-profile-bio"
-            rows={3}
-            maxLength={400}
-            data-testid="edit-profile-bio"
-            placeholder={t.editProfile.bioPlaceholder}
-            {...register("bio")}
-            className="w-full rounded-xl border border-input bg-surface-card px-3.5 py-2.5 text-sm leading-relaxed text-ink placeholder:text-muted-ink focus:border-brand-blue"
-          />
-        </div>
-
-        {/* Academic Info: Faculty + Major + Year */}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-12">
-          <div className="space-y-1.5 sm:col-span-6">
-            <label
-              htmlFor="edit-profile-faculty"
-              className="block text-sm font-semibold text-ink"
-            >
-              {t.editProfile.facultyLabel}
-            </label>
-            <select
-              id="edit-profile-faculty"
-              data-testid="edit-profile-faculty"
-              {...register("faculty")}
-              className="min-h-11 w-full rounded-xl border border-input bg-surface-card px-3 text-sm text-ink focus:border-brand-blue"
-            >
-              {facultyOptions.map((fac) => (
-                <option key={fac} value={fac}>
-                  {fac}
-                </option>
-              ))}
-            </select>
-            {errors.faculty && (
-              <p role="alert" className="text-xs font-medium text-destructive">
-                {localizeFieldError("faculty", errors.faculty.message, t)}
-              </p>
-            )}
-          </div>
-
-          <div className="space-y-1.5 sm:col-span-4">
-            <label
-              htmlFor="edit-profile-major"
-              className="block text-sm font-semibold text-ink"
-            >
-              {t.editProfile.majorLabel}
-            </label>
-            <input
-              id="edit-profile-major"
-              type="text"
-              maxLength={120}
-              data-testid="edit-profile-major"
-              {...register("major")}
-              className="min-h-11 w-full rounded-xl border border-input bg-surface-card px-3.5 text-sm text-ink focus:border-brand-blue"
-            />
-            {errors.major && (
-              <p role="alert" className="text-xs font-medium text-destructive">
-                {localizeFieldError("major", errors.major.message, t)}
-              </p>
-            )}
-          </div>
-
-          <div className="space-y-1.5 sm:col-span-2">
-            <label
-              htmlFor="edit-profile-year"
-              className="block text-sm font-semibold text-ink"
+          {/* Row 2 (Full Width): Academic Year 1-Click Segmented Pills */}
+          <div className="space-y-2">
+            <span
+              id="edit-profile-year-label"
+              className="block text-sm leading-5 font-semibold text-slate-900"
             >
               {t.editProfile.yearLabel}
-            </label>
-            <select
-              id="edit-profile-year"
-              data-testid="edit-profile-year"
-              {...register("year", { valueAsNumber: true })}
-              className="min-h-11 w-full rounded-xl border border-input bg-surface-card px-3 text-sm tabular-nums text-ink focus:border-brand-blue"
+            </span>
+            <div
+              role="radiogroup"
+              aria-labelledby="edit-profile-year-label"
+              data-testid="edit-profile-year-group"
+              className="grid grid-cols-3 gap-2 sm:grid-cols-6"
             >
-              {[1, 2, 3, 4, 5, 6].map((yr) => (
-                <option key={yr} value={yr}>
-                  {yr}
-                </option>
-              ))}
-            </select>
+              {ACADEMIC_YEARS.map((yr, idx) => {
+                const selected = watchedYear === yr;
+                return (
+                  <button
+                    key={yr}
+                    ref={(el) => {
+                      yearButtonRefs.current[idx] = el;
+                    }}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    tabIndex={selected ? 0 : -1}
+                    data-testid={`edit-profile-year-${yr}`}
+                    onClick={() =>
+                      setValue("year", yr, {
+                        shouldDirty: true,
+                        shouldValidate: true,
+                      })
+                    }
+                    onKeyDown={(e) => handleYearKeyDown(e, idx)}
+                    className={cn(
+                      "inline-flex min-h-11 items-center justify-center gap-1 rounded-[12px] border px-2 text-xs font-semibold tabular-nums transition-all sm:text-sm motion-reduce:transition-none",
+                      selected
+                        ? "border-[#17468C] bg-[#17468C] text-white shadow-xs ring-2 ring-[#17468C]/20"
+                        : "border-[#E5EBF2] bg-white text-slate-800 hover:border-[#17468C]/40 hover:bg-[#EAF1FC]/60 hover:text-[#17468C]",
+                    )}
+                  >
+                    {selected && (
+                      <Check
+                        className="size-3.5 shrink-0 stroke-[2.5]"
+                        aria-hidden="true"
+                      />
+                    )}
+                    <span>
+                      {t.onboarding.yearPillPrefix} {yr}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
             {errors.year && (
-              <p role="alert" className="text-xs font-medium text-destructive">
+              <p role="alert" className="text-xs font-semibold text-destructive">
                 {localizeFieldError("year", errors.year.message, t)}
               </p>
             )}
           </div>
-        </div>
+        </section>
 
-        {/* Interests + Quick Campus Suggestions */}
-        <div className="space-y-2">
-          <label
-            htmlFor="edit-profile-interests"
-            className="block text-sm font-semibold text-ink"
-          >
-            {t.editProfile.interestsLabel}
-          </label>
-          <input
+        {/* ================================================================
+            SECTION CARD 2: Interactive Interests, Skills & Dual-Mode Open To
+           ================================================================ */}
+        <section
+          ref={vibeRef}
+          data-testid="edit-section-vibe"
+          className="scroll-mt-4 space-y-6 rounded-2xl border border-[#E5EBF2] bg-white p-5"
+        >
+          <h3 className="text-sm font-bold tracking-tight text-slate-900">
+            {t.editProfile.sectionVibe}
+          </h3>
+
+          {/* Interactive Interests Chip Editor (Warm Gold) */}
+          <TagChipInput
             id="edit-profile-interests"
-            type="text"
-            data-testid="edit-profile-interests"
-            value={interestsText}
-            onChange={(e) => {
-              const raw = e.target.value;
-              setInterestsText(raw);
-              setValue("interests", parseCommaList(raw, 15), {
+            testIdPrefix="edit-profile-interests"
+            label={t.editProfile.interestsLabel}
+            helperText={t.editProfile.interestsHint}
+            placeholder={t.editProfile.interestsAddPlaceholder}
+            addLabel={t.editProfile.addTag}
+            removeAriaPrefix={t.editProfile.removeTagAria}
+            suggestionsLabel={t.editProfile.suggestionsLabel}
+            selectedCountLabel={t.editProfile.selectedCount}
+            minCountLabel={t.editProfile.minCount}
+            value={watchedInterests ?? []}
+            suggestions={INTEREST_SUGGESTIONS}
+            maxItems={15}
+            minRequired={1}
+            tone="gold"
+            error={localizeFieldError(
+              "interests",
+              errors.interests?.message,
+              t,
+            )}
+            onChange={(next) =>
+              setValue("interests", next, {
                 shouldDirty: true,
                 shouldValidate: true,
-              });
-            }}
-            placeholder={t.editProfile.interestsPlaceholder}
-            className="min-h-11 w-full rounded-xl border border-input bg-surface-card px-3.5 text-sm text-ink placeholder:text-muted-ink focus:border-brand-blue"
+              })
+            }
           />
-          <p className="text-xs text-muted-ink">{t.editProfile.interestsHint}</p>
-          <div className="flex flex-wrap gap-1.5">
-            {QUICK_INTEREST_SUGGESTIONS.map((item) => {
-              const active = normalizedInterestSet.has(
-                item.toLocaleLowerCase(),
-              );
-              return (
-                <button
-                  key={item}
-                  type="button"
-                  onClick={() => handleToggleQuickInterest(item)}
-                  className={cn(
-                    "min-h-9 rounded-full border px-3 text-xs font-semibold transition-colors",
-                    active
-                      ? "border-brand-gold bg-brand-gold-tint text-brand-gold-text"
-                      : "border-border-subtle bg-canvas text-muted-ink hover:text-ink",
-                  )}
-                >
-                  {active ? "✓ " : "+ "}
-                  {item}
-                </button>
-              );
-            })}
+
+          {/* Interactive Skills Chip Editor (Mahidol Blue) */}
+          <div className="border-t border-[#E5EBF2] pt-5">
+            <TagChipInput
+              id="edit-profile-skills"
+              testIdPrefix="edit-profile-skills"
+              label={t.editProfile.skillsLabel}
+              placeholder={t.editProfile.skillsAddPlaceholder}
+              addLabel={t.editProfile.addTag}
+              removeAriaPrefix={t.editProfile.removeTagAria}
+              suggestionsLabel={t.editProfile.suggestionsLabel}
+              selectedCountLabel={t.editProfile.selectedCount}
+              value={watchedSkills ?? []}
+              suggestions={SKILL_SUGGESTIONS}
+              maxItems={20}
+              tone="blue"
+              onChange={(next) =>
+                setValue("skills", next, {
+                  shouldDirty: true,
+                  shouldValidate: true,
+                })
+              }
+            />
           </div>
-          {errors.interests && (
-            <p role="alert" className="text-xs font-medium text-destructive">
-              {localizeFieldError(
-                "interests",
-                errors.interests.message,
-                t,
-              )}
-            </p>
-          )}
-        </div>
 
-        {/* Skills */}
-        <div className="space-y-1.5">
-          <label
-            htmlFor="edit-profile-skills"
-            className="block text-sm font-semibold text-ink"
-          >
-            {t.editProfile.skillsLabel}
-          </label>
-          <input
-            id="edit-profile-skills"
-            type="text"
-            data-testid="edit-profile-skills"
-            value={skillsText}
-            onChange={(e) => {
-              const raw = e.target.value;
-              setSkillsText(raw);
-              setValue("skills", parseCommaList(raw, 20), {
-                shouldDirty: true,
-                shouldValidate: true,
-              });
-            }}
-            placeholder={t.editProfile.skillsPlaceholder}
-            className="min-h-11 w-full rounded-xl border border-input bg-surface-card px-3.5 text-sm text-ink placeholder:text-muted-ink focus:border-brand-blue"
-          />
-        </div>
+          {/* Dual-Mode Grouped Open To Picker */}
+          <div className="space-y-4 border-t border-[#E5EBF2] pt-5">
+            <div>
+              <p className="text-sm font-semibold text-slate-900">
+                {t.editProfile.openToLabel}
+              </p>
+              <p className="mt-0.5 text-xs text-slate-500">
+                {t.editProfile.openToHint}
+              </p>
+            </div>
 
-        {/* Open To */}
-        <div className="space-y-2">
-          <p className="text-sm font-semibold text-ink">
-            {t.editProfile.openToLabel}
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {OPEN_TO_OPTIONS.map((opt) => {
-              const selected = (watchedOpenTo ?? []).includes(opt);
-              return (
-                <button
-                  key={opt}
-                  type="button"
-                  onClick={() => handleToggleOpenTo(opt)}
-                  aria-pressed={selected}
-                  className={cn(
-                    "inline-flex min-h-11 items-center rounded-full border px-3.5 text-xs font-semibold transition-colors",
-                    selected
-                      ? "border-mode-casual-border bg-mode-casual-tint text-mode-casual-text"
-                      : "border-border-subtle bg-canvas text-muted-ink hover:text-ink",
-                  )}
-                >
-                  {t.connect.openToOptions[opt]}
-                </button>
-              );
-            })}
+            {/* Casual & Fun (Teal #0D9488) */}
+            <div
+              data-testid="edit-open-to-casual"
+              className="space-y-2"
+            >
+              <div className="flex items-center gap-2">
+                <span
+                  aria-hidden="true"
+                  className="size-2 shrink-0 rounded-full bg-[#0D9488]"
+                />
+                <span className="text-xs font-semibold text-[#115E59]">
+                  {t.onboarding.vibeGroupCasual}
+                </span>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {CASUAL_VIBE_OPTIONS.map((opt) => {
+                  const selected = (watchedOpenTo ?? []).includes(opt);
+                  const Icon = EDIT_OPEN_TO_ICONS[opt];
+                  return (
+                    <button
+                      key={opt}
+                      type="button"
+                      data-testid={`edit-profile-open-to-${opt}`}
+                      aria-pressed={selected}
+                      onClick={() => handleToggleOpenTo(opt)}
+                      className={cn(
+                        "inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition-all motion-reduce:transition-none",
+                        selected
+                          ? "border-[#0D9488] bg-[#CCFBF1]/75 text-[#115E59] shadow-2xs"
+                          : "border-[#E2E8F0] bg-white text-slate-700 hover:border-[#0D9488]/50 hover:bg-[#CCFBF1]/25 hover:text-[#115E59]",
+                      )}
+                    >
+                      <Icon className="size-3.5 shrink-0" aria-hidden="true" />
+                      <span>{t.connect.openToOptions[opt]}</span>
+                      {selected && (
+                        <Check
+                          className="size-3.5 shrink-0 stroke-[2.5] text-[#0D9488]"
+                          aria-hidden="true"
+                        />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Teams & Projects (Indigo #4338CA) */}
+            <div
+              data-testid="edit-open-to-serious"
+              className="space-y-2"
+            >
+              <div className="flex items-center gap-2">
+                <span
+                  aria-hidden="true"
+                  className="size-2 shrink-0 rounded-full bg-[#4338CA]"
+                />
+                <span className="text-xs font-semibold text-[#312E81]">
+                  {t.onboarding.vibeGroupSerious}
+                </span>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {SERIOUS_VIBE_OPTIONS.map((opt) => {
+                  const selected = (watchedOpenTo ?? []).includes(opt);
+                  const Icon = EDIT_OPEN_TO_ICONS[opt];
+                  return (
+                    <button
+                      key={opt}
+                      type="button"
+                      data-testid={`edit-profile-open-to-${opt}`}
+                      aria-pressed={selected}
+                      onClick={() => handleToggleOpenTo(opt)}
+                      className={cn(
+                        "inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition-all motion-reduce:transition-none",
+                        selected
+                          ? "border-[#4338CA] bg-[#E0E7FF]/80 text-[#312E81] shadow-2xs"
+                          : "border-[#E2E8F0] bg-white text-slate-700 hover:border-[#4338CA]/50 hover:bg-[#E0E7FF]/30 hover:text-[#312E81]",
+                      )}
+                    >
+                      <Icon className="size-3.5 shrink-0" aria-hidden="true" />
+                      <span>{t.connect.openToOptions[opt]}</span>
+                      {selected && (
+                        <Check
+                          className="size-3.5 shrink-0 stroke-[2.5] text-[#4338CA]"
+                          aria-hidden="true"
+                        />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
           </div>
-        </div>
+        </section>
 
-        {/* Social Links */}
-        <div className="space-y-3 border-t border-border-subtle pt-4">
-          <p className="text-sm font-semibold text-ink">
+        {/* ================================================================
+            SECTION CARD 3: Guided Social Links With Platform Icons
+           ================================================================ */}
+        <section
+          ref={socialRef}
+          data-testid="edit-section-social"
+          className="scroll-mt-4 space-y-4 rounded-2xl border border-[#E5EBF2] bg-white p-5"
+        >
+          <h3 className="text-sm font-bold tracking-tight text-slate-900">
             {t.editProfile.socialLinksLabel}
-          </p>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div className="space-y-1">
+          </h3>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            {/* Instagram */}
+            <div className="space-y-1.5">
               <label
                 htmlFor="social-instagram"
-                className="block text-xs font-semibold text-muted-ink"
+                className="block text-xs font-semibold text-slate-700"
               >
                 {t.editProfile.instagramLabel}
               </label>
-              <input
-                id="social-instagram"
-                type="text"
-                value={watchedSocial?.instagram ?? ""}
-                onChange={(e) =>
-                  handleSocialChange("instagram", e.target.value)
-                }
-                placeholder="@yourhandle"
-                className="min-h-11 w-full rounded-xl border border-input bg-surface-card px-3 text-sm text-ink placeholder:text-muted-ink focus:border-brand-blue"
-              />
+              <div className="relative">
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-1/2 left-2.5 flex size-7 -translate-y-1/2 items-center justify-center rounded-lg bg-slate-100 text-slate-500"
+                >
+                  <AtSign className="size-3.5" />
+                </span>
+                <input
+                  id="social-instagram"
+                  type="text"
+                  value={watchedSocial?.instagram ?? ""}
+                  onChange={(e) =>
+                    handleSocialChange("instagram", e.target.value)
+                  }
+                  placeholder="@username"
+                  className={cn(INPUT_CLASS, "pr-3.5 pl-11")}
+                />
+              </div>
             </div>
 
-            <div className="space-y-1">
+            {/* LINE ID */}
+            <div className="space-y-1.5">
               <label
                 htmlFor="social-line"
-                className="block text-xs font-semibold text-muted-ink"
+                className="block text-xs font-semibold text-slate-700"
               >
                 {t.editProfile.lineLabel}
               </label>
-              <input
-                id="social-line"
-                type="text"
-                value={watchedSocial?.line ?? ""}
-                onChange={(e) => handleSocialChange("line", e.target.value)}
-                placeholder="line_id"
-                className="min-h-11 w-full rounded-xl border border-input bg-surface-card px-3 text-sm text-ink placeholder:text-muted-ink focus:border-brand-blue"
-              />
+              <div className="relative">
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-1/2 left-2.5 flex size-7 -translate-y-1/2 items-center justify-center rounded-lg bg-slate-100 text-slate-500"
+                >
+                  <MessageCircle className="size-3.5" />
+                </span>
+                <input
+                  id="social-line"
+                  type="text"
+                  value={watchedSocial?.line ?? ""}
+                  onChange={(e) => handleSocialChange("line", e.target.value)}
+                  placeholder="line_id"
+                  className={cn(INPUT_CLASS, "pr-3.5 pl-11")}
+                />
+              </div>
             </div>
 
-            <div className="space-y-1">
+            {/* GitHub */}
+            <div className="space-y-1.5">
               <label
                 htmlFor="social-github"
-                className="block text-xs font-semibold text-muted-ink"
+                className="block text-xs font-semibold text-slate-700"
               >
                 {t.editProfile.githubLabel}
               </label>
-              <input
-                id="social-github"
-                type="text"
-                value={watchedSocial?.github ?? ""}
-                onChange={(e) => handleSocialChange("github", e.target.value)}
-                placeholder="github-handle"
-                className="min-h-11 w-full rounded-xl border border-input bg-surface-card px-3 text-sm text-ink placeholder:text-muted-ink focus:border-brand-blue"
-              />
+              <div className="relative">
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-1/2 left-2.5 flex size-7 -translate-y-1/2 items-center justify-center rounded-lg bg-slate-100 text-slate-500"
+                >
+                  <Code2 className="size-3.5" />
+                </span>
+                <input
+                  id="social-github"
+                  type="text"
+                  value={watchedSocial?.github ?? ""}
+                  onChange={(e) => handleSocialChange("github", e.target.value)}
+                  placeholder="username"
+                  className={cn(INPUT_CLASS, "pr-3.5 pl-11")}
+                />
+              </div>
             </div>
 
-            <div className="space-y-1">
+            {/* LinkedIn URL */}
+            <div className="space-y-1.5">
               <label
                 htmlFor="social-linkedin"
-                className="block text-xs font-semibold text-muted-ink"
+                className="block text-xs font-semibold text-slate-700"
               >
                 {t.editProfile.linkedinLabel}
               </label>
-              <input
-                id="social-linkedin"
-                type="url"
-                value={watchedSocial?.linkedin ?? ""}
-                onChange={(e) => handleSocialChange("linkedin", e.target.value)}
-                placeholder="https://linkedin.com/in/..."
-                className="min-h-11 w-full rounded-xl border border-input bg-surface-card px-3 text-sm text-ink placeholder:text-muted-ink focus:border-brand-blue"
-              />
+              <div className="relative">
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-1/2 left-2.5 flex size-7 -translate-y-1/2 items-center justify-center rounded-lg bg-slate-100 text-slate-500"
+                >
+                  <Briefcase className="size-3.5" />
+                </span>
+                <input
+                  id="social-linkedin"
+                  type="url"
+                  value={watchedSocial?.linkedin ?? ""}
+                  onChange={(e) =>
+                    handleSocialChange("linkedin", e.target.value)
+                  }
+                  placeholder="https://linkedin.com/in/..."
+                  className={cn(INPUT_CLASS, "pr-3.5 pl-11")}
+                />
+              </div>
               {errors.socialLinks?.linkedin && (
-                <p role="alert" className="text-xs font-medium text-destructive">
+                <p role="alert" className="text-xs font-semibold text-destructive">
                   {localizeFieldError(
                     "socialUrl",
                     errors.socialLinks.linkedin.message,
@@ -715,25 +995,34 @@ function EditProfileForm({
               )}
             </div>
 
-            <div className="space-y-1 sm:col-span-2">
+            {/* Portfolio URL (Full Width) */}
+            <div className="space-y-1.5 sm:col-span-2">
               <label
                 htmlFor="social-portfolio"
-                className="block text-xs font-semibold text-muted-ink"
+                className="block text-xs font-semibold text-slate-700"
               >
                 {t.editProfile.portfolioLabel}
               </label>
-              <input
-                id="social-portfolio"
-                type="url"
-                value={watchedSocial?.portfolio ?? ""}
-                onChange={(e) =>
-                  handleSocialChange("portfolio", e.target.value)
-                }
-                placeholder="https://your-portfolio.example.com"
-                className="min-h-11 w-full rounded-xl border border-input bg-surface-card px-3 text-sm text-ink placeholder:text-muted-ink focus:border-brand-blue"
-              />
+              <div className="relative">
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-1/2 left-2.5 flex size-7 -translate-y-1/2 items-center justify-center rounded-lg bg-slate-100 text-slate-500"
+                >
+                  <Globe className="size-3.5" />
+                </span>
+                <input
+                  id="social-portfolio"
+                  type="url"
+                  value={watchedSocial?.portfolio ?? ""}
+                  onChange={(e) =>
+                    handleSocialChange("portfolio", e.target.value)
+                  }
+                  placeholder="https://your-portfolio.example.com"
+                  className={cn(INPUT_CLASS, "pr-3.5 pl-11")}
+                />
+              </div>
               {errors.socialLinks?.portfolio && (
-                <p role="alert" className="text-xs font-medium text-destructive">
+                <p role="alert" className="text-xs font-semibold text-destructive">
                   {localizeFieldError(
                     "socialUrl",
                     errors.socialLinks.portfolio.message,
@@ -743,29 +1032,50 @@ function EditProfileForm({
               )}
             </div>
           </div>
-        </div>
+        </section>
       </div>
 
-      <DialogFooter className="m-0 shrink-0 flex-row items-center justify-end gap-2 rounded-none border-t border-border-subtle bg-canvas/60 px-5 py-3.5 sm:px-6">
-        <button
-          type="button"
-          onClick={handleCancel}
-          className="inline-flex min-h-11 items-center justify-center rounded-xl border border-border-subtle bg-surface-card px-4 text-sm font-semibold text-ink hover:bg-canvas"
+      {/* Sticky White Smart Footer */}
+      <footer className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-[#E5EBF2] bg-white px-5 py-4 sm:px-6">
+        <div
+          data-testid="edit-profile-dirty-status"
+          className="inline-flex items-center gap-2 text-xs font-medium"
         >
-          {t.editProfile.cancel}
-        </button>
-        <button
-          type="submit"
-          data-testid="edit-profile-submit"
-          disabled={isSubmitting || uploadingAvatar}
-          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-brand-blue px-5 text-sm font-semibold text-white hover:bg-brand-blue-hover disabled:opacity-60"
-        >
-          {isSubmitting && (
-            <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
-          )}
-          <span>{isSubmitting ? t.editProfile.saving : t.editProfile.save}</span>
-        </button>
-      </DialogFooter>
+          <span
+            aria-hidden="true"
+            className={cn(
+              "size-2 shrink-0 rounded-full",
+              isDirty ? "bg-amber-500" : "bg-slate-300",
+            )}
+          />
+          <span className={isDirty ? "text-amber-700" : "text-slate-500"}>
+            {isDirty ? t.editProfile.unsavedChanges : t.editProfile.upToDate}
+          </span>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={handleCancel}
+            className="inline-flex min-h-11 items-center justify-center rounded-[12px] border border-[#D8E1EC] bg-white px-4 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50"
+          >
+            {t.editProfile.cancel}
+          </button>
+          <button
+            type="submit"
+            data-testid="edit-profile-submit"
+            disabled={isSubmitting || uploadingAvatar}
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-[12px] bg-[#17468C] px-6 text-sm font-semibold text-white shadow-2xs transition-colors hover:bg-[#0F3672] disabled:opacity-60"
+          >
+            {isSubmitting && (
+              <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+            )}
+            <span>
+              {isSubmitting ? t.editProfile.saving : t.editProfile.save}
+            </span>
+          </button>
+        </div>
+      </footer>
     </form>
   );
 }
@@ -776,23 +1086,12 @@ export function EditProfileDialog({
   onOpenChange,
   onSaved,
 }: EditProfileDialogProps) {
-  const { t } = useTranslation();
-
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         data-testid="edit-profile-dialog"
-        className="flex max-h-[92dvh] w-[calc(100%-1.5rem)] max-w-2xl flex-col gap-0 overflow-hidden rounded-card border border-border-subtle bg-surface-card p-0 sm:max-w-2xl"
+        className="flex max-h-[90svh] w-[calc(100vw-1.5rem)] max-w-2xl flex-col gap-0 overflow-hidden rounded-2xl border border-[#E5EBF2] bg-[#F8FAFC] p-0 sm:max-w-2xl"
       >
-        <DialogHeader className="shrink-0 border-b border-border-subtle px-5 py-4 pr-14 sm:px-6">
-          <DialogTitle className="text-lg font-bold tracking-tight text-ink">
-            {t.editProfile.modalTitle}
-          </DialogTitle>
-          <DialogDescription className="text-sm text-muted-ink">
-            {t.editProfile.modalDescription}
-          </DialogDescription>
-        </DialogHeader>
-
         {open && (
           <EditProfileForm
             key={`${profile.id}-${profile.updatedAt}`}

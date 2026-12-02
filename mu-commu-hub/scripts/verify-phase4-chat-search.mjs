@@ -83,6 +83,41 @@ try {
     timeout: 10000,
   });
 
+  // 1b. Phase 5.8 Full-Bleed Desktop Layout Check (1440px & 1920px) + Zero Redundant Chrome
+  for (const width of [1440, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.waitForTimeout(80);
+    const fullBleed = await page.evaluate(() => {
+      const ws = document
+        .querySelector('[data-testid="messages-workspace"]')
+        ?.getBoundingClientRect();
+      const sidebar = document.querySelector("aside")?.getBoundingClientRect();
+      return {
+        wsLeft: ws?.left ?? -1,
+        wsRight: ws?.right ?? -1,
+        sidebarRight: sidebar?.right ?? -1,
+        docScrollHeight: document.documentElement.scrollHeight,
+        innerHeight: window.innerHeight,
+        h1Count: document.querySelectorAll("h1").length,
+      };
+    });
+    assert.ok(
+      Math.abs(fullBleed.wsLeft - fullBleed.sidebarRight) <= 2 &&
+        Math.abs(fullBleed.wsRight - width) <= 2,
+      `[${width}px] Messages workspace must sit full-bleed flush between Sidebar and viewport edge, got ${JSON.stringify(fullBleed)}`,
+    );
+    assert.ok(
+      fullBleed.docScrollHeight <= fullBleed.innerHeight + 2,
+      `[${width}px] Outer document must not scroll vertically on /messages (scrollHeight=${fullBleed.docScrollHeight}, innerHeight=${fullBleed.innerHeight})`,
+    );
+    assert.equal(
+      fullBleed.h1Count,
+      1,
+      `Expected exactly 1 clean Inbox heading on /messages, got ${fullBleed.h1Count}`,
+    );
+  }
+  await page.setViewportSize({ width: 1440, height: 900 });
+
   const totalConversations = await page
     .locator('[data-testid="conversation-list-items"] > button')
     .count();
@@ -208,15 +243,29 @@ try {
     state: "detached",
   });
 
-  // Switch to Event Group conv_ev1: verify members popover, View Event link, and send PNG + text via Enter
+  // Switch to Event Group conv_ev1: verify View Event link, zero local-demo banner clutter, Thread Info Panel, and send PNG + text via Enter
   await page.locator('[data-testid="conversation-row-conv_ev1"]').click();
   await page.waitForFunction(
     () => new URLSearchParams(window.location.search).get("conversation") === "conv_ev1",
   );
   await page.waitForSelector('[data-testid="chat-reference-link"]');
+  const timelineInitialText = await page
+    .locator('[data-testid="chat-messages-timeline"]')
+    .innerText();
+  assert.ok(
+    !/Local demo conversation stored in your browser|บทสนทนาตัวอย่างจัดเก็บในเบราว์เซอร์ของคุณ/.test(
+      timelineInitialText,
+    ),
+    "Active chat timeline must NOT show redundant local-demo notice banner",
+  );
+
   await page.locator('[data-testid="chat-members-trigger"]').click();
-  await page.waitForSelector('[data-testid="chat-members-popover"]');
-  await page.keyboard.press("Escape");
+  await page.waitForSelector('[data-testid="thread-info-panel"]');
+  await page.waitForSelector('[data-testid="thread-info-participants"]');
+  await page.locator('[data-testid="chat-info-toggle-btn"]').click();
+  await page.waitForSelector('[data-testid="thread-info-panel"]', {
+    state: "detached",
+  });
 
   await page
     .locator('[data-testid="chat-composer-input"]')
@@ -233,6 +282,18 @@ try {
       hasText: "Phase 4 Badminton Court 4 photo",
     })
     .waitFor({ timeout: 10000 });
+
+  // Open Thread Info Panel via (i) button and verify Shared Photos captures the uploaded PNG
+  await page.locator('[data-testid="chat-info-toggle-btn"]').click();
+  await page.waitForSelector('[data-testid="thread-info-shared-photos"]');
+  assert.ok(
+    (await page.locator('[data-testid="thread-info-shared-photo"]').count()) >= 1,
+    "Thread Info Panel must surface uploaded shared photo thumbnail",
+  );
+  await page.locator('[data-testid="chat-info-toggle-btn"]').click();
+  await page.waitForSelector('[data-testid="thread-info-panel"]', {
+    state: "detached",
+  });
 
   // Verify reload persistence for BOTH event group and DM attachments
   await page.reload({ waitUntil: "networkidle" });
@@ -404,16 +465,28 @@ try {
   await page.goto(`${BASE_URL}/messages`, { waitUntil: "networkidle" });
   assert.equal(await page.evaluate(() => document.documentElement.lang), "th");
   assert.match(
-    await page.locator('[data-testid="messages-new-chat-btn"]').innerText(),
+    (await page
+      .locator('[data-testid="messages-new-chat-btn"]')
+      .getAttribute("aria-label")) || "",
     /แชตใหม่/,
+  );
+  assert.match(
+    await page.locator('[data-testid="messages-inbox-heading"]').innerText(),
+    /แชต/,
   );
 
   await page.locator("header button", { hasText: "TH" }).click();
   await page.waitForTimeout(150);
   assert.equal(await page.evaluate(() => document.documentElement.lang), "en");
   assert.match(
-    await page.locator('[data-testid="messages-new-chat-btn"]').innerText(),
+    (await page
+      .locator('[data-testid="messages-new-chat-btn"]')
+      .getAttribute("aria-label")) || "",
     /New Chat/,
+  );
+  assert.match(
+    await page.locator('[data-testid="messages-inbox-heading"]').innerText(),
+    /Messages/,
   );
 
   await page.keyboard.press("Control+k");
@@ -424,7 +497,7 @@ try {
   );
   await page.keyboard.press("Escape");
 
-  // 11. Responsive 0-horizontal-overflow check across 320px–1440px + Mobile List <-> Thread swap + Mobile Unread Badge
+  // 11. True Full-Screen Mobile Thread Check (390px & 320px) + Responsive 0-horizontal-overflow across 320px–1920px
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`${BASE_URL}/messages`, { waitUntil: "networkidle" });
   await page.waitForSelector('[data-testid="mobile-nav-unread-badge"]');
@@ -432,6 +505,40 @@ try {
   await page.locator('[data-testid="conversation-row-conv_dm2"]').click();
   await page.waitForSelector('[data-testid="chat-thread-pane"]');
   await page.waitForSelector('[data-testid="chat-back-btn"]');
+
+  const mobileFullScreen = await page.evaluate(() => {
+    const container = document
+      .querySelector('[data-testid="chat-thread-container"]')
+      ?.getBoundingClientRect();
+    const header = document
+      .querySelector('[data-testid="chat-thread-pane"] header')
+      ?.getBoundingClientRect();
+    const datePill = document
+      .querySelector('[data-testid="chat-date-divider"]')
+      ?.getBoundingClientRect();
+    return {
+      cTop: container?.top ?? -1,
+      cLeft: container?.left ?? -1,
+      cWidth: container?.width ?? 0,
+      cHeight: container?.height ?? 0,
+      headerBottom: header?.bottom ?? 0,
+      dateTop: datePill?.top ?? -1,
+      vw: window.innerWidth,
+      vh: window.innerHeight,
+    };
+  });
+  assert.ok(
+    mobileFullScreen.cTop === 0 &&
+      mobileFullScreen.cLeft === 0 &&
+      Math.abs(mobileFullScreen.cWidth - mobileFullScreen.vw) <= 1 &&
+      Math.abs(mobileFullScreen.cHeight - mobileFullScreen.vh) <= 1,
+    `Mobile thread must render true full-screen overlay covering Topbar & Bottom Nav: ${JSON.stringify(mobileFullScreen)}`,
+  );
+  assert.ok(
+    mobileFullScreen.dateTop >= mobileFullScreen.headerBottom - 1,
+    `Mobile date divider must never clip behind thread header: ${JSON.stringify(mobileFullScreen)}`,
+  );
+
   await page.locator('[data-testid="chat-back-btn"]').click();
   await page.waitForFunction(
     () => !new URLSearchParams(window.location.search).get("conversation"),
@@ -440,7 +547,7 @@ try {
 
   for (const route of ["/messages", "/messages?conversation=conv_ev1"]) {
     await page.goto(`${BASE_URL}${route}`, { waitUntil: "networkidle" });
-    for (const width of [320, 390, 768, 1024, 1440]) {
+    for (const width of [320, 390, 768, 1024, 1440, 1920]) {
       await page.setViewportSize({ width, height: 900 });
       await page.waitForTimeout(100);
       const overflow = await page.evaluate(

@@ -1,13 +1,14 @@
 "use client";
 
-import { Fragment, useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import * as Popover from "@radix-ui/react-popover";
 import {
   ArrowLeft,
   ArrowUpRight,
   CalendarDays,
-  Compass,
+  Check,
+  CheckCheck,
+  Info,
   MessageCircle,
   Users,
 } from "lucide-react";
@@ -29,6 +30,7 @@ import {
   getCalendarDayKey,
 } from "../draft-storage";
 import { MessageComposer } from "./message-composer";
+import { ThreadInfoPanel } from "./thread-info-panel";
 
 export interface ChatThreadProps {
   conversation: Conversation;
@@ -41,6 +43,8 @@ export interface ChatThreadProps {
   onMessageSent: (message: Message) => void;
 }
 
+const GROUP_WINDOW_MS = 5 * 60 * 1000;
+
 function getInitials(name?: string): string {
   if (!name) return "MU";
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -48,6 +52,26 @@ function getInitials(name?: string): string {
     .slice(0, 2)
     .map((p) => p[0]?.toUpperCase() ?? "")
     .join("");
+}
+
+/**
+ * Returns true if a message consists solely of 1–3 emojis (with optional spaces),
+ * allowing modern messenger-style large emoji rendering.
+ */
+function isEmojiOnlyMessage(raw: string): boolean {
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.length > 24) return false;
+  const compact = trimmed.replace(/\s+/g, "");
+  // Strip emoji sequences (extended pictographics, skin tones, ZWJ, variation selectors, keycap)
+  const stripped = compact.replace(
+    /(?:\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic}|\p{Emoji_Modifier})*)/gu,
+    "",
+  );
+  if (stripped.length > 0) return false;
+  const matches = compact.match(
+    /(?:\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic}|\p{Emoji_Modifier})*)/gu,
+  );
+  return Boolean(matches && matches.length >= 1 && matches.length <= 3);
 }
 
 function UserMiniAvatar({
@@ -59,9 +83,9 @@ function UserMiniAvatar({
 }) {
   const src = useMediaUrl(user?.avatarUrl);
   return (
-    <Avatar className={cn(sizeClass, "shrink-0 ring-1 ring-border-subtle")}>
+    <Avatar className={cn(sizeClass, "shrink-0 ring-1 ring-slate-200/80")}>
       {src && <AvatarImage src={src} alt={user?.displayName ?? "Student"} />}
-      <AvatarFallback className="bg-[var(--tint-messages)] text-[11px] font-bold text-[var(--accent-messages-text)]">
+      <AvatarFallback className="bg-[#EEF4FC] text-[11px] font-bold text-[#17468C]">
         {getInitials(user?.displayName)}
       </AvatarFallback>
     </Avatar>
@@ -85,14 +109,14 @@ function MessageAttachmentImage({
       type="button"
       data-testid="chat-message-image-thumb"
       onClick={() => onOpen(resolved)}
-      className="group block overflow-hidden rounded-xl border border-black/10 bg-black/5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue"
+      className="group block max-w-[260px] overflow-hidden rounded-2xl bg-slate-100 text-left shadow-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#17468C] sm:max-w-[320px]"
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={resolved}
         alt={alt}
         loading="lazy"
-        className="max-h-60 w-auto max-w-full object-cover transition-transform duration-200 group-hover:scale-[1.02]"
+        className="max-h-64 w-auto max-w-full object-cover transition-transform duration-200 group-hover:scale-[1.02] motion-reduce:transition-none"
       />
     </button>
   );
@@ -111,6 +135,7 @@ export function ChatThread({
   const { t, locale } = useTranslation();
   const bottomRef = useRef<HTMLDivElement | null>(null);
   const [lightboxImageSrc, setLightboxImageSrc] = useState<string | null>(null);
+  const [infoOpen, setInfoOpen] = useState(false);
 
   const isGroup = conversation.type !== "direct";
   const peerId = !isGroup
@@ -138,6 +163,46 @@ export function ChatThread({
       ? t.messages.viewEvent
       : t.messages.viewListing;
 
+  // Pre-compute smart consecutive sender grouping (same sender within 5 min on same day)
+  const groupedMessages = useMemo(() => {
+    return messages.map((msg, idx) => {
+      const prev = idx > 0 ? messages[idx - 1] : null;
+      const next = idx < messages.length - 1 ? messages[idx + 1] : null;
+
+      const dayKey = getCalendarDayKey(msg.createdAt);
+      const prevDayKey = prev ? getCalendarDayKey(prev.createdAt) : null;
+      const nextDayKey = next ? getCalendarDayKey(next.createdAt) : null;
+
+      const showDateDivider = dayKey !== prevDayKey;
+      const currMs = Date.parse(msg.createdAt);
+      const prevMs = prev ? Date.parse(prev.createdAt) : Number.NaN;
+      const nextMs = next ? Date.parse(next.createdAt) : Number.NaN;
+
+      const sameAsPrev =
+        Boolean(prev) &&
+        !showDateDivider &&
+        prev!.senderId === msg.senderId &&
+        Number.isFinite(currMs) &&
+        Number.isFinite(prevMs) &&
+        Math.abs(currMs - prevMs) <= GROUP_WINDOW_MS;
+
+      const sameAsNext =
+        Boolean(next) &&
+        dayKey === nextDayKey &&
+        next!.senderId === msg.senderId &&
+        Number.isFinite(currMs) &&
+        Number.isFinite(nextMs) &&
+        Math.abs(nextMs - currMs) <= GROUP_WINDOW_MS;
+
+      return {
+        msg,
+        showDateDivider,
+        isGroupStart: !sameAsPrev,
+        isGroupEnd: !sameAsNext,
+      };
+    });
+  }, [messages]);
+
   useEffect(() => {
     const prefersReduced =
       typeof window !== "undefined" &&
@@ -149,320 +214,376 @@ export function ChatThread({
   }, [conversation.id, messages.length]);
 
   return (
-    <section
-      data-testid="chat-thread-pane"
-      data-conversation-id={conversation.id}
-      className="flex h-full min-h-0 min-w-0 flex-col bg-surface-card"
-    >
-      {/* Thread Header */}
-      <header className="flex shrink-0 items-center justify-between gap-2 border-b border-border-subtle bg-surface-card px-3 py-2.5 sm:px-4">
-        <div className="flex min-w-0 items-center gap-2.5">
-          {/* Mobile Back Button */}
-          <button
-            type="button"
-            data-testid="chat-back-btn"
-            onClick={onBack}
-            aria-label={t.messages.backToList}
-            className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl text-muted-ink transition-colors hover:bg-canvas hover:text-ink md:hidden"
-          >
-            <ArrowLeft className="size-5" aria-hidden="true" />
-          </button>
+    <div className="flex h-full min-h-0 min-w-0 flex-1 overflow-hidden bg-white">
+      <section
+        data-testid="chat-thread-pane"
+        data-conversation-id={conversation.id}
+        className="flex h-full min-h-0 min-w-0 flex-1 flex-col bg-white"
+      >
+        {/* Clean Minimal 64px Thread Header */}
+        <header className="flex h-16 shrink-0 items-center justify-between gap-2 border-b border-[#E5EBF2] bg-white px-3 sm:px-5">
+          <div className="flex min-w-0 items-center gap-2.5">
+            {/* Mobile Full-Screen Back Arrow (< 768px) */}
+            <button
+              type="button"
+              data-testid="chat-back-btn"
+              onClick={onBack}
+              aria-label={t.messages.backToList}
+              className="-ml-1 inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 md:hidden"
+            >
+              <ArrowLeft className="size-5" aria-hidden="true" />
+            </button>
 
-          {isGroup ? (
-            <div className="flex min-w-0 items-center gap-2.5">
-              <div
-                className={cn(
-                  "flex size-10 shrink-0 items-center justify-center rounded-xl",
-                  conversation.type === "event_group"
-                    ? "bg-brand-blue-tint text-brand-blue"
-                    : "bg-[var(--tint-connect)] text-[var(--accent-connect)]",
-                )}
-              >
-                {conversation.type === "event_group" ? (
-                  <CalendarDays className="size-5" aria-hidden="true" />
-                ) : (
-                  <Compass className="size-5" aria-hidden="true" />
-                )}
+            {isGroup ? (
+              <div className="flex min-w-0 items-center gap-2.5">
+                <div
+                  className={cn(
+                    "flex size-10 shrink-0 items-center justify-center rounded-full",
+                    conversation.type === "event_group"
+                      ? "bg-[#E6F4F4] text-[#0F766E]"
+                      : "bg-[#E0E7FF] text-[#4338CA]",
+                  )}
+                >
+                  {conversation.type === "event_group" ? (
+                    <CalendarDays className="size-5" aria-hidden="true" />
+                  ) : (
+                    <Users className="size-5" aria-hidden="true" />
+                  )}
+                </div>
+                <div className="min-w-0">
+                  <h2
+                    data-testid="chat-thread-title"
+                    className="truncate text-sm font-semibold text-slate-900 sm:text-[15px]"
+                  >
+                    {headerTitle}
+                  </h2>
+                  <button
+                    type="button"
+                    data-testid="chat-members-trigger"
+                    onClick={() => setInfoOpen(true)}
+                    className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 transition-colors hover:text-[#17468C]"
+                  >
+                    <span>
+                      {conversation.participantIds.length}{" "}
+                      {t.messages.participantsUnit}
+                    </span>
+                  </button>
+                </div>
               </div>
+            ) : peer ? (
+              <Link
+                href={`/profile/${encodeURIComponent(peer.username)}`}
+                data-testid="chat-peer-profile-link"
+                className="group flex min-h-11 min-w-0 items-center gap-2.5 rounded-xl pr-2 transition-colors hover:bg-slate-50"
+              >
+                <UserMiniAvatar user={peer} sizeClass="size-10" />
+                <div className="min-w-0">
+                  <p
+                    data-testid="chat-thread-title"
+                    className="truncate text-sm font-semibold text-slate-900 group-hover:text-[#17468C] sm:text-[15px]"
+                  >
+                    {peer.displayName}
+                  </p>
+                  <p className="truncate text-xs text-slate-500">
+                    {peer.faculty} · {t.common.yearPrefix} {peer.year}
+                  </p>
+                </div>
+              </Link>
+            ) : (
               <div className="min-w-0">
                 <h2
                   data-testid="chat-thread-title"
-                  className="truncate text-sm font-bold text-ink sm:text-base"
+                  className="truncate text-sm font-semibold text-slate-900 sm:text-[15px]"
                 >
                   {headerTitle}
                 </h2>
-                <div className="flex flex-wrap items-center gap-2">
-                  <Popover.Root>
-                    <Popover.Trigger asChild>
-                      <button
-                        type="button"
-                        data-testid="chat-members-trigger"
-                        className="inline-flex min-h-7 items-center gap-1 rounded-full bg-canvas px-2 text-xs font-semibold text-muted-ink transition-colors hover:bg-[var(--tint-messages)] hover:text-[var(--accent-messages-text)]"
-                      >
-                        <Users className="size-3.5 shrink-0" aria-hidden="true" />
-                        <span>
-                          {conversation.participantIds.length}{" "}
-                          {t.messages.participantsUnit}
-                        </span>
-                      </button>
-                    </Popover.Trigger>
-                    <Popover.Portal>
-                      <Popover.Content
-                        align="start"
-                        sideOffset={8}
-                        data-testid="chat-members-popover"
-                        className="z-50 w-72 rounded-2xl border border-border-subtle bg-surface-card p-3 shadow-lg"
-                      >
-                        <p className="mb-2 text-xs font-bold text-muted-ink">
-                          {t.messages.membersLabel} (
-                          {conversation.participantIds.length})
-                        </p>
-                        <div className="max-h-60 space-y-1 overflow-y-auto">
-                          {participants.map((member) => (
-                            <Link
-                              key={member.id}
-                              href={`/profile/${encodeURIComponent(member.username)}`}
-                              className="flex min-h-11 items-center gap-2.5 rounded-xl px-2 py-1.5 transition-colors hover:bg-canvas"
-                            >
-                              <UserMiniAvatar user={member} sizeClass="size-8" />
-                              <div className="min-w-0 flex-1">
-                                <p className="truncate text-xs font-semibold text-ink">
-                                  {member.displayName}
-                                </p>
-                                <p className="truncate text-[11px] text-muted-ink">
-                                  {member.faculty} · {t.common.yearPrefix}{" "}
-                                  {member.year}
-                                </p>
-                              </div>
-                            </Link>
-                          ))}
-                        </div>
-                      </Popover.Content>
-                    </Popover.Portal>
-                  </Popover.Root>
-                </div>
               </div>
-            </div>
-          ) : peer ? (
-            <Link
-              href={`/profile/${encodeURIComponent(peer.username)}`}
-              data-testid="chat-peer-profile-link"
-              className="group flex min-h-11 min-w-0 items-center gap-2.5 rounded-xl pr-2 transition-colors hover:bg-canvas/70"
-            >
-              <UserMiniAvatar user={peer} sizeClass="size-10" />
-              <div className="min-w-0">
-                <p
-                  data-testid="chat-thread-title"
-                  className="truncate text-sm font-bold text-ink group-hover:text-brand-blue sm:text-base"
-                >
-                  {peer.displayName}
-                </p>
-                <p className="truncate text-xs text-muted-ink">
-                  {peer.faculty} · {t.common.yearPrefix} {peer.year}
-                </p>
-              </div>
-            </Link>
-          ) : (
-            <div className="min-w-0">
-              <h2
-                data-testid="chat-thread-title"
-                className="truncate text-sm font-bold text-ink sm:text-base"
-              >
-                {headerTitle}
-              </h2>
-            </div>
-          )}
-        </div>
-
-        {/* Right Header Actions: View Event / View Listing + Local Demo Badge */}
-        <div className="flex shrink-0 items-center gap-2">
-          {referenceHref && (
-            <Link
-              href={referenceHref}
-              data-testid="chat-reference-link"
-              className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-border-subtle bg-canvas px-3 text-xs font-semibold text-ink transition-colors hover:border-[var(--accent-messages)]/40 hover:bg-[var(--tint-messages)] hover:text-[var(--accent-messages-text)]"
-            >
-              <span className="max-w-[110px] truncate sm:max-w-none">
-                {referenceLabel}
-              </span>
-              <ArrowUpRight className="size-3.5 shrink-0" aria-hidden="true" />
-            </Link>
-          )}
-
-          <span className="hidden rounded-full bg-[var(--tint-messages)] px-2.5 py-1 text-[11px] font-semibold text-[var(--accent-messages-text)] xl:inline-flex">
-            {t.messages.localDemoBadge}
-          </span>
-        </div>
-      </header>
-
-      {/* Scrollable Message Timeline */}
-      <div
-        data-testid="chat-messages-timeline"
-        className="min-h-0 flex-1 space-y-3 overflow-y-auto bg-[#F8FAFD] px-3 py-4 sm:px-5"
-      >
-        <p className="text-center text-[11px] text-muted-ink">
-          {t.messages.localDemoNotice}
-        </p>
-
-        {messages.length === 0 ? (
-          <div className="flex flex-col items-center justify-center gap-2 py-12 text-center">
-            <div className="flex size-12 items-center justify-center rounded-2xl bg-[var(--tint-messages)] text-[var(--accent-messages)]">
-              <MessageCircle className="size-6" aria-hidden="true" />
-            </div>
-            <p className="text-sm font-semibold text-ink">
-              {t.messages.noMessagesYet}
-            </p>
+            )}
           </div>
-        ) : (
-          messages.map((msg, idx) => {
-            const isOwn = msg.senderId === currentUserId;
-            const sender = usersById.get(msg.senderId);
-            const dayKey = getCalendarDayKey(msg.createdAt);
-            const prevDayKey =
-              idx > 0 ? getCalendarDayKey(messages[idx - 1].createdAt) : null;
-            const showDateDivider = dayKey !== prevDayKey;
-            const prevSenderSame =
-              idx > 0 &&
-              !showDateDivider &&
-              messages[idx - 1].senderId === msg.senderId;
 
-            return (
-              <Fragment key={msg.id}>
-                {showDateDivider && (
-                  <div className="flex justify-center py-1.5">
-                    <span className="rounded-full border border-border-subtle bg-surface-card px-3 py-0.5 text-[11px] font-semibold text-muted-ink">
-                      {formatDateDividerLabel(
-                        msg.createdAt,
-                        locale,
-                        t.messages.dateToday,
-                        t.messages.dateYesterday,
-                      )}
-                    </span>
-                  </div>
-                )}
+          {/* Right Header Actions: Event/Listing Link (groups) + Info (i) Toggle */}
+          <div className="flex shrink-0 items-center gap-1.5">
+            {referenceHref && (
+              <Link
+                href={referenceHref}
+                data-testid="chat-reference-link"
+                aria-label={referenceLabel}
+                className="inline-flex min-h-11 items-center gap-1 rounded-full border border-[#E5EBF2] bg-[#F8FAFC] px-3 text-xs font-semibold text-slate-700 transition-colors hover:border-[#17468C]/35 hover:bg-[#EEF4FC] hover:text-[#17468C]"
+              >
+                <span className="hidden sm:inline">{referenceLabel}</span>
+                <ArrowUpRight className="size-4 shrink-0" aria-hidden="true" />
+              </Link>
+            )}
 
-                <div
-                  data-testid={`chat-message-${msg.id}`}
-                  data-sender-own={isOwn ? "true" : "false"}
-                  className={cn(
-                    "flex items-end gap-2",
-                    isOwn ? "justify-end" : "justify-start",
-                  )}
-                >
-                  {/* Group chat sender avatar */}
-                  {!isOwn && isGroup && (
-                    <div className="w-8 shrink-0">
-                      {!prevSenderSame && (
-                        <Link
-                          href={
-                            sender
-                              ? `/profile/${encodeURIComponent(sender.username)}`
-                              : "#"
-                          }
-                          aria-label={sender?.displayName ?? "Student"}
-                        >
-                          <UserMiniAvatar user={sender} sizeClass="size-8" />
-                        </Link>
-                      )}
-                    </div>
-                  )}
+            <button
+              type="button"
+              data-testid="chat-info-toggle-btn"
+              aria-label={t.messages.threadInfo}
+              aria-pressed={infoOpen}
+              onClick={() => setInfoOpen((prev) => !prev)}
+              className={cn(
+                "inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full transition-colors",
+                infoOpen
+                  ? "bg-[#EEF4FC] text-[#17468C]"
+                  : "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
+              )}
+            >
+              <Info className="size-5" aria-hidden="true" />
+            </button>
+          </div>
+        </header>
 
-                  <div
-                    className={cn(
-                      "flex max-w-[82%] flex-col gap-1 sm:max-w-[72%]",
-                      isOwn ? "items-end" : "items-start",
-                    )}
-                  >
-                    {/* Sender Name & Faculty in Group Chats */}
-                    {!isOwn && isGroup && !prevSenderSame && sender && (
-                      <div className="flex flex-wrap items-baseline gap-1.5 px-1">
-                        <Link
-                          href={`/profile/${encodeURIComponent(sender.username)}`}
-                          className="text-xs font-semibold text-ink hover:text-brand-blue"
-                        >
-                          {sender.displayName}
-                        </Link>
-                        <span className="text-[11px] text-muted-ink">
-                          {sender.faculty}
-                        </span>
-                      </div>
-                    )}
-
-                    {/* Message Bubble */}
-                    <div
-                      className={cn(
-                        "space-y-2 rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed shadow-2xs",
-                        isOwn
-                          ? "rounded-br-md bg-brand-blue text-white"
-                          : "rounded-bl-md border border-border-subtle bg-surface-card text-ink",
-                      )}
-                    >
-                      {msg.imageUrl && (
-                        <MessageAttachmentImage
-                          imageUrl={msg.imageUrl}
-                          alt={msg.content || t.messages.lightboxTitle}
-                          onOpen={(url) => setLightboxImageSrc(url)}
-                        />
-                      )}
-
-                      {msg.content && (
-                        <p className="whitespace-pre-wrap break-words">
-                          {msg.content}
-                        </p>
-                      )}
-                    </div>
-
-                    {/* Timestamp */}
-                    <span className="px-1 text-[11px] tabular-nums text-muted-ink">
-                      {formatMessageTime(msg.createdAt, locale)}
-                    </span>
-                  </div>
-                </div>
-              </Fragment>
-            );
-          })
-        )}
-
-        <div ref={bottomRef} />
-      </div>
-
-      {/* Composer keyed per conversation + user so draft initializes cleanly */}
-      <MessageComposer
-        key={`${conversation.id}-${currentUserId}`}
-        conversationId={conversation.id}
-        initialDraft={draftText}
-        onDraftChange={onDraftChange}
-        onMessageSent={onMessageSent}
-      />
-
-      {/* Fullscreen Image Attachment Lightbox */}
-      <Dialog
-        open={Boolean(lightboxImageSrc)}
-        onOpenChange={(open) => {
-          if (!open) setLightboxImageSrc(null);
-        }}
-      >
-        <DialogContent
-          data-testid="chat-image-lightbox"
-          className="max-h-[92dvh] w-[calc(100%-1.5rem)] max-w-3xl overflow-hidden rounded-card border border-border-subtle bg-slate-950 p-3 text-white sm:max-w-3xl"
+        {/* Crisp Scrollable Message Timeline */}
+        <div
+          data-testid="chat-messages-timeline"
+          className="min-h-0 flex-1 overflow-y-auto bg-white px-4 py-5 sm:px-6"
         >
-          <DialogHeader className="sr-only">
-            <DialogTitle>{t.messages.lightboxTitle}</DialogTitle>
-            <DialogDescription>{t.messages.lightboxTitle}</DialogDescription>
-          </DialogHeader>
-          {lightboxImageSrc && (
-            <div className="flex max-h-[82dvh] items-center justify-center overflow-hidden rounded-xl bg-black">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={lightboxImageSrc}
-                alt={t.messages.lightboxTitle}
-                data-testid="chat-lightbox-img"
-                className="max-h-[80dvh] w-auto max-w-full object-contain"
-              />
+          {groupedMessages.length === 0 ? (
+            <div className="flex h-full flex-col items-center justify-center gap-2 py-12 text-center">
+              <div className="flex size-12 items-center justify-center rounded-full bg-[#EEF4FC] text-[#17468C]">
+                <MessageCircle className="size-6" aria-hidden="true" />
+              </div>
+              <p className="text-sm font-semibold text-slate-900">
+                {t.messages.noMessagesYet}
+              </p>
+            </div>
+          ) : (
+            <div className="mx-auto flex w-full max-w-4xl flex-col">
+              {groupedMessages.map(
+                ({ msg, showDateDivider, isGroupStart, isGroupEnd }, idx) => {
+                  const isOwn = msg.senderId === currentUserId;
+                  const sender = usersById.get(msg.senderId);
+                  const emojiOnly =
+                    !msg.imageUrl &&
+                    Boolean(msg.content) &&
+                    isEmojiOnlyMessage(msg.content);
+                  const imageOnly = Boolean(msg.imageUrl) && !msg.content;
+                  const readByOther = msg.readByIds.some(
+                    (id) => id !== currentUserId,
+                  );
+
+                  const bubbleRadius = isOwn
+                    ? isGroupStart && isGroupEnd
+                      ? "rounded-2xl rounded-br-md"
+                      : isGroupStart
+                        ? "rounded-2xl rounded-br-md"
+                        : isGroupEnd
+                          ? "rounded-2xl rounded-tr-md"
+                          : "rounded-2xl rounded-r-md"
+                    : isGroupStart && isGroupEnd
+                      ? "rounded-2xl rounded-tl-md"
+                      : isGroupStart
+                        ? "rounded-2xl rounded-tl-md"
+                        : isGroupEnd
+                          ? "rounded-2xl rounded-tl-md"
+                          : "rounded-2xl rounded-l-md";
+
+                  return (
+                    <Fragment key={msg.id}>
+                      {showDateDivider && (
+                        <div
+                          data-testid="chat-date-divider"
+                          className={cn(
+                            "flex justify-center",
+                            idx === 0 ? "pb-4" : "py-5",
+                          )}
+                        >
+                          <span className="rounded-full bg-[#1E293B] px-3 py-1 text-[11px] font-medium text-white shadow-xs">
+                            {formatDateDividerLabel(
+                              msg.createdAt,
+                              locale,
+                              t.messages.dateToday,
+                              t.messages.dateYesterday,
+                            )}
+                          </span>
+                        </div>
+                      )}
+
+                      <div
+                        data-testid={`chat-message-${msg.id}`}
+                        data-sender-own={isOwn ? "true" : "false"}
+                        data-group-start={isGroupStart ? "true" : "false"}
+                        data-group-end={isGroupEnd ? "true" : "false"}
+                        className={cn(
+                          "flex items-start gap-2.5",
+                          isOwn ? "justify-end" : "justify-start",
+                          !showDateDivider &&
+                            idx > 0 &&
+                            (isGroupStart ? "mt-4" : "mt-1"),
+                        )}
+                      >
+                        {/* Incoming Avatar Slot (top-aligned once beside sender name / first bubble) */}
+                        {!isOwn && (
+                          <div className="mt-0.5 w-8 shrink-0">
+                            {isGroupStart && (
+                              <Link
+                                href={
+                                  sender
+                                    ? `/profile/${encodeURIComponent(sender.username)}`
+                                    : "#"
+                                }
+                                aria-label={sender?.displayName ?? "Student"}
+                              >
+                                <UserMiniAvatar
+                                  user={sender}
+                                  sizeClass="size-8"
+                                />
+                              </Link>
+                            )}
+                          </div>
+                        )}
+
+                        <div
+                          className={cn(
+                            "flex max-w-[80%] flex-col sm:max-w-[70%]",
+                            isOwn ? "items-end" : "items-start",
+                          )}
+                        >
+                          {/* Group Chat Sender Name + Faculty (once at start of group) */}
+                          {!isOwn && isGroup && isGroupStart && sender && (
+                            <div className="mb-1 flex flex-wrap items-baseline gap-1.5 px-1">
+                              <Link
+                                href={`/profile/${encodeURIComponent(sender.username)}`}
+                                className="text-xs font-semibold text-slate-900 hover:text-[#17468C]"
+                              >
+                                {sender.displayName}
+                              </Link>
+                              <span className="text-[11px] text-slate-400">
+                                {sender.faculty}
+                              </span>
+                            </div>
+                          )}
+
+                          {/* Bubble Content */}
+                          {emojiOnly ? (
+                            <p
+                              title={formatMessageTime(msg.createdAt, locale)}
+                              className="px-1 py-0.5 text-3xl leading-none select-text"
+                            >
+                              {msg.content}
+                            </p>
+                          ) : imageOnly && msg.imageUrl ? (
+                            <div title={formatMessageTime(msg.createdAt, locale)}>
+                              <MessageAttachmentImage
+                                imageUrl={msg.imageUrl}
+                                alt={t.messages.lightboxTitle}
+                                onOpen={(url) => setLightboxImageSrc(url)}
+                              />
+                            </div>
+                          ) : (
+                            <div
+                              title={formatMessageTime(msg.createdAt, locale)}
+                              className={cn(
+                                "space-y-2 px-3.5 py-2.5 text-[14px] leading-relaxed",
+                                bubbleRadius,
+                                isOwn
+                                  ? "bg-[#17468C] text-white"
+                                  : "bg-[#F1F5F9] text-slate-800",
+                              )}
+                            >
+                              {msg.imageUrl && (
+                                <MessageAttachmentImage
+                                  imageUrl={msg.imageUrl}
+                                  alt={msg.content || t.messages.lightboxTitle}
+                                  onOpen={(url) => setLightboxImageSrc(url)}
+                                />
+                              )}
+
+                              {msg.content && (
+                                <p className="whitespace-pre-wrap break-words">
+                                  {msg.content}
+                                </p>
+                              )}
+                            </div>
+                          )}
+
+                          {/* Compact Timestamp + Read Receipt (tucked cleanly under group end) */}
+                          {isGroupEnd && (
+                            <div
+                              className={cn(
+                                "mt-1 flex items-center gap-1 px-1 text-[11px] tabular-nums text-slate-400",
+                                isOwn ? "justify-end" : "justify-start",
+                              )}
+                            >
+                              <span>
+                                {formatMessageTime(msg.createdAt, locale)}
+                              </span>
+                              {isOwn &&
+                                (readByOther ? (
+                                  <CheckCheck
+                                    className="size-3.5 text-[#17468C]"
+                                    aria-hidden="true"
+                                  />
+                                ) : (
+                                  <Check
+                                    className="size-3.5 text-slate-400"
+                                    aria-hidden="true"
+                                  />
+                                ))}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </Fragment>
+                  );
+                },
+              )}
+              <div ref={bottomRef} />
             </div>
           )}
-        </DialogContent>
-      </Dialog>
-    </section>
+        </div>
+
+        {/* Unified Single-Bar Message Composer */}
+        <MessageComposer
+          key={`${conversation.id}-${currentUserId}`}
+          conversationId={conversation.id}
+          initialDraft={draftText}
+          onDraftChange={onDraftChange}
+          onMessageSent={onMessageSent}
+        />
+
+        {/* Fullscreen Image Attachment Lightbox */}
+        <Dialog
+          open={Boolean(lightboxImageSrc)}
+          onOpenChange={(open) => {
+            if (!open) setLightboxImageSrc(null);
+          }}
+        >
+          <DialogContent
+            data-testid="chat-image-lightbox"
+            className="max-h-[92dvh] w-[calc(100%-1.5rem)] max-w-3xl overflow-hidden rounded-2xl border border-[#E5EBF2] bg-slate-950 p-3 text-white sm:max-w-3xl"
+          >
+            <DialogHeader className="sr-only">
+              <DialogTitle>{t.messages.lightboxTitle}</DialogTitle>
+              <DialogDescription>{t.messages.lightboxTitle}</DialogDescription>
+            </DialogHeader>
+            {lightboxImageSrc && (
+              <div className="flex max-h-[82dvh] items-center justify-center overflow-hidden rounded-xl bg-black">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={lightboxImageSrc}
+                  alt={t.messages.lightboxTitle}
+                  data-testid="chat-lightbox-img"
+                  className="max-h-[80dvh] w-auto max-w-full object-contain"
+                />
+              </div>
+            )}
+          </DialogContent>
+        </Dialog>
+      </section>
+
+      {/* Toggleable Thread Info Panel (xl inline right panel / < xl Sheet drawer) */}
+      <ThreadInfoPanel
+        open={infoOpen}
+        onOpenChange={setInfoOpen}
+        conversation={conversation}
+        peer={peer}
+        participants={participants}
+        messages={messages}
+        referenceHref={referenceHref}
+        referenceLabel={referenceLabel}
+        onOpenImage={(url) => setLightboxImageSrc(url)}
+      />
+    </div>
   );
 }

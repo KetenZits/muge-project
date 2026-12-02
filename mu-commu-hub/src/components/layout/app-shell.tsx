@@ -7,6 +7,7 @@ import { CreateCommunityPostModal } from "@/features/communities/components/crea
 import { CreateConnectListingModal } from "@/features/connect/components/create-connect-listing-modal";
 import { CreateEventModal } from "@/features/home/components/create-event-modal";
 import { useTranslation } from "@/hooks/use-translation";
+import { cn } from "@/lib/utils";
 import { useUiStore } from "@/stores/ui-store";
 import { AppSidebar } from "./app-sidebar";
 import { AppTopbar } from "./app-topbar";
@@ -21,6 +22,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const setSearchPaletteOpen = useUiStore((s) => s.setSearchPaletteOpen);
 
   const activeSection = getActiveSection(pathname);
+  const isMessagesRoute = pathname === "/messages";
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -43,7 +45,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <TooltipProvider delayDuration={150}>
       <div
         data-section={activeSection}
-        className="flex min-h-dvh w-full bg-canvas text-ink"
+        className={cn(
+          "flex w-full bg-canvas text-ink",
+          isMessagesRoute ? "h-dvh overflow-hidden" : "min-h-dvh",
+        )}
       >
         <a href="#main-content" className="skip-link">
           {t.actions.skipToContent}
@@ -51,13 +56,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         <AppSidebar />
 
-        <div className="flex min-h-dvh min-w-0 flex-1 flex-col overflow-x-clip">
+        <div
+          className={cn(
+            "flex min-w-0 flex-1 flex-col overflow-x-clip",
+            isMessagesRoute ? "h-dvh overflow-hidden" : "min-h-dvh",
+          )}
+        >
           <AppTopbar />
 
           <main
             id="main-content"
             tabIndex={-1}
-            className="mx-auto w-full max-w-[1200px] flex-1 px-4 pt-6 pb-24 outline-none sm:px-6 lg:px-8 lg:pt-8 lg:pb-10"
+            className={
+              isMessagesRoute
+                ? "flex h-[calc(100dvh-64px)] min-h-0 w-full flex-1 flex-col overflow-hidden bg-white pb-[calc(64px+env(safe-area-inset-bottom))] outline-none lg:pb-0"
+                : "mx-auto w-full max-w-[1200px] flex-1 px-4 pt-6 pb-24 outline-none sm:px-6 lg:px-8 lg:pt-8 lg:pb-10"
+            }
           >
             {children}
           </main>

@@ -576,7 +576,11 @@ export interface TranslationDictionary {
   editProfile: {
     modalTitle: string;
     modalDescription: string;
+    sectionIdentity: string;
+    sectionVibe: string;
+    sectionSocial: string;
     avatarLabel: string;
+    avatarHint: string;
     changeAvatar: string;
     removeAvatar: string;
     uploadingAvatar: string;
@@ -588,16 +592,26 @@ export interface TranslationDictionary {
     yearLabel: string;
     interestsLabel: string;
     interestsPlaceholder: string;
+    interestsAddPlaceholder: string;
     interestsHint: string;
     skillsLabel: string;
     skillsPlaceholder: string;
+    skillsAddPlaceholder: string;
+    addTag: string;
+    removeTagAria: string;
+    suggestionsLabel: string;
+    selectedCount: string;
+    minCount: string;
     openToLabel: string;
+    openToHint: string;
     socialLinksLabel: string;
     instagramLabel: string;
     lineLabel: string;
     githubLabel: string;
     linkedinLabel: string;
     portfolioLabel: string;
+    unsavedChanges: string;
+    upToDate: string;
     save: string;
     saving: string;
     cancel: string;
@@ -672,6 +686,15 @@ export interface TranslationDictionary {
     newChatNoPeersDescription: string;
     newChatStartErrorToast: string;
     unreadBadgeLabel: string;
+    emptyStateTitle: string;
+    sendMessageCta: string;
+    eventShortBadge: string;
+    teamShortBadge: string;
+    threadInfo: string;
+    sharedPhotos: string;
+    noSharedPhotos: string;
+    viewFullProfile: string;
+    infoDemoFooter: string;
   };
   searchPalette: {
     title: string;

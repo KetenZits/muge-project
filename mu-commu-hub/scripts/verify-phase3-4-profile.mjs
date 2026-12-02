@@ -319,9 +319,37 @@ try {
     "Showcase slideshow must return to 4 photos after delete & reload",
   );
 
-  // 5. Edit Profile Dialog — update Display Name, Bio, Interests, and Avatar (blob-db://)
+  // 5. Phase 5.9 Sectioned Edit Profile Dialog — 3 cards, 0px Faculty/Major alignment, Year pills, TagChipInput (Interests & Skills), Dual-Mode Open To, Avatar (blob-db://) & persistence
   await page.locator('[data-testid="profile-edit-btn"]').click();
   await page.waitForSelector('[data-testid="edit-profile-dialog"]');
+  await page.waitForSelector('[data-testid="edit-section-identity"]');
+  await page.waitForSelector('[data-testid="edit-section-vibe"]');
+  await page.waitForSelector('[data-testid="edit-section-social"]');
+
+  // Verify 0px vertical misalignment between Faculty & Major inputs
+  const editFacultyBox = await page
+    .locator('[data-testid="edit-profile-faculty"]')
+    .boundingBox();
+  const editMajorBox = await page
+    .locator('[data-testid="edit-profile-major"]')
+    .boundingBox();
+  assert.ok(
+    editFacultyBox &&
+      editMajorBox &&
+      Math.abs(editFacultyBox.y - editMajorBox.y) < 0.5 &&
+      Math.abs(editFacultyBox.height - editMajorBox.height) < 0.5,
+    `EditProfileDialog Faculty & Major must align with 0px delta: ${JSON.stringify({ editFacultyBox, editMajorBox })}`,
+  );
+
+  // Verify grouped Dual-Mode Open To sections (4 Casual + 4 Serious)
+  assert.equal(
+    await page.locator('[data-testid="edit-open-to-casual"] button').count(),
+    4,
+  );
+  assert.equal(
+    await page.locator('[data-testid="edit-open-to-serious"] button').count(),
+    4,
+  );
 
   await page.locator('[data-testid="edit-profile-avatar-input"]').setInputFiles({
     name: "new-avatar.png",
@@ -336,9 +364,43 @@ try {
   await page
     .locator('[data-testid="edit-profile-bio"]')
     .fill("Updated bio for Phase 3.4 verification — Salaya ICT student.");
+
+  // Click Year 3 segmented pill
+  await page.locator('[data-testid="edit-profile-year-3"]').click();
+  assert.equal(
+    await page
+      .locator('[data-testid="edit-profile-year-3"]')
+      .getAttribute("aria-checked"),
+    "true",
+  );
+
+  // Interactive Interests TagChipInput: remove Hackathons, add Photography via Enter
+  await page.locator('[data-testid="edit-profile-interests-remove-hackathons"]').click();
   await page
-    .locator('[data-testid="edit-profile-interests"]')
-    .fill("Badminton, Sketching, Web Development, Photography");
+    .locator('[data-testid="edit-profile-interests-input"]')
+    .fill("Photography");
+  await page
+    .locator('[data-testid="edit-profile-interests-input"]')
+    .press("Enter");
+
+  // Interactive Skills TagChipInput: toggle Pitching suggestion + add Blender via + Add
+  await page
+    .locator('[data-testid="edit-profile-skills-suggestion-pitching"]')
+    .click();
+  await page
+    .locator('[data-testid="edit-profile-skills-input"]')
+    .fill("Blender");
+  await page.locator('[data-testid="edit-profile-skills-add-btn"]').click();
+
+  // Toggle both Casual Teal (study_groups) & Serious Indigo (research) Open To chips
+  await page.locator('[data-testid="edit-profile-open-to-study_groups"]').click();
+  await page.locator('[data-testid="edit-profile-open-to-research"]').click();
+
+  // Confirm live dirty-state indicator switched to Unsaved changes
+  assert.match(
+    await page.locator('[data-testid="edit-profile-dirty-status"]').innerText(),
+    /Unsaved changes|มีการเปลี่ยนแปลงที่ยังไม่บันทึก/,
+  );
 
   await page.locator('[data-testid="edit-profile-submit"]').click();
   await page.waitForSelector('[data-testid="edit-profile-dialog"]', {
@@ -353,6 +415,18 @@ try {
     await page.locator('[data-testid="profile-bio"]').innerText(),
     /Updated bio for Phase 3\.4/,
   );
+  assert.match(
+    await page.locator('[data-testid="profile-academic-badge"]').innerText(),
+    /3/,
+  );
+  assert.match(
+    await page.locator('[data-testid="profile-interests-card"]').innerText(),
+    /Photography/,
+  );
+  assert.match(
+    await page.locator('[data-testid="profile-skills-card"]').innerText(),
+    /Blender/,
+  );
 
   // Sidebar must also reflect updated display name immediately
   assert.match(
@@ -361,12 +435,20 @@ try {
     "App Sidebar must reflect updated display name immediately",
   );
 
-  // Reload to verify persistence
+  // Reload to verify persistence across reload
   await page.reload({ waitUntil: "networkidle" });
   await page.waitForSelector('[data-testid="profile-display-name"]');
   assert.equal(
     await page.locator('[data-testid="profile-display-name"]').innerText(),
     "Tester Salaya V7",
+  );
+  assert.match(
+    await page.locator('[data-testid="profile-interests-card"]').innerText(),
+    /Photography/,
+  );
+  assert.match(
+    await page.locator('[data-testid="profile-skills-card"]').innerText(),
+    /Blender/,
   );
 
   // 6. URL-synced Profile Tabs: events, listings, communities

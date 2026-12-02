@@ -2,7 +2,13 @@
 
 import { useRef, useState } from "react";
 import * as Popover from "@radix-ui/react-popover";
-import { ImagePlus, LoaderCircle, SendHorizontal, Smile, X } from "lucide-react";
+import {
+  ImagePlus,
+  LoaderCircle,
+  SendHorizontal,
+  Smile,
+  X,
+} from "lucide-react";
 import { toast } from "sonner";
 import { useMediaUrl } from "@/hooks/use-media-url";
 import { useTranslation } from "@/hooks/use-translation";
@@ -59,9 +65,16 @@ export function MessageComposer({
 
   const previewUrl = useMediaUrl(attachedImageUri);
 
-  const handleTextChange = (next: string) => {
+  const syncTextareaHeight = (el: HTMLTextAreaElement | null) => {
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 112)}px`;
+  };
+
+  const handleTextChange = (next: string, el?: HTMLTextAreaElement | null) => {
     setText(next);
     onDraftChange(conversationId, next);
+    syncTextareaHeight(el ?? textareaRef.current);
   };
 
   const handleInsertEmoji = (emoji: string) => {
@@ -70,6 +83,7 @@ export function MessageComposer({
     onDraftChange(conversationId, next);
     setEmojiOpen(false);
     textareaRef.current?.focus();
+    window.requestAnimationFrame(() => syncTextareaHeight(textareaRef.current));
   };
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -126,6 +140,9 @@ export function MessageComposer({
 
       setText("");
       setAttachedImageUri(null);
+      if (textareaRef.current) {
+        textareaRef.current.style.height = "auto";
+      }
       onDraftChange(conversationId, "");
       onMessageSent(res.data);
       textareaRef.current?.focus();
@@ -142,10 +159,13 @@ export function MessageComposer({
     }
   };
 
-  const canSend = (text.trim().length > 0 || Boolean(attachedImageUri)) && !uploading && !sending;
+  const canSend =
+    (text.trim().length > 0 || Boolean(attachedImageUri)) &&
+    !uploading &&
+    !sending;
 
   return (
-    <div className="shrink-0 border-t border-border-subtle bg-surface-card px-3 py-3 sm:px-4">
+    <div className="shrink-0 border-t border-[#E5EBF2] bg-white px-3 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-5">
       <input
         ref={fileInputRef}
         type="file"
@@ -157,13 +177,13 @@ export function MessageComposer({
         className="sr-only"
       />
 
-      {/* Inline Removable Image Attachment Preview */}
+      {/* Inline Staged Image Attachment Preview */}
       {previewUrl && (
         <div
           data-testid="chat-attachment-preview"
-          className="mb-2.5 flex items-center gap-3 rounded-xl border border-border-subtle bg-canvas p-2"
+          className="mb-2.5 flex items-center gap-3 rounded-2xl border border-[#E5EBF2] bg-[#F8FAFC] p-2"
         >
-          <div className="size-14 shrink-0 overflow-hidden rounded-lg border border-border-subtle bg-surface-card">
+          <div className="size-14 shrink-0 overflow-hidden rounded-xl border border-[#E5EBF2] bg-white">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={previewUrl}
@@ -171,45 +191,30 @@ export function MessageComposer({
               className="size-full object-cover"
             />
           </div>
-          <p className="min-w-0 flex-1 truncate text-xs font-medium text-muted-ink">
+          <p className="min-w-0 flex-1 truncate text-xs font-medium text-slate-600">
             {t.messages.attachPhoto}
           </p>
           <button
             type="button"
             onClick={handleRemoveAttachment}
             aria-label={t.messages.removeAttachment}
-            className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl text-muted-ink hover:bg-surface-card hover:text-destructive"
+            className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl text-slate-500 transition-colors hover:bg-white hover:text-destructive"
           >
             <X className="size-4" aria-hidden="true" />
           </button>
         </div>
       )}
 
-      <div className="flex items-end gap-1.5 sm:gap-2">
-        {/* Attach Photo Button */}
-        <button
-          type="button"
-          disabled={uploading || sending}
-          onClick={() => fileInputRef.current?.click()}
-          aria-label={t.messages.attachPhoto}
-          data-testid="chat-attach-btn"
-          className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl border border-border-subtle bg-canvas text-muted-ink transition-colors hover:border-[var(--accent-messages)]/40 hover:bg-[var(--tint-messages)] hover:text-[var(--accent-messages-text)] disabled:opacity-50"
-        >
-          {uploading ? (
-            <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
-          ) : (
-            <ImagePlus className="size-5" aria-hidden="true" />
-          )}
-        </button>
-
-        {/* Quick Campus Emoji Picker */}
+      {/* Single Integrated Composer Pill Bar */}
+      <div className="flex items-end gap-1.5 rounded-2xl border border-[#DCE4EE] bg-[#F8FAFC] px-2 py-1.5 transition-all focus-within:border-[#17468C]/45 focus-within:bg-white focus-within:ring-2 focus-within:ring-[#17468C]/10">
+        {/* Left Inline Triggers: Emoji + Photo */}
         <Popover.Root open={emojiOpen} onOpenChange={setEmojiOpen}>
           <Popover.Trigger asChild>
             <button
               type="button"
               aria-label={t.messages.emojiPickerLabel}
               data-testid="chat-emoji-trigger"
-              className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl border border-border-subtle bg-canvas text-muted-ink transition-colors hover:border-[var(--accent-messages)]/40 hover:bg-[var(--tint-messages)] hover:text-[var(--accent-messages-text)]"
+              className="inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center rounded-xl text-slate-500 transition-colors hover:bg-slate-200/60 hover:text-slate-900"
             >
               <Smile className="size-5" aria-hidden="true" />
             </button>
@@ -218,8 +223,8 @@ export function MessageComposer({
             <Popover.Content
               side="top"
               align="start"
-              sideOffset={8}
-              className="z-50 w-60 rounded-2xl border border-border-subtle bg-surface-card p-2 shadow-lg"
+              sideOffset={10}
+              className="z-50 w-60 rounded-2xl border border-[#E5EBF2] bg-white p-2 shadow-lg"
             >
               <div className="grid grid-cols-4 gap-1">
                 {CAMPUS_EMOJIS.map((emoji) => (
@@ -227,7 +232,7 @@ export function MessageComposer({
                     key={emoji}
                     type="button"
                     onClick={() => handleInsertEmoji(emoji)}
-                    className="flex min-h-11 items-center justify-center rounded-xl text-xl transition-colors hover:bg-[var(--tint-messages)]"
+                    className="flex min-h-11 items-center justify-center rounded-xl text-xl transition-colors hover:bg-[#EEF4FC]"
                   >
                     {emoji}
                   </button>
@@ -237,23 +242,36 @@ export function MessageComposer({
           </Popover.Portal>
         </Popover.Root>
 
-        {/* Message Textarea */}
-        <div className="min-w-0 flex-1">
-          <textarea
-            ref={textareaRef}
-            rows={1}
-            maxLength={2000}
-            data-testid="chat-composer-input"
-            value={text}
-            onChange={(e) => handleTextChange(e.target.value)}
-            onKeyDown={handleKeyDown}
-            placeholder={t.messages.composerPlaceholder}
-            aria-label={t.messages.composerPlaceholder}
-            className="max-h-32 min-h-11 w-full resize-none rounded-xl border border-input bg-canvas/70 px-3.5 py-2.5 text-sm leading-relaxed text-ink placeholder:text-muted-ink focus:border-[var(--accent-messages)] focus:bg-surface-card"
-          />
-        </div>
+        <button
+          type="button"
+          disabled={uploading || sending}
+          onClick={() => fileInputRef.current?.click()}
+          aria-label={t.messages.attachPhoto}
+          data-testid="chat-attach-btn"
+          className="inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center rounded-xl text-slate-500 transition-colors hover:bg-slate-200/60 hover:text-slate-900 disabled:opacity-45"
+        >
+          {uploading ? (
+            <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+          ) : (
+            <ImagePlus className="size-5" aria-hidden="true" />
+          )}
+        </button>
 
-        {/* Send Button */}
+        {/* Center Auto-Growing Borderless Textarea */}
+        <textarea
+          ref={textareaRef}
+          rows={1}
+          maxLength={2000}
+          data-testid="chat-composer-input"
+          value={text}
+          onChange={(e) => handleTextChange(e.target.value, e.target)}
+          onKeyDown={handleKeyDown}
+          placeholder={t.messages.composerPlaceholder}
+          aria-label={t.messages.composerPlaceholder}
+          className="max-h-28 min-h-10 min-w-0 flex-1 resize-none bg-transparent px-1 py-2 text-sm leading-relaxed text-slate-900 placeholder:text-slate-400 focus:outline-none"
+        />
+
+        {/* Right Solid Send Button Inside Bar */}
         <button
           type="button"
           disabled={!canSend}
@@ -262,7 +280,7 @@ export function MessageComposer({
           onClick={() => {
             void handleSend();
           }}
-          className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-brand-blue px-3.5 text-sm font-semibold text-white transition-colors hover:bg-brand-blue-hover disabled:opacity-45 sm:px-4"
+          className="inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#17468C] px-3.5 text-sm font-medium text-white transition-colors hover:bg-[#0F3672] disabled:bg-slate-200 disabled:text-slate-400 sm:px-4"
         >
           {sending ? (
             <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
@@ -272,10 +290,6 @@ export function MessageComposer({
           <span className="hidden sm:inline">{t.messages.sendLabel}</span>
         </button>
       </div>
-
-      <p className="mt-1.5 hidden text-[11px] text-muted-ink sm:block">
-        {t.messages.composerHint}
-      </p>
     </div>
   );
 }

@@ -1,9 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { AlertCircle, MessageCircle, RotateCcw, SquarePen } from "lucide-react";
+import { AlertCircle, RotateCcw, Send } from "lucide-react";
 import { EmptyState } from "@/components/shared/empty-state";
-import { PageHeader } from "@/components/shared/page-header";
 import { PageSkeleton } from "@/components/shared/loading-skeleton";
 import { useTranslation } from "@/hooks/use-translation";
 import { useUrlState } from "@/hooks/use-url-state";
@@ -99,7 +98,7 @@ export function MessagesView() {
         usersRes.data.forEach((u) => nextUsersMap.set(u.id, u));
       }
 
-      // If an active conversation is open and has unread messages, mark it read cleanly
+      // Mark active conversation read cleanly if it has unread messages
       let markedAnyRead = false;
       if (activeConversationId && nextMessagesMap[activeConversationId]) {
         const hasUnread = nextMessagesMap[activeConversationId].some(
@@ -186,7 +185,19 @@ export function MessagesView() {
         draftText: draftsByConvId[conv.id] ?? "",
       };
     });
-  }, [conversations, messagesByConvId, usersById, currentUserId, draftsByConvId, t]);
+  }, [
+    conversations,
+    messagesByConvId,
+    usersById,
+    currentUserId,
+    draftsByConvId,
+    t,
+  ]);
+
+  const totalUnreadCount = useMemo(
+    () => enrichedItems.reduce((sum, item) => sum + item.unreadCount, 0),
+    [enrichedItems],
+  );
 
   const filteredItems = useMemo(() => {
     const needle = searchQuery.trim().normalize("NFC").toLocaleLowerCase();
@@ -239,12 +250,19 @@ export function MessagesView() {
     (message: Message) => {
       setMessagesByConvId((prev) => ({
         ...prev,
-        [message.conversationId]: [...(prev[message.conversationId] ?? []), message],
+        [message.conversationId]: [
+          ...(prev[message.conversationId] ?? []),
+          message,
+        ],
       }));
       setConversations((prev) => {
         const next = prev.map((c) =>
           c.id === message.conversationId
-            ? { ...c, lastMessageAt: message.createdAt, updatedAt: message.createdAt }
+            ? {
+                ...c,
+                lastMessageAt: message.createdAt,
+                updatedAt: message.createdAt,
+              }
             : c,
         );
         next.sort(
@@ -273,17 +291,16 @@ export function MessagesView() {
   );
 
   if (loading) {
-    return <PageSkeleton />;
+    return (
+      <div className="p-6">
+        <PageSkeleton />
+      </div>
+    );
   }
 
   if (loadError) {
     return (
-      <div className="space-y-6">
-        <PageHeader
-          section="messages"
-          title={t.pages.messages.title}
-          subtitle={t.pages.messages.subtitle}
-        />
+      <div className="flex h-full items-center justify-center p-6">
         <EmptyState
           icon={AlertCircle}
           title={t.messages.loadErrorTitle}
@@ -295,7 +312,7 @@ export function MessagesView() {
                 setLoading(true);
                 setRetryCount((c) => c + 1);
               }}
-              className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--accent-messages)] px-4 text-sm font-semibold text-white hover:opacity-90"
+              className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[#17468C] px-5 text-sm font-semibold text-white hover:bg-[#0F3672]"
             >
               <RotateCcw className="size-4" aria-hidden="true" />
               <span>{t.messages.retry}</span>
@@ -309,89 +326,73 @@ export function MessagesView() {
   const hasActiveThread = Boolean(activeConversation);
 
   return (
-    <div data-testid="messages-workspace" className="space-y-4">
-      {/* Compact Header (hidden on mobile when actively inside a thread to maximize vertical chat room) */}
-      <div className={cn(hasActiveThread && "hidden md:block")}>
-        <PageHeader
-          section="messages"
-          title={t.pages.messages.title}
-          subtitle={t.pages.messages.subtitle}
+    <div
+      data-testid="messages-workspace"
+      className="flex h-full min-h-0 w-full flex-1 overflow-hidden bg-white"
+    >
+      {/* Left Edge-to-Edge Inbox Rail (hidden on mobile when a thread overlay is open) */}
+      <div
+        className={cn(
+          "h-full min-h-0 w-full shrink-0 md:w-auto",
+          hasActiveThread ? "hidden md:flex" : "flex",
+        )}
+      >
+        <ConversationList
+          items={filteredItems}
+          totalCount={conversations.length}
+          totalUnreadCount={totalUnreadCount}
+          activeConversationId={activeConversation?.id ?? null}
+          currentUserId={currentUserId}
+          filter={filter}
+          searchQuery={searchQuery}
+          onFilterChange={setFilter}
+          onSearchChange={setSearchQuery}
+          onSelectConversation={handleSelectConversation}
+          onOpenNewChat={() => setNewChatOpen(true)}
         />
       </div>
 
-      {/* Bounded 2-Column Chat Container */}
-      <div
-        className={cn(
-          "grid overflow-hidden rounded-card border border-border-subtle bg-surface-card shadow-2xs",
-          "h-[calc(100svh-12.5rem)] min-h-[460px] md:h-[calc(100svh-11rem)] md:min-h-[520px] md:max-h-[760px]",
-          "grid-cols-1 md:grid-cols-[296px_minmax(0,1fr)] lg:grid-cols-[336px_minmax(0,1fr)]",
-        )}
-      >
-        {/* Left Pane — Conversation List (hidden on mobile when a thread is open) */}
+      {/* Right Full-Bleed Thread Canvas (or True Full-Screen Mobile Overlay on < 768px) */}
+      {activeConversation ? (
         <div
-          className={cn(
-            "min-h-0 min-w-0",
-            hasActiveThread ? "hidden md:block" : "block",
-          )}
+          data-testid="chat-thread-container"
+          className="fixed inset-0 z-[45] flex h-dvh w-full flex-col bg-white md:static md:inset-auto md:z-auto md:h-full md:min-h-0 md:min-w-0 md:flex-1"
         >
-          <ConversationList
-            items={filteredItems}
-            totalCount={conversations.length}
-            activeConversationId={activeConversation?.id ?? null}
+          <ChatThread
+            key={activeConversation.id}
+            conversation={activeConversation}
+            messages={messagesByConvId[activeConversation.id] ?? []}
             currentUserId={currentUserId}
-            filter={filter}
-            searchQuery={searchQuery}
-            onFilterChange={setFilter}
-            onSearchChange={setSearchQuery}
-            onSelectConversation={handleSelectConversation}
-            onOpenNewChat={() => setNewChatOpen(true)}
+            usersById={usersById}
+            draftText={draftsByConvId[activeConversation.id] ?? ""}
+            onBack={handleBackToList}
+            onDraftChange={handleDraftChange}
+            onMessageSent={handleMessageSent}
           />
         </div>
-
-        {/* Right Pane — Active Chat Thread or Friendly Empty Selection Prompt */}
+      ) : (
         <div
-          className={cn(
-            "min-h-0 min-w-0",
-            hasActiveThread ? "block" : "hidden md:block",
-          )}
+          data-testid="messages-select-prompt"
+          className="hidden h-full min-w-0 flex-1 flex-col items-center justify-center bg-white p-8 text-center md:flex"
         >
-          {activeConversation ? (
-            <ChatThread
-              conversation={activeConversation}
-              messages={messagesByConvId[activeConversation.id] ?? []}
-              currentUserId={currentUserId}
-              usersById={usersById}
-              draftText={draftsByConvId[activeConversation.id] ?? ""}
-              onBack={handleBackToList}
-              onDraftChange={handleDraftChange}
-              onMessageSent={handleMessageSent}
-            />
-          ) : (
-            <div
-              data-testid="messages-select-prompt"
-              className="flex h-full flex-col items-center justify-center bg-[#F8FAFD] p-6 text-center"
-            >
-              <div className="mb-4 flex size-14 items-center justify-center rounded-2xl bg-[var(--tint-messages)] text-[var(--accent-messages)]">
-                <MessageCircle className="size-7" aria-hidden="true" />
-              </div>
-              <h2 className="text-lg font-bold tracking-tight text-ink">
-                {t.messages.selectConversationTitle}
-              </h2>
-              <p className="mt-1.5 max-w-sm text-sm leading-relaxed text-muted-ink">
-                {t.messages.selectConversationDescription}
-              </p>
-              <button
-                type="button"
-                onClick={() => setNewChatOpen(true)}
-                className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--accent-messages)] px-4 text-sm font-semibold text-white transition-opacity hover:opacity-90"
-              >
-                <SquarePen className="size-4" aria-hidden="true" />
-                <span>{t.messages.newChat}</span>
-              </button>
-            </div>
-          )}
+          <div className="mb-4 flex size-16 items-center justify-center rounded-full border-2 border-slate-900/15 text-slate-800">
+            <Send className="size-7" aria-hidden="true" />
+          </div>
+          <h2 className="text-lg font-bold tracking-tight text-slate-900">
+            {t.messages.emptyStateTitle}
+          </h2>
+          <p className="mt-1.5 max-w-sm text-sm leading-relaxed text-slate-500">
+            {t.messages.selectConversationDescription}
+          </p>
+          <button
+            type="button"
+            onClick={() => setNewChatOpen(true)}
+            className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-full bg-[#17468C] px-6 text-sm font-semibold text-white transition-colors hover:bg-[#0F3672]"
+          >
+            <span>{t.messages.sendMessageCta}</span>
+          </button>
         </div>
-      </div>
+      )}
 
       <NewChatModal
         open={newChatOpen}
