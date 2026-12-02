@@ -106,8 +106,8 @@ try {
 
   assert.equal(
     dbCheck.idbInfo.version,
-    20,
-    "IndexedDB mu-connect-v7 must be Dexie v2 (native IDB version 20)",
+    30,
+    "IndexedDB mu-connect-v7 must be Dexie v3 (native IDB version 30)",
   );
   assert.ok(
     dbCheck.idbInfo.stores.includes("auditLogs"),
@@ -116,6 +116,10 @@ try {
   assert.ok(
     dbCheck.idbInfo.stores.includes("reports"),
     "mu-connect-v7 must include reports store",
+  );
+  assert.ok(
+    dbCheck.idbInfo.stores.includes("systemSettings"),
+    "mu-connect-v7 must include systemSettings store",
   );
   assert.ok(
     dbCheck.counts.auditLogs >= 70,

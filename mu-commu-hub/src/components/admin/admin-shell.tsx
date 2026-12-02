@@ -8,6 +8,7 @@ import {
   BarChart3,
   Database,
   Globe,
+  Lock,
   Menu,
   RefreshCw,
   ScrollText,
@@ -30,14 +31,18 @@ import { cn } from "@/lib/utils";
 import { adminService } from "@/services";
 import { useAuthStore } from "@/stores/auth-store";
 import { useUiStore } from "@/stores/ui-store";
+import type { UserRole } from "@/types";
+import { useAdminGate } from "./admin-access-gate";
+import { RoleBadge } from "./role-badge";
 
 export const ADMIN_BASE_PATH = "/wingardiumleviosa";
 
 interface AdminNavItem {
-  key: "overview" | "reports" | "logs" | "content";
+  key: "overview" | "reports" | "logs" | "content" | "roles";
   href: string;
   icon: LucideIcon;
   testId: string;
+  adminOnly?: boolean;
 }
 
 const ADMIN_NAV_ITEMS: readonly AdminNavItem[] = [
@@ -65,6 +70,13 @@ const ADMIN_NAV_ITEMS: readonly AdminNavItem[] = [
     icon: Database,
     testId: "admin-nav-content",
   },
+  {
+    key: "roles",
+    href: `${ADMIN_BASE_PATH}/roles`,
+    icon: ShieldCheck,
+    testId: "admin-nav-roles",
+    adminOnly: true,
+  },
 ];
 
 interface SidebarCounts {
@@ -85,13 +97,22 @@ function getInitials(name?: string): string {
 function AdminSidebarBody({
   pathname,
   counts,
+  operatorRole,
+  operatorUsername,
+  onLockConsole,
   onNavigate,
 }: {
   pathname: string;
   counts: SidebarCounts;
+  operatorRole: UserRole;
+  operatorUsername?: string | null;
+  onLockConsole: () => void;
   onNavigate?: () => void;
 }) {
   const { t } = useTranslation();
+  const visibleNavItems = ADMIN_NAV_ITEMS.filter(
+    (item) => !item.adminOnly || operatorRole === "admin",
+  );
 
   return (
     <div className="flex h-full flex-col bg-[#0B1F3A] text-slate-100">
@@ -141,7 +162,7 @@ function AdminSidebarBody({
         aria-label={t.admin.brandSubtitle}
         className="flex-1 space-y-1.5 overflow-y-auto px-3 py-3"
       >
-        {ADMIN_NAV_ITEMS.map((item) => {
+        {visibleNavItems.map((item) => {
           const Icon = item.icon;
           const isActive =
             item.href === ADMIN_BASE_PATH
@@ -200,22 +221,43 @@ function AdminSidebarBody({
         })}
       </nav>
 
-      {/* Footer: Phase 6 Backend Readiness Card + One-Way Exit to Campus App */}
-      <div className="space-y-3 border-t border-white/10 p-4">
+      {/* Footer: Verified Role Card, Lock Console & One-Way Exit to Campus App */}
+      <div className="space-y-2.5 border-t border-white/10 p-4">
         <div className="rounded-xl border border-white/10 bg-white/5 px-3 py-2.5">
-          <div className="flex items-center gap-2">
-            <span
-              aria-hidden="true"
-              className="size-2 shrink-0 rounded-full bg-emerald-400"
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-2">
+              <span
+                aria-hidden="true"
+                className="size-2 shrink-0 rounded-full bg-emerald-400"
+              />
+              <p className="truncate text-xs font-semibold text-white">
+                {operatorUsername ? `@${operatorUsername}` : t.admin.localModeTitle}
+              </p>
+            </div>
+            <RoleBadge
+              role={operatorRole}
+              surface="dark"
+              size="sm"
+              data-testid="admin-sidebar-role-badge"
             />
-            <p className="truncate text-xs font-semibold text-white">
-              {t.admin.localModeTitle}
-            </p>
           </div>
-          <p className="mt-1 text-[11px] leading-relaxed text-slate-300/90">
+          <p className="mt-1.5 text-[11px] leading-relaxed text-slate-300/90">
             {t.admin.localModeSubtitle}
           </p>
         </div>
+
+        <button
+          type="button"
+          data-testid="admin-sidebar-lock-btn"
+          onClick={() => {
+            onNavigate?.();
+            onLockConsole();
+          }}
+          className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-amber-300/25 bg-amber-400/12 px-3 text-xs font-semibold text-amber-200 transition-colors hover:bg-amber-400/20"
+        >
+          <Lock className="size-3.5 shrink-0" aria-hidden="true" />
+          <span className="truncate">{t.admin.rbac.lockConsole}</span>
+        </button>
 
         <Link
           href="/home"
@@ -239,11 +281,15 @@ function AdminSidebarBody({
 export function AdminShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { t, locale, toggleLocale } = useTranslation();
+  const gate = useAdminGate();
   const isInitialized = useAuthStore((s) => s.isInitialized);
   const currentUser = useAuthStore((s) => s.currentUser);
   const dataRevision = useUiStore((s) => s.dataRevision);
   const bumpDataRevision = useUiStore((s) => s.bumpDataRevision);
   const avatarSrc = useMediaUrl(currentUser?.avatarUrl);
+
+  const operatorRole: UserRole =
+    gate?.gateStatus.role ?? currentUser?.role ?? "user";
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -276,12 +322,22 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       ? "logs"
       : pathname.startsWith(`${ADMIN_BASE_PATH}/content`)
         ? "content"
-        : "overview";
+        : pathname.startsWith(`${ADMIN_BASE_PATH}/roles`)
+          ? "roles"
+          : "overview";
 
   const handleRefresh = () => {
     setRefreshing(true);
     bumpDataRevision();
     window.setTimeout(() => setRefreshing(false), 450);
+  };
+
+  const handleLock = () => {
+    if (gate) {
+      void gate.lockConsole();
+    } else {
+      void adminService.lockConsole().then(() => bumpDataRevision());
+    }
   };
 
   return (
@@ -291,7 +347,13 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     >
       {/* Desktop Deep Navy Sidebar (>= 1024px) */}
       <aside className="sticky top-0 hidden h-dvh w-[252px] shrink-0 lg:block">
-        <AdminSidebarBody pathname={pathname} counts={counts} />
+        <AdminSidebarBody
+          pathname={pathname}
+          counts={counts}
+          operatorRole={operatorRole}
+          operatorUsername={currentUser?.username}
+          onLockConsole={handleLock}
+        />
       </aside>
 
       {/* Mobile Slide-Over Drawer (< 1024px) */}
@@ -308,6 +370,9 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           <AdminSidebarBody
             pathname={pathname}
             counts={counts}
+            operatorRole={operatorRole}
+            operatorUsername={currentUser?.username}
+            onLockConsole={handleLock}
             onNavigate={() => setMobileMenuOpen(false)}
           />
         </SheetContent>
@@ -361,8 +426,22 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                 )}
                 aria-hidden="true"
               />
-              <span className="hidden md:inline">
+              <span className="hidden xl:inline">
                 {refreshing ? t.admin.refreshing : t.admin.refreshData}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              data-testid="admin-lock-console-btn"
+              onClick={handleLock}
+              aria-label={t.admin.rbac.lockConsole}
+              title={t.admin.rbac.lockConsole}
+              className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3 text-xs font-semibold text-amber-900 transition-colors hover:border-amber-300 hover:bg-amber-100"
+            >
+              <Lock className="size-4 shrink-0" aria-hidden="true" />
+              <span className="hidden md:inline">
+                {t.admin.rbac.lockConsole}
               </span>
             </button>
 
@@ -378,7 +457,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             </button>
 
             {currentUser && (
-              <div className="hidden items-center gap-2 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] py-1 pr-3 pl-1.5 sm:flex">
+              <div className="hidden items-center gap-2 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] py-1 pr-2.5 pl-1.5 sm:flex">
                 <Avatar className="size-8 ring-1 ring-slate-200">
                   {avatarSrc && (
                     <AvatarImage
@@ -390,9 +469,15 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                     {getInitials(currentUser.displayName)}
                   </AvatarFallback>
                 </Avatar>
-                <span className="max-w-[110px] truncate text-xs font-semibold text-slate-800">
+                <span className="max-w-[100px] truncate text-xs font-semibold text-slate-800">
                   @{currentUser.username}
                 </span>
+                <RoleBadge
+                  role={operatorRole}
+                  surface="light"
+                  size="sm"
+                  data-testid="admin-topbar-role-badge"
+                />
               </div>
             )}
           </div>

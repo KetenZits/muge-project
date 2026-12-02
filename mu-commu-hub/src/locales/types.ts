@@ -6,6 +6,7 @@ import type {
   ReportReason,
   ReportStatus,
   ReportTargetType,
+  UserRole,
 } from "@/types";
 
 /**
@@ -952,6 +953,7 @@ export interface TranslationDictionary {
       reports: string;
       logs: string;
       content: string;
+      roles: string;
     };
     range: {
       label: string;
@@ -1235,6 +1237,115 @@ export interface TranslationDictionary {
       userModeratedToast: string;
       contentModeratedToast: string;
       actionErrorToast: string;
+      protectedAdminLabel: string;
+      manageRolesLink: string;
+    };
+    rbac: {
+      roleNames: Record<UserRole, string>;
+      roleShortDescriptions: Record<UserRole, string>;
+      lockConsole: string;
+      lockedToast: string;
+      sessionActiveLabel: string;
+      staffBreakdownPrefix: string;
+      adminShort: string;
+      personnelShort: string;
+      accessDeniedTitle: string;
+      accessDeniedBadge: string;
+      accessDeniedDescription: string;
+      accessDeniedSuspendedDescription: string;
+      signedInAsPrefix: string;
+      backToMuConnect: string;
+      adminOnlyTitle: string;
+      adminOnlyDescription: string;
+      backToOverview: string;
+    };
+    gate: {
+      vaultBrandTitle: string;
+      vaultBrandSubtitle: string;
+      heading: string;
+      subheading: string;
+      verifiedIdentityLabel: string;
+      passcodeLabel: string;
+      passcodePlaceholder: string;
+      showPasscode: string;
+      hidePasscode: string;
+      unlockCta: string;
+      unlockingCta: string;
+      invalidPasscodePrefix: string;
+      attemptsRemainingSuffix: string;
+      lockoutTitle: string;
+      lockoutMessagePrefix: string;
+      lockoutSecondsSuffix: string;
+      demoPasscodeHint: string;
+      returnToCampusApp: string;
+      unlockedToast: string;
+      sessionExpiredToast: string;
+    };
+    roles: {
+      pageTitle: string;
+      pageSubtitle: string;
+      kpiAdmins: string;
+      kpiPersonnel: string;
+      kpiUsers: string;
+      kpiClickToFilter: string;
+      matrixTitle: string;
+      matrixSubtitle: string;
+      matrixCapabilityCol: string;
+      matrixCapConsoleAccess: string;
+      matrixCapModerateContent: string;
+      matrixCapViewLogs: string;
+      matrixCapManageRoles: string;
+      matrixCapRotatePasscode: string;
+      matrixAllowed: string;
+      matrixRestricted: string;
+      directoryTitle: string;
+      directorySubtitle: string;
+      searchPlaceholder: string;
+      filterAllRoles: string;
+      colUser: string;
+      colFacultyYear: string;
+      colRole: string;
+      colStanding: string;
+      colActions: string;
+      changeRoleBtn: string;
+      currentSessionProtected: string;
+      emptyDirectoryTitle: string;
+      emptyDirectoryDescription: string;
+      dialogTitle: string;
+      dialogDescription: string;
+      dialogTargetLabel: string;
+      dialogSelectRoleLabel: string;
+      dialogPrivilegeWarning: string;
+      dialogDemoteWarning: string;
+      dialogNoteLabel: string;
+      dialogNotePlaceholder: string;
+      dialogNoteMinError: string;
+      dialogCancel: string;
+      dialogConfirm: string;
+      dialogSaving: string;
+      roleChangedToast: string;
+      roleChangeErrorToast: string;
+      securityTitle: string;
+      securitySubtitle: string;
+      rotatePasscodeHeading: string;
+      currentPasscodeLabel: string;
+      newPasscodeLabel: string;
+      confirmPasscodeLabel: string;
+      passcodeMinError: string;
+      passcodeMismatchError: string;
+      currentPasscodeRequiredError: string;
+      rotatePasscodeBtn: string;
+      rotatingPasscodeBtn: string;
+      passcodeRotatedToast: string;
+      passcodeLastUpdatedPrefix: string;
+      timeoutHeading: string;
+      timeoutDescription: string;
+      timeoutMinutesUnit: string;
+      timeoutUpdatedToast: string;
+      securityLogsTitle: string;
+      securityLogsSubtitle: string;
+      securityLogsEmpty: string;
+      viewAllSecurityLogs: string;
     };
   };
 }

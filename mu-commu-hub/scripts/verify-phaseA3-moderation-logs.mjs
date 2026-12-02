@@ -94,6 +94,14 @@ try {
   await page.goto(`${BASE_URL}${ADMIN_PATH}/reports`, {
     waitUntil: "networkidle",
   });
+  await page.waitForSelector(
+    '[data-testid="admin-gate-password-input"], [data-testid="admin-reports-view"]',
+  );
+  const gateInput = page.locator('[data-testid="admin-gate-password-input"]');
+  if (await gateInput.isVisible().catch(() => false)) {
+    await gateInput.fill("mu-ops-2026");
+    await page.locator('[data-testid="admin-gate-submit"]').click();
+  }
   await page.waitForSelector('[data-testid="admin-reports-view"]');
   await page.waitForSelector('[data-testid="admin-nav-reports-badge"]');
 

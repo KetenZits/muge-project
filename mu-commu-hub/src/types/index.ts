@@ -16,6 +16,7 @@ export type {
 } from "./common";
 
 export type {
+  UserRole,
   OpenToOption,
   SocialLinks,
   UserProfile,
@@ -75,6 +76,9 @@ export type {
   TopCommunityStat,
   TopActiveUserStat,
   AdminOverviewStats,
+  ConsoleSecurityConfig,
+  ConsoleUnlockSession,
+  ConsoleGateStatus,
 } from "./admin";
 
 // ============================================================================

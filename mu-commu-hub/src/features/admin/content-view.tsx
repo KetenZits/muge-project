@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   AlertTriangle,
+  ArrowRight,
   ArrowUpRight,
   Ban,
   CalendarDays,
@@ -11,6 +12,7 @@ import {
   Compass,
   Image as ImageIcon,
   LoaderCircle,
+  Lock,
   MessageSquareText,
   Pin,
   Search,
@@ -20,6 +22,9 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { toast } from "sonner";
+import { useAdminGate } from "@/components/admin/admin-access-gate";
+import { ADMIN_BASE_PATH } from "@/components/admin/admin-shell";
+import { RoleBadge } from "@/components/admin/role-badge";
 import { PageSkeleton } from "@/components/shared/loading-skeleton";
 import { ModeBadge } from "@/components/shared/mode-badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -42,7 +47,12 @@ import type {
 } from "@/services/contracts";
 import { useAuthStore } from "@/stores/auth-store";
 import { useUiStore } from "@/stores/ui-store";
-import type { EntityId, ModerationActionType, ReportTargetType } from "@/types";
+import type {
+  EntityId,
+  ModerationActionType,
+  ReportTargetType,
+  UserRole,
+} from "@/types";
 import { formatAdminDateTime, getInitials } from "./utils";
 
 type ContentTabKey = "users" | "events" | "posts" | "connect" | "gallery";
@@ -79,19 +89,29 @@ function parseTab(raw: string): ContentTabKey {
 
 function UserDirectoryRow({
   user,
+  operatorRole,
+  currentUserId,
   onAction,
 }: {
   user: AdminModerationUserRow;
+  operatorRole: UserRole;
+  currentUserId: EntityId | null;
   onAction: (pending: PendingAction) => void;
 }) {
   const { t } = useTranslation();
   const avatarSrc = useMediaUrl(user.avatarUrl);
   const standing = user.moderationStatus ?? "active";
+  const userRole: UserRole =
+    user.role === "admin" || user.role === "personnel" ? user.role : "user";
+  const isProtectedFromPersonnel =
+    operatorRole === "personnel" && userRole === "admin";
+  const isSelf = currentUserId === user.id;
 
   return (
     <li
       data-testid={`content-user-row-${user.id}`}
       data-standing={standing}
+      data-role={userRole}
       className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between"
     >
       <div className="flex min-w-0 items-start gap-3">
@@ -113,6 +133,12 @@ function UserDirectoryRow({
               {user.displayName}
             </Link>
             <span className="text-xs text-slate-500">@{user.username}</span>
+            <RoleBadge
+              role={userRole}
+              surface="light"
+              size="sm"
+              data-testid={`content-user-role-${user.id}`}
+            />
             <span
               data-testid={`content-user-standing-${user.id}`}
               className={cn(
@@ -151,9 +177,20 @@ function UserDirectoryRow({
       </div>
 
       <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+        {isProtectedFromPersonnel && (
+          <span
+            data-testid={`content-user-protected-${user.id}`}
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3 text-xs font-semibold text-indigo-800"
+          >
+            <Lock className="size-3.5 shrink-0" aria-hidden="true" />
+            <span>{t.admin.content.protectedAdminLabel}</span>
+          </span>
+        )}
+
         {standing !== "active" && (
           <button
             type="button"
+            disabled={isProtectedFromPersonnel}
             data-testid={`user-action-active-${user.id}`}
             onClick={() =>
               onAction({
@@ -166,7 +203,7 @@ function UserDirectoryRow({
                 userStatus: "active",
               })
             }
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 text-xs font-semibold text-emerald-800 transition-colors hover:bg-emerald-100"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 text-xs font-semibold text-emerald-800 transition-colors hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-45"
           >
             <CheckCircle2 className="size-3.5" aria-hidden="true" />
             <span>{t.admin.content.actionSetActive}</span>
@@ -176,6 +213,7 @@ function UserDirectoryRow({
         {standing !== "warned" && (
           <button
             type="button"
+            disabled={isProtectedFromPersonnel}
             data-testid={`user-action-warn-${user.id}`}
             onClick={() =>
               onAction({
@@ -188,7 +226,7 @@ function UserDirectoryRow({
                 userStatus: "warned",
               })
             }
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3 text-xs font-semibold text-amber-900 transition-colors hover:bg-amber-100"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3 text-xs font-semibold text-amber-900 transition-colors hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-45"
           >
             <AlertTriangle className="size-3.5" aria-hidden="true" />
             <span>{t.admin.content.actionWarnUser}</span>
@@ -198,6 +236,7 @@ function UserDirectoryRow({
         {standing !== "suspended" && (
           <button
             type="button"
+            disabled={isProtectedFromPersonnel || isSelf}
             data-testid={`user-action-suspend-${user.id}`}
             onClick={() =>
               onAction({
@@ -210,7 +249,7 @@ function UserDirectoryRow({
                 userStatus: "suspended",
               })
             }
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 text-xs font-semibold text-rose-700 transition-colors hover:bg-rose-100"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 text-xs font-semibold text-rose-700 transition-colors hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-45"
           >
             <Ban className="size-3.5" aria-hidden="true" />
             <span>{t.admin.content.actionSuspendUser}</span>
@@ -321,11 +360,19 @@ function GalleryModerationCard({
 
 export function AdminContentView() {
   const { t, locale } = useTranslation();
+  const gate = useAdminGate();
   const [urlState, setUrlState] = useUrlState(URL_DEFAULTS);
   const activeTab = parseTab(urlState.tab);
   const isInitialized = useAuthStore((s) => s.isInitialized);
+  const currentUser = useAuthStore((s) => s.currentUser);
   const dataRevision = useUiStore((s) => s.dataRevision);
   const bumpDataRevision = useUiStore((s) => s.bumpDataRevision);
+
+  const operatorRole: UserRole =
+    gate?.gateStatus.role ??
+    (currentUser?.role === "admin" || currentUser?.role === "personnel"
+      ? currentUser.role
+      : "user");
 
   const [snapshot, setSnapshot] =
     useState<AdminModerationContentSnapshot | null>(null);
@@ -594,18 +641,30 @@ export function AdminContentView() {
         </div>
 
         {activeTab === "users" && (
-          <select
-            aria-label={t.admin.content.allStatuses}
-            data-testid="content-filter-status"
-            value={urlState.status}
-            onChange={(e) => setUrlState({ status: e.target.value })}
-            className="h-11 w-full rounded-xl border border-[#D8E1EC] bg-[#F8FAFC] px-3 text-sm text-slate-800 sm:w-44"
-          >
-            <option value="all">{t.admin.content.allStatuses}</option>
-            <option value="active">{t.admin.labels.activeStanding}</option>
-            <option value="warned">{t.admin.labels.warnedStanding}</option>
-            <option value="suspended">{t.admin.labels.suspendedStanding}</option>
-          </select>
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <select
+              aria-label={t.admin.content.allStatuses}
+              data-testid="content-filter-status"
+              value={urlState.status}
+              onChange={(e) => setUrlState({ status: e.target.value })}
+              className="h-11 w-full rounded-xl border border-[#D8E1EC] bg-[#F8FAFC] px-3 text-sm text-slate-800 sm:w-44"
+            >
+              <option value="all">{t.admin.content.allStatuses}</option>
+              <option value="active">{t.admin.labels.activeStanding}</option>
+              <option value="warned">{t.admin.labels.warnedStanding}</option>
+              <option value="suspended">{t.admin.labels.suspendedStanding}</option>
+            </select>
+            {operatorRole === "admin" && (
+              <Link
+                href={`${ADMIN_BASE_PATH}/roles`}
+                data-testid="content-manage-roles-link"
+                className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-[#17468C]/30 bg-[#EEF4FC] px-3.5 text-xs font-semibold text-[#17468C] transition-colors hover:bg-[#DDE9FA]"
+              >
+                <span>{t.admin.content.manageRolesLink}</span>
+                <ArrowRight className="size-3.5 shrink-0" aria-hidden="true" />
+              </Link>
+            )}
+          </div>
         )}
 
         {activeTab === "events" && (
@@ -682,6 +741,8 @@ export function AdminContentView() {
                 <UserDirectoryRow
                   key={user.id}
                   user={user}
+                  operatorRole={operatorRole}
+                  currentUserId={currentUser?.id ?? null}
                   onAction={setPendingAction}
                 />
               ))}

@@ -35,6 +35,13 @@ export interface DbMetaRecord {
   value: string;
 }
 
+/** Persistent system-level settings record (e.g., `console_security`). */
+export interface SystemSettingRecord {
+  key: string;
+  value: unknown;
+  updatedAt: ISODateString;
+}
+
 export class MuConnectV7Database extends Dexie {
   users!: EntityTable<UserProfile, "id">;
   galleryItems!: EntityTable<GalleryItem, "id">;
@@ -51,6 +58,7 @@ export class MuConnectV7Database extends Dexie {
   meta!: EntityTable<DbMetaRecord, "key">;
   auditLogs!: EntityTable<AuditLogEntry, "id">;
   reports!: EntityTable<ContentReport, "id">;
+  systemSettings!: EntityTable<SystemSettingRecord, "key">;
 
   constructor() {
     super(V7_DB_NAME);
@@ -91,6 +99,28 @@ export class MuConnectV7Database extends Dexie {
         "id, timestamp, category, action, severity, actorId, targetType, targetId",
       reports:
         "id, status, priority, targetType, targetId, reporterId, targetOwnerId, reason, createdAt",
+    });
+
+    this.version(3).stores({
+      users: "id, &username, faculty, year",
+      galleryItems: "id, userId, createdAt",
+      events: "id, startAt, mode, category, hostId, communityId, status",
+      eventParticipations: "id, [eventId+userId], eventId, userId, status",
+      communities: "id, &slug, category",
+      communityMembers: "id, [communityId+userId], communityId, userId",
+      communityPosts: "id, communityId, authorId, isPinned, createdAt",
+      connectListings:
+        "id, mode, category, authorId, workMode, status, deadlineAt, createdAt",
+      connectRequests: "id, [listingId+requesterId], listingId, requesterId, status",
+      conversations: "id, type, referenceId, *participantIds, lastMessageAt",
+      messages: "id, conversationId, senderId, createdAt",
+      mediaBlobs: "id, createdAt",
+      meta: "key",
+      auditLogs:
+        "id, timestamp, category, action, severity, actorId, targetType, targetId",
+      reports:
+        "id, status, priority, targetType, targetId, reporterId, targetOwnerId, reason, createdAt",
+      systemSettings: "key",
     });
   }
 }

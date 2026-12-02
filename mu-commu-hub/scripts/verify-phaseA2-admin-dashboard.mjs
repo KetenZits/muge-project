@@ -153,8 +153,16 @@ try {
   }
   await page.keyboard.press("Escape");
 
-  // 3. Load /wingardiumleviosa & verify all KPIs, charts, breakdowns, and recent stream
+  // 3. Load /wingardiumleviosa, unlock Operations Vault (Phase A4 gate), & verify dashboard
   await page.goto(`${BASE_URL}${ADMIN_PATH}`, { waitUntil: "networkidle" });
+  await page.waitForSelector(
+    '[data-testid="admin-gate-password-input"], [data-testid="admin-overview-dashboard"]',
+  );
+  const gateInput = page.locator('[data-testid="admin-gate-password-input"]');
+  if (await gateInput.isVisible().catch(() => false)) {
+    await gateInput.fill("mu-ops-2026");
+    await page.locator('[data-testid="admin-gate-submit"]').click();
+  }
   await page.waitForSelector('[data-testid="admin-overview-dashboard"]');
   await page.waitForSelector('[data-testid="admin-kpi-grid"]');
 

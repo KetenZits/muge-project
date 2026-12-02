@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AdminAccessGate } from "@/components/admin/admin-access-gate";
 import { AdminShell } from "@/components/admin/admin-shell";
 
 export const metadata: Metadata = {
@@ -15,5 +16,9 @@ export default function WingardiumLeviosaLayout({
 }: {
   children: React.ReactNode;
 }) {
-  return <AdminShell>{children}</AdminShell>;
+  return (
+    <AdminAccessGate>
+      <AdminShell>{children}</AdminShell>
+    </AdminAccessGate>
+  );
 }

@@ -6,6 +6,7 @@ import {
   DEFAULT_DEMO_USER_ID,
   setActiveDemoUserId,
 } from "@/lib/db/v7-session";
+import { clearConsoleUnlockSession } from "@/lib/security/console-crypto";
 import { ensureSeeded, resetLocalDatabase } from "@/lib/seed/v7-seed";
 import { dictionaries } from "@/locales";
 import { adminService, userService } from "@/services";
@@ -88,6 +89,8 @@ export const useAuthStore = create<AuthState>((set) => ({
 
   switchDemoUser: async (userId: EntityId) => {
     const previousUserId = useAuthStore.getState().currentUser?.id ?? null;
+    // Immediately invalidate any unlocked Operations Console session when switching accounts.
+    clearConsoleUnlockSession();
     set({ isLoading: true, error: null });
     try {
       await ensureSeeded();
@@ -138,6 +141,7 @@ export const useAuthStore = create<AuthState>((set) => ({
     const locale = useUiStore.getState().locale;
     const t = dictionaries[locale];
 
+    clearConsoleUnlockSession();
     set({ isLoading: true, error: null });
     try {
       await resetLocalDatabase();

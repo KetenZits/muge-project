@@ -1,7 +1,21 @@
 import { deleteImageBlob, isBlobDbUri } from "@/lib/db/media-store";
 import { getV7Db } from "@/lib/db/v7-db";
 import { getActiveDemoUserId } from "@/lib/db/v7-session";
-import { ensureSeeded } from "@/lib/seed/v7-seed";
+import {
+  ALLOWED_CONSOLE_TIMEOUT_MINUTES,
+  CONSOLE_LOCKOUT_SECONDS,
+  CONSOLE_SECURITY_SETTING_KEY,
+  DEFAULT_CONSOLE_TIMEOUT_MINUTES,
+  MAX_CONSOLE_FAILED_ATTEMPTS,
+  clearConsoleUnlockSession,
+  hashPasscode,
+  readConsoleUnlockSession,
+  writeConsoleUnlockSession,
+} from "@/lib/security/console-crypto";
+import {
+  buildDefaultConsoleSecurityConfig,
+  ensureSeeded,
+} from "@/lib/seed/v7-seed";
 import type {
   AdminExportKind,
   AdminExportPayload,
@@ -17,6 +31,9 @@ import type {
   ModerateContentResult,
   RecordAuditLogInput,
   ReportTargetPreview,
+  UpdateConsoleSecurityInput,
+  UpdateConsoleSecurityResult,
+  VerifyConsolePasswordResult,
 } from "@/services/contracts";
 import type {
   AdminOverviewStats,
@@ -24,6 +41,9 @@ import type {
   AuditCategory,
   AuditLogEntry,
   AuditSeverity,
+  ConsoleGateStatus,
+  ConsoleSecurityConfig,
+  ConsoleUnlockSession,
   DailyTrendPoint,
   EntityId,
   KeyCountItem,
@@ -35,6 +55,7 @@ import type {
   TopActiveUserStat,
   TopCommunityStat,
   UserProfile,
+  UserRole,
 } from "@/types";
 import { recordAuditLogSafe, writeAuditLog } from "./audit-writer";
 import {
@@ -44,6 +65,13 @@ import {
   ok,
   paginate,
 } from "./helpers";
+import {
+  getEffectiveUserRole,
+  isStaffRole,
+  requireAdminActor,
+  requireStaffActor,
+  resolveActorProfile,
+} from "./rbac-helper";
 
 const ALL_AUDIT_CATEGORIES: readonly AuditCategory[] = [
   "auth",
@@ -117,6 +145,60 @@ function buildCsv(headers: readonly string[], rows: readonly unknown[][]): strin
   return lines.join("\n");
 }
 
+function isValidConsoleSecurityConfig(
+  raw: unknown,
+): raw is ConsoleSecurityConfig {
+  if (!raw || typeof raw !== "object") return false;
+  const obj = raw as Partial<ConsoleSecurityConfig>;
+  return (
+    typeof obj.passwordHash === "string" &&
+    obj.passwordHash.length > 0 &&
+    typeof obj.passwordUpdatedAt === "string" &&
+    typeof obj.sessionTimeoutMinutes === "number" &&
+    typeof obj.failedAttempts === "number"
+  );
+}
+
+async function loadOrInitConsoleSecurityConfig(): Promise<ConsoleSecurityConfig> {
+  const db = getV7Db();
+  const row = await db.systemSettings.get(CONSOLE_SECURITY_SETTING_KEY);
+  if (row && isValidConsoleSecurityConfig(row.value)) {
+    return {
+      ...row.value,
+      lockedUntil:
+        typeof row.value.lockedUntil === "string" ? row.value.lockedUntil : null,
+      updatedByUserId:
+        typeof row.value.updatedByUserId === "string"
+          ? row.value.updatedByUserId
+          : null,
+      sessionTimeoutMinutes:
+        row.value.sessionTimeoutMinutes > 0
+          ? row.value.sessionTimeoutMinutes
+          : DEFAULT_CONSOLE_TIMEOUT_MINUTES,
+    };
+  }
+
+  const nowIso = new Date().toISOString();
+  const initial = await buildDefaultConsoleSecurityConfig(nowIso);
+  await db.systemSettings.put({
+    key: CONSOLE_SECURITY_SETTING_KEY,
+    value: initial,
+    updatedAt: nowIso,
+  });
+  return initial;
+}
+
+async function saveConsoleSecurityConfig(
+  config: ConsoleSecurityConfig,
+): Promise<void> {
+  const db = getV7Db();
+  await db.systemSettings.put({
+    key: CONSOLE_SECURITY_SETTING_KEY,
+    value: config,
+    updatedAt: new Date().toISOString(),
+  });
+}
+
 export class LocalAdminService implements IAdminService {
   async recordLog(
     input: RecordAuditLogInput,
@@ -125,11 +207,436 @@ export class LocalAdminService implements IAdminService {
     return ok(entry);
   }
 
+  async getConsoleGateStatus(
+    actorId?: EntityId,
+  ): Promise<ApiResponse<ConsoleGateStatus>> {
+    try {
+      await ensureSeeded();
+      const actor = await resolveActorProfile(actorId);
+      const role = getEffectiveUserRole(actor);
+      const isSuspended = (actor?.moderationStatus ?? "active") === "suspended";
+      const isAuthorizedRole = Boolean(actor && isStaffRole(role) && !isSuspended);
+
+      const config = await loadOrInitConsoleSecurityConfig();
+      const nowMs = Date.now();
+      const lockMs = config.lockedUntil ? Date.parse(config.lockedUntil) : null;
+      const isLockedOut = Boolean(
+        lockMs !== null && !Number.isNaN(lockMs) && lockMs > nowMs,
+      );
+      const effectiveLockedUntil = isLockedOut ? config.lockedUntil : null;
+      const effectiveFailedAttempts =
+        !isLockedOut && config.lockedUntil ? 0 : config.failedAttempts;
+      const remainingAttempts = isLockedOut
+        ? 0
+        : Math.max(0, MAX_CONSOLE_FAILED_ATTEMPTS - effectiveFailedAttempts);
+
+      let isUnlocked = false;
+      let sessionExpiresAt: string | null = null;
+      const session = readConsoleUnlockSession();
+      if (session) {
+        const expMs = Date.parse(session.expiresAt);
+        const sessionValid =
+          isAuthorizedRole &&
+          actor !== null &&
+          session.userId === actor.id &&
+          session.role === role &&
+          !Number.isNaN(expMs) &&
+          expMs > nowMs;
+
+        if (sessionValid) {
+          isUnlocked = true;
+          sessionExpiresAt = session.expiresAt;
+        } else {
+          // Auto-invalidate stale, expired, demoted, or account-mismatched unlock token
+          clearConsoleUnlockSession();
+        }
+      }
+
+      return ok({
+        userId: actor?.id ?? null,
+        username: actor?.username ?? null,
+        displayName: actor?.displayName ?? null,
+        role,
+        isAuthorizedRole,
+        isSuspended,
+        isUnlocked,
+        sessionExpiresAt,
+        sessionTimeoutMinutes: config.sessionTimeoutMinutes,
+        failedAttempts: effectiveFailedAttempts,
+        remainingAttempts,
+        lockedUntil: effectiveLockedUntil,
+        passwordUpdatedAt: config.passwordUpdatedAt,
+      });
+    } catch (error) {
+      return handleServiceError(error, "Could not inspect console security gate.");
+    }
+  }
+
+  async verifyConsolePassword(
+    password: string,
+  ): Promise<ApiResponse<VerifyConsolePasswordResult>> {
+    try {
+      await ensureSeeded();
+      const guard = await requireStaffActor("admin.gate.unlock");
+      if (!guard.ok) return guard.response;
+
+      const config = await loadOrInitConsoleSecurityConfig();
+      const nowMs = Date.now();
+      const nowIso = new Date(nowMs).toISOString();
+
+      const lockMs = config.lockedUntil ? Date.parse(config.lockedUntil) : null;
+      if (lockMs !== null && !Number.isNaN(lockMs) && lockMs > nowMs) {
+        return ok({
+          unlocked: false,
+          failedAttempts: config.failedAttempts,
+          remainingAttempts: 0,
+          lockedUntil: config.lockedUntil,
+          reason: "locked_out",
+        });
+      }
+
+      // If a previous lockout expired, reset the counter before counting this attempt
+      const baseFailedAttempts = config.lockedUntil ? 0 : config.failedAttempts;
+      const candidateHash = await hashPasscode(password);
+
+      if (candidateHash !== config.passwordHash) {
+        const nextFailed = baseFailedAttempts + 1;
+        if (nextFailed >= MAX_CONSOLE_FAILED_ATTEMPTS) {
+          const nextLockedUntil = new Date(
+            nowMs + CONSOLE_LOCKOUT_SECONDS * 1000,
+          ).toISOString();
+          await saveConsoleSecurityConfig({
+            ...config,
+            failedAttempts: nextFailed,
+            lockedUntil: nextLockedUntil,
+          });
+          await writeAuditLog({
+            category: "admin",
+            action: "admin.gate.lockout",
+            severity: "critical",
+            actorId: guard.actor.id,
+            targetType: "system",
+            targetId: "console_vault",
+            targetLabel: `Operations Vault locked out for ${CONSOLE_LOCKOUT_SECONDS}s`,
+            metadata: {
+              failedAttempts: nextFailed,
+              lockoutSeconds: CONSOLE_LOCKOUT_SECONDS,
+              lockedUntil: nextLockedUntil,
+            },
+          });
+          return ok({
+            unlocked: false,
+            failedAttempts: nextFailed,
+            remainingAttempts: 0,
+            lockedUntil: nextLockedUntil,
+            reason: "locked_out",
+          });
+        }
+
+        const remaining = Math.max(0, MAX_CONSOLE_FAILED_ATTEMPTS - nextFailed);
+        await saveConsoleSecurityConfig({
+          ...config,
+          failedAttempts: nextFailed,
+          lockedUntil: null,
+        });
+        await writeAuditLog({
+          category: "admin",
+          action: "admin.gate.unlock_failed",
+          severity: "warn",
+          actorId: guard.actor.id,
+          targetType: "system",
+          targetId: "console_vault",
+          targetLabel: `Failed Operations Vault unlock (${nextFailed}/${MAX_CONSOLE_FAILED_ATTEMPTS})`,
+          metadata: {
+            failedAttempts: nextFailed,
+            remainingAttempts: remaining,
+          },
+        });
+        return ok({
+          unlocked: false,
+          failedAttempts: nextFailed,
+          remainingAttempts: remaining,
+          lockedUntil: null,
+          reason: "invalid_password",
+        });
+      }
+
+      // Passcode verified — reset failure counters & issue ephemeral sessionStorage token
+      await saveConsoleSecurityConfig({
+        ...config,
+        failedAttempts: 0,
+        lockedUntil: null,
+      });
+
+      const expiresAt = new Date(
+        nowMs + config.sessionTimeoutMinutes * 60_000,
+      ).toISOString();
+      const session: ConsoleUnlockSession = {
+        userId: guard.actor.id,
+        role: guard.role,
+        unlockedAt: nowIso,
+        expiresAt,
+      };
+      writeConsoleUnlockSession(session);
+
+      await writeAuditLog({
+        category: "admin",
+        action: "admin.gate.unlock_success",
+        severity: "info",
+        actorId: guard.actor.id,
+        targetType: "system",
+        targetId: "console_vault",
+        targetLabel: `Operations Vault unlocked (${guard.role})`,
+        metadata: {
+          role: guard.role,
+          sessionTimeoutMinutes: config.sessionTimeoutMinutes,
+          expiresAt,
+        },
+      });
+
+      return ok({
+        unlocked: true,
+        session,
+        failedAttempts: 0,
+        remainingAttempts: MAX_CONSOLE_FAILED_ATTEMPTS,
+        lockedUntil: null,
+      });
+    } catch (error) {
+      return handleServiceError(error, "Could not verify console passcode.");
+    }
+  }
+
+  async lockConsole(): Promise<ApiResponse<{ locked: true }>> {
+    try {
+      clearConsoleUnlockSession();
+      await writeAuditLog({
+        category: "admin",
+        action: "admin.gate.lock",
+        severity: "info",
+        actorId: getActiveDemoUserId(),
+        targetType: "system",
+        targetId: "console_vault",
+        targetLabel: "Operations Console locked",
+      });
+      return ok({ locked: true });
+    } catch (error) {
+      return handleServiceError(error, "Could not lock Operations Console.");
+    }
+  }
+
+  async changeUserRole(
+    targetUserId: EntityId,
+    newRole: UserRole,
+    note: string,
+  ): Promise<ApiResponse<UserProfile>> {
+    try {
+      await ensureSeeded();
+      const guard = await requireAdminActor("admin.role.change");
+      if (!guard.ok) return guard.response;
+
+      if (newRole !== "user" && newRole !== "personnel" && newRole !== "admin") {
+        return fail("VALIDATION_ERROR", "Invalid platform role selected.");
+      }
+
+      if (targetUserId === guard.actor.id) {
+        return fail(
+          "SELF_ROLE_CHANGE_FORBIDDEN",
+          "You cannot modify your own role while signed in.",
+        );
+      }
+
+      const trimmedNote = note.trim();
+      if (trimmedNote.length < 5) {
+        return fail(
+          "VALIDATION_ERROR",
+          "Please provide an audit reason of at least 5 characters.",
+        );
+      }
+
+      const db = getV7Db();
+      const target = await db.users.get(targetUserId);
+      if (!target) {
+        return fail("NOT_FOUND", "Target user profile not found.");
+      }
+
+      const oldRole = getEffectiveUserRole(target);
+      if (oldRole === "admin" && newRole !== "admin") {
+        const allUsers = await db.users.toArray();
+        const remainingActiveAdmins = allUsers.filter(
+          (u) =>
+            u.id !== target.id &&
+            getEffectiveUserRole(u) === "admin" &&
+            (u.moderationStatus ?? "active") !== "suspended",
+        );
+        if (remainingActiveAdmins.length === 0) {
+          return fail(
+            "LAST_ADMIN_PROTECTED",
+            "At least one active Admin must remain on the platform.",
+          );
+        }
+      }
+
+      const updated: UserProfile = {
+        ...target,
+        role: newRole,
+        updatedAt: new Date().toISOString(),
+      };
+      await db.users.put(updated);
+
+      await writeAuditLog({
+        category: "admin",
+        action: "admin.role.change",
+        severity: "critical",
+        actorId: guard.actor.id,
+        targetType: "user",
+        targetId: target.id,
+        targetLabel: `${target.displayName} (@${target.username})`,
+        metadata: {
+          oldRole,
+          newRole,
+          note: trimmedNote,
+        },
+      });
+
+      return ok(updated);
+    } catch (error) {
+      return handleServiceError(error, "Could not update user role.");
+    }
+  }
+
+  async updateConsoleSecurity(
+    input: UpdateConsoleSecurityInput,
+  ): Promise<ApiResponse<UpdateConsoleSecurityResult>> {
+    try {
+      await ensureSeeded();
+      const guard = await requireAdminActor("admin.security.update");
+      if (!guard.ok) return guard.response;
+
+      if (
+        input.newPassword === undefined &&
+        input.sessionTimeoutMinutes === undefined
+      ) {
+        return fail("VALIDATION_ERROR", "No security changes were supplied.");
+      }
+
+      const config = await loadOrInitConsoleSecurityConfig();
+      const nowIso = new Date().toISOString();
+      let nextHash = config.passwordHash;
+      let nextPasswordUpdatedAt = config.passwordUpdatedAt;
+      let passwordRotated = false;
+
+      if (input.newPassword !== undefined) {
+        if (!input.currentPassword) {
+          return fail(
+            "INVALID_CURRENT_PASSWORD",
+            "Please enter the current console passcode.",
+          );
+        }
+        const currentHash = await hashPasscode(input.currentPassword);
+        if (currentHash !== config.passwordHash) {
+          return fail(
+            "INVALID_CURRENT_PASSWORD",
+            "Current console passcode is incorrect.",
+          );
+        }
+        if (input.newPassword.length < 8) {
+          return fail(
+            "VALIDATION_ERROR",
+            "New console passcode must be at least 8 characters long.",
+          );
+        }
+        nextHash = await hashPasscode(input.newPassword);
+        nextPasswordUpdatedAt = nowIso;
+        passwordRotated = true;
+      }
+
+      let nextTimeout = config.sessionTimeoutMinutes;
+      let timeoutUpdated = false;
+      if (input.sessionTimeoutMinutes !== undefined) {
+        if (
+          !(ALLOWED_CONSOLE_TIMEOUT_MINUTES as readonly number[]).includes(
+            input.sessionTimeoutMinutes,
+          )
+        ) {
+          return fail(
+            "VALIDATION_ERROR",
+            "Auto-lock timeout must be 15, 30, or 60 minutes.",
+          );
+        }
+        if (input.sessionTimeoutMinutes !== config.sessionTimeoutMinutes) {
+          nextTimeout = input.sessionTimeoutMinutes;
+          timeoutUpdated = true;
+        }
+      }
+
+      const nextConfig: ConsoleSecurityConfig = {
+        ...config,
+        passwordHash: nextHash,
+        passwordUpdatedAt: nextPasswordUpdatedAt,
+        updatedByUserId: guard.actor.id,
+        sessionTimeoutMinutes: nextTimeout,
+        ...(passwordRotated ? { failedAttempts: 0, lockedUntil: null } : {}),
+      };
+      await saveConsoleSecurityConfig(nextConfig);
+
+      // Keep active tab session timeout aligned when policy changes
+      const activeSession = readConsoleUnlockSession();
+      if (timeoutUpdated && activeSession && activeSession.userId === guard.actor.id) {
+        writeConsoleUnlockSession({
+          ...activeSession,
+          expiresAt: new Date(Date.now() + nextTimeout * 60_000).toISOString(),
+        });
+      }
+
+      if (passwordRotated) {
+        await writeAuditLog({
+          category: "admin",
+          action: "admin.security.password_rotate",
+          severity: "critical",
+          actorId: guard.actor.id,
+          targetType: "system",
+          targetId: "console_vault",
+          targetLabel: "Operations Console passcode rotated",
+          metadata: {
+            rotatedBy: guard.actor.username,
+          },
+        });
+      }
+
+      if (timeoutUpdated) {
+        await writeAuditLog({
+          category: "admin",
+          action: "admin.security.config_update",
+          severity: "warn",
+          actorId: guard.actor.id,
+          targetType: "system",
+          targetId: "console_vault",
+          targetLabel: `Console auto-lock timeout -> ${nextTimeout}m`,
+          metadata: {
+            previousTimeoutMinutes: config.sessionTimeoutMinutes,
+            sessionTimeoutMinutes: nextTimeout,
+          },
+        });
+      }
+
+      return ok({
+        passwordRotated,
+        sessionTimeoutMinutes: nextTimeout,
+        passwordUpdatedAt: nextPasswordUpdatedAt,
+      });
+    } catch (error) {
+      return handleServiceError(error, "Could not update console security settings.");
+    }
+  }
+
   async listLogs(
     filters?: ListAuditLogsFilters,
   ): Promise<ApiResponse<PaginatedResult<AuditLogEntry>>> {
     try {
       await ensureSeeded();
+      const guard = await requireStaffActor("admin.logs.list");
+      if (!guard.ok) return guard.response;
+
       const db = getV7Db();
       let rows = await db.auditLogs.toArray();
 
@@ -192,6 +699,9 @@ export class LocalAdminService implements IAdminService {
   ): Promise<ApiResponse<AdminOverviewStats>> {
     try {
       await ensureSeeded();
+      const guard = await requireStaffActor("admin.stats.overview");
+      if (!guard.ok) return guard.response;
+
       const db = getV7Db();
 
       const [
@@ -239,12 +749,16 @@ export class LocalAdminService implements IAdminService {
       let usersActive = 0;
       let usersWarned = 0;
       let usersSuspended = 0;
+      const roleBreakdown = { admin: 0, personnel: 0, user: 0 };
 
       for (const u of users) {
         const st = u.moderationStatus ?? "active";
         if (st === "suspended") usersSuspended++;
         else if (st === "warned") usersWarned++;
         else usersActive++;
+
+        const role = getEffectiveUserRole(u);
+        roleBreakdown[role]++;
 
         facultyMap.set(u.faculty, (facultyMap.get(u.faculty) ?? 0) + 1);
         const yearKey = `Year ${u.year}`;
@@ -560,6 +1074,7 @@ export class LocalAdminService implements IAdminService {
           active: usersActive,
           warned: usersWarned,
           suspended: usersSuspended,
+          roleBreakdown,
           byFaculty: toSortedKeyCounts(facultyMap),
           byYear: toSortedKeyCounts(yearMap),
         },
@@ -656,10 +1171,46 @@ export class LocalAdminService implements IAdminService {
   ): Promise<ApiResponse<UserProfile>> {
     try {
       await ensureSeeded();
+      const guard = await requireStaffActor("admin.user.moderate");
+      if (!guard.ok) return guard.response;
+
       const db = getV7Db();
       const existing = await db.users.get(userId);
       if (!existing) {
         return fail("NOT_FOUND", "Student profile not found.");
+      }
+
+      // Self-suspension protection
+      if (userId === guard.actor.id && status === "suspended") {
+        return fail(
+          "SELF_MODERATION_FORBIDDEN",
+          "You cannot suspend your own account.",
+        );
+      }
+
+      // Role hierarchy: Personnel cannot warn or suspend an Admin account
+      if (
+        guard.role === "personnel" &&
+        getEffectiveUserRole(existing) === "admin"
+      ) {
+        recordAuditLogSafe({
+          category: "admin",
+          action: "admin.access.denied",
+          severity: "warn",
+          actorId: guard.actor.id,
+          targetType: "user",
+          targetId: existing.id,
+          targetLabel: `${existing.displayName} (@${existing.username})`,
+          metadata: {
+            attemptedAction: `moderate_user:${status}`,
+            actorRole: guard.role,
+            targetRole: "admin",
+          },
+        });
+        return fail(
+          "ROLE_HIERARCHY_FORBIDDEN",
+          "Personnel cannot moderate an Admin account.",
+        );
       }
 
       const previousStatus = existing.moderationStatus ?? "active";
@@ -674,7 +1225,7 @@ export class LocalAdminService implements IAdminService {
         category: "admin",
         action: "admin.content.moderate",
         severity: status === "suspended" ? "critical" : "warn",
-        actorId: getActiveDemoUserId(),
+        actorId: guard.actor.id,
         targetType: "user",
         targetId: userId,
         targetLabel: `${existing.displayName} (@${existing.username})`,
@@ -705,6 +1256,9 @@ export class LocalAdminService implements IAdminService {
   ): Promise<ApiResponse<ModerateContentResult>> {
     try {
       await ensureSeeded();
+      const guard = await requireStaffActor("admin.content.moderate");
+      if (!guard.ok) return guard.response;
+
       const db = getV7Db();
       const nowIso = new Date().toISOString();
       let applied = false;
@@ -715,6 +1269,35 @@ export class LocalAdminService implements IAdminService {
       if (action === "warn_user" || action === "suspend_user") {
         const user = await db.users.get(targetId);
         if (!user) return fail("NOT_FOUND", "Target user not found.");
+        if (targetId === guard.actor.id && action === "suspend_user") {
+          return fail(
+            "SELF_MODERATION_FORBIDDEN",
+            "You cannot suspend your own account.",
+          );
+        }
+        if (
+          guard.role === "personnel" &&
+          getEffectiveUserRole(user) === "admin"
+        ) {
+          recordAuditLogSafe({
+            category: "admin",
+            action: "admin.access.denied",
+            severity: "warn",
+            actorId: guard.actor.id,
+            targetType: "user",
+            targetId: user.id,
+            targetLabel: `${user.displayName} (@${user.username})`,
+            metadata: {
+              attemptedAction: action,
+              actorRole: guard.role,
+              targetRole: "admin",
+            },
+          });
+          return fail(
+            "ROLE_HIERARCHY_FORBIDDEN",
+            "Personnel cannot moderate an Admin account.",
+          );
+        }
         const nextStatus = action === "suspend_user" ? "suspended" : "warned";
         await db.users.update(targetId, {
           moderationStatus: nextStatus,
@@ -799,6 +1382,9 @@ export class LocalAdminService implements IAdminService {
   ): Promise<ApiResponse<ReportTargetPreview>> {
     try {
       await ensureSeeded();
+      const guard = await requireStaffActor("admin.reports.preview");
+      if (!guard.ok) return guard.response;
+
       const db = getV7Db();
 
       if (targetType === "user") {
@@ -1045,6 +1631,9 @@ export class LocalAdminService implements IAdminService {
   > {
     try {
       await ensureSeeded();
+      const guard = await requireStaffActor("admin.content.list");
+      if (!guard.ok) return guard.response;
+
       const db = getV7Db();
 
       const [
@@ -1174,6 +1763,9 @@ export class LocalAdminService implements IAdminService {
   ): Promise<ApiResponse<AdminExportPayload>> {
     try {
       await ensureSeeded();
+      const guard = await requireStaffActor("admin.export");
+      if (!guard.ok) return guard.response;
+
       const db = getV7Db();
       const exportedAt = new Date().toISOString();
       const stamp = exportedAt.slice(0, 10);

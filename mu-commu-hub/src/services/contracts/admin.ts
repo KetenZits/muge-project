@@ -9,14 +9,18 @@ import type {
   CampusEvent,
   CommunityPost,
   ConnectListing,
+  ConsoleGateStatus,
+  ConsoleUnlockSession,
   ContentReport,
   EntityId,
   GalleryItem,
+  ISODateString,
   Locale,
   ModerationActionType,
   PaginatedResult,
   ReportTargetType,
   UserProfile,
+  UserRole,
 } from "@/types";
 import type { ListReportsFilters } from "./report";
 
@@ -131,9 +135,55 @@ export interface ExportDatasetOptions {
   reportFilters?: Omit<ListReportsFilters, "limit">;
 }
 
+export interface VerifyConsolePasswordResult {
+  unlocked: boolean;
+  session?: ConsoleUnlockSession;
+  failedAttempts: number;
+  remainingAttempts: number;
+  lockedUntil: ISODateString | null;
+  reason?: "invalid_password" | "locked_out";
+}
+
+export interface UpdateConsoleSecurityInput {
+  currentPassword?: string;
+  newPassword?: string;
+  sessionTimeoutMinutes?: 15 | 30 | 60;
+}
+
+export interface UpdateConsoleSecurityResult {
+  passwordRotated: boolean;
+  sessionTimeoutMinutes: number;
+  passwordUpdatedAt: ISODateString;
+}
+
 export interface IAdminService {
   /** Lightweight non-throwing client/service audit log writer. */
   recordLog(input: RecordAuditLogInput): Promise<ApiResponse<AuditLogEntry | null>>;
+
+  /** Evaluates multi-layer RBAC + sessionStorage console vault gate status. */
+  getConsoleGateStatus(
+    actorId?: EntityId,
+  ): Promise<ApiResponse<ConsoleGateStatus>>;
+
+  /** Verifies secondary Operations Vault passcode, enforcing 5-strike 60s lockout. */
+  verifyConsolePassword(
+    password: string,
+  ): Promise<ApiResponse<VerifyConsolePasswordResult>>;
+
+  /** Immediately clears the ephemeral console unlock session and records `admin.gate.lock`. */
+  lockConsole(): Promise<ApiResponse<{ locked: true }>>;
+
+  /** Admin-only: updates a user's platform RBAC role with self-change and last-admin protection. */
+  changeUserRole(
+    targetUserId: EntityId,
+    newRole: UserRole,
+    note: string,
+  ): Promise<ApiResponse<UserProfile>>;
+
+  /** Admin-only: rotates console vault passcode and/or updates auto-lock timeout policy. */
+  updateConsoleSecurity(
+    input: UpdateConsoleSecurityInput,
+  ): Promise<ApiResponse<UpdateConsoleSecurityResult>>;
 
   /** Lists paginated audit logs with category, severity, actor, text, and date-range filters. */
   listLogs(

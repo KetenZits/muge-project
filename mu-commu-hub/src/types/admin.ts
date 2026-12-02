@@ -1,5 +1,6 @@
 import type { EntityId, ISODateString, Locale } from "./common";
 import type { ReportPriority, ReportReason, ReportTargetType } from "./report";
+import type { UserRole } from "./user";
 
 /** Canonical audit event categories covering every domain in MU Connect V7. */
 export type AuditCategory =
@@ -118,6 +119,11 @@ export interface AdminOverviewStats {
     active: number;
     warned: number;
     suspended: number;
+    roleBreakdown: {
+      admin: number;
+      personnel: number;
+      user: number;
+    };
     byFaculty: KeyCountItem[];
     byYear: KeyCountItem[];
   };
@@ -196,4 +202,42 @@ export interface AdminOverviewStats {
     multiFacultyCommunitiesCount: number;
     uniqueFacultiesRepresented: number;
   };
+}
+
+/**
+ * Stored operations console vault security configuration (`systemSettings['console_security']`).
+ * Never stores plaintext passcodes — only SHA-256 hex digest.
+ */
+export interface ConsoleSecurityConfig {
+  passwordHash: string;
+  passwordUpdatedAt: ISODateString;
+  updatedByUserId: EntityId | null;
+  sessionTimeoutMinutes: number;
+  failedAttempts: number;
+  lockedUntil: ISODateString | null;
+}
+
+/** Ephemeral per-tab unlock token persisted in `sessionStorage`. */
+export interface ConsoleUnlockSession {
+  userId: EntityId;
+  role: Extract<UserRole, "admin" | "personnel">;
+  unlockedAt: ISODateString;
+  expiresAt: ISODateString;
+}
+
+/** Evaluated multi-layer gate state for `/wingardiumleviosa`. */
+export interface ConsoleGateStatus {
+  userId: EntityId | null;
+  username: string | null;
+  displayName: string | null;
+  role: UserRole;
+  isAuthorizedRole: boolean;
+  isSuspended: boolean;
+  isUnlocked: boolean;
+  sessionExpiresAt: ISODateString | null;
+  sessionTimeoutMinutes: number;
+  failedAttempts: number;
+  remainingAttempts: number;
+  lockedUntil: ISODateString | null;
+  passwordUpdatedAt: ISODateString;
 }

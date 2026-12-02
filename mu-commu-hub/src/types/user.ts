@@ -24,6 +24,14 @@ export interface SocialLinks {
 }
 
 /**
+ * Platform access control tier for RBAC governance.
+ * - `user`: standard campus student (no operations console access).
+ * - `personnel`: staff/moderator (Overview, Reports, Logs, Content; cannot manage roles or console password).
+ * - `admin`: full platform administrator (includes `/wingardiumleviosa/roles` & password rotation).
+ */
+export type UserRole = "user" | "personnel" | "admin";
+
+/**
  * Normalized student profile record (table: `user_profiles`).
  * Primary key: `id`. Unique index: `username`, `email`.
  */
@@ -43,6 +51,8 @@ export interface UserProfile {
   openTo: OpenToOption[];
   socialLinks: SocialLinks;
   preferredLocale?: Locale;
+  /** Platform RBAC role; defaults to `'user'` when undefined. */
+  role?: UserRole;
   /** Optional moderation standing; defaults to `'active'` when undefined. */
   moderationStatus?: "active" | "warned" | "suspended";
   createdAt: ISODateString;

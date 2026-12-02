@@ -482,6 +482,19 @@ export function AdminOverviewView() {
                 : t.admin.kpis.allClear}
             </span>
           </p>
+          <p
+            data-testid="kpi-students-staff-breakdown"
+            className="mt-1 text-[11px] font-medium tabular-nums text-slate-500"
+          >
+            {t.admin.rbac.staffBreakdownPrefix}:{" "}
+            <span className="font-semibold text-indigo-700">
+              {stats.users.roleBreakdown.admin} {t.admin.rbac.adminShort}
+            </span>{" "}
+            ·{" "}
+            <span className="font-semibold text-[#17468C]">
+              {stats.users.roleBreakdown.personnel} {t.admin.rbac.personnelShort}
+            </span>
+          </p>
         </article>
 
         {/* 2. Events & RSVPs */}

@@ -30,6 +30,7 @@ import {
   ok,
   zodFail,
 } from "./helpers";
+import { getEffectiveUserRole, requireStaffActor } from "./rbac-helper";
 
 function deriveInitialPriority(reason: ReportReason): ReportPriority {
   if (reason === "impersonation") return "critical";
@@ -141,6 +142,9 @@ export class LocalReportService implements IReportService {
   ): Promise<ApiResponse<ContentReport[]>> {
     try {
       await ensureSeeded();
+      const guard = await requireStaffActor("admin.reports.list");
+      if (!guard.ok) return guard.response;
+
       const db = getV7Db();
       let rows = await db.reports.toArray();
 
@@ -197,6 +201,9 @@ export class LocalReportService implements IReportService {
   ): Promise<ApiResponse<ContentReport | null>> {
     try {
       await ensureSeeded();
+      const guard = await requireStaffActor("admin.reports.get");
+      if (!guard.ok) return guard.response;
+
       const db = getV7Db();
       const report = (await db.reports.get(id)) ?? null;
       return ok(report);
@@ -211,6 +218,8 @@ export class LocalReportService implements IReportService {
   ): Promise<ApiResponse<ContentReport>> {
     try {
       await ensureSeeded();
+      const guard = await requireStaffActor("admin.report.update");
+      if (!guard.ok) return guard.response;
 
       const parsed = updateReportStatusSchema.safeParse(input);
       if (!parsed.success) {
@@ -218,7 +227,61 @@ export class LocalReportService implements IReportService {
       }
 
       const db = getV7Db();
-      const reviewerId = getActiveDemoUserId();
+      const existingPre = await db.reports.get(id);
+      if (!existingPre) {
+        return fail("NOT_FOUND", "Report not found.");
+      }
+
+      const requestedAction =
+        parsed.data.resolutionAction ?? existingPre.resolutionAction ?? "none";
+      if (
+        requestedAction === "warn_user" ||
+        requestedAction === "suspend_user"
+      ) {
+        const targetUserId =
+          existingPre.targetType === "user"
+            ? existingPre.targetId
+            : existingPre.targetOwnerId;
+        if (targetUserId) {
+          if (
+            targetUserId === guard.actor.id &&
+            requestedAction === "suspend_user"
+          ) {
+            return fail(
+              "SELF_MODERATION_FORBIDDEN",
+              "You cannot suspend your own account.",
+            );
+          }
+          const targetUser = await db.users.get(targetUserId);
+          if (
+            guard.role === "personnel" &&
+            targetUser &&
+            getEffectiveUserRole(targetUser) === "admin"
+          ) {
+            recordAuditLogSafe({
+              category: "admin",
+              action: "admin.access.denied",
+              severity: "warn",
+              actorId: guard.actor.id,
+              targetType: "user",
+              targetId: targetUser.id,
+              targetLabel: `${targetUser.displayName} (@${targetUser.username})`,
+              metadata: {
+                attemptedAction: requestedAction,
+                reportId: id,
+                actorRole: guard.role,
+                targetRole: "admin",
+              },
+            });
+            return fail(
+              "ROLE_HIERARCHY_FORBIDDEN",
+              "Personnel cannot warn or suspend an Admin account.",
+            );
+          }
+        }
+      }
+
+      const reviewerId = guard.actor.id;
       const nowIso = new Date().toISOString();
 
       let updatedReport: ContentReport | null = null;

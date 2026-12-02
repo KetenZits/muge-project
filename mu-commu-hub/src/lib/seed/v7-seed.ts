@@ -1,5 +1,12 @@
 import { getV7Db, isIndexedDbAvailable } from "@/lib/db/v7-db";
 import { resetActiveDemoUserId } from "@/lib/db/v7-session";
+import {
+  CONSOLE_SECURITY_SETTING_KEY,
+  DEFAULT_CONSOLE_PASSCODE,
+  DEFAULT_CONSOLE_TIMEOUT_MINUTES,
+  clearConsoleUnlockSession,
+  hashPasscode,
+} from "@/lib/security/console-crypto";
 import type {
   AuditLogEntry,
   CampusEvent,
@@ -8,6 +15,7 @@ import type {
   CommunityPost,
   ConnectListing,
   ConnectRequest,
+  ConsoleSecurityConfig,
   ContentReport,
   Conversation,
   EntityId,
@@ -16,10 +24,33 @@ import type {
   ISODateString,
   Message,
   UserProfile,
+  UserRole,
 } from "@/types";
 import { buildSeedAuditLogs, buildSeedReports } from "./v7-telemetry-seed";
 
-export const V7_SEED_VERSION = "v7.2.0";
+export const V7_SEED_VERSION = "v7.3.0";
+
+/** Canonical seeded RBAC role assignments for local demo accounts. */
+export const SEED_DEFAULT_ROLE_BY_ID: Readonly<Record<string, UserRole>> = {
+  u0: "admin",
+  u2: "personnel",
+  u3: "personnel",
+};
+
+/** Builds the default operations console vault security config (`mu-ops-2026`). */
+export async function buildDefaultConsoleSecurityConfig(
+  nowIso: ISODateString = new Date().toISOString(),
+): Promise<ConsoleSecurityConfig> {
+  const passwordHash = await hashPasscode(DEFAULT_CONSOLE_PASSCODE);
+  return {
+    passwordHash,
+    passwordUpdatedAt: nowIso,
+    updatedByUserId: "u0",
+    sessionTimeoutMinutes: DEFAULT_CONSOLE_TIMEOUT_MINUTES,
+    failedAttempts: 0,
+    lockedUntil: null,
+  };
+}
 
 /** Helper generating an ISO timestamp relative to `base` at a specific local hour/minute. */
 function relDate(
@@ -70,6 +101,7 @@ export interface V7DatabaseCounts {
   mediaBlobs: number;
   auditLogs: number;
   reports: number;
+  systemSettings: number;
 }
 
 /**
@@ -1997,8 +2029,13 @@ export function buildV7SeedData(now: Date = new Date()): V7SeedSnapshot {
   const auditLogs = buildSeedAuditLogs(users, now);
   const reports = buildSeedReports(now);
 
+  const usersWithRoles: UserProfile[] = users.map((user) => ({
+    ...user,
+    role: user.role ?? SEED_DEFAULT_ROLE_BY_ID[user.id] ?? "user",
+  }));
+
   return {
-    users,
+    users: usersWithRoles,
     galleryItems,
     communities,
     communityMembers,
@@ -2020,6 +2057,8 @@ async function writeSeedTransaction(clearMediaBlobs: boolean): Promise<void> {
   const db = getV7Db();
   const snapshot = buildV7SeedData(new Date());
   const nowIso = new Date().toISOString();
+  // Hash passcode before entering Dexie rw transaction (avoid non-Dexie async inside tx).
+  const defaultConsoleSecurity = await buildDefaultConsoleSecurityConfig(nowIso);
 
   await db.transaction(
     "rw",
@@ -2038,6 +2077,7 @@ async function writeSeedTransaction(clearMediaBlobs: boolean): Promise<void> {
       db.mediaBlobs,
       db.auditLogs,
       db.reports,
+      db.systemSettings,
       db.meta,
     ],
     async () => {
@@ -2055,6 +2095,7 @@ async function writeSeedTransaction(clearMediaBlobs: boolean): Promise<void> {
         db.messages.clear(),
         db.auditLogs.clear(),
         db.reports.clear(),
+        db.systemSettings.clear(),
         clearMediaBlobs ? db.mediaBlobs.clear() : Promise.resolve(),
       ]);
 
@@ -2072,6 +2113,11 @@ async function writeSeedTransaction(clearMediaBlobs: boolean): Promise<void> {
         db.messages.bulkPut(snapshot.messages),
         db.auditLogs.bulkPut(snapshot.auditLogs),
         db.reports.bulkPut(snapshot.reports),
+        db.systemSettings.put({
+          key: CONSOLE_SECURITY_SETTING_KEY,
+          value: defaultConsoleSecurity,
+          updatedAt: nowIso,
+        }),
         db.meta.bulkPut([
           { key: "seedVersion", value: V7_SEED_VERSION },
           { key: "seededAt", value: nowIso },
@@ -2083,9 +2129,9 @@ async function writeSeedTransaction(clearMediaBlobs: boolean): Promise<void> {
 
 /**
  * Idempotent, concurrency-safe seeder for `mu-connect-v7`.
- * - Fresh DB: seeds all 15 tables cleanly.
- * - Upgrade from v1 (`userCount > 0` with empty `auditLogs`/`reports`): seeds ONLY
- *   missing `auditLogs` and `reports` without wiping existing user-authored data.
+ * - Fresh DB: seeds all 16 tables cleanly (including RBAC roles & `console_security`).
+ * - Upgrade from v1/v2 (`userCount > 0`): preserves existing user-authored rows while
+ *   backfilling missing `auditLogs`, `reports`, user `role` assignments, and `console_security`.
  */
 export async function ensureSeeded(): Promise<void> {
   if (!isIndexedDbAvailable()) return;
@@ -2099,27 +2145,51 @@ export async function ensureSeeded(): Promise<void> {
     const versionRow = await db.meta.get("seedVersion");
     const userCount = await db.users.count();
     if (versionRow?.value === V7_SEED_VERSION && userCount > 0) {
-      return;
+      const secRow = await db.systemSettings.get(CONSOLE_SECURITY_SETTING_KEY);
+      if (secRow) return;
     }
 
     if (userCount > 0) {
-      // Non-breaking v1 -> v2 upgrade: preserve all existing user tables
-      const [auditCount, reportCount, existingUsers] = await Promise.all([
-        db.auditLogs.count(),
-        db.reports.count(),
-        db.users.toArray(),
-      ]);
+      // Non-breaking v1/v2 -> v3 upgrade: preserve all existing user tables
+      const [auditCount, reportCount, existingUsers, existingSec] =
+        await Promise.all([
+          db.auditLogs.count(),
+          db.reports.count(),
+          db.users.toArray(),
+          db.systemSettings.get(CONSOLE_SECURITY_SETTING_KEY),
+        ]);
       const now = new Date();
       const nowIso = now.toISOString();
+      const defaultConsoleSecurity = existingSec
+        ? null
+        : await buildDefaultConsoleSecurityConfig(nowIso);
+
+      const usersNeedingRoles: UserProfile[] = existingUsers
+        .filter((u) => !u.role)
+        .map((u) => ({
+          ...u,
+          role: SEED_DEFAULT_ROLE_BY_ID[u.id] ?? "user",
+        }));
+
       await db.transaction(
         "rw",
-        [db.auditLogs, db.reports, db.meta],
+        [db.users, db.auditLogs, db.reports, db.systemSettings, db.meta],
         async () => {
+          if (usersNeedingRoles.length > 0) {
+            await db.users.bulkPut(usersNeedingRoles);
+          }
           if (auditCount === 0) {
             await db.auditLogs.bulkPut(buildSeedAuditLogs(existingUsers, now));
           }
           if (reportCount === 0) {
             await db.reports.bulkPut(buildSeedReports(now));
+          }
+          if (defaultConsoleSecurity) {
+            await db.systemSettings.put({
+              key: CONSOLE_SECURITY_SETTING_KEY,
+              value: defaultConsoleSecurity,
+              updatedAt: nowIso,
+            });
           }
           await db.meta.bulkPut([
             { key: "seedVersion", value: V7_SEED_VERSION },
@@ -2140,7 +2210,7 @@ export async function ensureSeeded(): Promise<void> {
 
 /**
  * Completely clears `mu-connect-v7` (including uploaded media blobs),
- * resets active demo user to `@tester` (`u0`), and re-seeds cleanly.
+ * clears console unlock session, resets active demo user to `@tester` (`u0`), and re-seeds cleanly.
  */
 export async function resetLocalDatabase(): Promise<void> {
   if (!isIndexedDbAvailable()) return;
@@ -2150,6 +2220,7 @@ export async function resetLocalDatabase(): Promise<void> {
   }
 
   seedInFlight = (async () => {
+    clearConsoleUnlockSession();
     resetActiveDemoUserId();
     await writeSeedTransaction(true);
   })().finally(() => {
@@ -2178,6 +2249,7 @@ export async function getV7DatabaseCounts(): Promise<V7DatabaseCounts> {
     mediaBlobs,
     auditLogs,
     reports,
+    systemSettings,
   ] = await Promise.all([
     db.users.count(),
     db.galleryItems.count(),
@@ -2193,6 +2265,7 @@ export async function getV7DatabaseCounts(): Promise<V7DatabaseCounts> {
     db.mediaBlobs.count(),
     db.auditLogs.count(),
     db.reports.count(),
+    db.systemSettings.count(),
   ]);
 
   return {
@@ -2210,5 +2283,6 @@ export async function getV7DatabaseCounts(): Promise<V7DatabaseCounts> {
     mediaBlobs,
     auditLogs,
     reports,
+    systemSettings,
   };
 }
