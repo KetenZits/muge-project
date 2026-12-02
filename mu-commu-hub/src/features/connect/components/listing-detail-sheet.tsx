@@ -9,6 +9,7 @@ import {
   CalendarClock,
   CheckCircle2,
   Clock,
+  Flag,
   Globe,
   GraduationCap,
   LoaderCircle,
@@ -82,6 +83,7 @@ export function ListingDetailSheet({
   const { t, locale } = useTranslation();
   const currentUser = useAuthStore((s) => s.currentUser);
   const bumpDataRevision = useUiStore((s) => s.bumpDataRevision);
+  const openReportModal = useUiStore((s) => s.openReportModal);
   const currentUserId = currentUser?.id ?? "u0";
 
   const [detail, setDetail] = useState<ResolvedListingDetail | null>(null);
@@ -295,6 +297,25 @@ export function ListingDetailSheet({
               </div>
 
               <div className="flex shrink-0 items-center gap-1">
+                {!isOwnListing && (
+                  <button
+                    type="button"
+                    data-testid="detail-report-listing-btn"
+                    onClick={() =>
+                      openReportModal({
+                        targetType: "connect_listing",
+                        targetId: listing.id,
+                        targetLabel: listing.title,
+                        targetOwnerId: listing.authorId,
+                      })
+                    }
+                    aria-label={t.reports.reportListing}
+                    title={t.reports.reportListing}
+                    className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl text-muted-ink transition-colors hover:bg-rose-50 hover:text-rose-600"
+                  >
+                    <Flag className="size-4" aria-hidden="true" />
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => {

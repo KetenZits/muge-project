@@ -6,6 +6,7 @@ import {
   Briefcase,
   Code2,
   ExternalLink,
+  Flag,
   Globe,
   GraduationCap,
   Heart,
@@ -22,6 +23,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useMediaUrl } from "@/hooks/use-media-url";
 import { useTranslation } from "@/hooks/use-translation";
 import { cn } from "@/lib/utils";
+import { useUiStore } from "@/stores/ui-store";
 import type { GalleryItem, OpenToOption, UserProfile } from "@/types";
 import { ProfileShowcaseSlideshow } from "./profile-showcase-slideshow";
 
@@ -109,6 +111,7 @@ export function ProfileHeader({
   onShare,
 }: ProfileHeaderProps) {
   const { t } = useTranslation();
+  const openReportModal = useUiStore((s) => s.openReportModal);
   const avatarSrc = useMediaUrl(profile.avatarUrl);
   const [bioExpanded, setBioExpanded] = useState(false);
 
@@ -460,6 +463,23 @@ export function ProfileHeader({
                   >
                     <Share2 className="size-4 shrink-0" aria-hidden="true" />
                     <span className="truncate">{t.profile.shareProfile}</span>
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="profile-report-btn"
+                    onClick={() =>
+                      openReportModal({
+                        targetType: "user",
+                        targetId: profile.id,
+                        targetLabel: `${profile.displayName} (@${profile.username})`,
+                        targetOwnerId: profile.id,
+                      })
+                    }
+                    aria-label={t.reports.reportProfile}
+                    title={t.reports.reportProfile}
+                    className="inline-flex min-h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#E5EBF2] bg-white text-slate-500 transition-colors hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600"
+                  >
+                    <Flag className="size-4" aria-hidden="true" />
                   </button>
                 </>
               )}

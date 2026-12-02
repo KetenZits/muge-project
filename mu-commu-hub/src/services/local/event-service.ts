@@ -17,6 +17,7 @@ import type {
   EventParticipationStatus,
   PaginatedResult,
 } from "@/types";
+import { recordAuditLogSafe } from "./audit-writer";
 import {
   fail,
   generateId,
@@ -205,6 +206,21 @@ export class LocalEventService implements IEventService {
         },
       );
 
+      recordAuditLogSafe({
+        category: "event",
+        action: "event.create",
+        severity: "info",
+        actorId: hostId,
+        targetType: "event",
+        targetId: event.id,
+        targetLabel: event.title,
+        metadata: {
+          mode: event.mode,
+          category: event.category,
+          maxParticipants: event.maxParticipants,
+        },
+      });
+
       return ok(event);
     } catch (error) {
       return handleServiceError(error, "Could not create this campus event.");
@@ -229,6 +245,8 @@ export class LocalEventService implements IEventService {
 
       let resultParticipation: EventParticipation | null = null;
       let failure: ApiResponse<EventParticipation> | null = null;
+      let eventTitle: string | undefined;
+      let rejectedCode: "EVENT_FULL" | "EVENT_CLOSED" | null = null;
 
       await db.transaction(
         "rw",
@@ -239,11 +257,13 @@ export class LocalEventService implements IEventService {
             failure = fail("NOT_FOUND", "Event not found.");
             return;
           }
+          eventTitle = event.title;
 
           if (
             (status === "going" || status === "interested") &&
             (event.status === "ended" || event.status === "cancelled")
           ) {
+            rejectedCode = "EVENT_CLOSED";
             failure = fail(
               "EVENT_CLOSED",
               "You can no longer join an ended or cancelled event.",
@@ -270,6 +290,7 @@ export class LocalEventService implements IEventService {
             event.maxParticipants !== null &&
             currentGoingCount >= event.maxParticipants
           ) {
+            rejectedCode = "EVENT_FULL";
             failure = fail(
               "EVENT_FULL",
               "This event has reached its maximum participant limit.",
@@ -347,10 +368,36 @@ export class LocalEventService implements IEventService {
         },
       );
 
-      if (failure) return failure;
+      if (failure) {
+        if (rejectedCode) {
+          recordAuditLogSafe({
+            category: "event",
+            action: "event.rsvp.rejected",
+            severity: "warn",
+            actorId: userId,
+            targetType: "event",
+            targetId: eventId,
+            targetLabel: eventTitle ?? eventId,
+            metadata: { errorCode: rejectedCode, requestedStatus: status },
+          });
+        }
+        return failure;
+      }
       if (!resultParticipation) {
         return fail("UNKNOWN_ERROR", "Could not update RSVP status.");
       }
+
+      recordAuditLogSafe({
+        category: "event",
+        action: status === "cancelled" ? "event.rsvp.cancel" : "event.rsvp.join",
+        severity: "info",
+        actorId: userId,
+        targetType: "event",
+        targetId: eventId,
+        targetLabel: eventTitle ?? eventId,
+        metadata: { status },
+      });
+
       return ok(resultParticipation);
     } catch (error) {
       return handleServiceError(error, "Could not update your RSVP.");

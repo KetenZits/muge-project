@@ -1,12 +1,14 @@
 import { getV7Db, isIndexedDbAvailable } from "@/lib/db/v7-db";
 import { resetActiveDemoUserId } from "@/lib/db/v7-session";
 import type {
+  AuditLogEntry,
   CampusEvent,
   Community,
   CommunityMember,
   CommunityPost,
   ConnectListing,
   ConnectRequest,
+  ContentReport,
   Conversation,
   EntityId,
   EventParticipation,
@@ -15,8 +17,9 @@ import type {
   Message,
   UserProfile,
 } from "@/types";
+import { buildSeedAuditLogs, buildSeedReports } from "./v7-telemetry-seed";
 
-export const V7_SEED_VERSION = "v7.1.0";
+export const V7_SEED_VERSION = "v7.2.0";
 
 /** Helper generating an ISO timestamp relative to `base` at a specific local hour/minute. */
 function relDate(
@@ -48,6 +51,8 @@ export interface V7SeedSnapshot {
   connectRequests: ConnectRequest[];
   conversations: Conversation[];
   messages: Message[];
+  auditLogs: AuditLogEntry[];
+  reports: ContentReport[];
 }
 
 export interface V7DatabaseCounts {
@@ -63,6 +68,8 @@ export interface V7DatabaseCounts {
   conversations: number;
   messages: number;
   mediaBlobs: number;
+  auditLogs: number;
+  reports: number;
 }
 
 /**
@@ -1987,6 +1994,9 @@ export function buildV7SeedData(now: Date = new Date()): V7SeedSnapshot {
     },
   ];
 
+  const auditLogs = buildSeedAuditLogs(users, now);
+  const reports = buildSeedReports(now);
+
   return {
     users,
     galleryItems,
@@ -1999,6 +2009,8 @@ export function buildV7SeedData(now: Date = new Date()): V7SeedSnapshot {
     connectRequests,
     conversations,
     messages,
+    auditLogs,
+    reports,
   };
 }
 
@@ -2024,6 +2036,8 @@ async function writeSeedTransaction(clearMediaBlobs: boolean): Promise<void> {
       db.conversations,
       db.messages,
       db.mediaBlobs,
+      db.auditLogs,
+      db.reports,
       db.meta,
     ],
     async () => {
@@ -2039,6 +2053,8 @@ async function writeSeedTransaction(clearMediaBlobs: boolean): Promise<void> {
         db.connectRequests.clear(),
         db.conversations.clear(),
         db.messages.clear(),
+        db.auditLogs.clear(),
+        db.reports.clear(),
         clearMediaBlobs ? db.mediaBlobs.clear() : Promise.resolve(),
       ]);
 
@@ -2054,6 +2070,8 @@ async function writeSeedTransaction(clearMediaBlobs: boolean): Promise<void> {
         db.connectRequests.bulkPut(snapshot.connectRequests),
         db.conversations.bulkPut(snapshot.conversations),
         db.messages.bulkPut(snapshot.messages),
+        db.auditLogs.bulkPut(snapshot.auditLogs),
+        db.reports.bulkPut(snapshot.reports),
         db.meta.bulkPut([
           { key: "seedVersion", value: V7_SEED_VERSION },
           { key: "seededAt", value: nowIso },
@@ -2065,8 +2083,9 @@ async function writeSeedTransaction(clearMediaBlobs: boolean): Promise<void> {
 
 /**
  * Idempotent, concurrency-safe seeder for `mu-connect-v7`.
- * Uses an in-flight singleton lock so React 19 Strict Mode double-invocations
- * or concurrent service calls never race or duplicate rows.
+ * - Fresh DB: seeds all 15 tables cleanly.
+ * - Upgrade from v1 (`userCount > 0` with empty `auditLogs`/`reports`): seeds ONLY
+ *   missing `auditLogs` and `reports` without wiping existing user-authored data.
  */
 export async function ensureSeeded(): Promise<void> {
   if (!isIndexedDbAvailable()) return;
@@ -2082,6 +2101,35 @@ export async function ensureSeeded(): Promise<void> {
     if (versionRow?.value === V7_SEED_VERSION && userCount > 0) {
       return;
     }
+
+    if (userCount > 0) {
+      // Non-breaking v1 -> v2 upgrade: preserve all existing user tables
+      const [auditCount, reportCount, existingUsers] = await Promise.all([
+        db.auditLogs.count(),
+        db.reports.count(),
+        db.users.toArray(),
+      ]);
+      const now = new Date();
+      const nowIso = now.toISOString();
+      await db.transaction(
+        "rw",
+        [db.auditLogs, db.reports, db.meta],
+        async () => {
+          if (auditCount === 0) {
+            await db.auditLogs.bulkPut(buildSeedAuditLogs(existingUsers, now));
+          }
+          if (reportCount === 0) {
+            await db.reports.bulkPut(buildSeedReports(now));
+          }
+          await db.meta.bulkPut([
+            { key: "seedVersion", value: V7_SEED_VERSION },
+            { key: "upgradedAt", value: nowIso },
+          ]);
+        },
+      );
+      return;
+    }
+
     await writeSeedTransaction(false);
   })().finally(() => {
     seedInFlight = null;
@@ -2128,6 +2176,8 @@ export async function getV7DatabaseCounts(): Promise<V7DatabaseCounts> {
     conversations,
     messages,
     mediaBlobs,
+    auditLogs,
+    reports,
   ] = await Promise.all([
     db.users.count(),
     db.galleryItems.count(),
@@ -2141,6 +2191,8 @@ export async function getV7DatabaseCounts(): Promise<V7DatabaseCounts> {
     db.conversations.count(),
     db.messages.count(),
     db.mediaBlobs.count(),
+    db.auditLogs.count(),
+    db.reports.count(),
   ]);
 
   return {
@@ -2156,5 +2208,7 @@ export async function getV7DatabaseCounts(): Promise<V7DatabaseCounts> {
     conversations,
     messages,
     mediaBlobs,
+    auditLogs,
+    reports,
   };
 }

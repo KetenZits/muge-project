@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo } from "react";
+import { useCallback, useMemo, useRef } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 export interface SetUrlStateOptions {
@@ -9,15 +9,21 @@ export interface SetUrlStateOptions {
 }
 
 /**
- * Clean, strictly typed URL search-param state hook for Phase 3–5 filters, tabs,
- * search queries, and calendar dates.
+ * Clean, strictly typed URL search-param state hook for Phase 3–5 & Admin filters,
+ * tabs, search queries, and calendar dates.
  * - Omits keys matching their default value to keep URLs readable.
+ * - Batches rapid back-to-back updates cleanly before Next.js finishes async transitions.
  * - Uses `{ scroll: false }` so filter tweaks never jump the viewport.
  */
 export function useUrlState<T extends Record<string, string>>(defaults: T) {
   const searchParams = useSearchParams();
   const pathname = usePathname();
   const router = useRouter();
+  const pendingRef = useRef<{
+    pathname: string;
+    baseQuery: string;
+    nextQuery: string;
+  } | null>(null);
 
   const state = useMemo(() => {
     const resolved: Record<string, string> = {};
@@ -30,7 +36,14 @@ export function useUrlState<T extends Record<string, string>>(defaults: T) {
 
   const setState = useCallback(
     (patch: Partial<T>, options?: SetUrlStateOptions) => {
-      const next = new URLSearchParams(searchParams.toString());
+      const currentQuery = searchParams.toString();
+      const baseSource =
+        pendingRef.current &&
+        pendingRef.current.pathname === pathname &&
+        pendingRef.current.baseQuery === currentQuery
+          ? pendingRef.current.nextQuery
+          : currentQuery;
+      const next = new URLSearchParams(baseSource);
 
       for (const [key, rawValue] of Object.entries(patch)) {
         const value = rawValue ?? "";
@@ -43,6 +56,11 @@ export function useUrlState<T extends Record<string, string>>(defaults: T) {
       }
 
       const query = next.toString();
+      pendingRef.current = {
+        pathname,
+        baseQuery: currentQuery,
+        nextQuery: query,
+      };
       const targetUrl = query ? `${pathname}?${query}` : pathname;
       if (options?.push) {
         router.push(targetUrl, { scroll: false });
@@ -55,11 +73,17 @@ export function useUrlState<T extends Record<string, string>>(defaults: T) {
 
   const resetState = useCallback(
     (options?: SetUrlStateOptions) => {
-      const next = new URLSearchParams(searchParams.toString());
+      const currentQuery = searchParams.toString();
+      const next = new URLSearchParams(currentQuery);
       for (const key of Object.keys(defaults)) {
         next.delete(key);
       }
       const query = next.toString();
+      pendingRef.current = {
+        pathname,
+        baseQuery: currentQuery,
+        nextQuery: query,
+      };
       const targetUrl = query ? `${pathname}?${query}` : pathname;
       if (options?.push) {
         router.push(targetUrl, { scroll: false });

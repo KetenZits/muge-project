@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Command } from "cmdk";
 import {
@@ -27,6 +27,7 @@ import {
 import { useMediaUrl } from "@/hooks/use-media-url";
 import { useTranslation } from "@/hooks/use-translation";
 import {
+  adminService,
   communityService,
   connectService,
   eventService,
@@ -107,6 +108,7 @@ function GlobalSearchPaletteBody({ onClose }: { onClose: () => void }) {
     [],
   );
   const [results, setResults] = useState<SearchResultsState>(EMPTY_RESULTS);
+  const lastLoggedQueryRef = useRef<string>("");
 
   // Debounce search input cleanly
   useEffect(() => {
@@ -152,12 +154,13 @@ function GlobalSearchPaletteBody({ onClose }: { onClose: () => void }) {
       ]);
       if (cancelled) return;
 
-      setResults({
+      const nextResults: SearchResultsState = {
         events: evRes.success ? evRes.data.items : [],
         communities: commRes.success ? commRes.data.items : [],
         listings: listRes.success ? listRes.data.items : [],
         people: userRes.success ? userRes.data.items : [],
-      });
+      };
+      setResults(nextResults);
       setLoading(false);
     })();
 
@@ -166,7 +169,66 @@ function GlobalSearchPaletteBody({ onClose }: { onClose: () => void }) {
     };
   }, [debouncedQuery]);
 
+  // Record debounced search telemetry once typing settles (>= 2 chars)
+  useEffect(() => {
+    const trimmed = debouncedQuery.trim();
+    if (trimmed.length < 2 || loading) return;
+    const normalized = trimmed.toLocaleLowerCase();
+    if (lastLoggedQueryRef.current === normalized) return;
+
+    const hitCount =
+      results.events.length +
+      results.communities.length +
+      results.listings.length +
+      results.people.length;
+
+    const timer = window.setTimeout(() => {
+      lastLoggedQueryRef.current = normalized;
+      void adminService
+        .recordLog({
+          category: "search",
+          action: "search.query",
+          severity: "info",
+          targetType: "route",
+          targetId: "global_search",
+          targetLabel: trimmed,
+          metadata: {
+            query: trimmed,
+            resultCount: hitCount,
+          },
+        })
+        .catch(() => {});
+    }, 550);
+
+    return () => window.clearTimeout(timer);
+  }, [debouncedQuery, loading, results]);
+
   const navigateAndClose = (href: string) => {
+    const trimmed = debouncedQuery.trim();
+    const normalized = trimmed.toLocaleLowerCase();
+    if (trimmed.length >= 2 && lastLoggedQueryRef.current !== normalized) {
+      lastLoggedQueryRef.current = normalized;
+      const hitCount =
+        results.events.length +
+        results.communities.length +
+        results.listings.length +
+        results.people.length;
+      void adminService
+        .recordLog({
+          category: "search",
+          action: "search.query",
+          severity: "info",
+          targetType: "route",
+          targetId: href,
+          targetLabel: trimmed,
+          metadata: {
+            query: trimmed,
+            resultCount: hitCount,
+            selectedHref: href,
+          },
+        })
+        .catch(() => {});
+    }
     onClose();
     router.push(href);
   };

@@ -7,6 +7,7 @@ import {
   ArrowUpRight,
   CalendarDays,
   Check,
+  Flag,
   GraduationCap,
   LoaderCircle,
   MapPin,
@@ -42,6 +43,8 @@ import {
   eventService,
   userService,
 } from "@/services";
+import { useAuthStore } from "@/stores/auth-store";
+import { useUiStore } from "@/stores/ui-store";
 import type {
   CampusEvent,
   Community,
@@ -129,6 +132,9 @@ export function EventDetailSheet({
 }: EventDetailSheetProps) {
   const router = useRouter();
   const { t, locale } = useTranslation();
+  const currentUser = useAuthStore((s) => s.currentUser);
+  const openReportModal = useUiStore((s) => s.openReportModal);
+  const currentUserId = currentUser?.id ?? "u0";
   const [detail, setDetail] = useState<ResolvedDetailData | null>(null);
   const [openingChat, setOpeningChat] = useState(false);
 
@@ -266,7 +272,7 @@ export function EventDetailSheet({
         side="right"
         showCloseButton={false}
         data-testid="event-detail-sheet"
-        className="flex h-dvh w-full max-w-full flex-col gap-0 border-l border-border-subtle bg-surface-card p-0 sm:max-w-lg lg:max-w-xl"
+        className="flex h-dvh w-full max-w-full flex-col gap-0 border-l border-border-subtle bg-surface-card p-0 data-[side=right]:sm:max-w-lg data-[side=right]:lg:max-w-xl"
       >
         {!event && loading ? (
           <div className="flex flex-1 flex-col gap-4 p-6">
@@ -627,7 +633,7 @@ export function EventDetailSheet({
                   onClick={() => {
                     void handleOpenChat();
                   }}
-                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-border-subtle bg-canvas px-4 text-sm font-semibold text-ink transition-colors hover:border-brand-blue/35 hover:bg-brand-blue-tint hover:text-brand-blue"
+                  className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-border-subtle bg-canvas px-3.5 text-sm font-semibold text-ink transition-colors hover:border-brand-blue/35 hover:bg-brand-blue-tint hover:text-brand-blue"
                 >
                   {openingChat ? (
                     <LoaderCircle
@@ -655,6 +661,26 @@ export function EventDetailSheet({
               >
                 <Share2 className="size-4" aria-hidden="true" />
               </button>
+
+              {event.hostId !== currentUserId && (
+                <button
+                  type="button"
+                  data-testid="detail-report-event-btn"
+                  onClick={() =>
+                    openReportModal({
+                      targetType: "event",
+                      targetId: event.id,
+                      targetLabel: event.title,
+                      targetOwnerId: event.hostId,
+                    })
+                  }
+                  aria-label={t.reports.reportEvent}
+                  title={t.reports.reportEvent}
+                  className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-border-subtle bg-surface-card text-muted-ink transition-colors hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600"
+                >
+                  <Flag className="size-4" aria-hidden="true" />
+                </button>
+              )}
             </div>
           </>
         )}

@@ -18,7 +18,7 @@ import { PageSkeleton } from "@/components/shared/loading-skeleton";
 import { useTranslation } from "@/hooks/use-translation";
 import { cn } from "@/lib/utils";
 import { updateProfileSchema } from "@/lib/validation";
-import { userService } from "@/services";
+import { adminService, userService } from "@/services";
 import { useAuthStore } from "@/stores/auth-store";
 import { useUiStore } from "@/stores/ui-store";
 import type { OpenToOption, UserProfile } from "@/types";
@@ -251,6 +251,24 @@ function OnboardingWizard({ user }: { user: UserProfile }) {
       await refreshCurrentUser();
       bumpDataRevision();
       markUserOnboarded(user.id);
+      void adminService
+        .recordLog({
+          category: "auth",
+          action: "auth.onboarding.complete",
+          severity: "info",
+          actorId: user.id,
+          actorName: parsed.data.displayName,
+          actorFaculty: parsed.data.faculty,
+          targetType: "user",
+          targetId: user.id,
+          targetLabel: parsed.data.displayName,
+          metadata: {
+            interestsCount: interests.length,
+            skillsCount: skills.length,
+            openToCount: openTo.length,
+          },
+        })
+        .catch(() => {});
       toast.success(t.onboarding.completedToast);
       router.push("/home");
     } finally {

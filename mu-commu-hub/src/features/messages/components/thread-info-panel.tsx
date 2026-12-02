@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   ArrowUpRight,
   CalendarDays,
+  Flag,
   Image as ImageIcon,
   Users,
   X,
@@ -20,6 +21,7 @@ import {
 import { useMediaUrl } from "@/hooks/use-media-url";
 import { useTranslation } from "@/hooks/use-translation";
 import { cn } from "@/lib/utils";
+import { useUiStore } from "@/stores/ui-store";
 import type { Conversation, Message, UserProfile } from "@/types";
 
 export interface ThreadInfoPanelProps {
@@ -122,8 +124,13 @@ function ThreadInfoBody({
   onOpenImage,
 }: Omit<ThreadInfoPanelProps, "open" | "onOpenChange">) {
   const { t } = useTranslation();
+  const openReportModal = useUiStore((s) => s.openReportModal);
   const peerAvatarSrc = useMediaUrl(peer?.avatarUrl);
   const isGroup = conversation.type !== "direct";
+  const reportLabel =
+    (!isGroup && peer?.displayName) ||
+    conversation.title ||
+    t.messages.eventGroupBadge;
 
   const sharedPhotoMessages = messages.filter(
     (m): m is Message & { imageUrl: string } => Boolean(m.imageUrl),
@@ -257,10 +264,29 @@ function ThreadInfoBody({
         </div>
       </div>
 
-      {/* Subtle Honest Local Demo Footer Note */}
-      <p className="border-t border-[#E5EBF2] pt-4 text-center text-[11px] leading-relaxed text-slate-400">
-        {t.messages.infoDemoFooter}
-      </p>
+      {/* Subtle Report Action & Honest Local Demo Footer Note */}
+      <div className="space-y-3 border-t border-[#E5EBF2] pt-4">
+        <button
+          type="button"
+          data-testid="thread-info-report-btn"
+          onClick={() =>
+            openReportModal({
+              targetType: "conversation",
+              targetId: conversation.id,
+              targetLabel: reportLabel,
+              ...(peer ? { targetOwnerId: peer.id } : {}),
+            })
+          }
+          className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-[#E5EBF2] bg-white px-3.5 text-xs font-semibold text-slate-600 transition-colors hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600"
+        >
+          <Flag className="size-3.5 shrink-0" aria-hidden="true" />
+          <span>{t.reports.reportConversation}</span>
+        </button>
+
+        <p className="text-center text-[11px] leading-relaxed text-slate-400">
+          {t.messages.infoDemoFooter}
+        </p>
+      </div>
     </div>
   );
 }

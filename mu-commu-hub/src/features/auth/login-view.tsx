@@ -18,7 +18,7 @@ import {
   Users,
 } from "lucide-react";
 import { useTranslation } from "@/hooks/use-translation";
-import { userService } from "@/services";
+import { adminService, userService } from "@/services";
 import { useAuthStore } from "@/stores/auth-store";
 import type { EntityId, UserProfile } from "@/types";
 import { isUserOnboarded } from "./onboarding-storage";
@@ -84,6 +84,25 @@ export function LoginView() {
       }
 
       const targetUserId = activeUser?.id ?? "u0";
+      void adminService
+        .recordLog({
+          category: "auth",
+          action: "auth.login",
+          severity: "info",
+          actorId: targetUserId,
+          ...(activeUser
+            ? {
+                actorName: activeUser.displayName,
+                actorFaculty: activeUser.faculty,
+              }
+            : {}),
+          targetType: "user",
+          targetId: targetUserId,
+          targetLabel: activeUser?.displayName ?? targetUserId,
+          metadata: { onboarded: isUserOnboarded(targetUserId) },
+        })
+        .catch(() => {});
+
       if (isUserOnboarded(targetUserId)) {
         router.push("/home");
       } else {

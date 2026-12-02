@@ -48,3 +48,15 @@ export {
   sendMessageSchema,
   type SendMessageSchemaInput,
 } from "./chat.schema";
+
+export {
+  REPORT_TARGET_TYPES,
+  REPORT_REASONS,
+  REPORT_STATUSES,
+  REPORT_PRIORITIES,
+  MODERATION_ACTION_TYPES,
+  createReportSchema,
+  updateReportStatusSchema,
+  type CreateReportSchemaInput,
+  type UpdateReportStatusSchemaInput,
+} from "./report";

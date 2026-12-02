@@ -55,6 +55,28 @@ export type {
   Message,
 } from "./chat";
 
+export type {
+  ReportTargetType,
+  ReportReason,
+  ReportStatus,
+  ReportPriority,
+  ModerationActionType,
+  ContentReport,
+} from "./report";
+
+export type {
+  AuditCategory,
+  AuditSeverity,
+  AuditTargetType,
+  AuditClientContext,
+  AuditLogEntry,
+  KeyCountItem,
+  DailyTrendPoint,
+  TopCommunityStat,
+  TopActiveUserStat,
+  AdminOverviewStats,
+} from "./admin";
+
 // ============================================================================
 // Legacy V6 Compatibility Re-exports (Scheduled for removal in Phases 1–5)
 // New V7 code must use the canonical V7 types exported above.

@@ -7,7 +7,8 @@ import {
   getClientLocaleCookie,
   setClientLocaleCookie,
 } from "@/lib/locale-cookie";
-import type { ActivityMode, Locale } from "@/types";
+import { adminService } from "@/services";
+import type { ActivityMode, EntityId, Locale, ReportTargetType } from "@/types";
 
 export { DEFAULT_LOCALE };
 
@@ -19,6 +20,13 @@ export interface OpenCreateModalOptions {
   defaultListingMode?: ActivityMode | null;
 }
 
+export interface ReportModalTarget {
+  targetType: ReportTargetType;
+  targetId: EntityId;
+  targetLabel: string;
+  targetOwnerId?: EntityId;
+}
+
 export interface UiState {
   locale: Locale;
   sidebarCollapsed: boolean;
@@ -28,6 +36,7 @@ export interface UiState {
   createPostDefaultCommunityId: string | null;
   createListingDefaultMode: ActivityMode | null;
   searchPaletteOpen: boolean;
+  reportTarget: ReportModalTarget | null;
   dataRevision: number;
   setLocale: (locale: Locale) => void;
   toggleLocale: () => void;
@@ -39,12 +48,14 @@ export interface UiState {
   ) => void;
   closeCreateModal: () => void;
   setSearchPaletteOpen: (open: boolean) => void;
+  openReportModal: (target: ReportModalTarget) => void;
+  closeReportModal: () => void;
   bumpDataRevision: () => void;
 }
 
 export const useUiStore = create<UiState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       locale: getClientLocaleCookie() ?? DEFAULT_LOCALE,
       sidebarCollapsed: false,
       activeCreateModal: null,
@@ -53,18 +64,48 @@ export const useUiStore = create<UiState>()(
       createPostDefaultCommunityId: null,
       createListingDefaultMode: null,
       searchPaletteOpen: false,
+      reportTarget: null,
       dataRevision: 0,
 
       setLocale: (locale) => {
+        const previous = get().locale;
         setClientLocaleCookie(locale);
         set({ locale });
+        if (previous !== locale && typeof window !== "undefined") {
+          void adminService
+            .recordLog({
+              category: "system",
+              action: "ui.locale.switch",
+              severity: "info",
+              targetType: "system",
+              targetId: "locale",
+              targetLabel: `${previous} -> ${locale}`,
+              locale,
+              metadata: { from: previous, to: locale },
+            })
+            .catch(() => {});
+        }
       },
-      toggleLocale: () =>
-        set((state) => {
-          const next: Locale = state.locale === "th" ? "en" : "th";
-          setClientLocaleCookie(next);
-          return { locale: next };
-        }),
+      toggleLocale: () => {
+        const previous = get().locale;
+        const next: Locale = previous === "th" ? "en" : "th";
+        setClientLocaleCookie(next);
+        set({ locale: next });
+        if (typeof window !== "undefined") {
+          void adminService
+            .recordLog({
+              category: "system",
+              action: "ui.locale.switch",
+              severity: "info",
+              targetType: "system",
+              targetId: "locale",
+              targetLabel: `${previous} -> ${next}`,
+              locale: next,
+              metadata: { from: previous, to: next },
+            })
+            .catch(() => {});
+        }
+      },
       toggleSidebar: () =>
         set((state) => ({ sidebarCollapsed: !state.sidebarCollapsed })),
       setSidebarCollapsed: (collapsed) => set({ sidebarCollapsed: collapsed }),
@@ -89,6 +130,8 @@ export const useUiStore = create<UiState>()(
           createListingDefaultMode: null,
         }),
       setSearchPaletteOpen: (open) => set({ searchPaletteOpen: open }),
+      openReportModal: (target) => set({ reportTarget: target }),
+      closeReportModal: () => set({ reportTarget: null }),
       bumpDataRevision: () =>
         set((state) => ({ dataRevision: state.dataRevision + 1 })),
     }),

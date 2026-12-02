@@ -8,7 +8,7 @@ import {
 } from "@/lib/db/v7-session";
 import { ensureSeeded, resetLocalDatabase } from "@/lib/seed/v7-seed";
 import { dictionaries } from "@/locales";
-import { userService } from "@/services";
+import { adminService, userService } from "@/services";
 import { useUiStore } from "@/stores/ui-store";
 import type { EntityId, UserProfile } from "@/types";
 
@@ -87,6 +87,7 @@ export const useAuthStore = create<AuthState>((set) => ({
   },
 
   switchDemoUser: async (userId: EntityId) => {
+    const previousUserId = useAuthStore.getState().currentUser?.id ?? null;
     set({ isLoading: true, error: null });
     try {
       await ensureSeeded();
@@ -100,6 +101,22 @@ export const useAuthStore = create<AuthState>((set) => ({
           error: null,
         });
         useUiStore.getState().bumpDataRevision();
+        if (res.data) {
+          void adminService
+            .recordLog({
+              category: "auth",
+              action: "auth.demo.switch",
+              severity: "info",
+              actorId: res.data.id,
+              actorName: res.data.displayName,
+              actorFaculty: res.data.faculty,
+              targetType: "user",
+              targetId: res.data.id,
+              targetLabel: res.data.displayName,
+              metadata: { fromUserId: previousUserId, toUserId: res.data.id },
+            })
+            .catch(() => {});
+        }
         return res.data;
       }
       setActiveDemoUserId(DEFAULT_DEMO_USER_ID);
@@ -134,6 +151,17 @@ export const useAuthStore = create<AuthState>((set) => ({
         });
         useUiStore.getState().bumpDataRevision();
         toast.success(t.common.resetDemoDataSuccess);
+        void adminService
+          .recordLog({
+            category: "auth",
+            action: "auth.demo.reset",
+            severity: "warn",
+            actorId: res.data?.id ?? DEFAULT_DEMO_USER_ID,
+            targetType: "system",
+            targetId: "mu-connect-v7",
+            targetLabel: "Reset local demo database",
+          })
+          .catch(() => {});
         return true;
       }
       set({ isLoading: false, error: res.error.message });

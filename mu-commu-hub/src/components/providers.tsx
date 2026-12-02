@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useEffect } from "react";
+import { TelemetryTracker } from "@/components/telemetry-tracker";
 import { registerV7WindowBridge } from "@/lib/db/v7-dev-bridge";
 import {
   DEFAULT_LOCALE,
@@ -58,6 +59,7 @@ export function ClientProviders({
 
   return (
     <InitialLocaleContext.Provider value={initialLocale}>
+      <TelemetryTracker />
       <div data-v7-ready={v7Ready}>{children}</div>
     </InitialLocaleContext.Provider>
   );

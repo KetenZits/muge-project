@@ -17,6 +17,7 @@ import type {
   Message,
   PaginatedResult,
 } from "@/types";
+import { recordAuditLogSafe } from "./audit-writer";
 import {
   fail,
   generateId,
@@ -145,6 +146,7 @@ export class LocalChatService implements IChatService {
 
       let createdMessage: Message | null = null;
       let failure: ApiResponse<Message> | null = null;
+      let conversationLabel: string | undefined;
 
       await db.transaction(
         "rw",
@@ -157,6 +159,7 @@ export class LocalChatService implements IChatService {
             failure = fail("NOT_FOUND", "Conversation not found.");
             return;
           }
+          conversationLabel = conversation.title || conversation.id;
           if (!conversation.participantIds.includes(senderId)) {
             failure = fail(
               "FORBIDDEN",
@@ -190,7 +193,22 @@ export class LocalChatService implements IChatService {
       if (!createdMessage) {
         return fail("UNKNOWN_ERROR", "Could not send message.");
       }
-      return ok(createdMessage);
+      const finalMsg: Message = createdMessage;
+      recordAuditLogSafe({
+        category: "chat",
+        action: "chat.message.send",
+        severity: "info",
+        actorId: senderId,
+        targetType: "message",
+        targetId: finalMsg.id,
+        targetLabel: conversationLabel ?? finalMsg.conversationId,
+        metadata: {
+          conversationId: finalMsg.conversationId,
+          hasImage: Boolean(finalMsg.imageUrl),
+          contentLength: finalMsg.content.length,
+        },
+      });
+      return ok(finalMsg);
     } catch (error) {
       return handleServiceError(error, "Could not send message.");
     }
@@ -217,6 +235,7 @@ export class LocalChatService implements IChatService {
       }
 
       let result: Conversation | null = null;
+      let createdNew = false;
 
       await db.transaction("rw", db.conversations, async () => {
         const myDirects = await db.conversations
@@ -246,12 +265,26 @@ export class LocalChatService implements IChatService {
         };
         await db.conversations.put(created);
         result = created;
+        createdNew = true;
       });
 
       if (!result) {
         return fail("UNKNOWN_ERROR", "Could not open direct conversation.");
       }
-      return ok(result);
+      const finalDirect: Conversation = result;
+      if (createdNew) {
+        recordAuditLogSafe({
+          category: "chat",
+          action: "chat.conversation.create",
+          severity: "info",
+          actorId: currentUserId,
+          targetType: "conversation",
+          targetId: finalDirect.id,
+          targetLabel: targetUser.displayName,
+          metadata: { type: "direct", targetUserId },
+        });
+      }
+      return ok(finalDirect);
     } catch (error) {
       return handleServiceError(error, "Could not open direct conversation.");
     }
@@ -273,6 +306,7 @@ export class LocalChatService implements IChatService {
       const nowIso = new Date().toISOString();
 
       let result: Conversation | null = null;
+      let createdNewGroup = false;
 
       await db.transaction(
         "rw",
@@ -329,13 +363,27 @@ export class LocalChatService implements IChatService {
 
           await db.conversations.put(created);
           result = created;
+          createdNewGroup = true;
         },
       );
 
       if (!result) {
         return fail("UNKNOWN_ERROR", "Could not open group conversation.");
       }
-      return ok(result);
+      const finalGroup: Conversation = result;
+      if (createdNewGroup) {
+        recordAuditLogSafe({
+          category: "chat",
+          action: "chat.conversation.create",
+          severity: "info",
+          actorId: currentUserId,
+          targetType: "conversation",
+          targetId: finalGroup.id,
+          targetLabel: finalGroup.title ?? finalGroup.id,
+          metadata: { type, referenceId },
+        });
+      }
+      return ok(finalGroup);
     } catch (error) {
       return handleServiceError(error, "Could not open group conversation.");
     }

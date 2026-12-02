@@ -21,6 +21,7 @@ import type {
   PaginationParams,
   UserProfile,
 } from "@/types";
+import { recordAuditLogSafe } from "./audit-writer";
 import {
   fail,
   generateId,
@@ -267,7 +268,22 @@ export class LocalUserService implements IUserService {
       if (!updatedProfile) {
         return fail("NOT_FOUND", "Current user profile could not be found.");
       }
-      return ok(updatedProfile);
+      const finalProfile: UserProfile = updatedProfile;
+      recordAuditLogSafe({
+        category: "profile",
+        action: "profile.update",
+        severity: "info",
+        actorId: userId,
+        actorName: finalProfile.displayName,
+        actorFaculty: finalProfile.faculty,
+        targetType: "user",
+        targetId: finalProfile.id,
+        targetLabel: finalProfile.displayName,
+        metadata: {
+          updatedFields: Object.keys(parsedPatch.data),
+        },
+      });
+      return ok(finalProfile);
     } catch (error) {
       return handleServiceError(error, "Could not update your profile.");
     }
@@ -316,6 +332,19 @@ export class LocalUserService implements IUserService {
       };
 
       await db.galleryItems.put(item);
+      recordAuditLogSafe({
+        category: "media",
+        action: "profile.gallery.add",
+        severity: "info",
+        actorId: item.userId,
+        targetType: "gallery_item",
+        targetId: item.id,
+        targetLabel: item.caption || item.id,
+        metadata: {
+          tagsCount: item.tags.length,
+          isBlob: isBlobDbUri(item.imageUrl),
+        },
+      });
       return ok(item);
     } catch (error) {
       return handleServiceError(error, "Could not add gallery photo.");
@@ -342,6 +371,15 @@ export class LocalUserService implements IUserService {
       if (isBlobDbUri(existing.imageUrl)) {
         await deleteImageBlob(existing.imageUrl);
       }
+      recordAuditLogSafe({
+        category: "media",
+        action: "profile.gallery.delete",
+        severity: "info",
+        actorId: userId,
+        targetType: "gallery_item",
+        targetId: itemId,
+        targetLabel: existing.caption || itemId,
+      });
       return ok({ id: itemId });
     } catch (error) {
       return handleServiceError(error, "Could not delete gallery photo.");

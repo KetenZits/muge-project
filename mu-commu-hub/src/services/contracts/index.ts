@@ -1,7 +1,9 @@
+import type { IAdminService } from "./admin";
 import type { IChatService } from "./chat.service";
 import type { ICommunityService } from "./community.service";
 import type { IConnectService } from "./connect.service";
 import type { IEventService } from "./event.service";
+import type { IReportService } from "./report";
 import type { IUserService } from "./user.service";
 
 export type {
@@ -44,6 +46,30 @@ export type {
   IChatService,
 } from "./chat.service";
 
+export type {
+  SubmitReportInput,
+  ListReportsFilters,
+  UpdateReportInput,
+  IReportService,
+} from "./report";
+
+export type {
+  RecordAuditLogInput,
+  ListAuditLogsFilters,
+  AdminExportKind,
+  AdminExportPayload,
+  ExportDatasetOptions,
+  ModerateContentResult,
+  ReportTargetPreview,
+  AdminModerationUserRow,
+  AdminModerationEventRow,
+  AdminModerationPostRow,
+  AdminModerationListingRow,
+  AdminModerationGalleryRow,
+  AdminModerationContentSnapshot,
+  IAdminService,
+} from "./admin";
+
 /**
  * Unified Service Layer registry consumed by Zustand stores and UI features.
  * - Phase 2 binds this to Dexie/IndexedDB local adapters.
@@ -55,4 +81,6 @@ export interface IServiceRegistry {
   communities: ICommunityService;
   connect: IConnectService;
   chat: IChatService;
+  reports: IReportService;
+  admin: IAdminService;
 }

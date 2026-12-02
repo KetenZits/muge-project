@@ -18,6 +18,7 @@ import type {
   EntityId,
   PaginatedResult,
 } from "@/types";
+import { recordAuditLogSafe } from "./audit-writer";
 import {
   fail,
   generateId,
@@ -120,6 +121,7 @@ export class LocalCommunityService implements ICommunityService {
 
       let result: ToggleCommunityJoinResult | null = null;
       let failure: ApiResponse<ToggleCommunityJoinResult> | null = null;
+      let communityName: string | undefined;
 
       await db.transaction(
         "rw",
@@ -130,6 +132,7 @@ export class LocalCommunityService implements ICommunityService {
             failure = fail("NOT_FOUND", "Community not found.");
             return;
           }
+          communityName = community.name;
 
           const existing = await db.communityMembers
             .where("[communityId+userId]")
@@ -180,7 +183,18 @@ export class LocalCommunityService implements ICommunityService {
       if (!result) {
         return fail("UNKNOWN_ERROR", "Could not update community membership.");
       }
-      return ok(result);
+      const finalJoinResult: ToggleCommunityJoinResult = result;
+      recordAuditLogSafe({
+        category: "community",
+        action: finalJoinResult.joined ? "community.join" : "community.leave",
+        severity: "info",
+        actorId: userId,
+        targetType: "community",
+        targetId: communityId,
+        targetLabel: communityName ?? communityId,
+        metadata: { memberCount: finalJoinResult.memberCount },
+      });
+      return ok(finalJoinResult);
     } catch (error) {
       return handleServiceError(error, "Could not update community membership.");
     }
@@ -262,6 +276,21 @@ export class LocalCommunityService implements ICommunityService {
       };
 
       await db.communityPosts.put(post);
+      recordAuditLogSafe({
+        category: "community",
+        action: "community.post.create",
+        severity: "info",
+        actorId: post.authorId,
+        targetType: "community_post",
+        targetId: post.id,
+        targetLabel: post.title,
+        metadata: {
+          communityId: post.communityId,
+          communityName: community.name,
+          imageCount: post.imageUrls.length,
+          isPinned: post.isPinned,
+        },
+      });
       return ok(post);
     } catch (error) {
       return handleServiceError(error, "Could not publish community post.");

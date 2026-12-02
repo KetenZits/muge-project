@@ -2,11 +2,13 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Heart, MessageCircle, Pin } from "lucide-react";
+import { Flag, Heart, MessageCircle, Pin } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useMediaUrl } from "@/hooks/use-media-url";
 import { useTranslation } from "@/hooks/use-translation";
 import { cn } from "@/lib/utils";
+import { useAuthStore } from "@/stores/auth-store";
+import { useUiStore } from "@/stores/ui-store";
 import type { CommunityPost, Locale, UserProfile } from "@/types";
 import { ImageLightboxDialog } from "./image-lightbox-dialog";
 
@@ -78,6 +80,9 @@ function PostImageTile({
 
 export function CommunityPostCard({ post, author }: CommunityPostCardProps) {
   const { t, locale } = useTranslation();
+  const currentUser = useAuthStore((s) => s.currentUser);
+  const openReportModal = useUiStore((s) => s.openReportModal);
+  const currentUserId = currentUser?.id ?? "u0";
   const authorAvatarSrc = useMediaUrl(author?.avatarUrl);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
@@ -196,6 +201,26 @@ export function CommunityPostCard({ post, author }: CommunityPostCardProps) {
           />
           {post.commentCount} {t.communityDetail.commentsUnit}
         </span>
+
+        {post.authorId !== currentUserId && (
+          <button
+            type="button"
+            data-testid={`report-post-${post.id}`}
+            onClick={() =>
+              openReportModal({
+                targetType: "community_post",
+                targetId: post.id,
+                targetLabel: post.title,
+                targetOwnerId: post.authorId,
+              })
+            }
+            aria-label={t.reports.reportPost}
+            title={t.reports.reportPost}
+            className="ml-auto inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl text-muted-ink transition-colors hover:bg-rose-50 hover:text-rose-600"
+          >
+            <Flag className="size-3.5" aria-hidden="true" />
+          </button>
+        )}
       </div>
 
       <ImageLightboxDialog

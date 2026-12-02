@@ -20,6 +20,7 @@ import type {
   EntityId,
   PaginatedResult,
 } from "@/types";
+import { recordAuditLogSafe } from "./audit-writer";
 import {
   fail,
   generateId,
@@ -187,6 +188,20 @@ export class LocalConnectService implements IConnectService {
       };
 
       await db.connectListings.put(listing);
+      recordAuditLogSafe({
+        category: "connect",
+        action: "connect.listing.create",
+        severity: "info",
+        actorId: listing.authorId,
+        targetType: "connect_listing",
+        targetId: listing.id,
+        targetLabel: listing.title,
+        metadata: {
+          mode: listing.mode,
+          category: listing.category,
+          maxSlots: listing.maxSlots,
+        },
+      });
       return ok(listing);
     } catch (error) {
       return handleServiceError(error, "Could not create Connect listing.");
@@ -210,6 +225,7 @@ export class LocalConnectService implements IConnectService {
 
       let createdRequest: ConnectRequest | null = null;
       let failure: ApiResponse<ConnectRequest> | null = null;
+      let listingTitle: string | undefined;
 
       await db.transaction(
         "rw",
@@ -220,6 +236,7 @@ export class LocalConnectService implements IConnectService {
             failure = fail("NOT_FOUND", "Listing not found.");
             return;
           }
+          listingTitle = listing.title;
 
           if (listing.authorId === requesterId) {
             failure = fail(
@@ -278,7 +295,23 @@ export class LocalConnectService implements IConnectService {
       if (!createdRequest) {
         return fail("UNKNOWN_ERROR", "Could not submit join request.");
       }
-      return ok(createdRequest);
+      const finalRequest: ConnectRequest = createdRequest;
+      recordAuditLogSafe({
+        category: "connect",
+        action: "connect.request.send",
+        severity: "info",
+        actorId: requesterId,
+        targetType: "connect_request",
+        targetId: finalRequest.id,
+        targetLabel: listingTitle ?? finalRequest.listingId,
+        metadata: {
+          listingId: finalRequest.listingId,
+          ...(finalRequest.roleApplied
+            ? { roleApplied: finalRequest.roleApplied }
+            : {}),
+        },
+      });
+      return ok(finalRequest);
     } catch (error) {
       return handleServiceError(error, "Could not submit join request.");
     }
@@ -330,7 +363,18 @@ export class LocalConnectService implements IConnectService {
       if (!updated) {
         return fail("UNKNOWN_ERROR", "Could not withdraw join request.");
       }
-      return ok(updated);
+      const finalWithdrawn: ConnectRequest = updated;
+      recordAuditLogSafe({
+        category: "connect",
+        action: "connect.request.withdraw",
+        severity: "info",
+        actorId: userId,
+        targetType: "connect_request",
+        targetId: finalWithdrawn.id,
+        targetLabel: finalWithdrawn.listingId,
+        metadata: { listingId: finalWithdrawn.listingId },
+      });
+      return ok(finalWithdrawn);
     } catch (error) {
       return handleServiceError(error, "Could not withdraw join request.");
     }

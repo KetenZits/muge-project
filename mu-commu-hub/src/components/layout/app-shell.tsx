@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
+import { ReportContentModal } from "@/components/shared/report-content-modal";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { CreateCommunityPostModal } from "@/features/communities/components/create-community-post-modal";
 import { CreateConnectListingModal } from "@/features/connect/components/create-connect-listing-modal";
@@ -86,6 +87,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <CreateEventModal />
         <CreateCommunityPostModal />
         <CreateConnectListingModal />
+
+        {/* Global Campus Safety & Content Reporting Modal */}
+        <ReportContentModal />
       </div>
     </TooltipProvider>
   );

@@ -1,11 +1,13 @@
 import Dexie, { type EntityTable } from "dexie";
 import type {
+  AuditLogEntry,
   CampusEvent,
   Community,
   CommunityMember,
   CommunityPost,
   ConnectListing,
   ConnectRequest,
+  ContentReport,
   Conversation,
   EntityId,
   EventParticipation,
@@ -47,6 +49,8 @@ export class MuConnectV7Database extends Dexie {
   messages!: EntityTable<Message, "id">;
   mediaBlobs!: EntityTable<MediaBlobRecord, "id">;
   meta!: EntityTable<DbMetaRecord, "key">;
+  auditLogs!: EntityTable<AuditLogEntry, "id">;
+  reports!: EntityTable<ContentReport, "id">;
 
   constructor() {
     super(V7_DB_NAME);
@@ -66,6 +70,27 @@ export class MuConnectV7Database extends Dexie {
       messages: "id, conversationId, senderId, createdAt",
       mediaBlobs: "id, createdAt",
       meta: "key",
+    });
+
+    this.version(2).stores({
+      users: "id, &username, faculty, year",
+      galleryItems: "id, userId, createdAt",
+      events: "id, startAt, mode, category, hostId, communityId, status",
+      eventParticipations: "id, [eventId+userId], eventId, userId, status",
+      communities: "id, &slug, category",
+      communityMembers: "id, [communityId+userId], communityId, userId",
+      communityPosts: "id, communityId, authorId, isPinned, createdAt",
+      connectListings:
+        "id, mode, category, authorId, workMode, status, deadlineAt, createdAt",
+      connectRequests: "id, [listingId+requesterId], listingId, requesterId, status",
+      conversations: "id, type, referenceId, *participantIds, lastMessageAt",
+      messages: "id, conversationId, senderId, createdAt",
+      mediaBlobs: "id, createdAt",
+      meta: "key",
+      auditLogs:
+        "id, timestamp, category, action, severity, actorId, targetType, targetId",
+      reports:
+        "id, status, priority, targetType, targetId, reporterId, targetOwnerId, reason, createdAt",
     });
   }
 }

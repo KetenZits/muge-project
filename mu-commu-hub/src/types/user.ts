@@ -43,6 +43,8 @@ export interface UserProfile {
   openTo: OpenToOption[];
   socialLinks: SocialLinks;
   preferredLocale?: Locale;
+  /** Optional moderation standing; defaults to `'active'` when undefined. */
+  moderationStatus?: "active" | "warned" | "suspended";
   createdAt: ISODateString;
   updatedAt: ISODateString;
 }
