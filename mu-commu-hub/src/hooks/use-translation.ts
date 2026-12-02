@@ -1,16 +1,18 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useContext, useSyncExternalStore } from "react";
+import { InitialLocaleContext } from "@/components/providers";
 import { dictionaries, type TranslationDictionary } from "@/locales";
-import { DEFAULT_LOCALE, useUiStore } from "@/stores/ui-store";
+import { useUiStore } from "@/stores/ui-store";
 import type { Locale } from "@/types";
 
 const emptySubscribe = () => () => {};
 
 /**
  * Hydration-safe bilingual translation hook.
- * Returns the default locale ("th") during SSR and the initial client hydration
- * pass so React never raises hydration mismatches when reading persisted `localStorage`.
+ * Returns the SSR-resolved `initialLocale` (from the `mu-connect-locale` cookie)
+ * during SSR and the initial client hydration pass so Frame 0 renders in the
+ * user's persisted language with 0ms flash and 0 React hydration mismatches.
  */
 export function useTranslation(): {
   t: TranslationDictionary;
@@ -19,6 +21,7 @@ export function useTranslation(): {
   toggleLocale: () => void;
   isHydrated: boolean;
 } {
+  const initialLocale = useContext(InitialLocaleContext);
   const isHydrated = useSyncExternalStore(
     emptySubscribe,
     () => true,
@@ -29,7 +32,7 @@ export function useTranslation(): {
   const setLocale = useUiStore((s) => s.setLocale);
   const toggleLocale = useUiStore((s) => s.toggleLocale);
 
-  const locale: Locale = isHydrated ? storedLocale : DEFAULT_LOCALE;
+  const locale: Locale = isHydrated ? storedLocale : initialLocale;
   const t = dictionaries[locale];
 
   return {

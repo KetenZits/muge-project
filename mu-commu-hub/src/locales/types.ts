@@ -501,6 +501,8 @@ export interface TranslationDictionary {
     openToHeading: string;
     interestsHeading: string;
     skillsHeading: string;
+    emptyInterests: string;
+    emptySkills: string;
     socialLinksHeading: string;
     tabGallery: string;
     tabEvents: string;
@@ -516,6 +518,21 @@ export interface TranslationDictionary {
     emptyCommunitiesTitle: string;
     emptyCommunitiesDescription: string;
     exploreCommunities: string;
+    activeOnCampusTitle: string;
+    activeOnCampusEmpty: string;
+    viewAll: string;
+    sharedBadge: string;
+    expandBio: string;
+    collapseBio: string;
+    editSkillsLabel: string;
+    showcasePrev: string;
+    showcaseNext: string;
+    showcasePlay: string;
+    showcasePause: string;
+    showcaseOpenPhoto: string;
+    showcaseEmptyTitle: string;
+    showcaseAddFirst: string;
+    eventKindLabel: string;
   };
   gallery: {
     emptyOwnTitle: string;
@@ -548,6 +565,13 @@ export interface TranslationDictionary {
     lightboxPrev: string;
     lightboxNext: string;
     lightboxClose: string;
+    lightboxBack: string;
+    postedOn: string;
+    sharePhoto: string;
+    sharePhotoCopied: string;
+    zoomIn: string;
+    zoomOut: string;
+    zoomReset: string;
   };
   editProfile: {
     modalTitle: string;
@@ -682,13 +706,6 @@ export interface TranslationDictionary {
   welcome: {
     preloader: {
       ariaLabel: string;
-      chipSalaya: string;
-      chipFaculties: string;
-      calendarTitle: string;
-      casualTitle: string;
-      casualMeta: string;
-      seriousTitle: string;
-      seriousMeta: string;
     };
     nav: {
       explore: string;
@@ -805,6 +822,9 @@ export interface TranslationDictionary {
   onboarding: {
     stepLabel1: string;
     stepLabel2: string;
+    stepperAriaLabel: string;
+    stepperStep1: string;
+    stepperStep2: string;
     skipForNow: string;
     back: string;
     nextStep: string;
@@ -813,17 +833,41 @@ export interface TranslationDictionary {
     step1Title: string;
     step1Subtitle: string;
     displayNameLabel: string;
+    displayNameHelper: string;
     facultyLabel: string;
     majorLabel: string;
     yearLabel: string;
+    yearPillPrefix: string;
     openToHeading: string;
     openToHint: string;
+    vibeGroupCasual: string;
+    vibeGroupSerious: string;
+    vibesSelectedSuffix: string;
+    editableAnytime: string;
     step2Title: string;
     step2Subtitle: string;
     interestsHeading: string;
     interestsHint: string;
     skillsHeading: string;
     skillsHint: string;
+    selectedWord: string;
+    minWord: string;
+    customInterestPlaceholder: string;
+    customSkillPlaceholder: string;
+    addCustomTag: string;
+    previewTitle: string;
+    previewSubtitle: string;
+    previewNamePlaceholder: string;
+    previewMajorPlaceholder: string;
+    previewVibesLabel: string;
+    previewNoVibes: string;
+    previewInterestsLabel: string;
+    previewSkillsLabel: string;
+    previewNoInterests: string;
+    previewNoSkills: string;
+    previewReady: string;
+    previewInProgress: string;
+    demoLocalNote: string;
     validationDisplayName: string;
     validationMajor: string;
     validationInterests: string;

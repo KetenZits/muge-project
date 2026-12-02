@@ -1,21 +1,29 @@
 "use client";
 
+import { useState } from "react";
 import {
-  Camera,
+  AtSign,
+  Briefcase,
+  Code2,
   ExternalLink,
+  Globe,
   GraduationCap,
+  Heart,
   LoaderCircle,
   MessageCircle,
+  MessageSquare,
   Pencil,
   Settings,
   Share2,
   Sparkles,
+  type LucideIcon,
 } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useMediaUrl } from "@/hooks/use-media-url";
 import { useTranslation } from "@/hooks/use-translation";
 import { cn } from "@/lib/utils";
-import type { UserProfile } from "@/types";
+import type { GalleryItem, OpenToOption, UserProfile } from "@/types";
+import { ProfileShowcaseSlideshow } from "./profile-showcase-slideshow";
 
 export type ProfileTab =
   | "gallery"
@@ -28,6 +36,7 @@ export interface ProfileHeaderProps {
   profile: UserProfile;
   viewer?: UserProfile | null;
   isOwnProfile: boolean;
+  galleryItems: readonly GalleryItem[];
   stats: {
     photos: number;
     events: number;
@@ -36,11 +45,29 @@ export interface ProfileHeaderProps {
   };
   isMessaging: boolean;
   onSelectTab: (tab: ProfileTab) => void;
+  onOpenPhoto: (index: number) => void;
   onOpenEdit: () => void;
   onOpenAddPhoto: () => void;
   onMessage: () => void;
   onShare: () => void;
 }
+
+type SocialPlatform = "instagram" | "line" | "github" | "linkedin" | "portfolio";
+
+const SOCIAL_PLATFORM_ICONS: Record<SocialPlatform, LucideIcon> = {
+  instagram: AtSign,
+  line: MessageSquare,
+  github: Code2,
+  linkedin: Briefcase,
+  portfolio: Globe,
+};
+
+const CASUAL_OPEN_TO: ReadonlySet<OpenToOption> = new Set([
+  "hangouts",
+  "sports",
+  "hobbies",
+  "study_groups",
+]);
 
 function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -51,7 +78,7 @@ function getInitials(name: string): string {
 }
 
 function buildSafeSocialHref(
-  platform: "instagram" | "line" | "github" | "linkedin" | "portfolio",
+  platform: SocialPlatform,
   raw: string,
 ): string | null {
   const trimmed = raw.trim();
@@ -71,9 +98,11 @@ export function ProfileHeader({
   profile,
   viewer,
   isOwnProfile,
+  galleryItems,
   stats,
   isMessaging,
   onSelectTab,
+  onOpenPhoto,
   onOpenEdit,
   onOpenAddPhoto,
   onMessage,
@@ -81,6 +110,7 @@ export function ProfileHeader({
 }: ProfileHeaderProps) {
   const { t } = useTranslation();
   const avatarSrc = useMediaUrl(profile.avatarUrl);
+  const [bioExpanded, setBioExpanded] = useState(false);
 
   const viewerInterests = new Set(
     (viewer?.interests ?? []).map((i) => i.toLocaleLowerCase()),
@@ -97,7 +127,7 @@ export function ProfileHeader({
     : [];
 
   const rawSocialEntries: {
-    key: "instagram" | "line" | "github" | "linkedin" | "portfolio";
+    key: SocialPlatform;
     label: string;
     value: string | undefined;
   }[] = [
@@ -112,65 +142,172 @@ export function ProfileHeader({
     (
       entry,
     ): entry is {
-      key: "instagram" | "line" | "github" | "linkedin" | "portfolio";
+      key: SocialPlatform;
       label: string;
       value: string;
     } => Boolean(entry.value && entry.value.trim()),
   );
 
+  const statItems: readonly {
+    tab: Exclude<ProfileTab, "settings">;
+    label: string;
+    value: number;
+  }[] = [
+    { tab: "gallery", label: t.profile.statPhotos, value: stats.photos },
+    { tab: "events", label: t.profile.statEvents, value: stats.events },
+    {
+      tab: "communities",
+      label: t.profile.statCommunities,
+      value: stats.communities,
+    },
+    { tab: "listings", label: t.profile.statListings, value: stats.listings },
+  ];
+
+  const hasBio = Boolean(profile.bio && profile.bio.trim());
+  const isLongBio = (profile.bio?.trim().length ?? 0) > 135;
+
   return (
     <section
       data-testid="profile-header"
-      className="overflow-hidden rounded-card border border-border-subtle bg-surface-card"
+      className="overflow-hidden rounded-2xl border border-[#E5EBF2] bg-white shadow-[0_10px_34px_-18px_rgba(15,23,42,0.08)]"
     >
-      {/* Subtle University Blue & Gold Top Accent Strip */}
-      <div
-        aria-hidden="true"
-        className="h-2 w-full bg-gradient-to-r from-brand-blue via-brand-blue to-brand-gold"
-      />
+      {/* Mobile Editorial Cover Banner Slideshow (< lg) */}
+      <div className="lg:hidden">
+        <ProfileShowcaseSlideshow
+          variant="banner"
+          items={galleryItems}
+          profile={profile}
+          isOwnProfile={isOwnProfile}
+          onSelectPhoto={onOpenPhoto}
+          onOpenAddPhoto={onOpenAddPhoto}
+        />
+      </div>
 
-      <div className="space-y-6 p-5 sm:p-6">
-        {/* Top Row: Avatar + Identity + Actions */}
-        <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-            <Avatar className="size-24 shrink-0 ring-4 ring-brand-blue-tint sm:size-28">
-              {avatarSrc && (
-                <AvatarImage src={avatarSrc} alt={profile.displayName} />
-              )}
-              <AvatarFallback className="bg-brand-blue-tint text-2xl font-bold text-brand-blue">
-                {getInitials(profile.displayName)}
-              </AvatarFallback>
-            </Avatar>
+      {/* Main Content Container: Overlapping Rounded Sheet on Mobile, 2-Col Split on Desktop */}
+      <div className="relative z-10 -mt-5 rounded-t-3xl bg-white px-4 pt-0 pb-5 sm:px-6 lg:mt-0 lg:rounded-none lg:p-6 xl:p-7">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start lg:gap-8">
+          {/* LEFT COLUMN (Desktop 5 cols): Clean Vertical Identity Stack */}
+          <div className="min-w-0 lg:col-span-5">
+            {/* Row 1: Circular Avatar + Display Name & Handle */}
+            <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:gap-3.5">
+              <div className="relative w-fit shrink-0">
+                <Avatar className="-mt-10 size-20 ring-4 ring-white shadow-sm lg:mt-0 lg:size-16 lg:ring-2 lg:ring-brand-blue-tint">
+                  {avatarSrc && (
+                    <AvatarImage src={avatarSrc} alt={profile.displayName} />
+                  )}
+                  <AvatarFallback className="bg-brand-blue-tint text-lg font-bold text-brand-blue">
+                    {getInitials(profile.displayName)}
+                  </AvatarFallback>
+                </Avatar>
 
-            <div className="min-w-0 space-y-1.5">
-              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                {isOwnProfile && (
+                  <button
+                    type="button"
+                    onClick={onOpenEdit}
+                    aria-label={t.profile.editProfile}
+                    className="absolute -right-1 -bottom-1 inline-flex size-8 items-center justify-center rounded-full border border-[#E5EBF2] bg-white text-slate-700 shadow-xs transition-colors hover:border-brand-blue/40 hover:text-brand-blue lg:hidden"
+                  >
+                    <Pencil className="size-3.5" aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+
+              <div className="min-w-0 flex-1">
                 <h1
                   data-testid="profile-display-name"
-                  className="text-2xl font-bold tracking-[-0.025em] text-ink sm:text-[28px]"
+                  className="truncate text-2xl font-bold tracking-tight text-slate-900"
                 >
                   {profile.displayName}
                 </h1>
-                <span className="text-sm font-medium text-muted-ink">
+                <p className="truncate text-sm font-medium text-slate-500">
                   @{profile.username}
-                </span>
+                </p>
               </div>
+            </div>
 
-              <p className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-brand-gold-tint px-3 py-1 text-xs font-semibold text-brand-gold-text">
-                <GraduationCap className="size-3.5 shrink-0" aria-hidden="true" />
-                <span className="truncate">
-                  {profile.faculty} · {profile.major} · {t.common.yearPrefix}{" "}
-                  {profile.year}
+            {/* Row 2: Bio Directly Under Display Name */}
+            {hasBio && (
+              <div className="mt-3">
+                <p
+                  data-testid="profile-bio"
+                  className={cn(
+                    "whitespace-pre-line text-sm leading-relaxed text-slate-600",
+                    !bioExpanded && isLongBio && "line-clamp-3 lg:line-clamp-none",
+                  )}
+                >
+                  {profile.bio}
+                </p>
+                {isLongBio && (
+                  <button
+                    type="button"
+                    onClick={() => setBioExpanded((prev) => !prev)}
+                    className="mt-1 inline-flex items-center text-xs font-semibold text-brand-blue hover:underline lg:hidden"
+                  >
+                    {bioExpanded ? t.profile.collapseBio : t.profile.expandBio}
+                  </button>
+                )}
+              </div>
+            )}
+
+            {/* Row 3: Compact Campus Metadata Lines (Academic Year + Open To + Peer Shared Cue) */}
+            <div className="mt-3 space-y-2">
+              <p
+                data-testid="profile-academic-badge"
+                className="flex items-start gap-2 text-xs leading-relaxed text-slate-700"
+              >
+                <GraduationCap
+                  className="mt-0.5 size-4 shrink-0 text-[#A5812D]"
+                  aria-hidden="true"
+                />
+                <span className="min-w-0 font-medium">
+                  {profile.faculty} · {profile.major} ·{" "}
+                  <strong className="font-semibold tabular-nums text-slate-900">
+                    {t.common.yearPrefix} {profile.year}
+                  </strong>
                 </span>
               </p>
+
+              {profile.openTo.length > 0 && (
+                <div
+                  data-testid="profile-open-to"
+                  className="flex items-start gap-2"
+                >
+                  <Sparkles
+                    className="mt-1 size-3.5 shrink-0 text-[#0D9488]"
+                    aria-hidden="true"
+                  />
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {profile.openTo.map((opt) => {
+                      const isCasual = CASUAL_OPEN_TO.has(opt);
+                      return (
+                        <span
+                          key={opt}
+                          className={cn(
+                            "rounded-full border px-2.5 py-0.5 text-[11px] font-semibold",
+                            isCasual
+                              ? "border-[#99F6E4] bg-[#CCFBF1]/65 text-[#115E59]"
+                              : "border-[#C7D2FE] bg-[#E0E7FF]/70 text-[#312E81]",
+                          )}
+                        >
+                          {t.connect.openToOptions[opt]}
+                        </span>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
 
               {!isOwnProfile &&
                 (sharedInterests.length > 0 || sharedSkills.length > 0) && (
                   <p
                     data-testid="profile-shared-cue"
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-gold-text"
+                    className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-[#EADAB3] bg-[#FFF4D4] px-3 py-1 text-xs font-semibold text-[#735714]"
                   >
-                    <Sparkles className="size-3.5 shrink-0" aria-hidden="true" />
-                    <span>
+                    <Sparkles
+                      className="size-3.5 shrink-0 text-[#A5812D]"
+                      aria-hidden="true"
+                    />
+                    <span className="truncate">
                       {t.profile.sharedWithYou}:{" "}
                       {[...sharedInterests, ...sharedSkills]
                         .slice(0, 3)
@@ -179,246 +316,317 @@ export function ProfileHeader({
                   </p>
                 )}
             </div>
-          </div>
 
-          {/* Action Bar */}
-          <div className="flex shrink-0 flex-wrap items-center gap-2">
-            {isOwnProfile ? (
-              <>
-                <button
-                  type="button"
-                  data-testid="profile-edit-btn"
-                  onClick={onOpenEdit}
-                  className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand-blue px-4 text-sm font-semibold text-white transition-colors hover:bg-brand-blue-hover"
-                >
-                  <Pencil className="size-4 shrink-0" aria-hidden="true" />
-                  <span>{t.profile.editProfile}</span>
-                </button>
-                <button
-                  type="button"
-                  data-testid="profile-add-photo-btn"
-                  onClick={onOpenAddPhoto}
-                  className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border-subtle bg-canvas px-4 text-sm font-semibold text-ink transition-colors hover:border-brand-gold/50 hover:bg-brand-gold-tint hover:text-brand-gold-text"
-                >
-                  <Camera className="size-4 shrink-0" aria-hidden="true" />
-                  <span>{t.profile.addPhoto}</span>
-                </button>
-                <button
-                  type="button"
-                  data-testid="profile-settings-shortcut"
-                  onClick={() => onSelectTab("settings")}
-                  aria-label={t.profile.settingsBtn}
-                  className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-border-subtle bg-surface-card text-muted-ink transition-colors hover:bg-canvas hover:text-ink"
-                >
-                  <Settings className="size-4" aria-hidden="true" />
-                </button>
-              </>
-            ) : (
-              <>
-                <button
-                  type="button"
-                  data-testid="profile-message-btn"
-                  disabled={isMessaging}
-                  onClick={onMessage}
-                  className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand-blue px-4 text-sm font-semibold text-white transition-colors hover:bg-brand-blue-hover disabled:opacity-60"
-                >
-                  {isMessaging ? (
-                    <LoaderCircle
-                      className="size-4 animate-spin"
-                      aria-hidden="true"
-                    />
-                  ) : (
-                    <MessageCircle
-                      className="size-4 shrink-0"
-                      aria-hidden="true"
-                    />
-                  )}
-                  <span>{t.profile.messageUser}</span>
-                </button>
-                <button
-                  type="button"
-                  data-testid="profile-share-btn"
-                  onClick={onShare}
-                  className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border-subtle bg-canvas px-4 text-sm font-semibold text-ink transition-colors hover:bg-surface-card"
-                >
-                  <Share2 className="size-4 shrink-0" aria-hidden="true" />
-                  <span>{t.profile.shareProfile}</span>
-                </button>
-              </>
-            )}
-          </div>
-        </div>
+            {/* Row 4: Contact / Social Icon Pills Directly Above Stats */}
+            {socialEntries.length > 0 && (
+              <div
+                data-testid="profile-social-links"
+                aria-label={t.profile.socialLinksHeading}
+                className="mt-3.5 flex flex-wrap items-center gap-2"
+              >
+                {socialEntries.map((entry) => {
+                  const href = buildSafeSocialHref(entry.key, entry.value);
+                  const PlatformIcon = SOCIAL_PLATFORM_ICONS[entry.key];
+                  const pillClasses =
+                    "inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-full border border-[#E5EBF2] bg-[#F8FAFC] px-3 text-xs font-medium text-slate-700 transition-colors";
 
-        {/* 4-Metric Clickable Stats Strip */}
-        <div className="grid grid-cols-2 gap-2 border-y border-border-subtle py-3 sm:grid-cols-4">
-          {(
-            [
-              {
-                tab: "gallery",
-                label: t.profile.statPhotos,
-                value: stats.photos,
-              },
-              {
-                tab: "events",
-                label: t.profile.statEvents,
-                value: stats.events,
-              },
-              {
-                tab: "communities",
-                label: t.profile.statCommunities,
-                value: stats.communities,
-              },
-              {
-                tab: "listings",
-                label: t.profile.statListings,
-                value: stats.listings,
-              },
-            ] as const
-          ).map((stat) => (
-            <button
-              key={stat.tab}
-              type="button"
-              onClick={() => onSelectTab(stat.tab)}
-              className="flex min-h-11 flex-col items-start rounded-xl px-3 py-1.5 text-left transition-colors hover:bg-canvas"
-            >
-              <span className="text-lg font-bold tabular-nums text-ink">
-                {stat.value}
-              </span>
-              <span className="text-xs font-medium text-muted-ink">
-                {stat.label}
-              </span>
-            </button>
-          ))}
-        </div>
-
-        {/* Bio + Social Links + Open To + Interests & Skills */}
-        <div className="space-y-4">
-          {profile.bio && (
-            <p
-              data-testid="profile-bio"
-              className="max-w-[70ch] whitespace-pre-line text-sm leading-relaxed text-ink/90 sm:text-[15px]"
-            >
-              {profile.bio}
-            </p>
-          )}
-
-          {/* Open To */}
-          {profile.openTo.length > 0 && (
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="mr-1 text-xs font-semibold text-muted-ink">
-                {t.profile.openToHeading}:
-              </span>
-              {profile.openTo.map((opt) => (
-                <span
-                  key={opt}
-                  className="rounded-full border border-mode-casual-border bg-mode-casual-tint/70 px-2.5 py-0.5 text-xs font-semibold text-mode-casual-text"
-                >
-                  {t.connect.openToOptions[opt]}
-                </span>
-              ))}
-            </div>
-          )}
-
-          {/* Interests & Skills */}
-          <div className="grid grid-cols-1 gap-4 pt-1 md:grid-cols-2">
-            {profile.interests.length > 0 && (
-              <div className="space-y-1.5">
-                <p className="text-xs font-semibold text-muted-ink">
-                  {t.profile.interestsHeading}
-                </p>
-                <div className="flex flex-wrap gap-1.5">
-                  {profile.interests.map((interest) => {
-                    const isShared =
-                      !isOwnProfile &&
-                      viewerInterests.has(interest.toLocaleLowerCase());
+                  if (href) {
                     return (
-                      <span
-                        key={interest}
+                      <a
+                        key={entry.key}
+                        href={href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        title={`${entry.label}: ${entry.value}`}
                         className={cn(
-                          "inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold",
-                          isShared
-                            ? "border border-brand-gold/40 bg-brand-gold-tint text-brand-gold-text"
-                            : "bg-canvas text-ink",
+                          pillClasses,
+                          "hover:border-[#17468C]/35 hover:bg-[#EAF1FC]/60 hover:text-[#17468C]",
                         )}
                       >
-                        {isShared && (
-                          <Sparkles className="size-3 shrink-0" aria-hidden="true" />
-                        )}
-                        {interest}
-                      </span>
+                        <PlatformIcon
+                          className="size-3.5 shrink-0 opacity-80"
+                          aria-hidden="true"
+                        />
+                        <span className="truncate">{entry.value}</span>
+                        <ExternalLink
+                          className="size-3 shrink-0 opacity-60"
+                          aria-hidden="true"
+                        />
+                      </a>
                     );
-                  })}
-                </div>
-              </div>
-            )}
+                  }
 
-            {profile.skills.length > 0 && (
-              <div className="space-y-1.5">
-                <p className="text-xs font-semibold text-muted-ink">
-                  {t.profile.skillsHeading}
-                </p>
-                <div className="flex flex-wrap gap-1.5">
-                  {profile.skills.map((skill) => {
-                    const isShared =
-                      !isOwnProfile &&
-                      viewerSkills.has(skill.toLocaleLowerCase());
-                    return (
-                      <span
-                        key={skill}
-                        className={cn(
-                          "inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold",
-                          isShared
-                            ? "border border-brand-gold/40 bg-brand-gold-tint text-brand-gold-text"
-                            : "bg-brand-blue-tint/80 text-brand-blue",
-                        )}
-                      >
-                        {isShared && (
-                          <Sparkles className="size-3 shrink-0" aria-hidden="true" />
-                        )}
-                        {skill}
-                      </span>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Social Links */}
-          {socialEntries.length > 0 && (
-            <div className="flex flex-wrap items-center gap-2 pt-1">
-              <span className="text-xs font-semibold text-muted-ink">
-                {t.profile.socialLinksHeading}:
-              </span>
-              {socialEntries.map((entry) => {
-                const href = buildSafeSocialHref(entry.key, entry.value);
-                if (href) {
                   return (
-                    <a
+                    <span
                       key={entry.key}
-                      href={href}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-border-subtle bg-canvas px-3 text-xs font-semibold text-ink transition-colors hover:border-brand-blue/40 hover:bg-brand-blue-tint hover:text-brand-blue"
+                      title={`${entry.label}: ${entry.value}`}
+                      className={pillClasses}
                     >
-                      <span>
+                      <PlatformIcon
+                        className="size-3.5 shrink-0 opacity-80"
+                        aria-hidden="true"
+                      />
+                      <span className="truncate">
                         {entry.label}: {entry.value}
                       </span>
-                      <ExternalLink className="size-3 shrink-0" aria-hidden="true" />
-                    </a>
+                    </span>
                   );
-                }
-                return (
-                  <span
-                    key={entry.key}
-                    className="inline-flex min-h-9 items-center rounded-full border border-border-subtle bg-canvas px-3 text-xs font-semibold text-ink"
-                  >
-                    {entry.label}: {entry.value}
+                })}
+              </div>
+            )}
+
+            {/* Row 5: Compact Boxed 4-Stat Strip Directly Below Contact/Year */}
+            <div
+              data-testid="profile-stats-cluster"
+              className="mt-4 grid grid-cols-4 divide-x divide-[#E5EBF2] overflow-hidden rounded-2xl border border-[#E5EBF2] bg-white"
+            >
+              {statItems.map((stat) => (
+                <button
+                  key={stat.tab}
+                  type="button"
+                  data-testid={`profile-stat-${stat.tab}`}
+                  onClick={() => onSelectTab(stat.tab)}
+                  className="flex min-h-11 min-w-0 flex-col items-center justify-center px-1.5 py-2.5 text-center transition-colors hover:bg-slate-50"
+                >
+                  <span className="text-base leading-tight font-bold tabular-nums text-slate-900">
+                    {stat.value}
                   </span>
-                );
-              })}
+                  <span className="mt-0.5 max-w-full truncate text-[11px] font-medium text-slate-500">
+                    {stat.label}
+                  </span>
+                </button>
+              ))}
             </div>
-          )}
+
+            {/* Row 6: Dual Pill Action Buttons */}
+            <div className="mt-4 flex items-center gap-2">
+              {isOwnProfile ? (
+                <>
+                  <button
+                    type="button"
+                    data-testid="profile-edit-btn"
+                    onClick={onOpenEdit}
+                    className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-full bg-[#17468C] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#0F3672]"
+                  >
+                    <Pencil className="size-4 shrink-0" aria-hidden="true" />
+                    <span className="truncate">{t.profile.editProfile}</span>
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="profile-share-btn"
+                    onClick={onShare}
+                    className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-full bg-slate-100 px-4 text-sm font-semibold text-slate-800 transition-colors hover:bg-slate-200/80"
+                  >
+                    <Share2 className="size-4 shrink-0" aria-hidden="true" />
+                    <span className="truncate">{t.profile.shareProfile}</span>
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="profile-settings-shortcut"
+                    onClick={() => onSelectTab("settings")}
+                    aria-label={t.profile.settingsBtn}
+                    className="inline-flex min-h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#E5EBF2] bg-white text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900"
+                  >
+                    <Settings className="size-4" aria-hidden="true" />
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    data-testid="profile-message-btn"
+                    disabled={isMessaging}
+                    onClick={onMessage}
+                    className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-full bg-[#17468C] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#0F3672] disabled:opacity-60"
+                  >
+                    {isMessaging ? (
+                      <LoaderCircle
+                        className="size-4 animate-spin"
+                        aria-hidden="true"
+                      />
+                    ) : (
+                      <MessageCircle
+                        className="size-4 shrink-0"
+                        aria-hidden="true"
+                      />
+                    )}
+                    <span className="truncate">{t.profile.messageUser}</span>
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="profile-share-btn"
+                    onClick={onShare}
+                    className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-full bg-slate-100 px-4 text-sm font-semibold text-slate-800 transition-colors hover:bg-slate-200/80"
+                  >
+                    <Share2 className="size-4 shrink-0" aria-hidden="true" />
+                    <span className="truncate">{t.profile.shareProfile}</span>
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
+
+          {/* RIGHT COLUMN (Desktop 7 cols): Slideshow Showcase + Separated Interests & Skills */}
+          <div className="min-w-0 lg:col-span-7">
+            {/* Desktop Posted-Photos Showcase Slideshow */}
+            <div className="hidden lg:block">
+              <ProfileShowcaseSlideshow
+                variant="card"
+                items={galleryItems}
+                profile={profile}
+                isOwnProfile={isOwnProfile}
+                onSelectPhoto={onOpenPhoto}
+                onOpenAddPhoto={onOpenAddPhoto}
+              />
+            </div>
+
+            {/* Clearly Separated Interests & Skills Strips */}
+            <div
+              data-testid="profile-interests-skills-grid"
+              className="space-y-3 border-t border-[#E5EBF2] pt-4 lg:mt-4 lg:border-t-0 lg:pt-0"
+            >
+              {/* Interests Strip (Warm Gold Distinction) */}
+              <div
+                data-testid="profile-interests-card"
+                className="rounded-2xl border border-[#F2E4C2] bg-[#FFFDF7] px-4 py-3"
+              >
+                <div className="mb-2 flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span
+                      aria-hidden="true"
+                      className="flex size-6 shrink-0 items-center justify-center rounded-full bg-[#FBF3DA] text-[#A5812D]"
+                    >
+                      <Heart className="size-3.5" />
+                    </span>
+                    <h2 className="text-xs font-bold tracking-tight text-slate-900">
+                      {t.profile.interestsHeading}
+                    </h2>
+                    <span className="rounded-full border border-[#EADAB3] bg-white px-2 py-0.5 text-[11px] font-semibold tabular-nums text-[#735714]">
+                      {profile.interests.length}
+                    </span>
+                  </div>
+                </div>
+
+                {profile.interests.length === 0 ? (
+                  <p className="text-xs text-muted-ink">
+                    {t.profile.emptyInterests}
+                  </p>
+                ) : (
+                  <div className="flex flex-wrap gap-1.5">
+                    {profile.interests.map((interest) => {
+                      const isShared =
+                        !isOwnProfile &&
+                        viewerInterests.has(interest.toLocaleLowerCase());
+                      return (
+                        <span
+                          key={interest}
+                          data-shared={isShared ? "true" : "false"}
+                          className={cn(
+                            "inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs transition-colors",
+                            isShared
+                              ? "border-[#A5812D] bg-[#FFF4D4] font-semibold text-[#735714]"
+                              : "border-[#EADAB3] bg-white font-medium text-slate-700",
+                          )}
+                        >
+                          <Sparkles
+                            className={cn(
+                              "size-3 shrink-0",
+                              isShared ? "text-[#A5812D]" : "text-[#A5812D]/70",
+                            )}
+                            aria-hidden="true"
+                          />
+                          <span>{interest}</span>
+                          {isShared && (
+                            <span className="ml-0.5 rounded-full bg-[#A5812D]/15 px-1.5 py-0.2 text-[10px] font-bold text-[#735714]">
+                              {t.profile.sharedBadge}
+                            </span>
+                          )}
+                        </span>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              {/* Skills Strip (Cool Navy Distinction) */}
+              <div
+                data-testid="profile-skills-card"
+                className="rounded-2xl border border-[#D8E5F8] bg-[#F8FBFF] px-4 py-3"
+              >
+                <div className="mb-2 flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span
+                      aria-hidden="true"
+                      className="flex size-6 shrink-0 items-center justify-center rounded-full bg-[#EAF1FC] text-[#17468C]"
+                    >
+                      <Code2 className="size-3.5" />
+                    </span>
+                    <h2 className="text-xs font-bold tracking-tight text-slate-900">
+                      {t.profile.skillsHeading}
+                    </h2>
+                    <span className="rounded-full border border-[#CFE0FA] bg-white px-2 py-0.5 text-[11px] font-semibold tabular-nums text-[#17468C]">
+                      {profile.skills.length}
+                    </span>
+                  </div>
+
+                  {isOwnProfile && (
+                    <button
+                      type="button"
+                      onClick={onOpenEdit}
+                      aria-label={t.profile.editSkillsLabel}
+                      className="inline-flex size-8 items-center justify-center rounded-full text-slate-500 transition-colors hover:bg-white hover:text-[#17468C]"
+                    >
+                      <Pencil className="size-3.5" aria-hidden="true" />
+                    </button>
+                  )}
+                </div>
+
+                {profile.skills.length === 0 ? (
+                  <p className="text-xs text-muted-ink">
+                    {t.profile.emptySkills}
+                  </p>
+                ) : (
+                  <div className="flex flex-wrap gap-1.5">
+                    {profile.skills.map((skill) => {
+                      const isShared =
+                        !isOwnProfile &&
+                        viewerSkills.has(skill.toLocaleLowerCase());
+                      return (
+                        <span
+                          key={skill}
+                          data-shared={isShared ? "true" : "false"}
+                          className={cn(
+                            "inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs transition-colors",
+                            isShared
+                              ? "border-[#A5812D] bg-[#FFF4D4] font-semibold text-[#735714]"
+                              : "border-[#CFE0FA] bg-white font-medium text-[#17468C]",
+                          )}
+                        >
+                          {isShared ? (
+                            <Sparkles
+                              className="size-3 shrink-0 text-[#A5812D]"
+                              aria-hidden="true"
+                            />
+                          ) : (
+                            <Code2
+                              className="size-3 shrink-0 text-[#17468C]/70"
+                              aria-hidden="true"
+                            />
+                          )}
+                          <span>{skill}</span>
+                          {isShared && (
+                            <span className="ml-0.5 rounded-full bg-[#A5812D]/15 px-1.5 py-0.2 text-[10px] font-bold text-[#735714]">
+                              {t.profile.sharedBadge}
+                            </span>
+                          )}
+                        </span>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </section>

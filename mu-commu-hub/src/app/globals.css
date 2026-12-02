@@ -438,36 +438,158 @@
 }
 
 /* ============================================================================
- * Zero-Flash Pre-Paint Visibility Gate for Welcome Preloader (/)
+ * Phase 5.4 — Direct Real-Element Assembly Preloader (Zero-Flash, 0px Jump)
  * Activated synchronously by the inline <head> bootstrap script before Frame 0.
+ * Real Navbar & Hero pieces start scattered via CSS; GSAP snaps them to rest.
  * ============================================================================ */
 
-[data-welcome-preloader] {
+[data-welcome-preloader-guides] {
   display: none;
 }
 
-html[data-mu-preloader="active"] body {
+html[data-mu-preloader="active"] body,
+html[data-mu-preloader="running"] body {
   overflow: hidden;
 }
 
-html[data-mu-preloader="active"] [data-welcome-preloader] {
-  display: flex;
-  opacity: 1;
-  visibility: visible;
+html[data-mu-preloader="active"] [data-welcome-preloader-guides],
+html[data-mu-preloader="running"] [data-welcome-preloader-guides] {
+  display: block;
 }
 
-html[data-mu-preloader="revealing"] [data-welcome-preloader] {
-  display: flex;
-  visibility: visible;
+html[data-mu-preloader="active"] [data-hero-piece],
+html[data-mu-preloader="running"] [data-hero-piece] {
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+html[data-mu-preloader="active"] [data-below-fold-sections] {
+  opacity: 0;
   pointer-events: none;
 }
 
-html[data-mu-preloader="active"] [data-welcome-page-content] {
-  visibility: hidden;
+html[data-mu-preloader="running"] [data-below-fold-sections] {
+  pointer-events: none;
 }
 
-html[data-mu-preloader="revealing"] [data-welcome-page-content] {
-  visibility: visible;
+html[data-mu-preloader="active"] [data-hero-piece="preview-shell"],
+html[data-mu-preloader="running"] [data-hero-piece="preview-shell"] {
+  overflow: visible;
+}
+
+/* Pre-Paint Scattered Positions (Mobile < 768px — strictly inside 320px-390px) */
+html[data-mu-preloader="active"] [data-hero-piece="navbar"] {
+  transform: translate3d(0, 20px, 0) rotate(-1.2deg) scale(0.97);
+}
+
+html[data-mu-preloader="active"] [data-hero-piece="coord-tl"] {
+  transform: translate3d(-18px, -16px, 0);
+  opacity: 0.45;
+}
+
+html[data-mu-preloader="active"] [data-hero-piece="coord-tr"] {
+  transform: translate3d(18px, -16px, 0);
+  opacity: 0.45;
+}
+
+html[data-mu-preloader="active"] [data-hero-piece="headline-1"] {
+  transform: translate3d(-22px, -12px, 0) rotate(-2.4deg);
+}
+
+html[data-mu-preloader="active"] [data-hero-piece="headline-2"] {
+  transform: translate3d(24px, 6px, 0) rotate(2.2deg);
+}
+
+html[data-mu-preloader="active"] [data-hero-piece="subtitle"] {
+  transform: translate3d(-14px, 14px, 0) rotate(-1deg);
+  opacity: 0.55;
+}
+
+html[data-mu-preloader="active"] [data-hero-piece="cta-primary"] {
+  transform: translate3d(-20px, 18px, 0) rotate(-2.8deg);
+}
+
+html[data-mu-preloader="active"] [data-hero-piece="cta-secondary"] {
+  transform: translate3d(20px, 14px, 0) rotate(2.6deg);
+}
+
+html[data-mu-preloader="active"] [data-hero-piece="preview-shell"] {
+  border-style: dashed;
+  border-color: rgba(23, 70, 140, 0.28);
+  background-color: rgba(255, 255, 255, 0.45);
+  box-shadow: none;
+}
+
+html[data-mu-preloader="active"] [data-hero-piece="preview-topbar"] {
+  transform: translate3d(12px, -12px, 0) rotate(1.4deg);
+  opacity: 0.85;
+}
+
+html[data-mu-preloader="active"] [data-hero-piece="preview-tabs"] {
+  transform: translate3d(-18px, 10px, 0) rotate(-1.8deg);
+}
+
+html[data-mu-preloader="active"] [data-hero-piece="preview-photo"] {
+  transform: translate3d(-22px, 24px, 0) rotate(-2.8deg) scale(0.95);
+}
+
+html[data-mu-preloader="active"] [data-hero-piece="preview-list"] {
+  transform: translate3d(22px, 22px, 0) rotate(2.4deg) scale(0.96);
+}
+
+/* Pre-Paint Scattered Positions (Desktop >= 768px — expressive spatial scatter, collision-free) */
+@media (min-width: 768px) {
+  html[data-mu-preloader="active"] [data-hero-piece="navbar"] {
+    transform: translate3d(0, 30px, 0) rotate(-1.2deg) scale(0.97);
+  }
+
+  html[data-mu-preloader="active"] [data-hero-piece="coord-tl"] {
+    transform: translate3d(-28px, -22px, 0);
+    opacity: 0.45;
+  }
+
+  html[data-mu-preloader="active"] [data-hero-piece="coord-tr"] {
+    transform: translate3d(28px, -22px, 0);
+    opacity: 0.45;
+  }
+
+  html[data-mu-preloader="active"] [data-hero-piece="headline-1"] {
+    transform: translate3d(-68px, -18px, 0) rotate(-3.5deg);
+  }
+
+  html[data-mu-preloader="active"] [data-hero-piece="headline-2"] {
+    transform: translate3d(76px, 6px, 0) rotate(3deg);
+  }
+
+  html[data-mu-preloader="active"] [data-hero-piece="subtitle"] {
+    transform: translate3d(-34px, 22px, 0) rotate(-1.2deg);
+    opacity: 0.55;
+  }
+
+  html[data-mu-preloader="active"] [data-hero-piece="cta-primary"] {
+    transform: translate3d(-84px, 34px, 0) rotate(-5.5deg);
+  }
+
+  html[data-mu-preloader="active"] [data-hero-piece="cta-secondary"] {
+    transform: translate3d(88px, 26px, 0) rotate(5deg);
+  }
+
+  html[data-mu-preloader="active"] [data-hero-piece="preview-topbar"] {
+    transform: translate3d(24px, -18px, 0) rotate(1.8deg);
+    opacity: 0.85;
+  }
+
+  html[data-mu-preloader="active"] [data-hero-piece="preview-tabs"] {
+    transform: translate3d(-52px, 14px, 0) rotate(-3deg);
+  }
+
+  html[data-mu-preloader="active"] [data-hero-piece="preview-photo"] {
+    transform: translate3d(-72px, 44px, 0) rotate(-5.5deg) scale(0.94);
+  }
+
+  html[data-mu-preloader="active"] [data-hero-piece="preview-list"] {
+    transform: translate3d(78px, 38px, 0) rotate(4.2deg) scale(0.95);
+  }
 }
 
 /* ============================================================================

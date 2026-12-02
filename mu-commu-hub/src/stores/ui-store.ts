@@ -2,7 +2,14 @@
 
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
+import {
+  DEFAULT_LOCALE,
+  getClientLocaleCookie,
+  setClientLocaleCookie,
+} from "@/lib/locale-cookie";
 import type { ActivityMode, Locale } from "@/types";
+
+export { DEFAULT_LOCALE };
 
 export type CreateModalKind = "event" | "listing" | "post" | null;
 
@@ -35,12 +42,10 @@ export interface UiState {
   bumpDataRevision: () => void;
 }
 
-export const DEFAULT_LOCALE: Locale = "th";
-
 export const useUiStore = create<UiState>()(
   persist(
     (set) => ({
-      locale: DEFAULT_LOCALE,
+      locale: getClientLocaleCookie() ?? DEFAULT_LOCALE,
       sidebarCollapsed: false,
       activeCreateModal: null,
       createEventDefaultDate: null,
@@ -50,9 +55,16 @@ export const useUiStore = create<UiState>()(
       searchPaletteOpen: false,
       dataRevision: 0,
 
-      setLocale: (locale) => set({ locale }),
+      setLocale: (locale) => {
+        setClientLocaleCookie(locale);
+        set({ locale });
+      },
       toggleLocale: () =>
-        set((state) => ({ locale: state.locale === "th" ? "en" : "th" })),
+        set((state) => {
+          const next: Locale = state.locale === "th" ? "en" : "th";
+          setClientLocaleCookie(next);
+          return { locale: next };
+        }),
       toggleSidebar: () =>
         set((state) => ({ sidebarCollapsed: !state.sidebarCollapsed })),
       setSidebarCollapsed: (collapsed) => set({ sidebarCollapsed: collapsed }),
@@ -87,6 +99,26 @@ export const useUiStore = create<UiState>()(
         locale: state.locale,
         sidebarCollapsed: state.sidebarCollapsed,
       }),
+      merge: (persistedState, currentState) => {
+        const persisted =
+          persistedState && typeof persistedState === "object"
+            ? (persistedState as Partial<
+                Pick<UiState, "locale" | "sidebarCollapsed">
+              >)
+            : undefined;
+        const cookieLocale = getClientLocaleCookie();
+        const resolvedLocale: Locale =
+          cookieLocale ??
+          (persisted?.locale === "en" || persisted?.locale === "th"
+            ? persisted.locale
+            : currentState.locale);
+
+        return {
+          ...currentState,
+          ...(persisted ?? {}),
+          locale: resolvedLocale,
+        };
+      },
     },
   ),
 );

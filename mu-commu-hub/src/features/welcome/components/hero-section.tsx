@@ -58,6 +58,7 @@ export function HeroSection() {
     <section
       id="hero"
       data-testid="welcome-beat-hero"
+      data-hero-assembly-root=""
       className="welcome-blueprint-grid relative overflow-hidden pt-12 pb-16 sm:pt-16 sm:pb-20 lg:pt-20 lg:pb-24"
     >
       {/* Receding Architectural Blueprint Perspective Floor */}
@@ -71,6 +72,7 @@ export function HeroSection() {
       {/* Subtle Side Coordinate & Campus Watermarks (XL desktop) */}
       <div
         aria-hidden="true"
+        data-hero-piece="coord-tl"
         className="pointer-events-none absolute inset-y-16 left-6 hidden flex-col justify-between text-[11px] font-semibold tracking-[0.2em] text-slate-400/80 xl:flex"
       >
         <span>{t.welcome.hero.watermarks[0]}</span>
@@ -78,6 +80,7 @@ export function HeroSection() {
       </div>
       <div
         aria-hidden="true"
+        data-hero-piece="coord-tr"
         className="pointer-events-none absolute inset-y-16 right-6 hidden flex-col justify-between text-right text-[11px] font-semibold tracking-[0.2em] text-slate-400/80 xl:flex"
       >
         <span>{t.welcome.hero.watermarks[2]}</span>
@@ -91,13 +94,24 @@ export function HeroSection() {
             data-testid="welcome-hero-heading"
             className="text-balance text-4xl font-bold tracking-[-0.03em] text-[#0B1F3A] sm:text-5xl lg:text-[64px] lg:leading-[1.06]"
           >
-            {t.welcome.hero.headlineLead}{" "}
-            <span className="text-brand-blue">
+            <span
+              data-hero-piece="headline-1"
+              className="inline-block"
+            >
+              {t.welcome.hero.headlineLead}
+            </span>{" "}
+            <span
+              data-hero-piece="headline-2"
+              className="inline-block text-brand-blue"
+            >
               {t.welcome.hero.headlineAccent}
             </span>
           </h1>
 
-          <p className="mx-auto mt-5 max-w-[62ch] text-pretty text-base leading-relaxed text-slate-600 sm:text-lg">
+          <p
+            data-hero-piece="subtitle"
+            className="mx-auto mt-5 max-w-[62ch] text-pretty text-base leading-relaxed text-slate-600 sm:text-lg"
+          >
             {t.welcome.hero.subtitle}
           </p>
 
@@ -106,6 +120,7 @@ export function HeroSection() {
             <Link
               href="/login"
               data-testid="hero-primary-cta"
+              data-hero-piece="cta-primary"
               className="inline-flex min-h-12 items-center gap-2 rounded-full bg-brand-blue px-6 text-sm font-semibold text-white shadow-[0_14px_30px_-14px_rgba(23,70,140,0.65)] transition-colors hover:bg-brand-blue-hover sm:px-7 sm:text-base"
             >
               <span>{t.welcome.hero.primaryCta}</span>
@@ -114,6 +129,7 @@ export function HeroSection() {
 
             <a
               href="#journey"
+              data-hero-piece="cta-secondary"
               className="inline-flex min-h-12 items-center gap-2 rounded-full border border-slate-300 bg-white px-5 text-sm font-semibold text-ink transition-colors hover:border-brand-blue/40 hover:bg-brand-blue-tint/60 hover:text-brand-blue sm:px-6 sm:text-base"
             >
               <span>{t.welcome.hero.secondaryCta}</span>
@@ -124,9 +140,15 @@ export function HeroSection() {
 
         {/* Interactive Center Preview Stage */}
         <div className="relative mx-auto mt-12 max-w-4xl sm:mt-14">
-          <div className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-[0_28px_64px_-28px_rgba(11,31,58,0.22)]">
+          <div
+            data-hero-piece="preview-shell"
+            className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-[0_28px_64px_-28px_rgba(11,31,58,0.22)]"
+          >
             {/* Mock Workspace Window Chrome + Interactive Controls */}
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/80 bg-slate-50/90 px-4 py-3 sm:px-5">
+            <div
+              data-hero-piece="preview-topbar"
+              className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200/80 bg-slate-50/90 px-4 py-3 sm:px-5"
+            >
               <div className="flex items-center gap-2">
                 <span className="size-2.5 rounded-full bg-slate-300" aria-hidden="true" />
                 <span className="size-2.5 rounded-full bg-slate-300" aria-hidden="true" />
@@ -159,6 +181,7 @@ export function HeroSection() {
             <div
               role="tablist"
               aria-label={t.welcome.hero.previewLiveCaption}
+              data-hero-piece="preview-tabs"
               className="flex flex-wrap items-center gap-2 border-b border-slate-200/80 px-4 py-3 sm:px-5"
             >
               {previewTabs.map((tab) => {
@@ -192,7 +215,10 @@ export function HeroSection() {
               className="grid grid-cols-1 gap-4 p-4 sm:p-6 md:grid-cols-12"
             >
               {/* Left Mini Visual Snapshot */}
-              <div className="relative overflow-hidden rounded-xl border border-slate-200/80 bg-slate-100 md:col-span-5">
+              <div
+                data-hero-piece="preview-photo"
+                className="relative overflow-hidden rounded-xl border border-slate-200/80 bg-slate-100 md:col-span-5"
+              >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={
@@ -232,7 +258,10 @@ export function HeroSection() {
               </div>
 
               {/* Right Structured Items */}
-              <div className="flex flex-col justify-center space-y-3 md:col-span-7">
+              <div
+                data-hero-piece="preview-list"
+                className="flex flex-col justify-center space-y-3 md:col-span-7"
+              >
                 <p className="text-sm font-bold text-[#0B1F3A]">
                   {activeTab === "calendar"
                     ? t.welcome.hero.calendarTitle

@@ -17,17 +17,17 @@ export function WelcomeView() {
       className="min-h-dvh w-full overflow-x-clip bg-[#F8FAFC] text-ink"
     >
       <WelcomePreloader />
-      <div data-welcome-page-content="">
-        <WelcomeNavbar />
-        <main id="main-content" tabIndex={-1} className="outline-none">
-          <HeroSection />
+      <WelcomeNavbar />
+      <main id="main-content" tabIndex={-1} className="outline-none">
+        <HeroSection />
+        <div data-below-fold-sections="">
           <JourneySection />
           <PillarsSection />
           <DotMatrixSection />
           <ShowcaseMarqueeSection />
           <FinalCtaFooterSection />
-        </main>
-      </div>
+        </div>
+      </main>
     </div>
   );
 }

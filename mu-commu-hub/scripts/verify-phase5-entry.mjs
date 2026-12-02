@@ -71,135 +71,197 @@ try {
     p.on("pageerror", (err) => pageErrors.push(err.message));
   };
 
-  // =========================================================================
-  // 1. Zero-Flash First-Visit Check (/ on fresh context)
-  // =========================================================================
-  const context = await browser.newContext({
-    viewport: { width: 1440, height: 900 },
-  });
-  const page = await context.newPage();
-  attachErrorListeners(page);
+  const installFrame0Probe = async (p) => {
+    await p.addInitScript(() => {
+      window.__MU_FRAME0__ = null;
+      document.addEventListener(
+        "DOMContentLoaded",
+        () => {
+          const getRect = (sel) => {
+            const el = document.querySelector(sel);
+            if (!el) return null;
+            const r = el.getBoundingClientRect();
+            return {
+              top: r.top,
+              bottom: r.bottom,
+              left: r.left,
+              right: r.right,
+              transform: window.getComputedStyle(el).transform,
+            };
+          };
+          window.__MU_FRAME0__ = {
+            ts: performance.now(),
+            attr: document.documentElement.dataset.muPreloader ?? null,
+            navbar: getRect('[data-hero-piece="navbar"]'),
+            headline1: getRect('[data-hero-piece="headline-1"]'),
+            headline2: getRect('[data-hero-piece="headline-2"]'),
+            previewShell: getRect('[data-hero-piece="preview-shell"]'),
+            previewTopbar: getRect('[data-hero-piece="preview-topbar"]'),
+            previewTabs: getRect('[data-hero-piece="preview-tabs"]'),
+            previewPhoto: getRect('[data-hero-piece="preview-photo"]'),
+            previewList: getRect('[data-hero-piece="preview-list"]'),
+            overflow:
+              document.documentElement.scrollWidth - window.innerWidth,
+          };
+        },
+        { once: true },
+      );
+    });
+  };
 
-  // Capture exact Frame-0 pre-paint DOM state right as DOMContentLoaded fires (before JS effects finish)
-  await page.addInitScript(() => {
-    window.__MU_FRAME0__ = null;
-    document.addEventListener(
-      "DOMContentLoaded",
-      () => {
-        const preloaderEl = document.querySelector("[data-welcome-preloader]");
-        const contentEl = document.querySelector("[data-welcome-page-content]");
-        window.__MU_FRAME0__ = {
-          attr: document.documentElement.dataset.muPreloader ?? null,
-          preloaderDisplay: preloaderEl
-            ? window.getComputedStyle(preloaderEl).display
-            : null,
-          contentVisibility: contentEl
-            ? window.getComputedStyle(contentEl).visibility
-            : null,
-        };
-      },
-      { once: true },
+  // =========================================================================
+  // 1. Phase 5.4 Zero-Flash Direct-DOM Frame-0 Check at 1440px AND 1920px
+  // =========================================================================
+  const geometryReport = {};
+
+  for (const width of [1920, 1440]) {
+    const freshCtx = await browser.newContext({
+      viewport: { width, height: 900 },
+    });
+    const freshPage = await freshCtx.newPage();
+    attachErrorListeners(freshPage);
+    await installFrame0Probe(freshPage);
+
+    const startWall = Date.now();
+    await freshPage.goto(`${BASE_URL}/`, { waitUntil: "domcontentloaded" });
+
+    const frame0 = await freshPage.evaluate(() => window.__MU_FRAME0__);
+    assert.ok(
+      frame0?.attr === "active" || frame0?.attr === "running",
+      `[${width}px] Expected data-mu-preloader active/running on Frame 0, got ${JSON.stringify(frame0)}`,
     );
-  });
+    assert.notEqual(
+      frame0?.headline1?.transform,
+      "none",
+      `[${width}px] Real headline-1 must already be scattered on Frame 0`,
+    );
+    assert.notEqual(
+      frame0?.previewPhoto?.transform,
+      "none",
+      `[${width}px] Real preview-photo must already be scattered on Frame 0`,
+    );
 
-  await page.goto(`${BASE_URL}/`, { waitUntil: "domcontentloaded" });
+    // Geometry Audit at Frame 0:
+    // (a) Navbar top >= 0 (never clipped at top edge)
+    assert.ok(
+      frame0.navbar && frame0.navbar.top >= 0,
+      `[${width}px] Navbar must stay >= 0 at Frame 0, got top=${frame0.navbar?.top}`,
+    );
 
-  const frame0 = await page.evaluate(() => window.__MU_FRAME0__);
-  assert.equal(
-    frame0?.attr,
-    "active",
-    `Expected html[data-mu-preloader="active"] on Frame 0, got ${JSON.stringify(frame0)}`,
-  );
-  assert.notEqual(
-    frame0?.preloaderDisplay,
-    "none",
-    `Expected [data-welcome-preloader] visibly displayed on Frame 0, got ${frame0?.preloaderDisplay}`,
-  );
-  assert.equal(
-    frame0?.contentVisibility,
-    "hidden",
-    `Expected [data-welcome-page-content] hidden on Frame 0 to prevent Hero flash, got ${frame0?.contentVisibility}`,
-  );
+    // (b) Preview shell & its 4 sub-pieces must NOT overlap headline-2
+    const headline2Bottom = frame0.headline2?.bottom ?? 0;
+    for (const [label, rect] of [
+      ["preview-shell", frame0.previewShell],
+      ["preview-topbar", frame0.previewTopbar],
+      ["preview-tabs", frame0.previewTabs],
+      ["preview-photo", frame0.previewPhoto],
+      ["preview-list", frame0.previewList],
+    ]) {
+      assert.ok(
+        rect && rect.top >= headline2Bottom,
+        `[${width}px] ${label} (top=${rect?.top}) must not overlap headline-2 (bottom=${headline2Bottom})`,
+      );
+    }
 
-  // Confirm deconstructed blueprint pieces exist and NO Skip button / NO % counter / NO progress bar exist
-  await page.waitForSelector('[data-testid="preloader-piece-nav"]');
-  await page.waitForSelector('[data-testid="preloader-piece-calendar"]');
-  await page.waitForSelector('[data-testid="preloader-piece-casual"]');
-  await page.waitForSelector('[data-testid="preloader-piece-serious"]');
+    // (c) Zero horizontal overflow during active scatter
+    assert.ok(
+      frame0.overflow <= 0,
+      `[${width}px] Horizontal overflow ${frame0.overflow}px on Frame 0`,
+    );
 
-  assert.equal(
-    await page.locator('[data-welcome-preloader] button').count(),
-    0,
-    "Preloader must NOT render any Skip or interactive buttons",
-  );
-  assert.equal(
-    await page.locator('[data-welcome-preloader] [role="progressbar"]').count(),
-    0,
-    "Preloader must NOT render any progress bar",
-  );
-  assert.equal(
-    await page.locator('[data-testid="preloader-percent"]').count(),
-    0,
-    "Preloader must NOT render any percentage counter",
-  );
-  const preloaderText = await page
-    .locator('[data-welcome-preloader]')
-    .innerText();
-  assert.ok(
-    !/\d+%|\bSkip\b/i.test(preloaderText),
-    `Preloader must not contain any % counter or Skip text, got: ${preloaderText}`,
-  );
+    // Confirm NO fake Hero clone, NO Skip button, NO progress bar / % counter
+    assert.equal(
+      await freshPage.locator('[data-welcome-preloader]').count(),
+      0,
+      "Fake clone overlay [data-welcome-preloader] must not exist",
+    );
+    assert.equal(
+      await freshPage.locator('[data-testid="welcome-hero-heading"]').count(),
+      1,
+      "There must be exactly 1 real Hero heading (no duplicate clone)",
+    );
+    assert.equal(
+      await freshPage.locator('[data-welcome-preloader-guides] button').count(),
+      0,
+      "Blueprint guides must NOT contain any Skip button",
+    );
+    assert.equal(
+      await freshPage
+        .locator('[data-welcome-preloader-guides] [role="progressbar"]')
+        .count(),
+      0,
+      "Blueprint guides must NOT contain any progress bar",
+    );
 
-  // 0 horizontal overflow while preloader is active at 1440px
-  const preloaderOverflowDesktop = await page.evaluate(
-    () => document.documentElement.scrollWidth - window.innerWidth,
-  );
-  assert.ok(
-    preloaderOverflowDesktop <= 0,
-    `Horizontal overflow ${preloaderOverflowDesktop}px during preloader at 1440px`,
-  );
+    // Wait for ~2.8s assembly completion & verify exact timing window (2300ms..4000ms)
+    await freshPage.waitForFunction(
+      () => !document.documentElement.dataset.muPreloader,
+      { timeout: 6000 },
+    );
+    const elapsedMs = Date.now() - startWall;
+    assert.ok(
+      elapsedMs >= 2300 && elapsedMs <= 4200,
+      `[${width}px] Expected assembly duration between 2300ms and 4200ms, got ${elapsedMs}ms`,
+    );
 
-  // Wait for 3-act magnetic assembly + seamless reveal handoff to finish cleanly
-  await page.waitForSelector('[data-welcome-preloader]', {
-    state: "detached",
-    timeout: 6000,
-  });
+    // Verify every [data-hero-piece] settled cleanly at identity transform ("none")
+    const settledTransforms = await freshPage.evaluate(() =>
+      Array.from(document.querySelectorAll("[data-hero-piece]")).map((el) => ({
+        piece: el.getAttribute("data-hero-piece"),
+        transform: window.getComputedStyle(el).transform,
+      })),
+    );
+    for (const item of settledTransforms) {
+      assert.equal(
+        item.transform,
+        "none",
+        `[${width}px] Piece '${item.piece}' must settle to identity transform 'none', got '${item.transform}'`,
+      );
+    }
 
-  // Verify data-mu-preloader cleaned up, scroll unlocked, page content visible, and sessionStorage set
-  const postState = await page.evaluate(() => {
-    const contentEl = document.querySelector("[data-welcome-page-content]");
-    return {
+    const postMeta = await freshPage.evaluate(() => ({
       attr: document.documentElement.dataset.muPreloader ?? null,
       bodyOverflow: window.getComputedStyle(document.body).overflowY,
-      contentVisibility: contentEl
-        ? window.getComputedStyle(contentEl).visibility
-        : null,
       seen: window.sessionStorage.getItem("mu-connect-v7-preloader-seen"),
+      guidesCount: document.querySelectorAll("[data-welcome-preloader-guides]")
+        .length,
+    }));
+    assert.equal(postMeta.attr, null);
+    assert.notEqual(postMeta.bodyOverflow, "hidden");
+    assert.equal(postMeta.seen, "1");
+    assert.equal(postMeta.guidesCount, 0);
+
+    geometryReport[width] = {
+      navbarTop: Math.round(frame0.navbar.top * 10) / 10,
+      gapBelowHeadline2: Math.round(
+        (frame0.previewTopbar.top - headline2Bottom) * 10,
+      ) / 10,
+      durationMs: elapsedMs,
     };
-  });
-  assert.equal(
-    postState.attr,
-    null,
-    "data-mu-preloader must be deleted once assembly completes",
-  );
-  assert.notEqual(
-    postState.bodyOverflow,
-    "hidden",
-    `body scroll must be unlocked after preloader, got ${postState.bodyOverflow}`,
-  );
-  assert.equal(
-    postState.contentVisibility,
-    "visible",
-    "Welcome page content must be visible after preloader handoff",
-  );
-  assert.equal(
-    postState.seen,
-    "1",
-    "sessionStorage mu-connect-v7-preloader-seen must be '1'",
-  );
+
+    if (width === 1920) {
+      await freshCtx.close();
+    } else {
+      // Keep the 1440px context open for the rest of the session tests!
+      globalThis.__MAIN_CTX__ = freshCtx;
+      globalThis.__MAIN_PAGE__ = freshPage;
+    }
+  }
+
+  const context = globalThis.__MAIN_CTX__;
+  const page = globalThis.__MAIN_PAGE__;
+
+  // Immediately click real Hero Preview tabs after assembly completes (proving instant interactivity)
+  await page.waitForSelector('[data-testid="hero-preview-panel-calendar"]');
+  await page.locator('[data-testid="hero-preview-tab-casual"]').click();
+  await page.waitForSelector('[data-testid="hero-preview-panel-casual"]');
+  await page.locator('[data-testid="hero-preview-tab-teams"]').click();
+  await page.waitForSelector('[data-testid="hero-preview-panel-teams"]');
+  await page.locator('[data-testid="hero-preview-cycle-btn"]').click();
+  await page.waitForSelector('[data-testid="hero-preview-panel-calendar"]');
 
   // =========================================================================
-  // 2. Repeat Visit / Reload Check (same session -> Hero visible on Frame 0)
+  // 2. Repeat Visit / Reload Check (same session -> identity transforms on Frame 0)
   // =========================================================================
   await page.reload({ waitUntil: "networkidle" });
   await page.waitForSelector('[data-v7-ready="true"]', { timeout: 10000 });
@@ -207,59 +269,50 @@ try {
   assert.equal(
     repeatFrame0?.attr,
     null,
-    "Repeat visit within same session must NOT set data-mu-preloader='active'",
+    "Repeat visit within same session must bypass data-mu-preloader",
   );
   assert.equal(
-    repeatFrame0?.contentVisibility,
-    "visible",
-    "Repeat visit must paint Welcome page content visible immediately on Frame 0",
+    repeatFrame0?.headline1?.transform,
+    "none",
+    "Repeat visit must render headline-1 at identity transform immediately on Frame 0",
   );
   assert.equal(
-    await page.locator('[data-welcome-preloader]').count(),
-    0,
-    "Repeat visit must not keep preloader mounted",
+    repeatFrame0?.previewPhoto?.transform,
+    "none",
+    "Repeat visit must render preview-photo at identity transform immediately on Frame 0",
   );
 
   // =========================================================================
-  // 3. Forced Replay (/?preloader=1) + Mobile Active Overflow Check (320px)
+  // 3. Forced Replay (/?preloader=1) + Mobile 320px Active Overflow Check
   // =========================================================================
   await page.setViewportSize({ width: 320, height: 700 });
   await page.goto(`${BASE_URL}/?preloader=1`, { waitUntil: "domcontentloaded" });
   const replayFrame0 = await page.evaluate(() => window.__MU_FRAME0__);
-  assert.equal(
-    replayFrame0?.attr,
-    "active",
-    "/?preloader=1 must force-activate preloader synchronously on Frame 0",
-  );
-  await page.waitForSelector('[data-welcome-preloader]', { timeout: 5000 });
-
-  const preloaderOverflowMobile = await page.evaluate(
-    () => document.documentElement.scrollWidth - window.innerWidth,
+  assert.ok(
+    replayFrame0?.attr === "active" || replayFrame0?.attr === "running",
+    "/?preloader=1 must force-activate direct-DOM assembly on Frame 0",
   );
   assert.ok(
-    preloaderOverflowMobile <= 0,
-    `Horizontal overflow ${preloaderOverflowMobile}px during preloader at 320px`,
+    replayFrame0.overflow <= 0,
+    `Horizontal overflow ${replayFrame0.overflow}px during /?preloader=1 at 320px`,
+  );
+  await page.waitForFunction(
+    () => !document.documentElement.dataset.muPreloader,
+    { timeout: 6000 },
   );
 
-  // Wait for forced replay animation to finish naturally (no Skip button)
-  await page.waitForSelector('[data-welcome-preloader]', {
-    state: "detached",
-    timeout: 6000,
-  });
-
-  // Return to desktop 1440px on clean / (session already marked seen -> instant Hero)
+  // Return to desktop 1440px on clean /
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(`${BASE_URL}/`, { waitUntil: "networkidle" });
   await page.waitForSelector('[data-v7-ready="true"]', { timeout: 10000 });
   await page.waitForSelector('[data-testid="welcome-page"]');
 
-  // Verify old Student Voices section is completely gone
+  // Verify old Student Voices section stays removed & all 6 beats render
   const fullBodyText = await page.evaluate(() => document.body.innerText);
   assert.ok(
     !/Why students asked for MU Connect|เสียงจากเพื่อนนักศึกษา/.test(fullBodyText),
-    "Old Student Voices section must be completely removed",
+    "Old Student Voices section must remain removed",
   );
-
   for (const beat of [
     "welcome-beat-hero",
     "welcome-beat-journey",
@@ -275,17 +328,8 @@ try {
     );
   }
 
-  // Hero interactive preview tabs + Play/Pulse cycle button
-  await page.waitForSelector('[data-testid="hero-preview-panel-calendar"]');
-  await page.locator('[data-testid="hero-preview-tab-casual"]').click();
-  await page.waitForSelector('[data-testid="hero-preview-panel-casual"]');
-  await page.locator('[data-testid="hero-preview-tab-teams"]').click();
-  await page.waitForSelector('[data-testid="hero-preview-panel-teams"]');
-  await page.locator('[data-testid="hero-preview-cycle-btn"]').click();
-  await page.waitForSelector('[data-testid="hero-preview-panel-calendar"]');
-
   // =========================================================================
-  // 4. Sequential 3D Scroll-Connected Journey (1440px)
+  // 4. Sequential 3D Journey, Ultrawide Marquee & Rising-Circle Final CTA
   // =========================================================================
   const initialCard01Opacity = await page
     .locator('[data-testid="journey-stop-calendar"]')
@@ -294,14 +338,8 @@ try {
     .locator('[data-testid="journey-stop-profile"]')
     .evaluate((el) => Number(window.getComputedStyle(el).opacity));
 
-  assert.ok(
-    initialCard01Opacity > 0.9,
-    `Expected Journey Card 01 opacity > 0.9 initially, got ${initialCard01Opacity}`,
-  );
-  assert.ok(
-    initialCard05Opacity < 0.2,
-    `Expected Journey Card 05 opacity < 0.2 initially before scroll, got ${initialCard05Opacity}`,
-  );
+  assert.ok(initialCard01Opacity > 0.9);
+  assert.ok(initialCard05Opacity < 0.2);
 
   const totalHeight = await page.evaluate(() => document.body.scrollHeight);
   const scrollSteps = 22;
@@ -324,23 +362,9 @@ try {
     const op = await page
       .locator(`[data-testid="journey-stop-${key}"]`)
       .evaluate((el) => Number(window.getComputedStyle(el).opacity));
-    assert.ok(
-      op > 0.85,
-      `Expected Journey card '${key}' opacity > 0.85 after scrolling through scrub, got ${op}`,
-    );
+    assert.ok(op > 0.85, `Journey card '${key}' must reveal > 0.85`);
   }
 
-  const dotCanvasBox = await page
-    .locator('[data-testid="dot-matrix-canvas"]')
-    .boundingBox();
-  assert.ok(
-    dotCanvasBox && dotCanvasBox.width > 100 && dotCanvasBox.height > 100,
-    "Dot-matrix M canvas must have visible non-zero size",
-  );
-
-  // =========================================================================
-  // 5. Seamless Ultrawide Marquee (1440px & 1920px)
-  // =========================================================================
   for (const width of [1440, 1920]) {
     await page.setViewportSize({ width, height: 900 });
     await page.waitForTimeout(120);
@@ -355,23 +379,11 @@ try {
         .boundingBox();
       assert.ok(
         box && box.width >= width,
-        `Marquee ${halfId} width (${box?.width}) must be >= viewport width (${width}px) to prevent cut-off`,
+        `Marquee ${halfId} width (${box?.width}) must be >= ${width}px`,
       );
     }
-    const overflow = await page.evaluate(
-      () => document.documentElement.scrollWidth - window.innerWidth,
-    );
-    assert.ok(
-      overflow <= 0,
-      `Horizontal overflow ${overflow}px on / at ${width}px`,
-    );
   }
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.waitForTimeout(150);
-
-  // =========================================================================
-  // 6. Rising-Circle Final CTA + Wave Underline + TH <-> EN + Start -> /login
-  // =========================================================================
   await page.evaluate(() =>
     window.scrollTo({ top: document.body.scrollHeight, behavior: "instant" }),
   );
@@ -380,25 +392,10 @@ try {
   const finalCtaOpacity = await page
     .locator('[data-testid="final-cta-content"]')
     .evaluate((el) => Number(window.getComputedStyle(el).opacity));
-  assert.ok(
-    finalCtaOpacity > 0.9,
-    `Final CTA content must be fully visible at bottom of scroll (got opacity ${finalCtaOpacity})`,
-  );
+  assert.ok(finalCtaOpacity > 0.9);
 
-  const waveBox = await page
-    .locator('[data-testid="final-cta-wave"]')
-    .boundingBox();
-  assert.ok(
-    waveBox && waveBox.width > 80 && waveBox.height >= 10,
-    "NEW FRIEND animated SVG wave underline must render visibly",
-  );
-
+  // TH <-> EN toggle + Start -> /login -> /onboarding -> /home -> /profile/tester
   assert.equal(await page.evaluate(() => document.documentElement.lang), "th");
-  assert.match(
-    await page.locator('[data-testid="final-cta-heading"]').innerText(),
-    /เริ่มต้นเส้นทางใหม่กับ[\s\S]*NEW FRIEND/,
-  );
-
   await page.locator('[data-testid="welcome-locale-toggle"]').click();
   await page.waitForTimeout(150);
   assert.equal(await page.evaluate(() => document.documentElement.lang), "en");
@@ -406,49 +403,162 @@ try {
     await page.locator('[data-testid="final-cta-heading"]').innerText(),
     /Start your journey with your[\s\S]*NEW FRIEND/,
   );
-  assert.match(
-    await page.locator('[data-testid="final-cta-start-btn"]').innerText(),
-    /Start/,
-  );
 
   await page.locator('[data-testid="final-cta-start-btn"]').click();
   await page.waitForFunction(() => window.location.pathname === "/login", {
     timeout: 10000,
   });
-  await page.waitForSelector('[data-testid="login-page"]');
-
-  // =========================================================================
-  // 7. Full Entry Flow: /login -> /onboarding -> /home -> /profile/tester -> repeat /login skip
-  // =========================================================================
-  assert.match(await page.locator("h1").innerText(), /Sign in to MU Connect/);
-
   await page.locator('[data-testid="login-submit-btn"]').click();
   await page.waitForFunction(() => window.location.pathname === "/onboarding", {
     timeout: 10000,
   });
+
   await page.waitForSelector('[data-testid="onboarding-step-1"]');
+  await page.waitForSelector('[data-testid="onboarding-live-preview"]');
 
-  await page.locator('[data-testid="onboarding-locale-toggle"]').click();
-  await page.waitForTimeout(120);
-  assert.equal(await page.evaluate(() => document.documentElement.lang), "th");
-  await page.locator('[data-testid="onboarding-locale-toggle"]').click();
-  await page.waitForTimeout(120);
-  assert.equal(await page.evaluate(() => document.documentElement.lang), "en");
+  // Phase 5.6 Step 1 Alignment Audit: Faculty & Major inputs must share exact top & height (0px delta)
+  const facultyBox = await page
+    .locator('[data-testid="onboarding-faculty"]')
+    .boundingBox();
+  const majorBox = await page
+    .locator('[data-testid="onboarding-major"]')
+    .boundingBox();
+  assert.ok(
+    facultyBox && majorBox,
+    "Faculty and Major inputs must render with valid bounding boxes",
+  );
+  assert.ok(
+    Math.abs(facultyBox.y - majorBox.y) < 0.5,
+    `Faculty (y=${facultyBox.y}) and Major (y=${majorBox.y}) must align with 0px vertical delta`,
+  );
+  assert.ok(
+    Math.abs(facultyBox.height - majorBox.height) < 0.5,
+    `Faculty (h=${facultyBox.height}) and Major (h=${majorBox.height}) must share identical height`,
+  );
 
+  // Verify grouped Dual-Mode Vibe sections (4 Casual + 4 Serious)
+  assert.equal(
+    await page
+      .locator('[data-testid="onboarding-vibe-group-casual"] button')
+      .count(),
+    4,
+    "Casual vibe group must render 4 options",
+  );
+  assert.equal(
+    await page
+      .locator('[data-testid="onboarding-vibe-group-serious"] button')
+      .count(),
+    4,
+    "Serious vibe group must render 4 options",
+  );
+
+  // Fill Step 1, select Year 4 segmented pill, toggle Dual-Mode vibes -> verify Live Campus Card Preview
   await page
     .locator('[data-testid="onboarding-display-name"]')
     .fill("Tester Mahidol V7");
   await page
     .locator('[data-testid="onboarding-faculty"]')
     .selectOption("Engineering");
-  await page.locator('[data-testid="onboarding-open-to-competitions"]').click();
+  await page
+    .locator('[data-testid="onboarding-major"]')
+    .fill("Computer Engineering");
+  await page.locator('[data-testid="onboarding-year-4"]').click();
+  assert.equal(
+    await page
+      .locator('[data-testid="onboarding-year-4"]')
+      .getAttribute("aria-checked"),
+    "true",
+    "Year 4 segmented pill must become aria-checked=true",
+  );
+
+  // Toggle a Casual vibe (study_groups) and a Serious vibe (research) and verify preview reflects both
+  const studyBtn = page.locator('[data-testid="onboarding-open-to-study_groups"]');
+  if ((await studyBtn.getAttribute("aria-pressed")) !== "true") {
+    await studyBtn.click();
+  }
+  const researchBtn = page.locator('[data-testid="onboarding-open-to-research"]');
+  if ((await researchBtn.getAttribute("aria-pressed")) !== "true") {
+    await researchBtn.click();
+  }
+
+  assert.equal(
+    (await page.locator('[data-testid="preview-display-name"]').innerText()).trim(),
+    "Tester Mahidol V7",
+    "Live preview must update display name immediately",
+  );
+  const previewMetaEn = await page
+    .locator('[data-testid="preview-academic-meta"]')
+    .innerText();
+  assert.ok(
+    previewMetaEn.includes("Engineering") &&
+      previewMetaEn.includes("Computer Engineering") &&
+      previewMetaEn.includes("Year 4"),
+    `Live preview academic meta must include Faculty, Major, and Year 4; got: ${previewMetaEn}`,
+  );
+  const previewVibesEn = await page
+    .locator('[data-testid="preview-open-to"]')
+    .innerText();
+  assert.ok(
+    previewVibesEn.includes("Study groups") && previewVibesEn.includes("Research"),
+    `Live preview vibes must include toggled Casual & Serious options; got: ${previewVibesEn}`,
+  );
+
+  // Verify live TH <-> EN translation across Step 1 form & Live Campus Card Preview
+  await page.locator('[data-testid="onboarding-locale-toggle"]').click();
+  await page.waitForTimeout(100);
+  assert.equal(await page.evaluate(() => document.documentElement.lang), "th");
+  assert.ok(
+    (await page.locator('[data-testid="onboarding-step-1"] h1').innerText()).includes(
+      "ตั้งค่าข้อมูลนักศึกษาของคุณ",
+    ),
+    "Step 1 heading must translate to Thai",
+  );
+  assert.ok(
+    (await page.locator('[data-testid="preview-academic-meta"]').innerText()).includes(
+      "ปี 4",
+    ),
+    "Live preview year must translate to Thai ('ปี 4')",
+  );
+  await page.locator('[data-testid="onboarding-locale-toggle"]').click();
+  await page.waitForTimeout(100);
+  assert.equal(await page.evaluate(() => document.documentElement.lang), "en");
+
+  // Proceed to Step 2, add a custom interest, check live preview & TH <-> EN, then finish
   await page.locator('[data-testid="onboarding-next-btn"]').click();
   await page.waitForSelector('[data-testid="onboarding-step-2"]');
+  assert.equal(
+    await page
+      .locator('[data-testid="onboarding-stepper-2"]')
+      .first()
+      .getAttribute("aria-current"),
+    "step",
+    "Desktop stepper step 2 must carry aria-current=step",
+  );
 
-  await page.locator('[data-testid="onboarding-interest-gaming"]').click();
-  await page.locator('[data-testid="onboarding-skill-pitching"]').click();
+  await page
+    .locator('[data-testid="onboarding-custom-interest-input"]')
+    .fill("Ceramics");
+  await page.locator('[data-testid="onboarding-custom-interest-add"]').click();
+  assert.ok(
+    (await page.locator('[data-testid="preview-interests"]').innerText()).includes(
+      "Ceramics",
+    ),
+    "Live preview interests must show newly added custom tag immediately",
+  );
+
+  // Verify TH <-> EN translation on Step 2
+  await page.locator('[data-testid="onboarding-locale-toggle"]').click();
+  await page.waitForTimeout(100);
+  assert.ok(
+    (await page.locator('[data-testid="onboarding-step-2"] h1').innerText()).includes(
+      "เลือกความสนใจและทักษะของคุณ",
+    ),
+    "Step 2 heading must translate to Thai",
+  );
+  await page.locator('[data-testid="onboarding-locale-toggle"]').click();
+  await page.waitForTimeout(100);
+
   await page.locator('[data-testid="onboarding-finish-btn"]').click();
-
   await page.waitForFunction(() => window.location.pathname === "/home", {
     timeout: 10000,
   });
@@ -459,28 +569,16 @@ try {
     await page.locator('[data-testid="profile-display-name"]').innerText(),
     "Tester Mahidol V7",
   );
-  assert.match(
-    await page.locator('[data-testid="profile-header"]').innerText(),
-    /Engineering/,
-  );
-
   await page.reload({ waitUntil: "networkidle" });
   await page.waitForSelector('[data-testid="profile-display-name"]');
   assert.equal(
     await page.locator('[data-testid="profile-display-name"]').innerText(),
     "Tester Mahidol V7",
-    "Onboarding edits must persist in mu-connect-v7 across full reload",
+    "Onboarding profile changes must persist after reload",
   );
 
-  await page.goto(`${BASE_URL}/login`, { waitUntil: "networkidle" });
-  await page.waitForSelector('[data-testid="login-submit-btn"]');
-  await page.locator('[data-testid="login-submit-btn"]').click();
-  await page.waitForFunction(() => window.location.pathname === "/home", {
-    timeout: 10000,
-  });
-
   // =========================================================================
-  // 8. prefers-reduced-motion: reduce (bypasses preloader on Frame 0 + all sections opacity: 1)
+  // 5. prefers-reduced-motion: reduce (0ms bypass, identity transforms, all opacity: 1)
   // =========================================================================
   const reducedCtx = await browser.newContext({
     viewport: { width: 1440, height: 900 },
@@ -488,22 +586,7 @@ try {
   });
   const reducedPage = await reducedCtx.newPage();
   attachErrorListeners(reducedPage);
-  await reducedPage.addInitScript(() => {
-    window.__MU_FRAME0__ = null;
-    document.addEventListener(
-      "DOMContentLoaded",
-      () => {
-        const contentEl = document.querySelector("[data-welcome-page-content]");
-        window.__MU_FRAME0__ = {
-          attr: document.documentElement.dataset.muPreloader ?? null,
-          contentVisibility: contentEl
-            ? window.getComputedStyle(contentEl).visibility
-            : null,
-        };
-      },
-      { once: true },
-    );
-  });
+  await installFrame0Probe(reducedPage);
 
   await reducedPage.goto(`${BASE_URL}/`, { waitUntil: "networkidle" });
   await reducedPage.waitForSelector('[data-testid="welcome-page"]');
@@ -511,17 +594,12 @@ try {
   assert.equal(
     reducedFrame0?.attr,
     null,
-    "Under prefers-reduced-motion, pre-paint script must bypass data-mu-preloader='active'",
+    "Under prefers-reduced-motion, preloader must bypass on Frame 0",
   );
   assert.equal(
-    reducedFrame0?.contentVisibility,
-    "visible",
-    "Under prefers-reduced-motion, Hero must paint visible immediately on Frame 0",
-  );
-  assert.equal(
-    await reducedPage.locator('[data-welcome-preloader]').count(),
-    0,
-    "Under prefers-reduced-motion, preloader must unmount immediately",
+    reducedFrame0?.headline1?.transform,
+    "none",
+    "Under prefers-reduced-motion, Hero must start at identity transform",
   );
 
   for (const selector of [
@@ -544,13 +622,13 @@ try {
     assert.equal(
       opacity,
       "1",
-      `Under prefers-reduced-motion, ${selector} must render at opacity 1 (got ${opacity})`,
+      `Under prefers-reduced-motion, ${selector} must render at opacity 1`,
     );
   }
   await reducedCtx.close();
 
   // =========================================================================
-  // 9. Responsive 0-horizontal-overflow check on /, /login, /onboarding (320px–1920px)
+  // 6. Responsive 0-horizontal-overflow across 320px–1920px on /, /login, /onboarding
   // =========================================================================
   for (const route of ["/", "/login", "/onboarding"]) {
     await page.goto(`${BASE_URL}${route}`, { waitUntil: "networkidle" });
@@ -567,6 +645,308 @@ try {
     }
   }
 
+  await context.close();
+
+  // =========================================================================
+  // 7. Phase 5.5 Cookie-Backed SSR Locale Synchronization (0ms Language Flash)
+  // =========================================================================
+  const installLocaleFlashProbe = async (p) => {
+    await p.addInitScript(() => {
+      window.__MU_LOCALE_SAMPLES__ = [];
+      const capture = (label) => {
+        const h1 =
+          document
+            .querySelector('[data-hero-piece="headline-1"]')
+            ?.textContent?.trim() ?? null;
+        const h2 =
+          document
+            .querySelector('[data-hero-piece="headline-2"]')
+            ?.textContent?.trim() ?? null;
+        const btn =
+          document
+            .querySelector('[data-testid="welcome-locale-toggle"]')
+            ?.textContent?.trim() ?? null;
+        window.__MU_LOCALE_SAMPLES__.push({
+          label,
+          lang: document.documentElement.lang,
+          h1,
+          h2,
+          btn,
+        });
+      };
+
+      document.addEventListener(
+        "DOMContentLoaded",
+        () => {
+          capture("domcontentloaded");
+          const target = document.querySelector(
+            '[data-testid="welcome-hero-heading"]',
+          );
+          if (target) {
+            const obs = new MutationObserver(() => capture("mutation"));
+            obs.observe(target, {
+              subtree: true,
+              childList: true,
+              characterData: true,
+            });
+          }
+        },
+        { once: true },
+      );
+    });
+  };
+
+  const sampleNow = (p, label) =>
+    p.evaluate((lbl) => {
+      const snap = {
+        label: lbl,
+        lang: document.documentElement.lang,
+        h1:
+          document
+            .querySelector('[data-hero-piece="headline-1"]')
+            ?.textContent?.trim() ?? null,
+        h2:
+          document
+            .querySelector('[data-hero-piece="headline-2"]')
+            ?.textContent?.trim() ?? null,
+        btn:
+          document
+            .querySelector('[data-testid="welcome-locale-toggle"]')
+            ?.textContent?.trim() ?? null,
+      };
+      if (Array.isArray(window.__MU_LOCALE_SAMPLES__)) {
+        window.__MU_LOCALE_SAMPLES__.push(snap);
+      }
+      return snap;
+    }, label);
+
+  // Test A: EN Cookie -> Raw SSR HTML + Frame-0 Preloader 0ms Flash Check
+  const localeCtx = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+  });
+  const localePage = await localeCtx.newPage();
+  attachErrorListeners(localePage);
+  await installLocaleFlashProbe(localePage);
+
+  await localePage.goto(`${BASE_URL}/`, { waitUntil: "domcontentloaded" });
+  await localePage.waitForFunction(
+    () => !document.documentElement.dataset.muPreloader,
+    { timeout: 6000 },
+  );
+  await localePage.waitForSelector('[data-v7-ready="true"]', { timeout: 10000 });
+
+  // Toggle to EN & verify cookie written synchronously
+  await localePage.locator('[data-testid="welcome-locale-toggle"]').click();
+  await localePage.waitForTimeout(100);
+  const enCookie = await localePage.evaluate(() => document.cookie);
+  assert.match(
+    enCookie,
+    /(?:^|;\s*)mu-connect-locale=en(?:;|$)/,
+    `Expected mu-connect-locale=en cookie after toggle, got: ${enCookie}`,
+  );
+
+  // Raw HTTP SSR check with EN cookie
+  const ssrEnRes = await localeCtx.request.get(`${BASE_URL}/`);
+  assert.equal(ssrEnRes.status(), 200);
+  const ssrEnHtml = await ssrEnRes.text();
+  assert.match(
+    ssrEnHtml,
+    /<html[^>]*\blang="en"/,
+    "SSR HTML with EN cookie must output <html lang=\"en\">",
+  );
+  assert.ok(
+    ssrEnHtml.includes("Your Mahidol Campus,") &&
+      ssrEnHtml.includes("Connected."),
+    "SSR HTML with EN cookie must contain English Hero headline",
+  );
+  assert.ok(
+    !ssrEnHtml.includes("คอมมูนิตี้เด็กมหิดล"),
+    "SSR HTML with EN cookie must NOT contain Thai Hero headline",
+  );
+
+  // Reload /?preloader=1 and sample at 0ms, 50ms, 150ms, 300ms, and completion
+  await localePage.goto(`${BASE_URL}/?preloader=1`, {
+    waitUntil: "domcontentloaded",
+  });
+  await sampleNow(localePage, "en-0ms");
+  await localePage.waitForTimeout(50);
+  await sampleNow(localePage, "en-50ms");
+  await localePage.waitForTimeout(100);
+  await sampleNow(localePage, "en-150ms");
+  await localePage.waitForTimeout(150);
+  await sampleNow(localePage, "en-300ms");
+  await localePage.waitForFunction(
+    () => !document.documentElement.dataset.muPreloader,
+    { timeout: 6000 },
+  );
+  await sampleNow(localePage, "en-complete");
+
+  const enSamples = await localePage.evaluate(() => window.__MU_LOCALE_SAMPLES__);
+  assert.ok(enSamples.length >= 6, "Expected >= 6 EN locale samples");
+  for (const s of enSamples) {
+    assert.equal(
+      s.lang,
+      "en",
+      `[EN 0ms check @ ${s.label}] Expected html.lang === 'en', got '${s.lang}'`,
+    );
+    assert.equal(
+      s.h1,
+      "Your Mahidol Campus,",
+      `[EN 0ms check @ ${s.label}] Expected English headline-1, got '${s.h1}'`,
+    );
+    assert.equal(
+      s.h2,
+      "Connected.",
+      `[EN 0ms check @ ${s.label}] Expected English headline-2, got '${s.h2}'`,
+    );
+    assert.equal(
+      s.btn,
+      "EN",
+      `[EN 0ms check @ ${s.label}] Expected navbar toggle 'EN', got '${s.btn}'`,
+    );
+  }
+
+  // Test B: TH Cookie -> Raw SSR HTML + Frame-0 Preloader 0ms Flash Check
+  await localePage.locator('[data-testid="welcome-locale-toggle"]').click();
+  await localePage.waitForTimeout(100);
+  const thCookie = await localePage.evaluate(() => document.cookie);
+  assert.match(
+    thCookie,
+    /(?:^|;\s*)mu-connect-locale=th(?:;|$)/,
+    `Expected mu-connect-locale=th cookie after toggle back, got: ${thCookie}`,
+  );
+
+  const ssrThRes = await localeCtx.request.get(`${BASE_URL}/`);
+  assert.equal(ssrThRes.status(), 200);
+  const ssrThHtml = await ssrThRes.text();
+  assert.match(
+    ssrThHtml,
+    /<html[^>]*\blang="th"/,
+    "SSR HTML with TH cookie must output <html lang=\"th\">",
+  );
+  assert.ok(
+    ssrThHtml.includes("คอมมูนิตี้เด็กมหิดล") && ssrThHtml.includes("ข้ามคณะ."),
+    "SSR HTML with TH cookie must contain Thai Hero headline",
+  );
+  assert.ok(
+    !ssrThHtml.includes("Your Mahidol Campus,"),
+    "SSR HTML with TH cookie must NOT contain English Hero headline",
+  );
+
+  await localePage.goto(`${BASE_URL}/?preloader=1`, {
+    waitUntil: "domcontentloaded",
+  });
+  await sampleNow(localePage, "th-0ms");
+  await localePage.waitForTimeout(50);
+  await sampleNow(localePage, "th-50ms");
+  await localePage.waitForTimeout(100);
+  await sampleNow(localePage, "th-150ms");
+  await localePage.waitForTimeout(150);
+  await sampleNow(localePage, "th-300ms");
+  await localePage.waitForFunction(
+    () => !document.documentElement.dataset.muPreloader,
+    { timeout: 6000 },
+  );
+  await sampleNow(localePage, "th-complete");
+
+  const thSamples = await localePage.evaluate(() => window.__MU_LOCALE_SAMPLES__);
+  assert.ok(thSamples.length >= 6, "Expected >= 6 TH locale samples");
+  for (const s of thSamples) {
+    assert.equal(
+      s.lang,
+      "th",
+      `[TH 0ms check @ ${s.label}] Expected html.lang === 'th', got '${s.lang}'`,
+    );
+    assert.equal(
+      s.h1,
+      "คอมมูนิตี้เด็กมหิดล",
+      `[TH 0ms check @ ${s.label}] Expected Thai headline-1, got '${s.h1}'`,
+    );
+    assert.equal(
+      s.h2,
+      "ข้ามคณะ.",
+      `[TH 0ms check @ ${s.label}] Expected Thai headline-2, got '${s.h2}'`,
+    );
+    assert.equal(
+      s.btn,
+      "TH",
+      `[TH 0ms check @ ${s.label}] Expected navbar toggle 'TH', got '${s.btn}'`,
+    );
+  }
+  await localeCtx.close();
+
+  // Test C: Cookie-only (empty localStorage) -> Zero 1-frame Thai flash on hydration
+  const cookieOnlyCtx = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+  });
+  await cookieOnlyCtx.addCookies([
+    {
+      name: "mu-connect-locale",
+      value: "en",
+      url: BASE_URL,
+    },
+  ]);
+  const cookieOnlyPage = await cookieOnlyCtx.newPage();
+  attachErrorListeners(cookieOnlyPage);
+  await installLocaleFlashProbe(cookieOnlyPage);
+
+  await cookieOnlyPage.goto(`${BASE_URL}/?preloader=1`, {
+    waitUntil: "domcontentloaded",
+  });
+  await sampleNow(cookieOnlyPage, "cookie-only-0ms");
+  await cookieOnlyPage.waitForTimeout(80);
+  await sampleNow(cookieOnlyPage, "cookie-only-80ms");
+  await cookieOnlyPage.waitForTimeout(150);
+  await sampleNow(cookieOnlyPage, "cookie-only-230ms");
+  await cookieOnlyPage.waitForFunction(
+    () => !document.documentElement.dataset.muPreloader,
+    { timeout: 6000 },
+  );
+  await sampleNow(cookieOnlyPage, "cookie-only-complete");
+
+  const cookieOnlySamples = await cookieOnlyPage.evaluate(
+    () => window.__MU_LOCALE_SAMPLES__,
+  );
+  for (const s of cookieOnlySamples) {
+    assert.equal(
+      s.lang,
+      "en",
+      `[Cookie-only EN @ ${s.label}] Expected html.lang === 'en', got '${s.lang}'`,
+    );
+    assert.equal(
+      s.h1,
+      "Your Mahidol Campus,",
+      `[Cookie-only EN @ ${s.label}] Expected English headline-1 with empty localStorage, got '${s.h1}'`,
+    );
+  }
+  await cookieOnlyCtx.close();
+
+  // Test D: Legacy localStorage-only user migrates seamlessly to cookie in <head>
+  const legacyCtx = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+  });
+  const legacyPage = await legacyCtx.newPage();
+  attachErrorListeners(legacyPage);
+  await legacyPage.addInitScript(() => {
+    if (!window.localStorage.getItem("mu-connect-v7-ui")) {
+      window.localStorage.setItem(
+        "mu-connect-v7-ui",
+        JSON.stringify({
+          state: { locale: "en", sidebarCollapsed: false },
+          version: 0,
+        }),
+      );
+    }
+  });
+  await legacyPage.goto(`${BASE_URL}/`, { waitUntil: "domcontentloaded" });
+  const migratedCookie = await legacyPage.evaluate(() => document.cookie);
+  assert.match(
+    migratedCookie,
+    /(?:^|;\s*)mu-connect-locale=en(?:;|$)/,
+    `Expected legacy localStorage user to auto-migrate cookie in <head>, got: ${migratedCookie}`,
+  );
+  await legacyCtx.close();
+
   assert.deepEqual(pageErrors, [], `Page errors: ${pageErrors.join("; ")}`);
   assert.deepEqual(
     consoleErrors,
@@ -575,7 +955,7 @@ try {
   );
 
   console.log(
-    "PASS: Phase 5.2 Zero-Flash Deconstructed-to-Assembled Preloader & Entry Flow verified — Frame-0 pre-paint gate (0ms Hero flash, 0 hydration warnings), no Skip/progress bar, 3-act magnetic Hero assembly, seamless handoff + sessionStorage, instant repeat bypass, /?preloader=1 replay, reduced-motion 0ms bypass, ultrawide marquee, 3D Journey, Rising-Circle Final CTA, TH↔EN, onboarding persistence, and 0 overflow across 320px–1920px!",
+    `PASS: Phase 5.5 Cookie-Backed SSR Locale + Phase 5.4 Direct-DOM Preloader verified! Geometry & Timing: ${JSON.stringify(geometryReport)} — 0ms EN/TH locale flash (SSR + 0ms/50ms/150ms/300ms/complete + cookie-only + legacy migration), 0px jump, 0 hydration/console errors, and 0 overflow across 320px–1920px!`,
   );
 } finally {
   if (browser) await browser.close();

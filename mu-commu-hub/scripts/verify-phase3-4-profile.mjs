@@ -88,20 +88,135 @@ try {
   });
   await page.waitForSelector('[data-testid="profile-gallery-grid"]');
 
+  // 1b. Phase 5.7 Editorial Split Profile Geometry & Active on Campus Audit (1440px)
+  const headerRects = await page.evaluate(() => {
+    const rect = (id) => {
+      const el = document.querySelector(`[data-testid="${id}"]`);
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      return {
+        top: r.top,
+        bottom: r.bottom,
+        left: r.left,
+        right: r.right,
+        width: r.width,
+        height: r.height,
+      };
+    };
+    return {
+      name: rect("profile-display-name"),
+      bio: rect("profile-bio"),
+      academic: rect("profile-academic-badge"),
+      social: rect("profile-social-links"),
+      stats: rect("profile-stats-cluster"),
+      actions: rect("profile-edit-btn"),
+      slideshow: rect("profile-showcase-slideshow"),
+      interests: rect("profile-interests-card"),
+      skills: rect("profile-skills-card"),
+      gallery: rect("profile-gallery-grid"),
+      campusRail: rect("active-on-campus-rail"),
+    };
+  });
+  assert.ok(
+    headerRects.name &&
+      headerRects.bio &&
+      headerRects.academic &&
+      headerRects.social &&
+      headerRects.stats &&
+      headerRects.actions &&
+      headerRects.slideshow &&
+      headerRects.interests &&
+      headerRects.skills &&
+      headerRects.gallery &&
+      headerRects.campusRail,
+    `All Phase 5.7 Profile sections must render with valid bounding boxes: ${JSON.stringify(headerRects)}`,
+  );
+  // Left Identity Stack vertical order
+  assert.ok(
+    headerRects.name.top < headerRects.bio.top &&
+      headerRects.bio.top < headerRects.academic.top &&
+      headerRects.academic.top < headerRects.social.top &&
+      headerRects.social.top < headerRects.stats.top &&
+      headerRects.stats.top < headerRects.actions.top,
+    `Left identity stack must order Name < Bio < Academic < Social < Stats < Actions, got ${JSON.stringify(headerRects)}`,
+  );
+  // Right Column (Slideshow + Interests + Skills) sits to the right of Left Identity Stack
+  assert.ok(
+    headerRects.slideshow.left >= headerRects.stats.right - 1 &&
+      headerRects.slideshow.top < headerRects.interests.top &&
+      headerRects.interests.top < headerRects.skills.top,
+    `Desktop split must place Slideshow -> Interests -> Skills to the right of Identity stack: ${JSON.stringify(headerRects)}`,
+  );
+  // Active on Campus right rail sits to the right of Gallery Grid on desktop 1440px
+  assert.ok(
+    headerRects.campusRail.left >= headerRects.gallery.right - 1,
+    `Active on Campus rail must sit right of Gallery grid on desktop 1440px: ${JSON.stringify({ gallery: headerRects.gallery, campusRail: headerRects.campusRail })}`,
+  );
+  const railItemCount = await page
+    .locator('[data-testid="active-on-campus-rail"] a[data-testid^="active-campus-item-"]')
+    .count();
+  assert.ok(
+    railItemCount >= 2,
+    `Active on Campus rail must show real joined events/listings, got ${railItemCount}`,
+  );
+
+  // Verify clicking compact stat buttons switches profile tabs cleanly
+  await page.locator('[data-testid="profile-stat-events"]').click();
+  await page.waitForFunction(
+    () => new URLSearchParams(window.location.search).get("tab") === "events",
+  );
+  await page.locator('[data-testid="profile-stat-gallery"]').click();
+  await page.waitForFunction(
+    () =>
+      !new URLSearchParams(window.location.search).get("tab") ||
+      new URLSearchParams(window.location.search).get("tab") === "gallery",
+  );
+  await page.waitForSelector('[data-testid="profile-gallery-grid"]');
+
   const initialTiles = await page
     .locator('[data-testid="profile-gallery-grid"] button[data-testid^="gallery-tile-"]')
     .count();
   assert.equal(initialTiles, 4, `Expected 4 seeded gallery tiles for @tester, got ${initialTiles}`);
+  assert.match(
+    await page.locator('[data-testid="slideshow-counter"]').innerText(),
+    /1\s*\/\s*4/,
+    "Showcase slideshow must initially show 1 / 4",
+  );
 
-  // 2. GalleryLightbox navigation (click tile, Next, Prev, Escape)
-  await page
-    .locator('[data-testid="profile-gallery-grid"] button[data-testid^="gallery-tile-"]')
-    .first()
-    .click();
+  // 2. Click Showcase Slideshow -> Split-Screen Lightbox + Zoom (+/-/Reset) + Next/Prev + Escape
+  await page.locator('[data-testid="slideshow-open-lightbox"]').click();
   await page.waitForSelector('[data-testid="gallery-lightbox"]');
+  await page.waitForSelector('[data-testid="lightbox-active-on-campus"]');
   const firstCaption = await page
     .locator('[data-testid="gallery-lightbox-caption"]')
     .innerText();
+
+  // Verify Zoom In (1 -> 1.5 -> 2), Zoom Out (2 -> 1.5), Reset (1)
+  await page.locator('[data-testid="gallery-zoom-in"]').click();
+  assert.equal(
+    await page.locator('[data-testid="gallery-lightbox-img"]').getAttribute("data-zoom"),
+    "1.5",
+    "Zoom In must scale image to 1.5x",
+  );
+  await page.locator('[data-testid="gallery-zoom-in"]').click();
+  assert.equal(
+    await page.locator('[data-testid="gallery-lightbox-img"]').getAttribute("data-zoom"),
+    "2",
+    "Second Zoom In must scale image to 2x",
+  );
+  await page.locator('[data-testid="gallery-zoom-out"]').click();
+  assert.equal(
+    await page.locator('[data-testid="gallery-lightbox-img"]').getAttribute("data-zoom"),
+    "1.5",
+    "Zoom Out must step back to 1.5x",
+  );
+  await page.locator('[data-testid="gallery-zoom-reset"]').click();
+  assert.equal(
+    await page.locator('[data-testid="gallery-lightbox-img"]').getAttribute("data-zoom"),
+    "1",
+    "Zoom Reset must return to 1x",
+  );
+
   await page.locator('[data-testid="gallery-lightbox-next"]').click();
   await page.waitForTimeout(100);
   const secondCaption = await page
@@ -145,7 +260,7 @@ try {
       ).length === 5,
   );
 
-  // Reload to verify blob-db:// persistence
+  // Reload to verify blob-db:// persistence in both Gallery Grid AND Showcase Slideshow
   await page.reload({ waitUntil: "networkidle" });
   await page.waitForSelector('[data-testid="profile-gallery-grid"]');
   assert.equal(
@@ -154,6 +269,11 @@ try {
       .count(),
     5,
     "Uploaded gallery photo must persist across reload",
+  );
+  assert.match(
+    await page.locator('[data-testid="slideshow-counter"]').innerText(),
+    /\d+\s*\/\s*5/,
+    "Showcase slideshow must also reflect 5 photos after upload & reload",
   );
 
   // 4. Open newly added photo in Lightbox and 2-step Delete it -> persists across reload
@@ -192,6 +312,11 @@ try {
       .count(),
     4,
     "Deleted photo must remain deleted across reload",
+  );
+  assert.match(
+    await page.locator('[data-testid="slideshow-counter"]').innerText(),
+    /\d+\s*\/\s*4/,
+    "Showcase slideshow must return to 4 photos after delete & reload",
   );
 
   // 5. Edit Profile Dialog — update Display Name, Bio, Interests, and Avatar (blob-db://)
@@ -385,6 +510,44 @@ try {
         overflow <= 0,
         `Horizontal overflow ${overflow}px on ${route} at ${width}px`,
       );
+      if (route === "/profile/tester" && (width === 320 || width === 390 || width === 768)) {
+        const mobileChecks = await page.evaluate(() => {
+          const banner = document
+            .querySelector('[data-testid="profile-mobile-banner"]')
+            ?.getBoundingClientRect();
+          const i = document
+            .querySelector('[data-testid="profile-interests-card"]')
+            ?.getBoundingClientRect();
+          const s = document
+            .querySelector('[data-testid="profile-skills-card"]')
+            ?.getBoundingClientRect();
+          const rail = document
+            .querySelector('[data-testid="active-on-campus-rail"]')
+            ?.getBoundingClientRect();
+          const grid = document
+            .querySelector('[data-testid="profile-gallery-grid"]')
+            ?.getBoundingClientRect();
+          return {
+            bannerH: banner?.height ?? 0,
+            iBottom: i?.bottom ?? 0,
+            sTop: s?.top ?? 0,
+            railTop: rail?.top ?? 0,
+            gridTop: grid?.top ?? 0,
+          };
+        });
+        assert.ok(
+          mobileChecks.bannerH > 100,
+          `Mobile/tablet (${width}px) must show top Slideshow cover banner, got height=${mobileChecks.bannerH}`,
+        );
+        assert.ok(
+          mobileChecks.sTop >= mobileChecks.iBottom - 1,
+          `Interests & Skills strips must stack vertically on mobile/tablet (${width}px), got ${JSON.stringify(mobileChecks)}`,
+        );
+        assert.ok(
+          mobileChecks.railTop < mobileChecks.gridTop,
+          `Active on Campus carousel must sit above Gallery grid on mobile/tablet (${width}px), got ${JSON.stringify(mobileChecks)}`,
+        );
+      }
     }
   }
 

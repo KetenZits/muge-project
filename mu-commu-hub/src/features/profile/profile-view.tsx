@@ -10,6 +10,7 @@ import {
   Compass,
   Globe,
   LoaderCircle,
+  Plus,
   RotateCcw,
   Settings,
   UserCheck,
@@ -44,8 +45,10 @@ import type {
   GalleryItem,
   UserProfile,
 } from "@/types";
+import { ActiveOnCampusRail } from "./components/active-on-campus-rail";
 import { AddGalleryPhotoModal } from "./components/add-gallery-photo-modal";
 import { EditProfileDialog } from "./components/edit-profile-dialog";
+import { GalleryLightbox } from "./components/gallery-lightbox";
 import { ProfileGallery } from "./components/profile-gallery";
 import { ProfileHeader, type ProfileTab } from "./components/profile-header";
 
@@ -109,6 +112,7 @@ export function ProfileView({ username }: ProfileViewProps) {
 
   const [editOpen, setEditOpen] = useState(false);
   const [addPhotoOpen, setAddPhotoOpen] = useState(false);
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const [messagingBusy, setMessagingBusy] = useState(false);
   const [rsvpBusyIds, setRsvpBusyIds] = useState<Set<EntityId>>(() => new Set());
   const [communityBusyIds, setCommunityBusyIds] = useState<Set<EntityId>>(
@@ -533,6 +537,7 @@ export function ProfileView({ username }: ProfileViewProps) {
         profile={profile}
         viewer={currentUser}
         isOwnProfile={isOwnProfile}
+        galleryItems={galleryItems}
         stats={{
           photos: galleryItems.length,
           events: events.length,
@@ -541,6 +546,7 @@ export function ProfileView({ username }: ProfileViewProps) {
         }}
         isMessaging={messagingBusy}
         onSelectTab={handleSelectTab}
+        onOpenPhoto={setLightboxIndex}
         onOpenEdit={() => setEditOpen(true)}
         onOpenAddPhoto={() => setAddPhotoOpen(true)}
         onMessage={() => {
@@ -551,65 +557,95 @@ export function ProfileView({ username }: ProfileViewProps) {
         }}
       />
 
-      {/* URL-Synced Tabs Navigation */}
-      <nav
-        aria-label={t.nav.profile}
-        className="flex items-center gap-1 overflow-x-auto border-b border-border-subtle pb-px"
-      >
-        {tabs.map((tab) => {
-          const Icon = tab.icon;
-          const active = activeTab === tab.id;
-          return (
+      {/* Minimalist Editorial Underline Tab Bar + Right + Add Photo Pill */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E5EBF2]">
+        <nav
+          aria-label={t.nav.profile}
+          className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto pb-px"
+        >
+          {tabs.map((tab) => {
+            const Icon = tab.icon;
+            const active = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                data-testid={`profile-tab-${tab.id}`}
+                aria-current={active ? "page" : undefined}
+                onClick={() => handleSelectTab(tab.id)}
+                className={cn(
+                  "relative inline-flex min-h-11 shrink-0 items-center gap-2 px-3.5 text-sm font-semibold transition-colors sm:px-4",
+                  active
+                    ? "text-[#0F172A]"
+                    : "text-slate-500 hover:text-slate-900",
+                )}
+              >
+                <Icon className="size-4 shrink-0" aria-hidden="true" />
+                <span>{tab.label}</span>
+                {typeof tab.count === "number" && (
+                  <span
+                    className={cn(
+                      "rounded-full px-2 py-0.5 text-xs tabular-nums",
+                      active
+                        ? "bg-brand-blue-tint text-brand-blue"
+                        : "bg-slate-100 text-slate-500",
+                    )}
+                  >
+                    {tab.count}
+                  </span>
+                )}
+                {active && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-x-2 bottom-0 h-0.5 rounded-full bg-[#17468C]"
+                  />
+                )}
+              </button>
+            );
+          })}
+        </nav>
+
+        {isOwnProfile && (
+          <div className="shrink-0 pb-2">
             <button
-              key={tab.id}
               type="button"
-              data-testid={`profile-tab-${tab.id}`}
-              aria-current={active ? "page" : undefined}
-              onClick={() => handleSelectTab(tab.id)}
-              className={cn(
-                "relative inline-flex min-h-11 shrink-0 items-center gap-2 rounded-t-xl px-4 text-sm font-semibold transition-colors",
-                active
-                  ? "text-brand-blue"
-                  : "text-muted-ink hover:bg-canvas/70 hover:text-ink",
-              )}
+              data-testid="profile-add-photo-btn"
+              onClick={() => setAddPhotoOpen(true)}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-[#17468C] px-4 text-xs font-semibold text-white shadow-2xs transition-colors hover:bg-[#0F3672] sm:text-sm"
             >
-              <Icon className="size-4 shrink-0" aria-hidden="true" />
-              <span>{tab.label}</span>
-              {typeof tab.count === "number" && (
-                <span
-                  className={cn(
-                    "rounded-full px-2 py-0.5 text-xs tabular-nums",
-                    active
-                      ? "bg-brand-blue-tint text-brand-blue"
-                      : "bg-canvas text-muted-ink",
-                  )}
-                >
-                  {tab.count}
-                </span>
-              )}
-              {active && (
-                <span
-                  aria-hidden="true"
-                  className="absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-brand-blue"
-                />
-              )}
+              <Plus className="size-4 shrink-0" aria-hidden="true" />
+              <span>{t.profile.addPhoto}</span>
             </button>
-          );
-        })}
-      </nav>
+          </div>
+        )}
+      </div>
 
       {/* Active Tab Panel */}
       {activeTab === "gallery" && (
-        <section data-testid="profile-panel-gallery">
-          <ProfileGallery
-            items={galleryItems}
-            author={profile}
-            isOwnProfile={isOwnProfile}
-            onOpenAddPhoto={() => setAddPhotoOpen(true)}
-            onItemDeleted={(deletedId) =>
-              setGalleryItems((prev) => prev.filter((item) => item.id !== deletedId))
-            }
-          />
+        <section
+          data-testid="profile-panel-gallery"
+          className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start lg:gap-8"
+        >
+          {/* Left Main Column (Desktop 8 cols): Editorial Gallery Grid */}
+          <div className="min-w-0 lg:col-span-8">
+            <ProfileGallery
+              items={galleryItems}
+              isOwnProfile={isOwnProfile}
+              onOpenPhoto={setLightboxIndex}
+              onOpenAddPhoto={() => setAddPhotoOpen(true)}
+            />
+          </div>
+
+          {/* Right Rail (Desktop 4 cols Sticky) / Horizontal Snap Carousel Above Gallery on Mobile */}
+          <div className="order-first min-w-0 lg:sticky lg:top-20 lg:order-last lg:col-span-4">
+            <ActiveOnCampusRail
+              variant="sidebar"
+              events={events}
+              listings={listings}
+              maxItems={4}
+              onSelectTab={handleSelectTab}
+            />
+          </div>
         </section>
       )}
 
@@ -877,6 +913,20 @@ export function ProfileView({ username }: ProfileViewProps) {
           </div>
         </section>
       )}
+
+      {/* Split-Screen Editorial Lightbox (Shared by Showcase Slideshow & Gallery Grid) */}
+      <GalleryLightbox
+        items={galleryItems}
+        activeIndex={lightboxIndex}
+        author={profile}
+        isOwnProfile={isOwnProfile}
+        events={events}
+        listings={listings}
+        onIndexChange={setLightboxIndex}
+        onDeleted={(deletedId) =>
+          setGalleryItems((prev) => prev.filter((item) => item.id !== deletedId))
+        }
+      />
 
       {/* Own-Profile Dialogs */}
       {isOwnProfile && (

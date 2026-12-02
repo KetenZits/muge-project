@@ -1,26 +1,27 @@
 "use client";
 
-import { useState } from "react";
 import { Camera, Tag } from "lucide-react";
 import { EmptyState } from "@/components/shared/empty-state";
 import { useMediaUrl } from "@/hooks/use-media-url";
 import { useTranslation } from "@/hooks/use-translation";
-import type { EntityId, GalleryItem, UserProfile } from "@/types";
-import { GalleryLightbox } from "./gallery-lightbox";
+import type { GalleryItem } from "@/types";
 
 export interface ProfileGalleryProps {
   items: readonly GalleryItem[];
-  author: UserProfile;
   isOwnProfile: boolean;
+  onOpenPhoto: (index: number) => void;
   onOpenAddPhoto: () => void;
-  onItemDeleted: (deletedId: EntityId) => void;
 }
 
-function GallerySquareTile({
+function EditorialGalleryTile({
   item,
+  index,
+  total,
   onClick,
 }: {
   item: GalleryItem;
+  index: number;
+  total: number;
   onClick: () => void;
 }) {
   const resolvedUrl = useMediaUrl(item.imageUrl);
@@ -30,7 +31,7 @@ function GallerySquareTile({
       type="button"
       data-testid={`gallery-tile-${item.id}`}
       onClick={onClick}
-      className="group relative aspect-square w-full overflow-hidden rounded-xl border border-border-subtle bg-slate-100 text-left focus-visible:z-10"
+      className="group relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-[#E5EBF2]/90 bg-slate-100 text-left transition-shadow hover:shadow-sm focus-visible:z-10"
     >
       {resolvedUrl && (
         // eslint-disable-next-line @next/next/no-img-element
@@ -38,23 +39,38 @@ function GallerySquareTile({
           src={resolvedUrl}
           alt={item.caption || "Gallery photo"}
           loading="lazy"
-          className="size-full object-cover transition-transform duration-300 group-hover:scale-[1.04]"
+          className="size-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.04] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
         />
       )}
 
-      {/* Subtle Hover Overlay */}
-      <div className="pointer-events-none absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-slate-950/75 via-slate-950/15 to-transparent p-3 opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100">
+      {/* Subtle Resting Bottom-Left Tag Pill (fades cleanly when hover scrim opens) */}
+      {item.tags[0] && (
+        <span className="pointer-events-none absolute bottom-2.5 left-2.5 z-[1] inline-flex max-w-[calc(100%-1.25rem)] items-center gap-1 rounded-full bg-slate-950/60 px-2.5 py-0.5 text-[11px] font-semibold text-white ring-1 ring-white/15 backdrop-blur-xs transition-opacity duration-200 group-hover:opacity-0 group-focus-visible:opacity-0">
+          <Tag className="size-3 shrink-0" aria-hidden="true" />
+          <span className="truncate">{item.tags[0]}</span>
+        </span>
+      )}
+
+      {/* Smooth Hover / Focus Dark Gradient Revealing Caption & Photo Index */}
+      <div className="pointer-events-none absolute inset-0 z-[2] flex flex-col justify-end bg-gradient-to-t from-slate-950/85 via-slate-950/25 to-transparent p-3.5 opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100 motion-reduce:transition-none">
         {item.caption && (
-          <p className="line-clamp-2 text-xs font-medium leading-snug text-white">
+          <p className="line-clamp-2 text-xs leading-snug font-medium text-white">
             {item.caption}
           </p>
         )}
-        {item.tags.length > 0 && (
-          <span className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-slate-200">
-            <Tag className="size-3 shrink-0" aria-hidden="true" />
-            {item.tags.slice(0, 2).map((tg) => `#${tg}`).join(" ")}
+        <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px] font-semibold text-slate-200">
+          <span className="truncate">
+            {item.tags.length > 0
+              ? item.tags
+                  .slice(0, 2)
+                  .map((tg) => `#${tg}`)
+                  .join(" ")
+              : ""}
           </span>
-        )}
+          <span className="shrink-0 tabular-nums text-white/90">
+            {index + 1} / {total}
+          </span>
+        </div>
       </div>
     </button>
   );
@@ -62,13 +78,11 @@ function GallerySquareTile({
 
 export function ProfileGallery({
   items,
-  author,
   isOwnProfile,
+  onOpenPhoto,
   onOpenAddPhoto,
-  onItemDeleted,
 }: ProfileGalleryProps) {
   const { t } = useTranslation();
-  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
   if (items.length === 0) {
     return (
@@ -85,7 +99,7 @@ export function ProfileGallery({
             <button
               type="button"
               onClick={onOpenAddPhoto}
-              className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand-blue px-4 text-sm font-semibold text-white hover:bg-brand-blue-hover"
+              className="inline-flex min-h-11 items-center gap-2 rounded-full bg-brand-blue px-5 text-sm font-semibold text-white hover:bg-brand-blue-hover"
             >
               <Camera className="size-4" aria-hidden="true" />
               <span>{t.gallery.addPhotoCta}</span>
@@ -97,28 +111,19 @@ export function ProfileGallery({
   }
 
   return (
-    <div className="space-y-4">
-      <div
-        data-testid="profile-gallery-grid"
-        className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4"
-      >
-        {items.map((item, idx) => (
-          <GallerySquareTile
-            key={item.id}
-            item={item}
-            onClick={() => setLightboxIndex(idx)}
-          />
-        ))}
-      </div>
-
-      <GalleryLightbox
-        items={items}
-        activeIndex={lightboxIndex}
-        author={author}
-        isOwnProfile={isOwnProfile}
-        onIndexChange={setLightboxIndex}
-        onDeleted={onItemDeleted}
-      />
+    <div
+      data-testid="profile-gallery-grid"
+      className="grid grid-cols-2 gap-3.5 md:grid-cols-3 sm:gap-4"
+    >
+      {items.map((item, idx) => (
+        <EditorialGalleryTile
+          key={item.id}
+          item={item}
+          index={idx}
+          total={items.length}
+          onClick={() => onOpenPhoto(idx)}
+        />
+      ))}
     </div>
   );
 }
