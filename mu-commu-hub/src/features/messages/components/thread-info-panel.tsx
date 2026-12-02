@@ -64,19 +64,19 @@ function ParticipantRow({ member }: { member: UserProfile }) {
   return (
     <Link
       href={`/profile/${encodeURIComponent(member.username)}`}
-      className="flex min-h-12 items-center gap-2.5 rounded-xl px-2 py-1.5 transition-colors hover:bg-slate-50"
+      className="flex min-h-12 items-center gap-2.5 rounded-xl px-2 py-1.5 transition-colors hover:bg-slate-50 dark:hover:bg-[#17223B]/70"
     >
-      <Avatar className="size-9 shrink-0 ring-1 ring-slate-200/80">
+      <Avatar className="size-9 shrink-0 ring-1 ring-slate-200/80 dark:ring-[#1F2E4A]">
         {avatarSrc && <AvatarImage src={avatarSrc} alt={member.displayName} />}
-        <AvatarFallback className="bg-[#EEF4FC] text-xs font-bold text-[#17468C]">
+        <AvatarFallback className="bg-[#EEF4FC] text-xs font-bold text-[#17468C] dark:bg-[#17468C]/35 dark:text-[#93C5FD]">
           {getInitials(member.displayName)}
         </AvatarFallback>
       </Avatar>
       <div className="min-w-0 flex-1">
-        <p className="truncate text-xs font-semibold text-slate-900">
+        <p className="truncate text-xs font-semibold text-slate-900 dark:text-slate-100">
           {member.displayName}
         </p>
-        <p className="truncate text-[11px] text-slate-500">
+        <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
           {member.faculty} · {t.common.yearPrefix} {member.year}
         </p>
       </div>
@@ -101,7 +101,7 @@ function SharedPhotoThumb({
       type="button"
       data-testid="thread-info-shared-photo"
       onClick={() => onOpen(resolved)}
-      className="group aspect-square overflow-hidden rounded-xl border border-[#E5EBF2] bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#17468C]"
+      className="group aspect-square overflow-hidden rounded-xl border border-[#E5EBF2] bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#17468C] dark:border-[#1F2E4A] dark:bg-[#17223B] dark:focus-visible:outline-[#60A5FA]"
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
@@ -142,32 +142,32 @@ function ThreadInfoBody({
         {/* Identity / Group Summary */}
         {!isGroup && peer ? (
           <div className="flex flex-col items-center text-center">
-            <Avatar className="size-16 ring-2 ring-[#EEF4FC]">
+            <Avatar className="size-16 ring-2 ring-[#EEF4FC] dark:ring-[#1F2E4A]">
               {peerAvatarSrc && (
                 <AvatarImage src={peerAvatarSrc} alt={peer.displayName} />
               )}
-              <AvatarFallback className="bg-[#EEF4FC] text-base font-bold text-[#17468C]">
+              <AvatarFallback className="bg-[#EEF4FC] text-base font-bold text-[#17468C] dark:bg-[#17468C]/35 dark:text-[#93C5FD]">
                 {getInitials(peer.displayName)}
               </AvatarFallback>
             </Avatar>
-            <h3 className="mt-3 text-base font-bold tracking-tight text-slate-900">
+            <h3 className="mt-3 text-base font-bold tracking-tight text-slate-900 dark:text-slate-100">
               {peer.displayName}
             </h3>
-            <p className="text-xs font-medium text-slate-500">
+            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
               @{peer.username}
             </p>
-            <p className="mt-1.5 text-xs text-slate-600">
+            <p className="mt-1.5 text-xs text-slate-600 dark:text-slate-300">
               {peer.faculty} · {peer.major} · {t.common.yearPrefix} {peer.year}
             </p>
             {peer.bio && (
-              <p className="mt-2.5 line-clamp-3 text-xs leading-relaxed text-slate-500">
+              <p className="mt-2.5 line-clamp-3 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
                 {peer.bio}
               </p>
             )}
             <Link
               href={`/profile/${encodeURIComponent(peer.username)}`}
               data-testid="thread-info-profile-link"
-              className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-full bg-[#17468C] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#0F3672]"
+              className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-full bg-[#17468C] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#0F3672] dark:bg-[#2563EB] dark:hover:bg-[#1D4ED8]"
             >
               <span>{t.messages.viewFullProfile}</span>
               <ArrowUpRight className="size-3.5 shrink-0" aria-hidden="true" />
@@ -180,8 +180,8 @@ function ThreadInfoBody({
                 className={cn(
                   "flex size-14 items-center justify-center rounded-2xl",
                   conversation.type === "event_group"
-                    ? "bg-[#E6F4F4] text-[#0F766E]"
-                    : "bg-[#E0E7FF] text-[#4338CA]",
+                    ? "bg-[#E6F4F4] text-[#0F766E] dark:bg-teal-950/75 dark:text-teal-300"
+                    : "bg-[#E0E7FF] text-[#4338CA] dark:bg-indigo-950/75 dark:text-indigo-300",
                 )}
               >
                 {conversation.type === "event_group" ? (
@@ -190,10 +190,10 @@ function ThreadInfoBody({
                   <Users className="size-6" aria-hidden="true" />
                 )}
               </div>
-              <h3 className="mt-3 text-base font-bold tracking-tight text-slate-900">
+              <h3 className="mt-3 text-base font-bold tracking-tight text-slate-900 dark:text-slate-100">
                 {conversation.title || t.messages.eventGroupBadge}
               </h3>
-              <p className="mt-0.5 text-xs text-slate-500">
+              <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
                 {conversation.participantIds.length} {t.messages.participantsUnit}
               </p>
             </div>
@@ -201,7 +201,7 @@ function ThreadInfoBody({
             {referenceHref && (
               <Link
                 href={referenceHref}
-                className="flex min-h-11 items-center justify-between gap-2 rounded-xl border border-[#E5EBF2] bg-[#F8FAFC] px-3.5 py-2.5 text-xs font-semibold text-slate-800 transition-colors hover:border-[#17468C]/35 hover:bg-[#EEF4FC]/60 hover:text-[#17468C]"
+                className="flex min-h-11 items-center justify-between gap-2 rounded-xl border border-[#E5EBF2] bg-[#F8FAFC] px-3.5 py-2.5 text-xs font-semibold text-slate-800 transition-colors hover:border-[#17468C]/35 hover:bg-[#EEF4FC]/60 hover:text-[#17468C] dark:border-[#1F2E4A] dark:bg-[#17223B] dark:text-slate-200 dark:hover:border-[#60A5FA]/45 dark:hover:bg-[#17468C]/35 dark:hover:text-[#93C5FD]"
               >
                 <span>{referenceLabel}</span>
                 <ArrowUpRight className="size-4 shrink-0" aria-hidden="true" />
@@ -212,12 +212,12 @@ function ThreadInfoBody({
 
         {/* Group Participants List */}
         {isGroup && (
-          <div className="space-y-2 border-t border-[#E5EBF2] pt-4">
+          <div className="space-y-2 border-t border-[#E5EBF2] pt-4 dark:border-[#1F2E4A]">
             <div className="flex items-center justify-between">
-              <p className="text-xs font-bold text-slate-900">
+              <p className="text-xs font-bold text-slate-900 dark:text-slate-100">
                 {t.messages.membersLabel}
               </p>
-              <span className="text-xs font-semibold tabular-nums text-slate-500">
+              <span className="text-xs font-semibold tabular-nums text-slate-500 dark:text-slate-400">
                 {participants.length}
               </span>
             </div>
@@ -233,19 +233,19 @@ function ThreadInfoBody({
         )}
 
         {/* Shared Photos Grid */}
-        <div className="space-y-2.5 border-t border-[#E5EBF2] pt-4">
+        <div className="space-y-2.5 border-t border-[#E5EBF2] pt-4 dark:border-[#1F2E4A]">
           <div className="flex items-center justify-between">
-            <p className="flex items-center gap-1.5 text-xs font-bold text-slate-900">
-              <ImageIcon className="size-3.5 text-slate-500" aria-hidden="true" />
+            <p className="flex items-center gap-1.5 text-xs font-bold text-slate-900 dark:text-slate-100">
+              <ImageIcon className="size-3.5 text-slate-500 dark:text-slate-400" aria-hidden="true" />
               <span>{t.messages.sharedPhotos}</span>
             </p>
-            <span className="text-xs font-semibold tabular-nums text-slate-500">
+            <span className="text-xs font-semibold tabular-nums text-slate-500 dark:text-slate-400">
               {sharedPhotoMessages.length}
             </span>
           </div>
 
           {sharedPhotoMessages.length === 0 ? (
-            <p className="text-xs text-slate-400">{t.messages.noSharedPhotos}</p>
+            <p className="text-xs text-slate-400 dark:text-slate-500">{t.messages.noSharedPhotos}</p>
           ) : (
             <div
               data-testid="thread-info-shared-photos"
@@ -265,7 +265,7 @@ function ThreadInfoBody({
       </div>
 
       {/* Subtle Report Action & Honest Local Demo Footer Note */}
-      <div className="space-y-3 border-t border-[#E5EBF2] pt-4">
+      <div className="space-y-3 border-t border-[#E5EBF2] pt-4 dark:border-[#1F2E4A]">
         <button
           type="button"
           data-testid="thread-info-report-btn"
@@ -277,13 +277,13 @@ function ThreadInfoBody({
               ...(peer ? { targetOwnerId: peer.id } : {}),
             })
           }
-          className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-[#E5EBF2] bg-white px-3.5 text-xs font-semibold text-slate-600 transition-colors hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600"
+          className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-[#E5EBF2] bg-white px-3.5 text-xs font-semibold text-slate-600 transition-colors hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 dark:border-[#1F2E4A] dark:bg-[#17223B] dark:text-slate-300 dark:hover:border-rose-500/40 dark:hover:bg-rose-500/15 dark:hover:text-rose-300"
         >
           <Flag className="size-3.5 shrink-0" aria-hidden="true" />
           <span>{t.reports.reportConversation}</span>
         </button>
 
-        <p className="text-center text-[11px] leading-relaxed text-slate-400">
+        <p className="text-center text-[11px] leading-relaxed text-slate-400 dark:text-slate-500">
           {t.messages.infoDemoFooter}
         </p>
       </div>
@@ -321,17 +321,17 @@ export function ThreadInfoPanel({
       <aside
         data-testid="thread-info-panel"
         aria-label={t.messages.threadInfo}
-        className="flex h-full min-h-0 w-[300px] shrink-0 flex-col border-l border-[#E5EBF2] bg-white"
+        className="flex h-full min-h-0 w-[300px] shrink-0 flex-col border-l border-[#E5EBF2] bg-white dark:border-[#1F2E4A] dark:bg-[#0F172A]"
       >
-        <div className="flex h-16 shrink-0 items-center justify-between border-b border-[#E5EBF2] px-5">
-          <h2 className="text-sm font-bold text-slate-900">
+        <div className="flex h-16 shrink-0 items-center justify-between border-b border-[#E5EBF2] px-5 dark:border-[#1F2E4A]">
+          <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">
             {t.messages.threadInfo}
           </h2>
           <button
             type="button"
             onClick={() => onOpenChange(false)}
             aria-label={t.actions.close}
-            className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-full text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900"
+            className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-full text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-[#17223B] dark:hover:text-slate-100"
           >
             <X className="size-4" aria-hidden="true" />
           </button>
@@ -357,10 +357,10 @@ export function ThreadInfoPanel({
       <SheetContent
         side="right"
         data-testid="thread-info-panel"
-        className="flex h-full w-full max-w-[340px] flex-col gap-0 bg-white p-0"
+        className="flex h-full w-full max-w-[340px] flex-col gap-0 bg-white p-0 dark:bg-[#0F172A]"
       >
-        <SheetHeader className="shrink-0 border-b border-[#E5EBF2] px-5 py-4 pr-14">
-          <SheetTitle className="text-sm font-bold text-slate-900">
+        <SheetHeader className="shrink-0 border-b border-[#E5EBF2] px-5 py-4 pr-14 dark:border-[#1F2E4A]">
+          <SheetTitle className="text-sm font-bold text-slate-900 dark:text-slate-100">
             {t.messages.threadInfo}
           </SheetTitle>
           <SheetDescription className="sr-only">

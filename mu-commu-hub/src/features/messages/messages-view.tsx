@@ -312,7 +312,7 @@ export function MessagesView() {
                 setLoading(true);
                 setRetryCount((c) => c + 1);
               }}
-              className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[#17468C] px-5 text-sm font-semibold text-white hover:bg-[#0F3672]"
+              className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[#17468C] px-5 text-sm font-semibold text-white hover:bg-[#0F3672] dark:bg-[#2563EB] dark:hover:bg-[#1D4ED8]"
             >
               <RotateCcw className="size-4" aria-hidden="true" />
               <span>{t.messages.retry}</span>
@@ -328,7 +328,7 @@ export function MessagesView() {
   return (
     <div
       data-testid="messages-workspace"
-      className="flex h-full min-h-0 w-full flex-1 overflow-hidden bg-white"
+      className="flex h-full min-h-0 w-full flex-1 overflow-hidden bg-white dark:bg-[#070D19]"
     >
       {/* Left Edge-to-Edge Inbox Rail (hidden on mobile when a thread overlay is open) */}
       <div
@@ -356,7 +356,7 @@ export function MessagesView() {
       {activeConversation ? (
         <div
           data-testid="chat-thread-container"
-          className="fixed inset-0 z-[45] flex h-dvh w-full flex-col bg-white md:static md:inset-auto md:z-auto md:h-full md:min-h-0 md:min-w-0 md:flex-1"
+          className="fixed inset-0 z-[45] flex h-dvh w-full flex-col bg-white dark:bg-[#070D19] md:static md:inset-auto md:z-auto md:h-full md:min-h-0 md:min-w-0 md:flex-1"
         >
           <ChatThread
             key={activeConversation.id}
@@ -373,21 +373,21 @@ export function MessagesView() {
       ) : (
         <div
           data-testid="messages-select-prompt"
-          className="hidden h-full min-w-0 flex-1 flex-col items-center justify-center bg-white p-8 text-center md:flex"
+          className="hidden h-full min-w-0 flex-1 flex-col items-center justify-center bg-white p-8 text-center dark:bg-[#070D19] md:flex"
         >
-          <div className="mb-4 flex size-16 items-center justify-center rounded-full border-2 border-slate-900/15 text-slate-800">
+          <div className="mb-4 flex size-16 items-center justify-center rounded-full border-2 border-slate-900/15 text-slate-800 dark:border-[#1F2E4A] dark:text-slate-200">
             <Send className="size-7" aria-hidden="true" />
           </div>
-          <h2 className="text-lg font-bold tracking-tight text-slate-900">
+          <h2 className="text-lg font-bold tracking-tight text-slate-900 dark:text-slate-100">
             {t.messages.emptyStateTitle}
           </h2>
-          <p className="mt-1.5 max-w-sm text-sm leading-relaxed text-slate-500">
+          <p className="mt-1.5 max-w-sm text-sm leading-relaxed text-slate-500 dark:text-slate-400">
             {t.messages.selectConversationDescription}
           </p>
           <button
             type="button"
             onClick={() => setNewChatOpen(true)}
-            className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-full bg-[#17468C] px-6 text-sm font-semibold text-white transition-colors hover:bg-[#0F3672]"
+            className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-full bg-[#17468C] px-6 text-sm font-semibold text-white transition-colors hover:bg-[#0F3672] dark:bg-[#2563EB] dark:hover:bg-[#1D4ED8]"
           >
             <span>{t.messages.sendMessageCta}</span>
           </button>

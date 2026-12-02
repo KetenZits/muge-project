@@ -568,7 +568,7 @@ export function CreateEventModal() {
                         className={cn(
                           "inline-flex min-h-9 items-center rounded-full border px-3 text-xs font-semibold transition-colors",
                           active
-                            ? "border-brand-blue bg-brand-blue-tint text-brand-blue"
+                            ? "border-brand-blue bg-brand-blue-tint text-brand-blue dark:border-[#3B82F6]/60 dark:text-[#93C5FD]"
                             : "border-border-subtle bg-canvas text-muted-ink hover:border-brand-blue/35 hover:text-ink",
                         )}
                       >
@@ -685,7 +685,7 @@ export function CreateEventModal() {
                       type="button"
                       disabled={uploadingImage}
                       onClick={() => fileInputRef.current?.click()}
-                      className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border-subtle bg-canvas px-3.5 text-xs font-semibold text-ink transition-colors hover:border-brand-blue/40 hover:bg-brand-blue-tint hover:text-brand-blue"
+                      className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border-subtle bg-canvas px-3.5 text-xs font-semibold text-ink transition-colors hover:border-brand-blue/40 hover:bg-brand-blue-tint hover:text-brand-blue dark:hover:text-[#93C5FD]"
                     >
                       <ImagePlus className="size-4" aria-hidden="true" />
                       <span>{t.createEvent.uploadImage}</span>
@@ -693,7 +693,7 @@ export function CreateEventModal() {
                     <button
                       type="button"
                       onClick={handleRemoveImage}
-                      className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-border-subtle bg-surface-card px-3.5 text-xs font-semibold text-destructive transition-colors hover:bg-red-50"
+                      className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-border-subtle bg-surface-card px-3.5 text-xs font-semibold text-destructive transition-colors hover:bg-red-50 dark:hover:bg-rose-500/15"
                     >
                       <Trash2 className="size-4" aria-hidden="true" />
                       <span>{t.createEvent.removeImage}</span>
@@ -706,7 +706,7 @@ export function CreateEventModal() {
                     type="button"
                     disabled={uploadingImage}
                     onClick={() => fileInputRef.current?.click()}
-                    className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-dashed border-input bg-canvas/80 px-4 text-sm font-semibold text-ink transition-colors hover:border-brand-blue hover:bg-brand-blue-tint/50 hover:text-brand-blue"
+                    className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-dashed border-input bg-canvas/80 px-4 text-sm font-semibold text-ink transition-colors hover:border-brand-blue hover:bg-brand-blue-tint/50 hover:text-brand-blue dark:hover:text-[#93C5FD]"
                   >
                     {uploadingImage ? (
                       <LoaderCircle

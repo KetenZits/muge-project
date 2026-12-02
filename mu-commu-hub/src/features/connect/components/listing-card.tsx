@@ -105,34 +105,34 @@ export function ConnectListingCard({
 
           <div className="flex flex-wrap items-center gap-1.5">
             {isOwnListing && (
-              <span className="rounded-full bg-brand-blue-tint px-2.5 py-0.5 text-xs font-semibold text-brand-blue">
+              <span className="rounded-full bg-brand-blue-tint px-2.5 py-0.5 text-xs font-semibold text-brand-blue dark:text-[#93C5FD]">
                 {t.connect.badgeYourPost}
               </span>
             )}
             {myRequestStatus === "pending" && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-900">
+              <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-900 dark:bg-amber-500/20 dark:text-amber-300">
                 <Clock className="size-3" aria-hidden="true" />
                 {t.connect.badgePending}
               </span>
             )}
             {myRequestStatus === "accepted" && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-900">
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-900 dark:bg-emerald-500/20 dark:text-emerald-300">
                 <Check className="size-3" aria-hidden="true" />
                 {t.connect.badgeAccepted}
               </span>
             )}
             {isClosed ? (
-              <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-600">
+              <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                 {t.connect.statusClosed}
               </span>
             ) : isFull ? (
-              <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-900">
+              <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-900 dark:bg-amber-500/20 dark:text-amber-300">
                 {t.connect.statusFull}
               </span>
             ) : (
               !isOwnListing &&
               !myRequestStatus && (
-                <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">
+                <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300">
                   {t.connect.statusOpen}
                 </span>
               )
@@ -188,7 +188,7 @@ export function ConnectListingCard({
               </span>
               {listing.deadlineAt && (
                 <span className="inline-flex items-center gap-1 font-semibold tabular-nums text-ink">
-                  <CalendarClock className="size-3.5 shrink-0 text-mode-serious" aria-hidden="true" />
+                  <CalendarClock className="size-3.5 shrink-0 text-mode-serious dark:text-indigo-400" aria-hidden="true" />
                   {t.connect.deadlineLabel}:{" "}
                   {formatDeadline(listing.deadlineAt, locale)}
                 </span>
@@ -198,7 +198,7 @@ export function ConnectListingCard({
         ) : (
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-muted-ink">
             <span className="inline-flex items-center gap-1 rounded-full bg-canvas px-2.5 py-1 font-medium text-ink">
-              <Globe className="size-3.5 shrink-0 text-mode-casual" aria-hidden="true" />
+              <Globe className="size-3.5 shrink-0 text-mode-casual dark:text-teal-400" aria-hidden="true" />
               {t.connect.workModes[listing.workMode]}
             </span>
             {listing.location && (

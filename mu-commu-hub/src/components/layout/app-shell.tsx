@@ -70,7 +70,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             tabIndex={-1}
             className={
               isMessagesRoute
-                ? "flex h-[calc(100dvh-64px)] min-h-0 w-full flex-1 flex-col overflow-hidden bg-white pb-[calc(64px+env(safe-area-inset-bottom))] outline-none lg:pb-0"
+                ? "flex h-[calc(100dvh-64px)] min-h-0 w-full flex-1 flex-col overflow-hidden bg-white pb-[calc(64px+env(safe-area-inset-bottom))] outline-none dark:bg-[#070D19] lg:pb-0"
                 : "mx-auto w-full max-w-[1200px] flex-1 px-4 pt-6 pb-24 outline-none sm:px-6 lg:px-8 lg:pt-8 lg:pb-10"
             }
           >

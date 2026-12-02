@@ -114,14 +114,14 @@ function LeaderboardUserRow({
   const { t } = useTranslation();
 
   return (
-    <li className="flex items-center justify-between gap-3 rounded-xl px-2 py-2 transition-colors hover:bg-[#F8FAFC]">
+    <li className="flex items-center justify-between gap-3 rounded-xl px-2 py-2 transition-colors hover:bg-[#F8FAFC] dark:hover:bg-[#17223B]">
       <div className="flex min-w-0 items-center gap-2.5">
-        <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-[#EEF4FC] text-[11px] font-bold tabular-nums text-[#17468C]">
+        <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-[#EEF4FC] text-[11px] font-bold tabular-nums text-[#17468C] dark:bg-[#17468C]/35 dark:text-[#93C5FD]">
           {rank}
         </span>
-        <Avatar className="size-8 shrink-0 ring-1 ring-slate-200">
+        <Avatar className="size-8 shrink-0 ring-1 ring-slate-200 dark:ring-[#2A3B5C]">
           {avatarSrc && <AvatarImage src={avatarSrc} alt={user.displayName} />}
-          <AvatarFallback className="bg-[#EEF4FC] text-[11px] font-bold text-[#17468C]">
+          <AvatarFallback className="bg-[#EEF4FC] text-[11px] font-bold text-[#17468C] dark:bg-[#17468C]/40 dark:text-[#93C5FD]">
             {getInitials(user.displayName)}
           </AvatarFallback>
         </Avatar>
@@ -129,7 +129,7 @@ function LeaderboardUserRow({
           <div className="flex items-center gap-1.5">
             <Link
               href={`/profile/${encodeURIComponent(user.username)}`}
-              className="truncate text-xs font-semibold text-slate-900 hover:text-[#17468C] hover:underline"
+              className="truncate text-xs font-semibold text-slate-900 hover:text-[#17468C] hover:underline dark:text-slate-100 dark:hover:text-[#60A5FA]"
             >
               {user.displayName}
             </Link>
@@ -138,8 +138,8 @@ function LeaderboardUserRow({
                 className={cn(
                   "shrink-0 rounded-full px-1.5 py-0.2 text-[10px] font-bold",
                   user.moderationStatus === "suspended"
-                    ? "bg-rose-100 text-rose-700"
-                    : "bg-amber-100 text-amber-800",
+                    ? "bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300"
+                    : "bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300",
                 )}
               >
                 {user.moderationStatus === "suspended"
@@ -148,15 +148,17 @@ function LeaderboardUserRow({
               </span>
             )}
           </div>
-          <p className="truncate text-[11px] text-slate-500">
+          <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
             {user.faculty} · {t.common.yearPrefix} {user.year}
           </p>
         </div>
       </div>
 
-      <span className="shrink-0 rounded-full bg-[#F1F5F9] px-2.5 py-1 text-xs font-bold tabular-nums text-slate-800">
+      <span className="shrink-0 rounded-full bg-[#F1F5F9] px-2.5 py-1 text-xs font-bold tabular-nums text-slate-800 dark:bg-[#17223B] dark:text-slate-200">
         {user.actionCount}{" "}
-        <span className="font-normal text-slate-500">{actionsUnit}</span>
+        <span className="font-normal text-slate-500 dark:text-slate-400">
+          {actionsUnit}
+        </span>
       </span>
     </li>
   );
@@ -241,7 +243,7 @@ export function AdminOverviewView() {
 
   if (!stats) {
     return (
-      <div className="rounded-2xl border border-[#E2E8F0] bg-white p-8 text-center text-sm text-slate-600">
+      <div className="rounded-2xl border border-[#E2E8F0] bg-white p-8 text-center text-sm text-slate-600 dark:border-[#1F2E4A] dark:bg-[#0F172A] dark:text-slate-300">
         {t.admin.labels.noDataYet}
       </div>
     );
@@ -316,13 +318,13 @@ export function AdminOverviewView() {
       {/* ====================================================================
           TOP COMMAND BAR: Range Switcher (?range=7|14|30) + Export JSON / CSV
          ==================================================================== */}
-      <div className="flex flex-col gap-3 rounded-2xl border border-[#E2E8F0] bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 rounded-2xl border border-[#E2E8F0] bg-white p-4 dark:border-[#1F2E4A] dark:bg-[#0F172A] sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap items-center gap-2">
           <div
             role="group"
             aria-label={t.admin.range.label}
             data-testid="admin-range-switcher"
-            className="inline-flex rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-1"
+            className="inline-flex rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-1 dark:border-[#1F2E4A] dark:bg-[#17223B]"
           >
             {RANGE_OPTIONS.map((days) => {
               const active = rangeDays === days;
@@ -342,8 +344,8 @@ export function AdminOverviewView() {
                   className={cn(
                     "inline-flex min-h-9 items-center justify-center rounded-lg px-3.5 text-xs font-semibold transition-colors",
                     active
-                      ? "bg-[#17468C] text-white shadow-2xs"
-                      : "text-slate-600 hover:bg-white hover:text-slate-900",
+                      ? "bg-[#17468C] text-white shadow-2xs dark:bg-[#2563EB]"
+                      : "text-slate-600 hover:bg-white hover:text-slate-900 dark:text-slate-300 dark:hover:bg-[#1E2D4D] dark:hover:text-slate-100",
                   )}
                 >
                   {shortLabel}
@@ -352,9 +354,9 @@ export function AdminOverviewView() {
             })}
           </div>
 
-          <span className="text-xs text-slate-500">
+          <span className="text-xs text-slate-500 dark:text-slate-400">
             {t.admin.labels.lastUpdatedPrefix}:{" "}
-            <strong className="font-semibold tabular-nums text-slate-700">
+            <strong className="font-semibold tabular-nums text-slate-700 dark:text-slate-200">
               {formatLogTimestamp(stats.generatedAt, locale)}
             </strong>
           </span>
@@ -368,7 +370,7 @@ export function AdminOverviewView() {
             onClick={() => {
               void handleExport("json");
             }}
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#D8E1EC] bg-white px-3.5 text-xs font-semibold text-slate-700 transition-colors hover:border-[#17468C]/40 hover:bg-[#EEF4FC] hover:text-[#17468C] disabled:opacity-60"
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#D8E1EC] bg-white px-3.5 text-xs font-semibold text-slate-700 transition-colors hover:border-[#17468C]/40 hover:bg-[#EEF4FC] hover:text-[#17468C] disabled:opacity-60 dark:border-[#2A3B5C] dark:bg-[#17223B] dark:text-slate-200 dark:hover:border-[#60A5FA]/50 dark:hover:bg-[#17468C]/35 dark:hover:text-[#93C5FD]"
           >
             {exportingKind === "json" ? (
               <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
@@ -389,7 +391,7 @@ export function AdminOverviewView() {
             onClick={() => {
               void handleExport("csv");
             }}
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#17468C] px-4 text-xs font-semibold text-white shadow-2xs transition-colors hover:bg-[#0F3672] disabled:opacity-60"
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#17468C] px-4 text-xs font-semibold text-white shadow-2xs transition-colors hover:bg-[#0F3672] disabled:opacity-60 dark:bg-[#2563EB] dark:hover:bg-[#1D4ED8]"
           >
             {exportingKind === "csv" ? (
               <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
@@ -412,21 +414,21 @@ export function AdminOverviewView() {
         <div
           data-testid="admin-urgent-reports-banner"
           role="status"
-          className="flex flex-col gap-3 rounded-2xl border border-rose-200 bg-rose-50/90 px-5 py-4 sm:flex-row sm:items-center sm:justify-between"
+          className="flex flex-col gap-3 rounded-2xl border border-rose-200 bg-rose-50/90 px-5 py-4 dark:border-rose-500/35 dark:bg-rose-500/15 sm:flex-row sm:items-center sm:justify-between"
         >
           <div className="flex items-start gap-3">
             <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-rose-600 text-white">
               <AlertTriangle className="size-5" aria-hidden="true" />
             </span>
             <div className="min-w-0">
-              <p className="text-sm font-bold text-rose-950">
+              <p className="text-sm font-bold text-rose-950 dark:text-rose-200">
                 {t.admin.alertBanner.urgentPrefix}{" "}
                 <span className="tabular-nums">
                   {stats.reports.highOrCriticalOpen}
                 </span>{" "}
                 {t.admin.alertBanner.urgentSuffix}
               </p>
-              <p className="mt-0.5 text-xs text-rose-900/80">
+              <p className="mt-0.5 text-xs text-rose-900/80 dark:text-rose-200/80">
                 {t.admin.alertBanner.description}
               </p>
             </div>
@@ -453,28 +455,30 @@ export function AdminOverviewView() {
         {/* 1. Students / Users */}
         <article
           data-testid="kpi-students"
-          className="rounded-2xl border border-[#E2E8F0] bg-white p-5"
+          className="rounded-2xl border border-[#E2E8F0] bg-white p-5 dark:border-[#1F2E4A] dark:bg-[#0F172A]"
         >
           <div className="flex items-center justify-between gap-2">
-            <p className="text-xs font-semibold text-slate-500">
+            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
               {t.admin.kpis.students}
             </p>
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#EEF4FC] text-[#17468C]">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#EEF4FC] text-[#17468C] dark:bg-[#17468C]/35 dark:text-[#93C5FD]">
               <Users className="size-4.5" aria-hidden="true" />
             </span>
           </div>
-          <p className="mt-3 text-3xl font-bold tracking-tight tabular-nums text-slate-900">
+          <p className="mt-3 text-3xl font-bold tracking-tight tabular-nums text-slate-900 dark:text-slate-100">
             {stats.users.total}
           </p>
-          <p className="mt-1.5 text-xs text-slate-500">
-            <span className="font-semibold tabular-nums text-slate-700">
+          <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
+            <span className="font-semibold tabular-nums text-slate-700 dark:text-slate-200">
               {stats.users.byFaculty.length}
             </span>{" "}
             {t.admin.kpis.facultiesUnit} ·{" "}
             <span
               className={cn(
                 "font-semibold tabular-nums",
-                flaggedUsers > 0 ? "text-amber-700" : "text-emerald-700",
+                flaggedUsers > 0
+                  ? "text-amber-700 dark:text-amber-300"
+                  : "text-emerald-700 dark:text-emerald-300",
               )}
             >
               {flaggedUsers > 0
@@ -484,14 +488,14 @@ export function AdminOverviewView() {
           </p>
           <p
             data-testid="kpi-students-staff-breakdown"
-            className="mt-1 text-[11px] font-medium tabular-nums text-slate-500"
+            className="mt-1 text-[11px] font-medium tabular-nums text-slate-500 dark:text-slate-400"
           >
             {t.admin.rbac.staffBreakdownPrefix}:{" "}
-            <span className="font-semibold text-indigo-700">
+            <span className="font-semibold text-indigo-700 dark:text-indigo-300">
               {stats.users.roleBreakdown.admin} {t.admin.rbac.adminShort}
             </span>{" "}
             ·{" "}
-            <span className="font-semibold text-[#17468C]">
+            <span className="font-semibold text-[#17468C] dark:text-[#60A5FA]">
               {stats.users.roleBreakdown.personnel} {t.admin.rbac.personnelShort}
             </span>
           </p>
@@ -500,28 +504,28 @@ export function AdminOverviewView() {
         {/* 2. Events & RSVPs */}
         <article
           data-testid="kpi-events"
-          className="rounded-2xl border border-[#E2E8F0] bg-white p-5"
+          className="rounded-2xl border border-[#E2E8F0] bg-white p-5 dark:border-[#1F2E4A] dark:bg-[#0F172A]"
         >
           <div className="flex items-center justify-between gap-2">
-            <p className="text-xs font-semibold text-slate-500">
+            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
               {t.admin.kpis.eventsRsvps}
             </p>
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-teal-700">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-teal-700 dark:bg-teal-500/15 dark:text-teal-300">
               <CalendarDays className="size-4.5" aria-hidden="true" />
             </span>
           </div>
-          <p className="mt-3 text-3xl font-bold tracking-tight tabular-nums text-slate-900">
+          <p className="mt-3 text-3xl font-bold tracking-tight tabular-nums text-slate-900 dark:text-slate-100">
             {stats.events.total}
           </p>
-          <p className="mt-1.5 text-xs text-slate-500">
+          <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
             <span
               data-testid="kpi-events-rsvps"
-              className="font-semibold tabular-nums text-slate-700"
+              className="font-semibold tabular-nums text-slate-700 dark:text-slate-200"
             >
               {stats.events.totalRsvps}
             </span>{" "}
             {t.admin.kpis.goingUnit} ·{" "}
-            <span className="font-semibold tabular-nums text-teal-700">
+            <span className="font-semibold tabular-nums text-teal-700 dark:text-teal-300">
               {stats.events.avgFillRate}%
             </span>{" "}
             {t.admin.kpis.avgFillLabel}
@@ -531,25 +535,25 @@ export function AdminOverviewView() {
         {/* 3. Communities & Posts */}
         <article
           data-testid="kpi-communities"
-          className="rounded-2xl border border-[#E2E8F0] bg-white p-5"
+          className="rounded-2xl border border-[#E2E8F0] bg-white p-5 dark:border-[#1F2E4A] dark:bg-[#0F172A]"
         >
           <div className="flex items-center justify-between gap-2">
-            <p className="text-xs font-semibold text-slate-500">
+            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
               {t.admin.kpis.communitiesPosts}
             </p>
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
               <UsersRound className="size-4.5" aria-hidden="true" />
             </span>
           </div>
-          <p className="mt-3 text-3xl font-bold tracking-tight tabular-nums text-slate-900">
+          <p className="mt-3 text-3xl font-bold tracking-tight tabular-nums text-slate-900 dark:text-slate-100">
             {stats.communities.total}
           </p>
-          <p className="mt-1.5 text-xs text-slate-500">
-            <span className="font-semibold tabular-nums text-slate-700">
+          <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
+            <span className="font-semibold tabular-nums text-slate-700 dark:text-slate-200">
               {stats.communities.totalMemberships}
             </span>{" "}
             {t.admin.kpis.membershipsUnit} ·{" "}
-            <span className="font-semibold tabular-nums text-slate-700">
+            <span className="font-semibold tabular-nums text-slate-700 dark:text-slate-200">
               {stats.communities.totalPosts}
             </span>{" "}
             {t.admin.kpis.postsUnit} ({stats.communities.pinnedPosts}{" "}
@@ -560,25 +564,25 @@ export function AdminOverviewView() {
         {/* 4. Connect & Requests */}
         <article
           data-testid="kpi-connect"
-          className="rounded-2xl border border-[#E2E8F0] bg-white p-5"
+          className="rounded-2xl border border-[#E2E8F0] bg-white p-5 dark:border-[#1F2E4A] dark:bg-[#0F172A]"
         >
           <div className="flex items-center justify-between gap-2">
-            <p className="text-xs font-semibold text-slate-500">
+            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
               {t.admin.kpis.connectRequests}
             </p>
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-700">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300">
               <Compass className="size-4.5" aria-hidden="true" />
             </span>
           </div>
-          <p className="mt-3 text-3xl font-bold tracking-tight tabular-nums text-slate-900">
+          <p className="mt-3 text-3xl font-bold tracking-tight tabular-nums text-slate-900 dark:text-slate-100">
             {stats.connect.totalListings}
           </p>
-          <p className="mt-1.5 text-xs text-slate-500">
-            <span className="font-semibold tabular-nums text-slate-700">
+          <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
+            <span className="font-semibold tabular-nums text-slate-700 dark:text-slate-200">
               {stats.connect.open}/{stats.connect.full}/{stats.connect.closed}
             </span>{" "}
             ·{" "}
-            <span className="font-semibold tabular-nums text-indigo-700">
+            <span className="font-semibold tabular-nums text-indigo-700 dark:text-indigo-300">
               {stats.connect.totalRequests}
             </span>{" "}
             {t.admin.kpis.requestsUnit} ({stats.connect.acceptedRequests}{" "}
@@ -589,21 +593,21 @@ export function AdminOverviewView() {
         {/* 5. Messages & Threads */}
         <article
           data-testid="kpi-messages"
-          className="rounded-2xl border border-[#E2E8F0] bg-white p-5"
+          className="rounded-2xl border border-[#E2E8F0] bg-white p-5 dark:border-[#1F2E4A] dark:bg-[#0F172A]"
         >
           <div className="flex items-center justify-between gap-2">
-            <p className="text-xs font-semibold text-slate-500">
+            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
               {t.admin.kpis.messagesThreads}
             </p>
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-sky-700">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300">
               <MessageCircle className="size-4.5" aria-hidden="true" />
             </span>
           </div>
-          <p className="mt-3 text-3xl font-bold tracking-tight tabular-nums text-slate-900">
+          <p className="mt-3 text-3xl font-bold tracking-tight tabular-nums text-slate-900 dark:text-slate-100">
             {stats.chat.totalMessages}
           </p>
-          <p className="mt-1.5 text-xs text-slate-500">
-            <span className="font-semibold tabular-nums text-slate-700">
+          <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
+            <span className="font-semibold tabular-nums text-slate-700 dark:text-slate-200">
               {stats.chat.totalConversations}
             </span>{" "}
             {t.admin.kpis.conversationsUnit} ({stats.chat.directConversations}{" "}
@@ -617,22 +621,22 @@ export function AdminOverviewView() {
         <article
           data-testid="kpi-reports"
           className={cn(
-            "rounded-2xl border bg-white p-5",
+            "rounded-2xl border bg-white p-5 dark:bg-[#0F172A]",
             openAndInvestigating > 0
-              ? "border-rose-200 bg-rose-50/30"
-              : "border-[#E2E8F0]",
+              ? "border-rose-200 bg-rose-50/30 dark:border-rose-500/35 dark:bg-rose-500/[0.08]"
+              : "border-[#E2E8F0] dark:border-[#1F2E4A]",
           )}
         >
           <div className="flex items-center justify-between gap-2">
-            <p className="text-xs font-semibold text-slate-500">
+            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
               {t.admin.kpis.reportsQueue}
             </p>
             <span
               className={cn(
                 "flex size-9 shrink-0 items-center justify-center rounded-xl",
                 openAndInvestigating > 0
-                  ? "bg-rose-100 text-rose-700"
-                  : "bg-slate-100 text-slate-600",
+                  ? "bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300"
+                  : "bg-slate-100 text-slate-600 dark:bg-[#17223B] dark:text-slate-400",
               )}
             >
               <ShieldAlert className="size-4.5" aria-hidden="true" />
@@ -641,14 +645,16 @@ export function AdminOverviewView() {
           <p
             className={cn(
               "mt-3 text-3xl font-bold tracking-tight tabular-nums",
-              openAndInvestigating > 0 ? "text-rose-700" : "text-slate-900",
+              openAndInvestigating > 0
+                ? "text-rose-700 dark:text-rose-300"
+                : "text-slate-900 dark:text-slate-100",
             )}
           >
             {openAndInvestigating}
           </p>
-          <p className="mt-1.5 text-xs text-slate-500">
+          <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
             {t.admin.kpis.openInvestigating} ·{" "}
-            <span className="font-semibold tabular-nums text-slate-700">
+            <span className="font-semibold tabular-nums text-slate-700 dark:text-slate-200">
               {stats.reports.resolved + stats.reports.dismissed}
             </span>{" "}
             {t.admin.kpis.resolvedDismissed}
@@ -658,25 +664,25 @@ export function AdminOverviewView() {
         {/* 7. Audit Telemetry */}
         <article
           data-testid="kpi-telemetry"
-          className="rounded-2xl border border-[#E2E8F0] bg-white p-5"
+          className="rounded-2xl border border-[#E2E8F0] bg-white p-5 dark:border-[#1F2E4A] dark:bg-[#0F172A]"
         >
           <div className="flex items-center justify-between gap-2">
-            <p className="text-xs font-semibold text-slate-500">
+            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
               {t.admin.kpis.auditTelemetry}
             </p>
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-700">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300">
               <Activity className="size-4.5" aria-hidden="true" />
             </span>
           </div>
-          <p className="mt-3 text-3xl font-bold tracking-tight tabular-nums text-slate-900">
+          <p className="mt-3 text-3xl font-bold tracking-tight tabular-nums text-slate-900 dark:text-slate-100">
             {stats.logs.total}
           </p>
-          <p className="mt-1.5 text-xs text-slate-500">
-            <span className="font-semibold tabular-nums text-slate-700">
+          <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
+            <span className="font-semibold tabular-nums text-slate-700 dark:text-slate-200">
               {stats.logs.last24h}
             </span>{" "}
             {t.admin.kpis.last24hUnit} ·{" "}
-            <span className="font-semibold tabular-nums text-amber-700">
+            <span className="font-semibold tabular-nums text-amber-700 dark:text-amber-300">
               {warnAndCriticalLogs}
             </span>{" "}
             {t.admin.kpis.warnCriticalUnit}
@@ -686,25 +692,25 @@ export function AdminOverviewView() {
         {/* 8. Media & Storage */}
         <article
           data-testid="kpi-media"
-          className="rounded-2xl border border-[#E2E8F0] bg-white p-5"
+          className="rounded-2xl border border-[#E2E8F0] bg-white p-5 dark:border-[#1F2E4A] dark:bg-[#0F172A]"
         >
           <div className="flex items-center justify-between gap-2">
-            <p className="text-xs font-semibold text-slate-500">
+            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
               {t.admin.kpis.mediaStorage}
             </p>
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700 dark:bg-[#17223B] dark:text-slate-300">
               <HardDrive className="size-4.5" aria-hidden="true" />
             </span>
           </div>
-          <p className="mt-3 text-3xl font-bold tracking-tight tabular-nums text-slate-900">
+          <p className="mt-3 text-3xl font-bold tracking-tight tabular-nums text-slate-900 dark:text-slate-100">
             {formatBytes(stats.media.estimatedStorageBytes)}
           </p>
-          <p className="mt-1.5 text-xs text-slate-500">
-            <span className="font-semibold tabular-nums text-slate-700">
+          <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
+            <span className="font-semibold tabular-nums text-slate-700 dark:text-slate-200">
               {stats.media.totalGalleryItems}
             </span>{" "}
             {t.admin.kpis.galleryItemsUnit} ·{" "}
-            <span className="font-semibold tabular-nums text-slate-700">
+            <span className="font-semibold tabular-nums text-slate-700 dark:text-slate-200">
               {stats.media.totalMediaBlobs}
             </span>{" "}
             {t.admin.kpis.blobsStoredUnit}
@@ -715,12 +721,12 @@ export function AdminOverviewView() {
       {/* ====================================================================
           SECTION 2: PLATFORM ACTIVITY TREND (MultiSeriesTrendChart)
          ==================================================================== */}
-      <section className="rounded-2xl border border-[#E2E8F0] bg-white p-5 sm:p-6">
+      <section className="rounded-2xl border border-[#E2E8F0] bg-white p-5 dark:border-[#1F2E4A] dark:bg-[#0F172A] sm:p-6">
         <div className="mb-4">
-          <h2 className="text-base font-bold tracking-tight text-slate-900">
+          <h2 className="text-base font-bold tracking-tight text-slate-900 dark:text-slate-100">
             {t.admin.sections.activityTrendTitle}
           </h2>
-          <p className="mt-0.5 text-xs text-slate-500">
+          <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
             {t.admin.sections.activityTrendSubtitle}
           </p>
         </div>
@@ -741,13 +747,13 @@ export function AdminOverviewView() {
         {/* Left: Dual-Mode Balance + Event Status + Connect Funnel */}
         <div
           data-testid="admin-dual-mode-card"
-          className="space-y-5 rounded-2xl border border-[#E2E8F0] bg-white p-5 sm:p-6 lg:col-span-5"
+          className="space-y-5 rounded-2xl border border-[#E2E8F0] bg-white p-5 dark:border-[#1F2E4A] dark:bg-[#0F172A] sm:p-6 lg:col-span-5"
         >
           <div>
-            <h2 className="text-base font-bold tracking-tight text-slate-900">
+            <h2 className="text-base font-bold tracking-tight text-slate-900 dark:text-slate-100">
               {t.admin.sections.dualModeTitle}
             </h2>
-            <p className="mt-0.5 text-xs text-slate-500">
+            <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
               {t.admin.sections.dualModeSubtitle}
             </p>
           </div>
@@ -773,29 +779,29 @@ export function AdminOverviewView() {
           />
 
           {/* Per-domain Casual vs Serious split bars */}
-          <div className="space-y-3 border-t border-[#E2E8F0] pt-4">
+          <div className="space-y-3 border-t border-[#E2E8F0] pt-4 dark:border-[#1F2E4A]">
             <div className="space-y-1">
               <div className="flex items-center justify-between text-xs">
-                <span className="font-semibold text-slate-700">
+                <span className="font-semibold text-slate-700 dark:text-slate-200">
                   {t.admin.labels.eventsLabel}
                 </span>
-                <span className="tabular-nums text-slate-500">
-                  <strong className="text-teal-700">
+                <span className="tabular-nums text-slate-500 dark:text-slate-400">
+                  <strong className="text-teal-700 dark:text-teal-300">
                     {stats.events.casual}
                   </strong>{" "}
                   /{" "}
-                  <strong className="text-indigo-700">
+                  <strong className="text-indigo-700 dark:text-indigo-300">
                     {stats.events.serious}
                   </strong>
                 </span>
               </div>
-              <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-indigo-100">
+              <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-indigo-100 dark:bg-indigo-950">
                 <div
-                  className="h-full bg-[#0D9488] transition-[width] duration-300 motion-reduce:transition-none"
+                  className="h-full bg-[#0D9488] transition-[width] duration-300 dark:bg-teal-400 motion-reduce:transition-none"
                   style={{ width: `${casualEventPct}%` }}
                 />
                 <div
-                  className="h-full bg-[#4338CA] transition-[width] duration-300 motion-reduce:transition-none"
+                  className="h-full bg-[#4338CA] transition-[width] duration-300 dark:bg-indigo-400 motion-reduce:transition-none"
                   style={{ width: `${100 - casualEventPct}%` }}
                 />
               </div>
@@ -803,26 +809,26 @@ export function AdminOverviewView() {
 
             <div className="space-y-1">
               <div className="flex items-center justify-between text-xs">
-                <span className="font-semibold text-slate-700">
+                <span className="font-semibold text-slate-700 dark:text-slate-200">
                   {t.admin.labels.connectLabel}
                 </span>
-                <span className="tabular-nums text-slate-500">
-                  <strong className="text-teal-700">
+                <span className="tabular-nums text-slate-500 dark:text-slate-400">
+                  <strong className="text-teal-700 dark:text-teal-300">
                     {stats.connect.casual}
                   </strong>{" "}
                   /{" "}
-                  <strong className="text-indigo-700">
+                  <strong className="text-indigo-700 dark:text-indigo-300">
                     {stats.connect.serious}
                   </strong>
                 </span>
               </div>
-              <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-indigo-100">
+              <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-indigo-100 dark:bg-indigo-950">
                 <div
-                  className="h-full bg-[#0D9488] transition-[width] duration-300 motion-reduce:transition-none"
+                  className="h-full bg-[#0D9488] transition-[width] duration-300 dark:bg-teal-400 motion-reduce:transition-none"
                   style={{ width: `${casualConnectPct}%` }}
                 />
                 <div
-                  className="h-full bg-[#4338CA] transition-[width] duration-300 motion-reduce:transition-none"
+                  className="h-full bg-[#4338CA] transition-[width] duration-300 dark:bg-indigo-400 motion-reduce:transition-none"
                   style={{ width: `${100 - casualConnectPct}%` }}
                 />
               </div>
@@ -830,8 +836,8 @@ export function AdminOverviewView() {
           </div>
 
           {/* Event Status Distribution */}
-          <div className="space-y-2 border-t border-[#E2E8F0] pt-4">
-            <h3 className="text-xs font-bold text-slate-900">
+          <div className="space-y-2 border-t border-[#E2E8F0] pt-4 dark:border-[#1F2E4A]">
+            <h3 className="text-xs font-bold text-slate-900 dark:text-slate-100">
               {t.admin.labels.eventStatusHeading}
             </h3>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -840,25 +846,25 @@ export function AdminOverviewView() {
                   key: "upcoming",
                   label: t.admin.labels.upcoming,
                   value: stats.events.upcoming,
-                  tone: "bg-blue-50 text-[#17468C]",
+                  tone: "bg-blue-50 text-[#17468C] dark:bg-[#17468C]/30 dark:text-[#93C5FD]",
                 },
                 {
                   key: "ongoing",
                   label: t.admin.labels.ongoing,
                   value: stats.events.ongoing,
-                  tone: "bg-emerald-50 text-emerald-800",
+                  tone: "bg-emerald-50 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300",
                 },
                 {
                   key: "ended",
                   label: t.admin.labels.ended,
                   value: stats.events.ended,
-                  tone: "bg-slate-100 text-slate-700",
+                  tone: "bg-slate-100 text-slate-700 dark:bg-[#17223B] dark:text-slate-300",
                 },
                 {
                   key: "cancelled",
                   label: t.admin.labels.cancelled,
                   value: stats.events.cancelled,
-                  tone: "bg-rose-50 text-rose-700",
+                  tone: "bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300",
                 },
               ].map((st) => (
                 <div
@@ -875,8 +881,8 @@ export function AdminOverviewView() {
           </div>
 
           {/* Connect Request Funnel */}
-          <div className="space-y-2 border-t border-[#E2E8F0] pt-4">
-            <h3 className="text-xs font-bold text-slate-900">
+          <div className="space-y-2 border-t border-[#E2E8F0] pt-4 dark:border-[#1F2E4A]">
+            <h3 className="text-xs font-bold text-slate-900 dark:text-slate-100">
               {t.admin.labels.connectFunnelHeading}
             </h3>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -885,25 +891,25 @@ export function AdminOverviewView() {
                   key: "pending",
                   label: t.admin.labels.pending,
                   value: stats.connect.pendingRequests,
-                  tone: "bg-amber-50 text-amber-800",
+                  tone: "bg-amber-50 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300",
                 },
                 {
                   key: "accepted",
                   label: t.admin.labels.accepted,
                   value: stats.connect.acceptedRequests,
-                  tone: "bg-emerald-50 text-emerald-800",
+                  tone: "bg-emerald-50 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300",
                 },
                 {
                   key: "rejected",
                   label: t.admin.labels.rejected,
                   value: stats.connect.rejectedRequests,
-                  tone: "bg-rose-50 text-rose-700",
+                  tone: "bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300",
                 },
                 {
                   key: "withdrawn",
                   label: t.admin.labels.withdrawn,
                   value: stats.connect.withdrawnRequests,
-                  tone: "bg-slate-100 text-slate-700",
+                  tone: "bg-slate-100 text-slate-700 dark:bg-[#17223B] dark:text-slate-300",
                 },
               ].map((st) => (
                 <div
@@ -923,52 +929,52 @@ export function AdminOverviewView() {
         {/* Right: Cross-Faculty Reach + Faculty & Year Demographics */}
         <div
           data-testid="admin-cross-faculty-card"
-          className="space-y-5 rounded-2xl border border-[#E2E8F0] bg-white p-5 sm:p-6 lg:col-span-7"
+          className="space-y-5 rounded-2xl border border-[#E2E8F0] bg-white p-5 dark:border-[#1F2E4A] dark:bg-[#0F172A] sm:p-6 lg:col-span-7"
         >
           <div>
-            <h2 className="text-base font-bold tracking-tight text-slate-900">
+            <h2 className="text-base font-bold tracking-tight text-slate-900 dark:text-slate-100">
               {t.admin.sections.crossFacultyTitle}
             </h2>
-            <p className="mt-0.5 text-xs text-slate-500">
+            <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
               {t.admin.sections.crossFacultySubtitle}
             </p>
           </div>
 
           {/* 3 Cross-Faculty Highlight Tiles */}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3.5">
-              <p className="text-[11px] font-semibold text-slate-500">
+            <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 dark:border-[#1F2E4A] dark:bg-[#17223B]">
+              <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                 {t.admin.labels.crossFacultyEventRate}
               </p>
-              <p className="mt-1 text-2xl font-bold tabular-nums text-[#17468C]">
+              <p className="mt-1 text-2xl font-bold tabular-nums text-[#17468C] dark:text-[#60A5FA]">
                 {stats.crossFacultyMetrics.crossFacultyEventParticipationRate}%
               </p>
-              <p className="mt-0.5 text-[11px] tabular-nums text-slate-500">
+              <p className="mt-0.5 text-[11px] tabular-nums text-slate-500 dark:text-slate-400">
                 {stats.crossFacultyMetrics.crossFacultyEventsCount} /{" "}
                 {stats.events.total} {t.admin.labels.eventsLabel}
               </p>
             </div>
 
-            <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3.5">
-              <p className="text-[11px] font-semibold text-slate-500">
+            <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 dark:border-[#1F2E4A] dark:bg-[#17223B]">
+              <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                 {t.admin.labels.multiFacultyCommunities}
               </p>
-              <p className="mt-1 text-2xl font-bold tabular-nums text-teal-700">
+              <p className="mt-1 text-2xl font-bold tabular-nums text-teal-700 dark:text-teal-300">
                 {stats.crossFacultyMetrics.multiFacultyCommunitiesCount}
               </p>
-              <p className="mt-0.5 text-[11px] tabular-nums text-slate-500">
+              <p className="mt-0.5 text-[11px] tabular-nums text-slate-500 dark:text-slate-400">
                 / {stats.communities.total} {t.nav.communities}
               </p>
             </div>
 
-            <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3.5">
-              <p className="text-[11px] font-semibold text-slate-500">
+            <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 dark:border-[#1F2E4A] dark:bg-[#17223B]">
+              <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                 {t.admin.labels.facultiesRepresented}
               </p>
-              <p className="mt-1 text-2xl font-bold tabular-nums text-[#A5812D]">
+              <p className="mt-1 text-2xl font-bold tabular-nums text-[#A5812D] dark:text-[#FAC334]">
                 {stats.crossFacultyMetrics.uniqueFacultiesRepresented}
               </p>
-              <p className="mt-0.5 text-[11px] text-slate-500">
+              <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
                 {t.admin.kpis.facultiesUnit}
               </p>
             </div>
@@ -976,7 +982,7 @@ export function AdminOverviewView() {
 
           {/* Students by Faculty */}
           <div className="space-y-2.5">
-            <h3 className="text-xs font-bold text-slate-900">
+            <h3 className="text-xs font-bold text-slate-900 dark:text-slate-100">
               {t.admin.labels.usersByFaculty}
             </h3>
             <HorizontalBarBreakdown
@@ -988,13 +994,13 @@ export function AdminOverviewView() {
               total={stats.users.total}
               maxItems={7}
               emptyLabel={t.admin.labels.noDataYet}
-              barColorClass="bg-[#17468C]"
+              barColorClass="bg-[#17468C] dark:bg-[#3B82F6]"
             />
           </div>
 
           {/* Compact Students by Academic Year (1–6) Mini-Bars */}
-          <div className="space-y-2.5 border-t border-[#E2E8F0] pt-4">
-            <h3 className="text-xs font-bold text-slate-900">
+          <div className="space-y-2.5 border-t border-[#E2E8F0] pt-4 dark:border-[#1F2E4A]">
+            <h3 className="text-xs font-bold text-slate-900 dark:text-slate-100">
               {t.admin.labels.usersByYear}
             </h3>
             <div className="grid grid-cols-6 gap-2">
@@ -1006,18 +1012,18 @@ export function AdminOverviewView() {
                 return (
                   <div
                     key={yb.year}
-                    className="flex flex-col items-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-2 py-2.5"
+                    className="flex flex-col items-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-2 py-2.5 dark:border-[#1F2E4A] dark:bg-[#17223B]"
                   >
-                    <span className="text-xs font-bold tabular-nums text-slate-900">
+                    <span className="text-xs font-bold tabular-nums text-slate-900 dark:text-slate-100">
                       {yb.count}
                     </span>
                     <div className="flex h-12 w-full items-end justify-center">
                       <div
-                        className="w-5 rounded-t-md bg-[#17468C]/85 transition-[height] duration-300 motion-reduce:transition-none"
+                        className="w-5 rounded-t-md bg-[#17468C]/85 transition-[height] duration-300 dark:bg-[#3B82F6] motion-reduce:transition-none"
                         style={{ height: `${heightPct}%` }}
                       />
                     </div>
-                    <span className="text-[11px] font-semibold text-slate-500">
+                    <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                       {t.common.yearPrefix} {yb.year}
                     </span>
                   </div>
@@ -1033,8 +1039,8 @@ export function AdminOverviewView() {
          ==================================================================== */}
       <section className="grid grid-cols-1 gap-5 lg:grid-cols-3">
         {/* Events by Category */}
-        <article className="rounded-2xl border border-[#E2E8F0] bg-white p-5">
-          <h2 className="mb-4 text-base font-bold tracking-tight text-slate-900">
+        <article className="rounded-2xl border border-[#E2E8F0] bg-white p-5 dark:border-[#1F2E4A] dark:bg-[#0F172A]">
+          <h2 className="mb-4 text-base font-bold tracking-tight text-slate-900 dark:text-slate-100">
             {t.admin.sections.eventsByCategoryTitle}
           </h2>
           <HorizontalBarBreakdown
@@ -1042,41 +1048,41 @@ export function AdminOverviewView() {
             total={stats.events.total}
             maxItems={7}
             emptyLabel={t.admin.labels.noDataYet}
-            barColorClass="bg-teal-600"
+            barColorClass="bg-teal-600 dark:bg-teal-400"
           />
         </article>
 
         {/* Top Communities */}
         <article
           data-testid="admin-top-communities"
-          className="rounded-2xl border border-[#E2E8F0] bg-white p-5"
+          className="rounded-2xl border border-[#E2E8F0] bg-white p-5 dark:border-[#1F2E4A] dark:bg-[#0F172A]"
         >
-          <h2 className="mb-4 text-base font-bold tracking-tight text-slate-900">
+          <h2 className="mb-4 text-base font-bold tracking-tight text-slate-900 dark:text-slate-100">
             {t.admin.sections.topCommunitiesTitle}
           </h2>
           {stats.topCommunities.length === 0 ? (
-            <p className="py-6 text-center text-xs text-slate-500">
+            <p className="py-6 text-center text-xs text-slate-500 dark:text-slate-400">
               {t.admin.labels.noDataYet}
             </p>
           ) : (
-            <ul className="divide-y divide-[#EEF2F7]">
+            <ul className="divide-y divide-[#EEF2F7] dark:divide-[#1F2E4A]">
               {stats.topCommunities.slice(0, 6).map((comm, idx) => (
                 <li
                   key={comm.id}
                   className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0"
                 >
                   <div className="flex min-w-0 items-center gap-2.5">
-                    <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-[11px] font-bold tabular-nums text-emerald-700">
+                    <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-[11px] font-bold tabular-nums text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
                       {idx + 1}
                     </span>
                     <div className="min-w-0">
                       <Link
                         href={`/communities/${encodeURIComponent(comm.slug)}`}
-                        className="block truncate text-xs font-semibold text-slate-900 hover:text-[#17468C] hover:underline"
+                        className="block truncate text-xs font-semibold text-slate-900 hover:text-[#17468C] hover:underline dark:text-slate-100 dark:hover:text-[#60A5FA]"
                       >
                         {comm.name}
                       </Link>
-                      <p className="truncate text-[11px] text-slate-500">
+                      <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
                         {t.communities.categories[
                           comm.category as CommunityCategory
                         ] ?? comm.category}{" "}
@@ -1085,13 +1091,13 @@ export function AdminOverviewView() {
                     </div>
                   </div>
                   <div className="shrink-0 text-right">
-                    <p className="text-xs font-bold tabular-nums text-slate-900">
+                    <p className="text-xs font-bold tabular-nums text-slate-900 dark:text-slate-100">
                       {comm.memberCount}{" "}
-                      <span className="font-normal text-slate-500">
+                      <span className="font-normal text-slate-500 dark:text-slate-400">
                         {t.admin.labels.membersUnit}
                       </span>
                     </p>
-                    <p className="text-[11px] tabular-nums text-slate-500">
+                    <p className="text-[11px] tabular-nums text-slate-500 dark:text-slate-400">
                       {comm.postCount} {t.admin.labels.postsShort}
                     </p>
                   </div>
@@ -1102,8 +1108,8 @@ export function AdminOverviewView() {
         </article>
 
         {/* Messaging & Media Breakdown */}
-        <article className="space-y-4 rounded-2xl border border-[#E2E8F0] bg-white p-5">
-          <h2 className="text-base font-bold tracking-tight text-slate-900">
+        <article className="space-y-4 rounded-2xl border border-[#E2E8F0] bg-white p-5 dark:border-[#1F2E4A] dark:bg-[#0F172A]">
+          <h2 className="text-base font-bold tracking-tight text-slate-900 dark:text-slate-100">
             {t.admin.sections.messagingMediaTitle}
           </h2>
 
@@ -1133,21 +1139,21 @@ export function AdminOverviewView() {
             emptyLabel={t.admin.labels.noDataYet}
           />
 
-          <div className="space-y-2.5 border-t border-[#E2E8F0] pt-4 text-xs">
+          <div className="space-y-2.5 border-t border-[#E2E8F0] pt-4 text-xs dark:border-[#1F2E4A]">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-slate-600">
+              <span className="text-slate-600 dark:text-slate-400">
                 {t.admin.labels.photoMessageShare}
               </span>
-              <span className="font-bold tabular-nums text-slate-900">
+              <span className="font-bold tabular-nums text-slate-900 dark:text-slate-100">
                 {stats.chat.photoMessages} / {stats.chat.totalMessages} (
                 {photoSharePct}%)
               </span>
             </div>
             <div className="flex items-center justify-between gap-2">
-              <span className="text-slate-600">
+              <span className="text-slate-600 dark:text-slate-400">
                 {t.admin.labels.storageFootprint}
               </span>
-              <span className="font-bold tabular-nums text-slate-900">
+              <span className="font-bold tabular-nums text-slate-900 dark:text-slate-100">
                 {formatBytes(stats.media.estimatedStorageBytes)} (
                 {stats.media.totalMediaBlobs} {t.admin.kpis.blobsStoredUnit})
               </span>
@@ -1161,9 +1167,9 @@ export function AdminOverviewView() {
          ==================================================================== */}
       <section className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         {/* Left: Logs by Category + Severity Mix + Locale Split */}
-        <div className="space-y-5 rounded-2xl border border-[#E2E8F0] bg-white p-5 sm:p-6 lg:col-span-5">
+        <div className="space-y-5 rounded-2xl border border-[#E2E8F0] bg-white p-5 dark:border-[#1F2E4A] dark:bg-[#0F172A] sm:p-6 lg:col-span-5">
           <div className="space-y-3">
-            <h2 className="text-base font-bold tracking-tight text-slate-900">
+            <h2 className="text-base font-bold tracking-tight text-slate-900 dark:text-slate-100">
               {t.admin.sections.logsBreakdownTitle}
             </h2>
             <HorizontalBarBreakdown
@@ -1171,33 +1177,33 @@ export function AdminOverviewView() {
               total={stats.logs.total}
               maxItems={8}
               emptyLabel={t.admin.labels.noDataYet}
-              barColorClass="bg-slate-800"
+              barColorClass="bg-slate-800 dark:bg-sky-400"
             />
           </div>
 
-          <div className="space-y-2 border-t border-[#E2E8F0] pt-4">
-            <h3 className="text-xs font-bold text-slate-900">
+          <div className="space-y-2 border-t border-[#E2E8F0] pt-4 dark:border-[#1F2E4A]">
+            <h3 className="text-xs font-bold text-slate-900 dark:text-slate-100">
               {t.admin.labels.severityHeading}
             </h3>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold tabular-nums text-slate-700">
-                <span className="size-2 rounded-full bg-slate-500" />
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold tabular-nums text-slate-700 dark:bg-[#17223B] dark:text-slate-200">
+                <span className="size-2 rounded-full bg-slate-500 dark:bg-slate-400" />
                 {t.admin.auditSeverities.info}: {stats.logs.bySeverity.info}
               </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold tabular-nums text-amber-800">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold tabular-nums text-amber-800 dark:bg-amber-500/15 dark:text-amber-300">
                 <span className="size-2 rounded-full bg-amber-500" />
                 {t.admin.auditSeverities.warn}: {stats.logs.bySeverity.warn}
               </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-3 py-1 text-xs font-semibold tabular-nums text-rose-700">
-                <span className="size-2 rounded-full bg-rose-600" />
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-3 py-1 text-xs font-semibold tabular-nums text-rose-700 dark:bg-rose-500/15 dark:text-rose-300">
+                <span className="size-2 rounded-full bg-rose-600 dark:bg-rose-400" />
                 {t.admin.auditSeverities.critical}:{" "}
                 {stats.logs.bySeverity.critical}
               </span>
             </div>
           </div>
 
-          <div className="space-y-3 border-t border-[#E2E8F0] pt-4">
-            <h3 className="text-xs font-bold text-slate-900">
+          <div className="space-y-3 border-t border-[#E2E8F0] pt-4 dark:border-[#1F2E4A]">
+            <h3 className="text-xs font-bold text-slate-900 dark:text-slate-100">
               {t.admin.sections.localeSplitTitle}
             </h3>
             <DonutBreakdownChart
@@ -1231,33 +1237,33 @@ export function AdminOverviewView() {
           {/* Top Visited Routes */}
           <article
             data-testid="admin-top-routes"
-            className="flex flex-col rounded-2xl border border-[#E2E8F0] bg-white p-5"
+            className="flex flex-col rounded-2xl border border-[#E2E8F0] bg-white p-5 dark:border-[#1F2E4A] dark:bg-[#0F172A]"
           >
-            <h2 className="mb-3 text-base font-bold tracking-tight text-slate-900">
+            <h2 className="mb-3 text-base font-bold tracking-tight text-slate-900 dark:text-slate-100">
               {t.admin.sections.topRoutesTitle}
             </h2>
             {stats.logs.topRoutes.length === 0 ? (
-              <p className="py-8 text-center text-xs text-slate-500">
+              <p className="py-8 text-center text-xs text-slate-500 dark:text-slate-400">
                 {t.admin.labels.noDataYet}
               </p>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead>
-                    <tr className="border-b border-[#E2E8F0] text-[11px] font-semibold text-slate-500">
+                    <tr className="border-b border-[#E2E8F0] text-[11px] font-semibold text-slate-500 dark:border-[#1F2E4A] dark:text-slate-400">
                       <th className="pb-2">{t.admin.labels.routeColumn}</th>
                       <th className="pb-2 text-right">
                         {t.admin.labels.visitsColumn}
                       </th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#EEF2F7]">
+                  <tbody className="divide-y divide-[#EEF2F7] dark:divide-[#1F2E4A]">
                     {stats.logs.topRoutes.map((r) => (
                       <tr key={r.key}>
-                        <td className="max-w-[180px] truncate py-2.5 pr-2 font-mono text-[11px] font-medium text-slate-800">
+                        <td className="max-w-[180px] truncate py-2.5 pr-2 font-mono text-[11px] font-medium text-slate-800 dark:text-slate-200">
                           {r.key}
                         </td>
-                        <td className="py-2.5 text-right font-bold tabular-nums text-[#17468C]">
+                        <td className="py-2.5 text-right font-bold tabular-nums text-[#17468C] dark:text-[#60A5FA]">
                           {r.count}
                         </td>
                       </tr>
@@ -1271,18 +1277,18 @@ export function AdminOverviewView() {
           {/* Top Search Queries */}
           <article
             data-testid="admin-top-searches"
-            className="flex flex-col rounded-2xl border border-[#E2E8F0] bg-white p-5"
+            className="flex flex-col rounded-2xl border border-[#E2E8F0] bg-white p-5 dark:border-[#1F2E4A] dark:bg-[#0F172A]"
           >
-            <h2 className="mb-3 text-base font-bold tracking-tight text-slate-900">
+            <h2 className="mb-3 text-base font-bold tracking-tight text-slate-900 dark:text-slate-100">
               {t.admin.sections.topSearchesTitle}
             </h2>
             {stats.logs.topSearchQueries.length === 0 ? (
               <div className="flex flex-1 flex-col items-center justify-center py-8 text-center">
                 <Search
-                  className="mb-2 size-6 text-slate-300"
+                  className="mb-2 size-6 text-slate-300 dark:text-slate-600"
                   aria-hidden="true"
                 />
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-slate-500 dark:text-slate-400">
                   {t.admin.labels.noSearchesYet}
                 </p>
               </div>
@@ -1290,20 +1296,20 @@ export function AdminOverviewView() {
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead>
-                    <tr className="border-b border-[#E2E8F0] text-[11px] font-semibold text-slate-500">
+                    <tr className="border-b border-[#E2E8F0] text-[11px] font-semibold text-slate-500 dark:border-[#1F2E4A] dark:text-slate-400">
                       <th className="pb-2">{t.admin.labels.queryColumn}</th>
                       <th className="pb-2 text-right">
                         {t.admin.labels.hitsColumn}
                       </th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#EEF2F7]">
+                  <tbody className="divide-y divide-[#EEF2F7] dark:divide-[#1F2E4A]">
                     {stats.logs.topSearchQueries.map((q) => (
                       <tr key={q.key}>
-                        <td className="max-w-[170px] truncate py-2.5 pr-2 font-medium text-slate-800">
+                        <td className="max-w-[170px] truncate py-2.5 pr-2 font-medium text-slate-800 dark:text-slate-200">
                           “{q.key}”
                         </td>
-                        <td className="py-2.5 text-right font-bold tabular-nums text-teal-700">
+                        <td className="py-2.5 text-right font-bold tabular-nums text-teal-700 dark:text-teal-300">
                           {q.count}
                         </td>
                       </tr>
@@ -1325,15 +1331,15 @@ export function AdminOverviewView() {
           {/* Reports Summary Card */}
           <article
             data-testid="admin-reports-summary"
-            className="space-y-4 rounded-2xl border border-[#E2E8F0] bg-white p-5"
+            className="space-y-4 rounded-2xl border border-[#E2E8F0] bg-white p-5 dark:border-[#1F2E4A] dark:bg-[#0F172A]"
           >
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-base font-bold tracking-tight text-slate-900">
+              <h2 className="text-base font-bold tracking-tight text-slate-900 dark:text-slate-100">
                 {t.admin.sections.reportsSummaryTitle}
               </h2>
               <Link
                 href={`${ADMIN_BASE_PATH}/reports`}
-                className="inline-flex items-center gap-1 text-xs font-semibold text-[#17468C] hover:underline"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-[#17468C] hover:underline dark:text-[#60A5FA]"
               >
                 <span>{t.admin.labels.openReportsQueue}</span>
                 <ArrowRight className="size-3.5" aria-hidden="true" />
@@ -1347,25 +1353,25 @@ export function AdminOverviewView() {
                   key: "open",
                   label: t.reports.statuses.open,
                   value: stats.reports.open,
-                  tone: "bg-rose-50 text-rose-700",
+                  tone: "bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300",
                 },
                 {
                   key: "investigating",
                   label: t.reports.statuses.investigating,
                   value: stats.reports.investigating,
-                  tone: "bg-amber-50 text-amber-800",
+                  tone: "bg-amber-50 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300",
                 },
                 {
                   key: "resolved",
                   label: t.reports.statuses.resolved,
                   value: stats.reports.resolved,
-                  tone: "bg-emerald-50 text-emerald-800",
+                  tone: "bg-emerald-50 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300",
                 },
                 {
                   key: "dismissed",
                   label: t.reports.statuses.dismissed,
                   value: stats.reports.dismissed,
-                  tone: "bg-slate-100 text-slate-700",
+                  tone: "bg-slate-100 text-slate-700 dark:bg-[#17223B] dark:text-slate-300",
                 },
               ].map((st) => (
                 <div
@@ -1379,8 +1385,8 @@ export function AdminOverviewView() {
             </div>
 
             {/* By Priority */}
-            <div className="space-y-1.5 border-t border-[#E2E8F0] pt-3">
-              <p className="text-[11px] font-bold text-slate-500">
+            <div className="space-y-1.5 border-t border-[#E2E8F0] pt-3 dark:border-[#1F2E4A]">
+              <p className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
                 {t.admin.labels.byPriority}
               </p>
               <div className="flex flex-wrap gap-1.5">
@@ -1390,12 +1396,12 @@ export function AdminOverviewView() {
                     className={cn(
                       "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold tabular-nums",
                       p === "critical"
-                        ? "bg-rose-100 text-rose-800"
+                        ? "bg-rose-100 text-rose-800 dark:bg-rose-500/20 dark:text-rose-300"
                         : p === "high"
-                          ? "bg-orange-100 text-orange-800"
+                          ? "bg-orange-100 text-orange-800 dark:bg-orange-500/20 dark:text-orange-300"
                           : p === "medium"
-                            ? "bg-amber-100 text-amber-800"
-                            : "bg-slate-100 text-slate-700",
+                            ? "bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300"
+                            : "bg-slate-100 text-slate-700 dark:bg-[#17223B] dark:text-slate-300",
                     )}
                   >
                     {t.reports.priorities[p]}: {stats.reports.byPriority[p]}
@@ -1405,9 +1411,9 @@ export function AdminOverviewView() {
             </div>
 
             {/* By Reason & Target Type */}
-            <div className="grid grid-cols-1 gap-3 border-t border-[#E2E8F0] pt-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 border-t border-[#E2E8F0] pt-3 dark:border-[#1F2E4A] sm:grid-cols-2">
               <div className="space-y-1.5">
-                <p className="text-[11px] font-bold text-slate-500">
+                <p className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
                   {t.admin.labels.byReason}
                 </p>
                 <ul className="space-y-1 text-xs">
@@ -1416,10 +1422,10 @@ export function AdminOverviewView() {
                       key={reason}
                       className="flex items-center justify-between gap-2"
                     >
-                      <span className="truncate text-slate-600">
+                      <span className="truncate text-slate-600 dark:text-slate-300">
                         {t.reports.reasons[reason].label}
                       </span>
-                      <span className="shrink-0 font-bold tabular-nums text-slate-900">
+                      <span className="shrink-0 font-bold tabular-nums text-slate-900 dark:text-slate-100">
                         {count}
                       </span>
                     </li>
@@ -1428,7 +1434,7 @@ export function AdminOverviewView() {
               </div>
 
               <div className="space-y-1.5">
-                <p className="text-[11px] font-bold text-slate-500">
+                <p className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
                   {t.admin.labels.byTarget}
                 </p>
                 <ul className="space-y-1 text-xs">
@@ -1437,10 +1443,10 @@ export function AdminOverviewView() {
                       key={target}
                       className="flex items-center justify-between gap-2"
                     >
-                      <span className="truncate text-slate-600">
+                      <span className="truncate text-slate-600 dark:text-slate-300">
                         {t.reports.targetTypes[target]}
                       </span>
-                      <span className="shrink-0 font-bold tabular-nums text-slate-900">
+                      <span className="shrink-0 font-bold tabular-nums text-slate-900 dark:text-slate-100">
                         {count}
                       </span>
                     </li>
@@ -1453,17 +1459,17 @@ export function AdminOverviewView() {
           {/* Top Active Students Leaderboard */}
           <article
             data-testid="admin-top-users"
-            className="rounded-2xl border border-[#E2E8F0] bg-white p-5"
+            className="rounded-2xl border border-[#E2E8F0] bg-white p-5 dark:border-[#1F2E4A] dark:bg-[#0F172A]"
           >
-            <h2 className="mb-3 text-base font-bold tracking-tight text-slate-900">
+            <h2 className="mb-3 text-base font-bold tracking-tight text-slate-900 dark:text-slate-100">
               {t.admin.sections.topActiveUsersTitle}
             </h2>
             {stats.topActiveUsers.length === 0 ? (
-              <p className="py-6 text-center text-xs text-slate-500">
+              <p className="py-6 text-center text-xs text-slate-500 dark:text-slate-400">
                 {t.admin.labels.noDataYet}
               </p>
             ) : (
-              <ul className="divide-y divide-[#EEF2F7]">
+              <ul className="divide-y divide-[#EEF2F7] dark:divide-[#1F2E4A]">
                 {stats.topActiveUsers.slice(0, 6).map((user, idx) => (
                   <LeaderboardUserRow
                     key={user.id}
@@ -1480,7 +1486,7 @@ export function AdminOverviewView() {
         {/* Right Column: Live Recent Audit Log Stream */}
         <article
           data-testid="admin-recent-audit-stream"
-          className="flex flex-col rounded-2xl border border-[#E2E8F0] bg-white p-5 sm:p-6 lg:col-span-7"
+          className="flex flex-col rounded-2xl border border-[#E2E8F0] bg-white p-5 dark:border-[#1F2E4A] dark:bg-[#0F172A] sm:p-6 lg:col-span-7"
         >
           <div className="mb-4 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
@@ -1488,13 +1494,13 @@ export function AdminOverviewView() {
                 aria-hidden="true"
                 className="size-2 shrink-0 rounded-full bg-emerald-500"
               />
-              <h2 className="text-base font-bold tracking-tight text-slate-900">
+              <h2 className="text-base font-bold tracking-tight text-slate-900 dark:text-slate-100">
                 {t.admin.sections.recentAuditTitle}
               </h2>
             </div>
             <Link
               href={`${ADMIN_BASE_PATH}/logs`}
-              className="inline-flex items-center gap-1 text-xs font-semibold text-[#17468C] hover:underline"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-[#17468C] hover:underline dark:text-[#60A5FA]"
             >
               <span>{t.admin.labels.viewAllLogs}</span>
               <ArrowRight className="size-3.5" aria-hidden="true" />
@@ -1502,11 +1508,11 @@ export function AdminOverviewView() {
           </div>
 
           {recentLogs.length === 0 ? (
-            <p className="py-10 text-center text-xs text-slate-500">
+            <p className="py-10 text-center text-xs text-slate-500 dark:text-slate-400">
               {t.admin.labels.noDataYet}
             </p>
           ) : (
-            <ul className="divide-y divide-[#EEF2F7]">
+            <ul className="divide-y divide-[#EEF2F7] dark:divide-[#1F2E4A]">
               {recentLogs.map((log) => (
                 <li
                   key={log.id}
@@ -1521,35 +1527,35 @@ export function AdminOverviewView() {
                         className={cn(
                           "size-2 shrink-0 rounded-full",
                           log.severity === "critical"
-                            ? "bg-rose-600"
+                            ? "bg-rose-600 dark:bg-rose-400"
                             : log.severity === "warn"
                               ? "bg-amber-500"
                               : "bg-emerald-500",
                         )}
                       />
-                      <span className="rounded-full bg-[#F1F5F9] px-2 py-0.5 text-[10px] font-semibold text-slate-700">
+                      <span className="rounded-full bg-[#F1F5F9] px-2 py-0.5 text-[10px] font-semibold text-slate-700 dark:bg-[#17223B] dark:text-slate-300">
                         {t.admin.auditCategories[log.category]}
                       </span>
-                      <code className="rounded bg-[#EEF4FC] px-1.5 py-0.5 font-mono text-[11px] font-semibold text-[#17468C]">
+                      <code className="rounded bg-[#EEF4FC] px-1.5 py-0.5 font-mono text-[11px] font-semibold text-[#17468C] dark:bg-[#17468C]/35 dark:text-[#93C5FD]">
                         {log.action}
                       </code>
                     </div>
 
-                    <p className="truncate text-xs text-slate-700">
-                      <span className="font-semibold text-slate-900">
+                    <p className="truncate text-xs text-slate-700 dark:text-slate-300">
+                      <span className="font-semibold text-slate-900 dark:text-slate-100">
                         {log.actorName ||
                           (log.actorId === "system"
                             ? t.admin.labels.systemActor
                             : log.actorId || t.admin.labels.systemActor)}
                       </span>
                       {log.actorFaculty && (
-                        <span className="text-slate-500">
+                        <span className="text-slate-500 dark:text-slate-400">
                           {" "}
                           · {log.actorFaculty}
                         </span>
                       )}
                       {log.targetLabel && (
-                        <span className="text-slate-600">
+                        <span className="text-slate-600 dark:text-slate-400">
                           {" "}
                           — {log.targetLabel}
                         </span>
@@ -1557,15 +1563,15 @@ export function AdminOverviewView() {
                     </p>
                   </div>
 
-                  <div className="flex shrink-0 flex-wrap items-center gap-2 text-[11px] text-slate-500 sm:flex-col sm:items-end sm:gap-0.5">
+                  <div className="flex shrink-0 flex-wrap items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400 sm:flex-col sm:items-end sm:gap-0.5">
                     <time
                       dateTime={log.timestamp}
-                      className="font-medium tabular-nums text-slate-600"
+                      className="font-medium tabular-nums text-slate-600 dark:text-slate-300"
                     >
                       {formatLogTimestamp(log.timestamp, locale)}
                     </time>
                     {log.route && (
-                      <span className="max-w-[180px] truncate font-mono text-[10px] text-slate-400">
+                      <span className="max-w-[180px] truncate font-mono text-[10px] text-slate-400 dark:text-slate-500">
                         {log.route}
                       </span>
                     )}

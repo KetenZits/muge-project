@@ -14,7 +14,7 @@ export function WelcomeView() {
   return (
     <div
       data-testid="welcome-page"
-      className="min-h-dvh w-full overflow-x-clip bg-[#F8FAFC] text-ink"
+      className="min-h-dvh w-full overflow-x-clip bg-[#F8FAFC] text-ink dark:bg-[#070D19]"
     >
       <WelcomePreloader />
       <WelcomeNavbar />

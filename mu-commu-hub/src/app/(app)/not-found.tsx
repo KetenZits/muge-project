@@ -12,7 +12,7 @@ export default function AppRouteNotFound() {
       data-testid="app-not-found"
       className="mx-auto flex max-w-lg flex-col items-center justify-center rounded-card border border-border-subtle bg-surface-card px-6 py-12 text-center shadow-2xs"
     >
-      <div className="mb-4 flex size-14 items-center justify-center rounded-2xl bg-brand-blue-tint text-brand-blue">
+      <div className="mb-4 flex size-14 items-center justify-center rounded-2xl bg-brand-blue-tint text-brand-blue dark:text-[#60A5FA]">
         <Compass className="size-7" aria-hidden="true" />
       </div>
 

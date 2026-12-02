@@ -107,7 +107,7 @@ const EDIT_OPEN_TO_ICONS: Record<OpenToOption, LucideIcon> = {
 type SectionKey = "identity" | "vibe" | "social";
 
 const INPUT_CLASS =
-  "h-11 w-full rounded-[12px] border border-[#D8E1EC] bg-[#F8FAFC]/60 text-sm text-slate-900 placeholder:text-slate-400 transition-colors hover:border-[#B6C5D8] focus:border-[#17468C] focus:bg-white motion-reduce:transition-none";
+  "h-11 w-full rounded-[12px] border border-[#D8E1EC] bg-[#F8FAFC]/60 text-sm text-slate-900 placeholder:text-slate-400 transition-colors hover:border-[#B6C5D8] focus:border-[#17468C] focus:bg-white dark:border-[#2A3B5C] dark:bg-[#17223B] dark:text-slate-100 dark:placeholder:text-slate-500 dark:hover:border-[#3B527A] dark:focus:border-[#60A5FA] dark:focus:bg-[#131D33] motion-reduce:transition-none";
 
 function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -375,11 +375,11 @@ function EditProfileForm({
       className="flex min-h-0 flex-1 flex-col"
     >
       {/* Sticky White Header + Quick-Jump Section Pills */}
-      <DialogHeader className="shrink-0 gap-0 border-b border-[#E5EBF2] bg-white px-5 pt-5 pb-3.5 pr-14 sm:px-6">
-        <DialogTitle className="text-lg font-bold tracking-tight text-slate-900">
+      <DialogHeader className="shrink-0 gap-0 border-b border-[#E5EBF2] bg-white px-5 pt-5 pb-3.5 pr-14 dark:border-[#1F2E4A] dark:bg-[#0F172A] sm:px-6">
+        <DialogTitle className="text-lg font-bold tracking-tight text-slate-900 dark:text-slate-100">
           {t.editProfile.modalTitle}
         </DialogTitle>
-        <DialogDescription className="mt-1 text-sm text-slate-500">
+        <DialogDescription className="mt-1 text-sm text-slate-500 dark:text-slate-400">
           {t.editProfile.modalDescription}
         </DialogDescription>
 
@@ -400,8 +400,8 @@ function EditProfileForm({
                 className={cn(
                   "inline-flex min-h-9 shrink-0 items-center whitespace-nowrap rounded-full px-3 text-xs font-semibold transition-colors",
                   active
-                    ? "bg-[#17468C] text-white"
-                    : "bg-[#F4F6F9] text-slate-600 hover:bg-slate-200/70 hover:text-slate-900",
+                    ? "bg-[#17468C] text-white dark:bg-[#2563EB]"
+                    : "bg-[#F4F6F9] text-slate-600 hover:bg-slate-200/70 hover:text-slate-900 dark:bg-[#17223B] dark:text-slate-300 dark:hover:bg-[#1E2D4D] dark:hover:text-slate-100",
                 )}
               >
                 {item.label}
@@ -419,14 +419,14 @@ function EditProfileForm({
         <section
           ref={identityRef}
           data-testid="edit-section-identity"
-          className="scroll-mt-4 space-y-5 rounded-2xl border border-[#E5EBF2] bg-white p-5"
+          className="scroll-mt-4 space-y-5 rounded-2xl border border-[#E5EBF2] bg-white p-5 dark:border-[#1F2E4A] dark:bg-[#0F172A]"
         >
-          <h3 className="text-sm font-bold tracking-tight text-slate-900">
+          <h3 className="text-sm font-bold tracking-tight text-slate-900 dark:text-slate-100">
             {t.editProfile.sectionIdentity}
           </h3>
 
           {/* Tactile Avatar Card Row */}
-          <div className="flex flex-wrap items-center gap-4 rounded-[12px] border border-[#E5EBF2] bg-[#F8FAFC]/70 p-3.5">
+          <div className="flex flex-wrap items-center gap-4 rounded-[12px] border border-[#E5EBF2] bg-[#F8FAFC]/70 p-3.5 dark:border-[#1F2E4A] dark:bg-[#131D33]">
             <input
               ref={fileInputRef}
               type="file"
@@ -443,9 +443,9 @@ function EditProfileForm({
               disabled={uploadingAvatar}
               onClick={() => fileInputRef.current?.click()}
               aria-label={t.editProfile.changeAvatar}
-              className="group relative shrink-0 rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#17468C]"
+              className="group relative shrink-0 rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#17468C] dark:focus-visible:outline-[#60A5FA]"
             >
-              <Avatar className="size-20 ring-4 ring-slate-100">
+              <Avatar className="size-20 ring-4 ring-slate-100 dark:ring-[#1F2E4A]">
                 {resolvedAvatarSrc && (
                   <AvatarImage
                     src={resolvedAvatarSrc}
@@ -453,7 +453,7 @@ function EditProfileForm({
                     data-testid="edit-profile-avatar-preview"
                   />
                 )}
-                <AvatarFallback className="bg-[#EAF1FC] text-lg font-bold text-[#17468C]">
+                <AvatarFallback className="bg-[#EAF1FC] text-lg font-bold text-[#17468C] dark:bg-[#17468C]/35 dark:text-[#93C5FD]">
                   {getInitials(watchedDisplayName || profile.displayName)}
                 </AvatarFallback>
               </Avatar>
@@ -471,10 +471,10 @@ function EditProfileForm({
 
             <div className="min-w-0 flex-1 space-y-2">
               <div>
-                <p className="text-sm font-semibold text-slate-900">
+                <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                   {t.editProfile.avatarLabel}
                 </p>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-slate-500 dark:text-slate-400">
                   {t.editProfile.avatarHint}
                 </p>
               </div>
@@ -483,7 +483,7 @@ function EditProfileForm({
                   type="button"
                   disabled={uploadingAvatar}
                   onClick={() => fileInputRef.current?.click()}
-                  className="inline-flex min-h-11 items-center gap-2 rounded-[12px] border border-[#D8E1EC] bg-white px-3.5 text-xs font-semibold text-slate-800 transition-colors hover:border-[#17468C]/40 hover:bg-[#EAF1FC]/50 hover:text-[#17468C] disabled:opacity-60"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-[12px] border border-[#D8E1EC] bg-white px-3.5 text-xs font-semibold text-slate-800 transition-colors hover:border-[#17468C]/40 hover:bg-[#EAF1FC]/50 hover:text-[#17468C] disabled:opacity-60 dark:border-[#2A3B5C] dark:bg-[#17223B] dark:text-slate-200 dark:hover:border-[#60A5FA]/50 dark:hover:bg-[#17468C]/35 dark:hover:text-[#93C5FD]"
                 >
                   {uploadingAvatar ? (
                     <LoaderCircle
@@ -504,7 +504,7 @@ function EditProfileForm({
                   <button
                     type="button"
                     onClick={handleRemoveAvatar}
-                    className="inline-flex min-h-11 items-center gap-1.5 rounded-[12px] px-3 text-xs font-semibold text-rose-600 transition-colors hover:bg-rose-50"
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-[12px] px-3 text-xs font-semibold text-rose-600 transition-colors hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-500/15"
                   >
                     <Trash2 className="size-3.5" aria-hidden="true" />
                     <span>{t.editProfile.removeAvatar}</span>
@@ -518,7 +518,7 @@ function EditProfileForm({
           <div className="space-y-1.5">
             <label
               htmlFor="edit-profile-display-name"
-              className="block text-sm leading-5 font-semibold text-slate-900"
+              className="block text-sm leading-5 font-semibold text-slate-900 dark:text-slate-100"
             >
               {t.editProfile.displayNameLabel}
             </label>
@@ -546,7 +546,7 @@ function EditProfileForm({
             <div className="flex items-center justify-between gap-2">
               <label
                 htmlFor="edit-profile-bio"
-                className="text-sm leading-5 font-semibold text-slate-900"
+                className="text-sm leading-5 font-semibold text-slate-900 dark:text-slate-100"
               >
                 {t.editProfile.bioLabel}
               </label>
@@ -554,8 +554,8 @@ function EditProfileForm({
                 className={cn(
                   "text-xs font-medium tabular-nums",
                   bioLength >= 360
-                    ? "font-semibold text-amber-700"
-                    : "text-slate-500",
+                    ? "font-semibold text-amber-700 dark:text-amber-300"
+                    : "text-slate-500 dark:text-slate-400",
                 )}
               >
                 {bioLength} / 400
@@ -568,7 +568,7 @@ function EditProfileForm({
               data-testid="edit-profile-bio"
               placeholder={t.editProfile.bioPlaceholder}
               {...register("bio")}
-              className="w-full rounded-[12px] border border-[#D8E1EC] bg-[#F8FAFC]/60 px-3.5 py-2.5 text-sm leading-relaxed text-slate-900 placeholder:text-slate-400 transition-colors hover:border-[#B6C5D8] focus:border-[#17468C] focus:bg-white"
+              className="w-full rounded-[12px] border border-[#D8E1EC] bg-[#F8FAFC]/60 px-3.5 py-2.5 text-sm leading-relaxed text-slate-900 placeholder:text-slate-400 transition-colors hover:border-[#B6C5D8] focus:border-[#17468C] focus:bg-white dark:border-[#2A3B5C] dark:bg-[#17223B] dark:text-slate-100 dark:placeholder:text-slate-500 dark:hover:border-[#3B527A] dark:focus:border-[#60A5FA] dark:focus:bg-[#131D33]"
             />
           </div>
 
@@ -577,7 +577,7 @@ function EditProfileForm({
             <div className="space-y-1.5">
               <label
                 htmlFor="edit-profile-faculty"
-                className="block text-sm leading-5 font-semibold text-slate-900"
+                className="block text-sm leading-5 font-semibold text-slate-900 dark:text-slate-100"
               >
                 {t.editProfile.facultyLabel}
               </label>
@@ -598,7 +598,7 @@ function EditProfileForm({
                   ))}
                 </select>
                 <ChevronDown
-                  className="pointer-events-none absolute top-1/2 right-3.5 size-4 -translate-y-1/2 text-slate-500"
+                  className="pointer-events-none absolute top-1/2 right-3.5 size-4 -translate-y-1/2 text-slate-500 dark:text-slate-400"
                   aria-hidden="true"
                 />
               </div>
@@ -612,7 +612,7 @@ function EditProfileForm({
             <div className="space-y-1.5">
               <label
                 htmlFor="edit-profile-major"
-                className="block text-sm leading-5 font-semibold text-slate-900"
+                className="block text-sm leading-5 font-semibold text-slate-900 dark:text-slate-100"
               >
                 {t.editProfile.majorLabel}
               </label>
@@ -636,7 +636,7 @@ function EditProfileForm({
           <div className="space-y-2">
             <span
               id="edit-profile-year-label"
-              className="block text-sm leading-5 font-semibold text-slate-900"
+              className="block text-sm leading-5 font-semibold text-slate-900 dark:text-slate-100"
             >
               {t.editProfile.yearLabel}
             </span>
@@ -669,8 +669,8 @@ function EditProfileForm({
                     className={cn(
                       "inline-flex min-h-11 items-center justify-center gap-1 rounded-[12px] border px-2 text-xs font-semibold tabular-nums transition-all sm:text-sm motion-reduce:transition-none",
                       selected
-                        ? "border-[#17468C] bg-[#17468C] text-white shadow-xs ring-2 ring-[#17468C]/20"
-                        : "border-[#E5EBF2] bg-white text-slate-800 hover:border-[#17468C]/40 hover:bg-[#EAF1FC]/60 hover:text-[#17468C]",
+                        ? "border-[#17468C] bg-[#17468C] text-white shadow-xs ring-2 ring-[#17468C]/20 dark:border-[#2563EB] dark:bg-[#2563EB] dark:ring-[#60A5FA]/25"
+                        : "border-[#E5EBF2] bg-white text-slate-800 hover:border-[#17468C]/40 hover:bg-[#EAF1FC]/60 hover:text-[#17468C] dark:border-[#1F2E4A] dark:bg-[#17223B] dark:text-slate-200 dark:hover:border-[#60A5FA]/50 dark:hover:bg-[#17468C]/35 dark:hover:text-[#93C5FD]",
                     )}
                   >
                     {selected && (
@@ -700,9 +700,9 @@ function EditProfileForm({
         <section
           ref={vibeRef}
           data-testid="edit-section-vibe"
-          className="scroll-mt-4 space-y-6 rounded-2xl border border-[#E5EBF2] bg-white p-5"
+          className="scroll-mt-4 space-y-6 rounded-2xl border border-[#E5EBF2] bg-white p-5 dark:border-[#1F2E4A] dark:bg-[#0F172A]"
         >
-          <h3 className="text-sm font-bold tracking-tight text-slate-900">
+          <h3 className="text-sm font-bold tracking-tight text-slate-900 dark:text-slate-100">
             {t.editProfile.sectionVibe}
           </h3>
 
@@ -737,7 +737,7 @@ function EditProfileForm({
           />
 
           {/* Interactive Skills Chip Editor (Mahidol Blue) */}
-          <div className="border-t border-[#E5EBF2] pt-5">
+          <div className="border-t border-[#E5EBF2] pt-5 dark:border-[#1F2E4A]">
             <TagChipInput
               id="edit-profile-skills"
               testIdPrefix="edit-profile-skills"
@@ -761,12 +761,12 @@ function EditProfileForm({
           </div>
 
           {/* Dual-Mode Grouped Open To Picker */}
-          <div className="space-y-4 border-t border-[#E5EBF2] pt-5">
+          <div className="space-y-4 border-t border-[#E5EBF2] pt-5 dark:border-[#1F2E4A]">
             <div>
-              <p className="text-sm font-semibold text-slate-900">
+              <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                 {t.editProfile.openToLabel}
               </p>
-              <p className="mt-0.5 text-xs text-slate-500">
+              <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
                 {t.editProfile.openToHint}
               </p>
             </div>
@@ -779,9 +779,9 @@ function EditProfileForm({
               <div className="flex items-center gap-2">
                 <span
                   aria-hidden="true"
-                  className="size-2 shrink-0 rounded-full bg-[#0D9488]"
+                  className="size-2 shrink-0 rounded-full bg-[#0D9488] dark:bg-teal-400"
                 />
-                <span className="text-xs font-semibold text-[#115E59]">
+                <span className="text-xs font-semibold text-[#115E59] dark:text-teal-300">
                   {t.onboarding.vibeGroupCasual}
                 </span>
               </div>
@@ -799,15 +799,15 @@ function EditProfileForm({
                       className={cn(
                         "inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition-all motion-reduce:transition-none",
                         selected
-                          ? "border-[#0D9488] bg-[#CCFBF1]/75 text-[#115E59] shadow-2xs"
-                          : "border-[#E2E8F0] bg-white text-slate-700 hover:border-[#0D9488]/50 hover:bg-[#CCFBF1]/25 hover:text-[#115E59]",
+                          ? "border-[#0D9488] bg-[#CCFBF1]/75 text-[#115E59] shadow-2xs dark:border-teal-500/50 dark:bg-teal-950/75 dark:text-teal-300"
+                          : "border-[#E2E8F0] bg-white text-slate-700 hover:border-[#0D9488]/50 hover:bg-[#CCFBF1]/25 hover:text-[#115E59] dark:border-[#1F2E4A] dark:bg-[#17223B] dark:text-slate-200 dark:hover:border-teal-400/50 dark:hover:bg-teal-950/40 dark:hover:text-teal-300",
                       )}
                     >
                       <Icon className="size-3.5 shrink-0" aria-hidden="true" />
                       <span>{t.connect.openToOptions[opt]}</span>
                       {selected && (
                         <Check
-                          className="size-3.5 shrink-0 stroke-[2.5] text-[#0D9488]"
+                          className="size-3.5 shrink-0 stroke-[2.5] text-[#0D9488] dark:text-teal-300"
                           aria-hidden="true"
                         />
                       )}
@@ -825,9 +825,9 @@ function EditProfileForm({
               <div className="flex items-center gap-2">
                 <span
                   aria-hidden="true"
-                  className="size-2 shrink-0 rounded-full bg-[#4338CA]"
+                  className="size-2 shrink-0 rounded-full bg-[#4338CA] dark:bg-indigo-400"
                 />
-                <span className="text-xs font-semibold text-[#312E81]">
+                <span className="text-xs font-semibold text-[#312E81] dark:text-indigo-300">
                   {t.onboarding.vibeGroupSerious}
                 </span>
               </div>
@@ -845,15 +845,15 @@ function EditProfileForm({
                       className={cn(
                         "inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition-all motion-reduce:transition-none",
                         selected
-                          ? "border-[#4338CA] bg-[#E0E7FF]/80 text-[#312E81] shadow-2xs"
-                          : "border-[#E2E8F0] bg-white text-slate-700 hover:border-[#4338CA]/50 hover:bg-[#E0E7FF]/30 hover:text-[#312E81]",
+                          ? "border-[#4338CA] bg-[#E0E7FF]/80 text-[#312E81] shadow-2xs dark:border-indigo-500/50 dark:bg-indigo-950/75 dark:text-indigo-300"
+                          : "border-[#E2E8F0] bg-white text-slate-700 hover:border-[#4338CA]/50 hover:bg-[#E0E7FF]/30 hover:text-[#312E81] dark:border-[#1F2E4A] dark:bg-[#17223B] dark:text-slate-200 dark:hover:border-indigo-400/50 dark:hover:bg-indigo-950/40 dark:hover:text-indigo-300",
                       )}
                     >
                       <Icon className="size-3.5 shrink-0" aria-hidden="true" />
                       <span>{t.connect.openToOptions[opt]}</span>
                       {selected && (
                         <Check
-                          className="size-3.5 shrink-0 stroke-[2.5] text-[#4338CA]"
+                          className="size-3.5 shrink-0 stroke-[2.5] text-[#4338CA] dark:text-indigo-300"
                           aria-hidden="true"
                         />
                       )}
@@ -871,9 +871,9 @@ function EditProfileForm({
         <section
           ref={socialRef}
           data-testid="edit-section-social"
-          className="scroll-mt-4 space-y-4 rounded-2xl border border-[#E5EBF2] bg-white p-5"
+          className="scroll-mt-4 space-y-4 rounded-2xl border border-[#E5EBF2] bg-white p-5 dark:border-[#1F2E4A] dark:bg-[#0F172A]"
         >
-          <h3 className="text-sm font-bold tracking-tight text-slate-900">
+          <h3 className="text-sm font-bold tracking-tight text-slate-900 dark:text-slate-100">
             {t.editProfile.socialLinksLabel}
           </h3>
 
@@ -882,14 +882,14 @@ function EditProfileForm({
             <div className="space-y-1.5">
               <label
                 htmlFor="social-instagram"
-                className="block text-xs font-semibold text-slate-700"
+                className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
               >
                 {t.editProfile.instagramLabel}
               </label>
               <div className="relative">
                 <span
                   aria-hidden="true"
-                  className="pointer-events-none absolute top-1/2 left-2.5 flex size-7 -translate-y-1/2 items-center justify-center rounded-lg bg-slate-100 text-slate-500"
+                  className="pointer-events-none absolute top-1/2 left-2.5 flex size-7 -translate-y-1/2 items-center justify-center rounded-lg bg-slate-100 text-slate-500 dark:bg-[#131D33] dark:text-slate-400"
                 >
                   <AtSign className="size-3.5" />
                 </span>
@@ -910,14 +910,14 @@ function EditProfileForm({
             <div className="space-y-1.5">
               <label
                 htmlFor="social-line"
-                className="block text-xs font-semibold text-slate-700"
+                className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
               >
                 {t.editProfile.lineLabel}
               </label>
               <div className="relative">
                 <span
                   aria-hidden="true"
-                  className="pointer-events-none absolute top-1/2 left-2.5 flex size-7 -translate-y-1/2 items-center justify-center rounded-lg bg-slate-100 text-slate-500"
+                  className="pointer-events-none absolute top-1/2 left-2.5 flex size-7 -translate-y-1/2 items-center justify-center rounded-lg bg-slate-100 text-slate-500 dark:bg-[#131D33] dark:text-slate-400"
                 >
                   <MessageCircle className="size-3.5" />
                 </span>
@@ -936,14 +936,14 @@ function EditProfileForm({
             <div className="space-y-1.5">
               <label
                 htmlFor="social-github"
-                className="block text-xs font-semibold text-slate-700"
+                className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
               >
                 {t.editProfile.githubLabel}
               </label>
               <div className="relative">
                 <span
                   aria-hidden="true"
-                  className="pointer-events-none absolute top-1/2 left-2.5 flex size-7 -translate-y-1/2 items-center justify-center rounded-lg bg-slate-100 text-slate-500"
+                  className="pointer-events-none absolute top-1/2 left-2.5 flex size-7 -translate-y-1/2 items-center justify-center rounded-lg bg-slate-100 text-slate-500 dark:bg-[#131D33] dark:text-slate-400"
                 >
                   <Code2 className="size-3.5" />
                 </span>
@@ -962,14 +962,14 @@ function EditProfileForm({
             <div className="space-y-1.5">
               <label
                 htmlFor="social-linkedin"
-                className="block text-xs font-semibold text-slate-700"
+                className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
               >
                 {t.editProfile.linkedinLabel}
               </label>
               <div className="relative">
                 <span
                   aria-hidden="true"
-                  className="pointer-events-none absolute top-1/2 left-2.5 flex size-7 -translate-y-1/2 items-center justify-center rounded-lg bg-slate-100 text-slate-500"
+                  className="pointer-events-none absolute top-1/2 left-2.5 flex size-7 -translate-y-1/2 items-center justify-center rounded-lg bg-slate-100 text-slate-500 dark:bg-[#131D33] dark:text-slate-400"
                 >
                   <Briefcase className="size-3.5" />
                 </span>
@@ -999,14 +999,14 @@ function EditProfileForm({
             <div className="space-y-1.5 sm:col-span-2">
               <label
                 htmlFor="social-portfolio"
-                className="block text-xs font-semibold text-slate-700"
+                className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
               >
                 {t.editProfile.portfolioLabel}
               </label>
               <div className="relative">
                 <span
                   aria-hidden="true"
-                  className="pointer-events-none absolute top-1/2 left-2.5 flex size-7 -translate-y-1/2 items-center justify-center rounded-lg bg-slate-100 text-slate-500"
+                  className="pointer-events-none absolute top-1/2 left-2.5 flex size-7 -translate-y-1/2 items-center justify-center rounded-lg bg-slate-100 text-slate-500 dark:bg-[#131D33] dark:text-slate-400"
                 >
                   <Globe className="size-3.5" />
                 </span>
@@ -1036,7 +1036,7 @@ function EditProfileForm({
       </div>
 
       {/* Sticky White Smart Footer */}
-      <footer className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-[#E5EBF2] bg-white px-5 py-4 sm:px-6">
+      <footer className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-[#E5EBF2] bg-white px-5 py-4 dark:border-[#1F2E4A] dark:bg-[#0F172A] sm:px-6">
         <div
           data-testid="edit-profile-dirty-status"
           className="inline-flex items-center gap-2 text-xs font-medium"
@@ -1045,10 +1045,16 @@ function EditProfileForm({
             aria-hidden="true"
             className={cn(
               "size-2 shrink-0 rounded-full",
-              isDirty ? "bg-amber-500" : "bg-slate-300",
+              isDirty ? "bg-amber-500" : "bg-slate-300 dark:bg-slate-600",
             )}
           />
-          <span className={isDirty ? "text-amber-700" : "text-slate-500"}>
+          <span
+            className={
+              isDirty
+                ? "text-amber-700 dark:text-amber-300"
+                : "text-slate-500 dark:text-slate-400"
+            }
+          >
             {isDirty ? t.editProfile.unsavedChanges : t.editProfile.upToDate}
           </span>
         </div>
@@ -1057,7 +1063,7 @@ function EditProfileForm({
           <button
             type="button"
             onClick={handleCancel}
-            className="inline-flex min-h-11 items-center justify-center rounded-[12px] border border-[#D8E1EC] bg-white px-4 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50"
+            className="inline-flex min-h-11 items-center justify-center rounded-[12px] border border-[#D8E1EC] bg-white px-4 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 dark:border-[#2A3B5C] dark:bg-[#17223B] dark:text-slate-200 dark:hover:bg-[#1E2D4D]"
           >
             {t.editProfile.cancel}
           </button>
@@ -1065,7 +1071,7 @@ function EditProfileForm({
             type="submit"
             data-testid="edit-profile-submit"
             disabled={isSubmitting || uploadingAvatar}
-            className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-[12px] bg-[#17468C] px-6 text-sm font-semibold text-white shadow-2xs transition-colors hover:bg-[#0F3672] disabled:opacity-60 sm:flex-none"
+            className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-[12px] bg-[#17468C] px-6 text-sm font-semibold text-white shadow-2xs transition-colors hover:bg-[#0F3672] disabled:opacity-60 dark:bg-[#2563EB] dark:hover:bg-[#1D4ED8] sm:flex-none"
           >
             {isSubmitting && (
               <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
@@ -1090,7 +1096,7 @@ export function EditProfileDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         data-testid="edit-profile-dialog"
-        className="flex max-h-[90svh] w-[calc(100vw-1.5rem)] max-w-2xl flex-col gap-0 overflow-hidden rounded-2xl border border-[#E5EBF2] bg-[#F8FAFC] p-0 sm:max-w-2xl"
+        className="flex max-h-[90svh] w-[calc(100vw-1.5rem)] max-w-2xl flex-col gap-0 overflow-hidden rounded-2xl border border-[#E5EBF2] bg-[#F8FAFC] p-0 dark:border-[#1F2E4A] dark:bg-[#070D19] sm:max-w-2xl"
       >
         {open && (
           <EditProfileForm

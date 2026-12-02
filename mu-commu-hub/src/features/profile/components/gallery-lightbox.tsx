@@ -172,18 +172,18 @@ export function GalleryLightbox({
       <DialogContent
         showCloseButton={false}
         data-testid="gallery-lightbox"
-        className="fixed inset-0 top-0 left-0 z-50 flex h-dvh w-screen max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-y-auto rounded-none border-0 bg-white p-0 ring-0 sm:max-w-none lg:flex-row lg:overflow-hidden"
+        className="fixed inset-0 top-0 left-0 z-50 flex h-dvh w-screen max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-y-auto rounded-none border-0 bg-white p-0 ring-0 dark:bg-[#070D19] sm:max-w-none lg:flex-row lg:overflow-hidden"
       >
         {/* LEFT MEDIA STAGE (~70% Desktop, Top Block on Mobile) */}
-        <div className="relative flex min-h-[340px] flex-col bg-[#F8FAFC] sm:min-h-[440px] lg:min-h-0 lg:flex-1">
+        <div className="relative flex min-h-[340px] flex-col bg-[#F8FAFC] dark:bg-[#070D19] sm:min-h-[440px] lg:min-h-0 lg:flex-1">
           {/* Top Floating Controls: Back (Left) + Zoom Controls (Right) */}
-          <div className="sticky top-0 z-20 flex items-center justify-between gap-2 border-b border-[#E5EBF2]/80 bg-white/95 px-3 py-2.5 backdrop-blur-xs lg:absolute lg:inset-x-5 lg:top-4 lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
+          <div className="sticky top-0 z-20 flex items-center justify-between gap-2 border-b border-[#E5EBF2]/80 bg-white/95 px-3 py-2.5 backdrop-blur-xs dark:border-[#1F2E4A] dark:bg-[#0F172A]/95 lg:absolute lg:inset-x-5 lg:top-4 lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none dark:lg:bg-transparent">
             <DialogClose asChild>
               <button
                 type="button"
                 data-testid="gallery-lightbox-close"
                 aria-label={t.gallery.lightboxBack}
-                className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full border border-[#E5EBF2] bg-white px-3 text-xs font-semibold text-slate-800 shadow-xs transition-colors hover:bg-slate-50"
+                className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full border border-[#E5EBF2] bg-white px-3 text-xs font-semibold text-slate-800 shadow-xs transition-colors hover:bg-slate-50 dark:border-[#1F2E4A] dark:bg-[#131D33]/95 dark:text-slate-100 dark:hover:bg-[#1E2D4D]"
               >
                 <ArrowLeft className="size-4 shrink-0" aria-hidden="true" />
                 <span className="hidden sm:inline">{t.gallery.lightboxBack}</span>
@@ -191,14 +191,14 @@ export function GalleryLightbox({
             </DialogClose>
 
             {/* Zoom Out / Reset / Zoom In Controls */}
-            <div className="inline-flex items-center gap-1 rounded-full border border-[#E5EBF2] bg-white p-1 shadow-xs">
+            <div className="inline-flex items-center gap-1 rounded-full border border-[#E5EBF2] bg-white p-1 shadow-xs dark:border-[#1F2E4A] dark:bg-[#131D33]/95">
               <button
                 type="button"
                 data-testid="gallery-zoom-out"
                 disabled={zoomStepIdx === 0}
                 aria-label={t.gallery.zoomOut}
                 onClick={() => setZoomStepIdx((idx) => Math.max(0, idx - 1))}
-                className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-full text-slate-700 transition-colors hover:bg-slate-100 disabled:opacity-40"
+                className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-full text-slate-700 transition-colors hover:bg-slate-100 disabled:opacity-40 dark:text-slate-200 dark:hover:bg-[#1E2D4D]"
               >
                 <ZoomOut className="size-4" aria-hidden="true" />
               </button>
@@ -207,7 +207,7 @@ export function GalleryLightbox({
                 data-testid="gallery-zoom-reset"
                 aria-label={t.gallery.zoomReset}
                 onClick={() => setZoomStepIdx(0)}
-                className="inline-flex min-h-9 items-center justify-center rounded-full px-2.5 text-xs font-semibold tabular-nums text-slate-800 transition-colors hover:bg-slate-100"
+                className="inline-flex min-h-9 items-center justify-center rounded-full px-2.5 text-xs font-semibold tabular-nums text-slate-800 transition-colors hover:bg-slate-100 dark:text-slate-100 dark:hover:bg-[#1E2D4D]"
               >
                 {Math.round(zoom * 100)}%
               </button>
@@ -221,7 +221,7 @@ export function GalleryLightbox({
                     Math.min(ZOOM_STEPS.length - 1, idx + 1),
                   )
                 }
-                className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-full text-slate-700 transition-colors hover:bg-slate-100 disabled:opacity-40"
+                className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-full text-slate-700 transition-colors hover:bg-slate-100 disabled:opacity-40 dark:text-slate-200 dark:hover:bg-[#1E2D4D]"
               >
                 <ZoomIn className="size-4" aria-hidden="true" />
               </button>
@@ -250,7 +250,7 @@ export function GalleryLightbox({
                   data-testid="gallery-lightbox-prev"
                   onClick={() => handleNavigate(-1)}
                   aria-label={t.gallery.lightboxPrev}
-                  className="absolute top-1/2 left-3 z-10 inline-flex min-h-11 min-w-11 -translate-y-1/2 items-center justify-center rounded-full border border-[#E5EBF2] bg-white/95 text-slate-800 shadow-sm transition-colors hover:bg-white sm:left-5"
+                  className="absolute top-1/2 left-3 z-10 inline-flex min-h-11 min-w-11 -translate-y-1/2 items-center justify-center rounded-full border border-[#E5EBF2] bg-white/95 text-slate-800 shadow-sm transition-colors hover:bg-white dark:border-[#1F2E4A] dark:bg-[#131D33]/95 dark:text-slate-100 dark:hover:bg-[#1E2D4D] sm:left-5"
                 >
                   <ChevronLeft className="size-5" aria-hidden="true" />
                 </button>
@@ -259,7 +259,7 @@ export function GalleryLightbox({
                   data-testid="gallery-lightbox-next"
                   onClick={() => handleNavigate(1)}
                   aria-label={t.gallery.lightboxNext}
-                  className="absolute top-1/2 right-3 z-10 inline-flex min-h-11 min-w-11 -translate-y-1/2 items-center justify-center rounded-full border border-[#E5EBF2] bg-white/95 text-slate-800 shadow-sm transition-colors hover:bg-white sm:right-5"
+                  className="absolute top-1/2 right-3 z-10 inline-flex min-h-11 min-w-11 -translate-y-1/2 items-center justify-center rounded-full border border-[#E5EBF2] bg-white/95 text-slate-800 shadow-sm transition-colors hover:bg-white dark:border-[#1F2E4A] dark:bg-[#131D33]/95 dark:text-slate-100 dark:hover:bg-[#1E2D4D] sm:right-5"
                 >
                   <ChevronRight className="size-5" aria-hidden="true" />
                 </button>
@@ -269,28 +269,28 @@ export function GalleryLightbox({
         </div>
 
         {/* RIGHT DETAILS RAIL (Desktop 360px–390px, Vertical Block Below on Mobile) */}
-        <aside className="flex w-full shrink-0 flex-col justify-between border-t border-[#E5EBF2] bg-white p-5 sm:p-6 lg:w-[360px] lg:overflow-y-auto lg:border-t-0 lg:border-l xl:w-[390px]">
+        <aside className="flex w-full shrink-0 flex-col justify-between border-t border-[#E5EBF2] bg-white p-5 dark:border-[#1F2E4A] dark:bg-[#0F172A] sm:p-6 lg:w-[360px] lg:overflow-y-auto lg:border-t-0 lg:border-l xl:w-[390px]">
           <div className="space-y-5">
             {/* Author Row + Posted Date */}
-            <div className="flex items-start justify-between gap-3 border-b border-[#E5EBF2] pb-4">
+            <div className="flex items-start justify-between gap-3 border-b border-[#E5EBF2] pb-4 dark:border-[#1F2E4A]">
               <div className="flex min-w-0 items-center gap-3">
-                <Avatar className="size-11 shrink-0 ring-2 ring-brand-blue-tint">
+                <Avatar className="size-11 shrink-0 ring-2 ring-brand-blue-tint dark:ring-[#1F2E4A]">
                   {authorAvatarSrc && (
                     <AvatarImage
                       src={authorAvatarSrc}
                       alt={author.displayName}
                     />
                   )}
-                  <AvatarFallback className="bg-brand-blue-tint text-xs font-bold text-brand-blue">
+                  <AvatarFallback className="bg-brand-blue-tint text-xs font-bold text-brand-blue dark:text-[#93C5FD]">
                     {getInitials(author.displayName)}
                   </AvatarFallback>
                 </Avatar>
 
                 <div className="min-w-0">
-                  <DialogTitle className="truncate text-sm font-bold text-slate-900">
+                  <DialogTitle className="truncate text-sm font-bold text-slate-900 dark:text-slate-100">
                     {author.displayName}
                   </DialogTitle>
-                  <DialogDescription className="mt-0.5 text-xs tabular-nums text-slate-500">
+                  <DialogDescription className="mt-0.5 text-xs tabular-nums text-slate-500 dark:text-slate-400">
                     {currentItem
                       ? `${t.gallery.postedOn} ${formatFullDate(currentItem.createdAt, locale)}`
                       : `@${author.username}`}
@@ -303,7 +303,7 @@ export function GalleryLightbox({
             {currentItem?.caption && (
               <p
                 data-testid="gallery-lightbox-caption"
-                className="whitespace-pre-line text-sm leading-relaxed text-slate-800"
+                className="whitespace-pre-line text-sm leading-relaxed text-slate-800 dark:text-slate-200"
               >
                 {currentItem.caption}
               </p>
@@ -315,7 +315,7 @@ export function GalleryLightbox({
                 {currentItem.tags.map((tag) => (
                   <span
                     key={tag}
-                    className="rounded-full border border-[#E5EBF2] bg-[#F8FAFC] px-3 py-1 text-xs font-medium text-slate-700"
+                    className="rounded-full border border-[#E5EBF2] bg-[#F8FAFC] px-3 py-1 text-xs font-medium text-slate-700 dark:border-[#1F2E4A] dark:bg-[#17223B] dark:text-slate-200"
                   >
                     #{tag}
                   </span>
@@ -324,7 +324,7 @@ export function GalleryLightbox({
             )}
 
             {/* Action Row: Share + Slide Counter + Own-Profile 2-Step Delete */}
-            <div className="flex flex-wrap items-center justify-between gap-2 border-y border-[#E5EBF2] py-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-y border-[#E5EBF2] py-3 dark:border-[#1F2E4A]">
               <div className="flex items-center gap-2">
                 <button
                   type="button"
@@ -332,13 +332,13 @@ export function GalleryLightbox({
                   onClick={() => {
                     void handleSharePhoto();
                   }}
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[#E5EBF2] bg-slate-50 px-3.5 text-xs font-semibold text-slate-800 transition-colors hover:bg-slate-100"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[#E5EBF2] bg-slate-50 px-3.5 text-xs font-semibold text-slate-800 transition-colors hover:bg-slate-100 dark:border-[#1F2E4A] dark:bg-[#17223B] dark:text-slate-200 dark:hover:bg-[#1E2D4D]"
                 >
                   <Share2 className="size-3.5 shrink-0" aria-hidden="true" />
                   <span>{t.gallery.sharePhoto}</span>
                 </button>
 
-                <span className="text-xs font-semibold tabular-nums text-slate-500">
+                <span className="text-xs font-semibold tabular-nums text-slate-500 dark:text-slate-400">
                   {isOpen && activeIndex !== null
                     ? `${activeIndex + 1} / ${items.length}`
                     : ""}
@@ -352,7 +352,7 @@ export function GalleryLightbox({
                       <button
                         type="button"
                         onClick={() => setConfirmingDelete(false)}
-                        className="inline-flex min-h-11 items-center rounded-full border border-[#E5EBF2] bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                        className="inline-flex min-h-11 items-center rounded-full border border-[#E5EBF2] bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-[#1F2E4A] dark:bg-[#17223B] dark:text-slate-200 dark:hover:bg-[#1E2D4D]"
                       >
                         {t.gallery.cancelDelete}
                       </button>
@@ -383,7 +383,7 @@ export function GalleryLightbox({
                       type="button"
                       data-testid="gallery-delete-btn"
                       onClick={() => setConfirmingDelete(true)}
-                      className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[#E5EBF2] bg-white px-3 text-xs font-semibold text-destructive transition-colors hover:border-destructive/30 hover:bg-red-50"
+                      className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[#E5EBF2] bg-white px-3 text-xs font-semibold text-destructive transition-colors hover:border-destructive/30 hover:bg-red-50 dark:border-[#1F2E4A] dark:bg-[#17223B] dark:text-rose-400 dark:hover:border-rose-500/40 dark:hover:bg-rose-500/15"
                     >
                       <Trash2 className="size-3.5 shrink-0" aria-hidden="true" />
                       <span>{t.gallery.deletePhoto}</span>

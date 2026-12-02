@@ -10,6 +10,7 @@ import {
   Compass,
   Globe,
   LoaderCircle,
+  Palette,
   Plus,
   RotateCcw,
   Settings,
@@ -20,6 +21,7 @@ import {
 import { toast } from "sonner";
 import { EmptyState } from "@/components/shared/empty-state";
 import { CardSkeleton, PageSkeleton } from "@/components/shared/loading-skeleton";
+import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { CommunityCard } from "@/features/communities/components/community-card";
 import { ConnectListingCard } from "@/features/connect/components/listing-card";
 import { EventCard } from "@/features/home/components/event-card";
@@ -558,7 +560,7 @@ export function ProfileView({ username }: ProfileViewProps) {
       />
 
       {/* Minimalist Editorial Underline Tab Bar + Right + Add Photo Pill */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E5EBF2]">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E5EBF2] dark:border-[#1F2E4A]">
         <nav
           aria-label={t.nav.profile}
           className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto pb-px"
@@ -576,8 +578,8 @@ export function ProfileView({ username }: ProfileViewProps) {
                 className={cn(
                   "relative inline-flex min-h-11 shrink-0 items-center gap-2 px-3.5 text-sm font-semibold transition-colors sm:px-4",
                   active
-                    ? "text-[#0F172A]"
-                    : "text-slate-500 hover:text-slate-900",
+                    ? "text-[#0F172A] dark:text-slate-100"
+                    : "text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100",
                 )}
               >
                 <Icon className="size-4 shrink-0" aria-hidden="true" />
@@ -587,8 +589,8 @@ export function ProfileView({ username }: ProfileViewProps) {
                     className={cn(
                       "rounded-full px-2 py-0.5 text-xs tabular-nums",
                       active
-                        ? "bg-brand-blue-tint text-brand-blue"
-                        : "bg-slate-100 text-slate-500",
+                        ? "bg-brand-blue-tint text-brand-blue dark:text-[#93C5FD]"
+                        : "bg-slate-100 text-slate-500 dark:bg-[#17223B] dark:text-slate-400",
                     )}
                   >
                     {tab.count}
@@ -597,7 +599,7 @@ export function ProfileView({ username }: ProfileViewProps) {
                 {active && (
                   <span
                     aria-hidden="true"
-                    className="absolute inset-x-2 bottom-0 h-0.5 rounded-full bg-[#17468C]"
+                    className="absolute inset-x-2 bottom-0 h-0.5 rounded-full bg-[#17468C] dark:bg-[#60A5FA]"
                   />
                 )}
               </button>
@@ -611,7 +613,7 @@ export function ProfileView({ username }: ProfileViewProps) {
               type="button"
               data-testid="profile-add-photo-btn"
               onClick={() => setAddPhotoOpen(true)}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-[#17468C] px-4 text-xs font-semibold text-white shadow-2xs transition-colors hover:bg-[#0F3672] sm:text-sm"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-[#17468C] px-4 text-xs font-semibold text-white shadow-2xs transition-colors hover:bg-[#0F3672] dark:bg-[#2563EB] dark:hover:bg-[#1D4ED8] sm:text-sm"
             >
               <Plus className="size-4 shrink-0" aria-hidden="true" />
               <span>{t.profile.addPhoto}</span>
@@ -772,51 +774,79 @@ export function ProfileView({ username }: ProfileViewProps) {
           data-testid="profile-settings-panel"
           className="grid grid-cols-1 gap-4 lg:grid-cols-2"
         >
-          {/* Language & Display Card */}
-          <div className="space-y-4 rounded-card border border-border-subtle bg-surface-card p-5">
-            <div className="flex items-start gap-3">
-              <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-blue-tint text-brand-blue">
-                <Globe className="size-5" aria-hidden="true" />
+          {/* Language & Appearance Card */}
+          <div className="space-y-5 rounded-card border border-border-subtle bg-surface-card p-5">
+            {/* Appearance / Theme Mode */}
+            <div
+              data-testid="settings-appearance-section"
+              className="space-y-3.5"
+            >
+              <div className="flex items-start gap-3">
+                <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-blue-tint text-brand-blue dark:text-[#93C5FD]">
+                  <Palette className="size-5" aria-hidden="true" />
+                </div>
+                <div className="space-y-1">
+                  <h2 className="text-base font-bold text-ink">
+                    {t.theme.appearanceTitle}
+                  </h2>
+                  <p className="text-sm text-muted-ink">
+                    {t.theme.appearanceDescription}
+                  </p>
+                </div>
               </div>
-              <div className="space-y-1">
-                <h2 className="text-base font-bold text-ink">
-                  {t.profileSettings.languageCardTitle}
-                </h2>
-                <p className="text-sm text-muted-ink">
-                  {t.profileSettings.languageCardDescription}
-                </p>
-              </div>
+
+              <ThemeToggle
+                variant="segmented"
+                data-testid="settings-theme-segmented"
+              />
             </div>
 
-            <div className="inline-flex rounded-xl border border-border-subtle bg-canvas p-1">
-              <button
-                type="button"
-                data-testid="settings-locale-th"
-                aria-pressed={locale === "th"}
-                onClick={() => setLocale("th")}
-                className={cn(
-                  "min-h-11 rounded-lg px-4 text-sm font-semibold transition-colors",
-                  locale === "th"
-                    ? "bg-brand-blue text-white shadow-xs"
-                    : "text-muted-ink hover:text-ink",
-                )}
-              >
-                ไทย (TH)
-              </button>
-              <button
-                type="button"
-                data-testid="settings-locale-en"
-                aria-pressed={locale === "en"}
-                onClick={() => setLocale("en")}
-                className={cn(
-                  "min-h-11 rounded-lg px-4 text-sm font-semibold transition-colors",
-                  locale === "en"
-                    ? "bg-brand-blue text-white shadow-xs"
-                    : "text-muted-ink hover:text-ink",
-                )}
-              >
-                English (EN)
-              </button>
+            {/* Language */}
+            <div className="space-y-3.5 border-t border-border-subtle pt-5">
+              <div className="flex items-start gap-3">
+                <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-blue-tint text-brand-blue dark:text-[#93C5FD]">
+                  <Globe className="size-5" aria-hidden="true" />
+                </div>
+                <div className="space-y-1">
+                  <h2 className="text-base font-bold text-ink">
+                    {t.profileSettings.languageCardTitle}
+                  </h2>
+                  <p className="text-sm text-muted-ink">
+                    {t.profileSettings.languageCardDescription}
+                  </p>
+                </div>
+              </div>
+
+              <div className="inline-flex rounded-xl border border-border-subtle bg-canvas p-1">
+                <button
+                  type="button"
+                  data-testid="settings-locale-th"
+                  aria-pressed={locale === "th"}
+                  onClick={() => setLocale("th")}
+                  className={cn(
+                    "min-h-11 rounded-lg px-4 text-sm font-semibold transition-colors",
+                    locale === "th"
+                      ? "bg-brand-blue text-white shadow-xs"
+                      : "text-muted-ink hover:text-ink",
+                  )}
+                >
+                  ไทย (TH)
+                </button>
+                <button
+                  type="button"
+                  data-testid="settings-locale-en"
+                  aria-pressed={locale === "en"}
+                  onClick={() => setLocale("en")}
+                  className={cn(
+                    "min-h-11 rounded-lg px-4 text-sm font-semibold transition-colors",
+                    locale === "en"
+                      ? "bg-brand-blue text-white shadow-xs"
+                      : "text-muted-ink hover:text-ink",
+                  )}
+                >
+                  English (EN)
+                </button>
+              </div>
             </div>
           </div>
 

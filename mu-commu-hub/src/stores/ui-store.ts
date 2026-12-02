@@ -7,10 +7,19 @@ import {
   getClientLocaleCookie,
   setClientLocaleCookie,
 } from "@/lib/locale-cookie";
+import {
+  DEFAULT_THEME,
+  applyThemeToDocument,
+  getClientThemeCookie,
+  getSystemPrefersDark,
+  resolveThemePreference,
+  setClientThemeCookie,
+  type ThemePreference,
+} from "@/lib/theme-cookie";
 import { adminService } from "@/services";
 import type { ActivityMode, EntityId, Locale, ReportTargetType } from "@/types";
 
-export { DEFAULT_LOCALE };
+export { DEFAULT_LOCALE, DEFAULT_THEME };
 
 export type CreateModalKind = "event" | "listing" | "post" | null;
 
@@ -29,6 +38,7 @@ export interface ReportModalTarget {
 
 export interface UiState {
   locale: Locale;
+  theme: ThemePreference;
   sidebarCollapsed: boolean;
   activeCreateModal: CreateModalKind;
   createEventDefaultDate: string | null;
@@ -40,6 +50,8 @@ export interface UiState {
   dataRevision: number;
   setLocale: (locale: Locale) => void;
   toggleLocale: () => void;
+  setTheme: (theme: ThemePreference) => void;
+  toggleTheme: () => void;
   toggleSidebar: () => void;
   setSidebarCollapsed: (collapsed: boolean) => void;
   openCreateModal: (
@@ -57,6 +69,7 @@ export const useUiStore = create<UiState>()(
   persist(
     (set, get) => ({
       locale: getClientLocaleCookie() ?? DEFAULT_LOCALE,
+      theme: getClientThemeCookie() ?? DEFAULT_THEME,
       sidebarCollapsed: false,
       activeCreateModal: null,
       createEventDefaultDate: null,
@@ -106,6 +119,50 @@ export const useUiStore = create<UiState>()(
             .catch(() => {});
         }
       },
+      setTheme: (theme) => {
+        const previous = get().theme;
+        setClientThemeCookie(theme);
+        const resolved = applyThemeToDocument(theme);
+        set({ theme });
+        if (previous !== theme && typeof window !== "undefined") {
+          void adminService
+            .recordLog({
+              category: "system",
+              action: "ui.theme.switch",
+              severity: "info",
+              targetType: "system",
+              targetId: "theme",
+              targetLabel: `${previous} -> ${theme} (${resolved})`,
+              metadata: { from: previous, to: theme, resolved },
+            })
+            .catch(() => {});
+        }
+      },
+      toggleTheme: () => {
+        const previous = get().theme;
+        const currentResolved = resolveThemePreference(
+          previous,
+          getSystemPrefersDark(),
+        );
+        const next: ThemePreference =
+          currentResolved === "dark" ? "light" : "dark";
+        setClientThemeCookie(next);
+        const resolved = applyThemeToDocument(next);
+        set({ theme: next });
+        if (typeof window !== "undefined") {
+          void adminService
+            .recordLog({
+              category: "system",
+              action: "ui.theme.switch",
+              severity: "info",
+              targetType: "system",
+              targetId: "theme",
+              targetLabel: `${previous} -> ${next} (${resolved})`,
+              metadata: { from: previous, to: next, resolved },
+            })
+            .catch(() => {});
+        }
+      },
       toggleSidebar: () =>
         set((state) => ({ sidebarCollapsed: !state.sidebarCollapsed })),
       setSidebarCollapsed: (collapsed) => set({ sidebarCollapsed: collapsed }),
@@ -140,13 +197,14 @@ export const useUiStore = create<UiState>()(
       storage: createJSONStorage(() => localStorage),
       partialize: (state) => ({
         locale: state.locale,
+        theme: state.theme,
         sidebarCollapsed: state.sidebarCollapsed,
       }),
       merge: (persistedState, currentState) => {
         const persisted =
           persistedState && typeof persistedState === "object"
             ? (persistedState as Partial<
-                Pick<UiState, "locale" | "sidebarCollapsed">
+                Pick<UiState, "locale" | "theme" | "sidebarCollapsed">
               >)
             : undefined;
         const cookieLocale = getClientLocaleCookie();
@@ -156,10 +214,20 @@ export const useUiStore = create<UiState>()(
             ? persisted.locale
             : currentState.locale);
 
+        const cookieTheme = getClientThemeCookie();
+        const resolvedTheme: ThemePreference =
+          cookieTheme ??
+          (persisted?.theme === "light" ||
+          persisted?.theme === "dark" ||
+          persisted?.theme === "system"
+            ? persisted.theme
+            : currentState.theme);
+
         return {
           ...currentState,
           ...(persisted ?? {}),
           locale: resolvedLocale,
+          theme: resolvedTheme,
         };
       },
     },

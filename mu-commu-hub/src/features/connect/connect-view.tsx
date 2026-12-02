@@ -569,7 +569,7 @@ export function ConnectView() {
               <h2 className="text-base font-bold tracking-tight text-ink sm:text-lg">
                 {t.connect.myListingsHeading}
               </h2>
-              <span className="rounded-full bg-brand-blue-tint px-2.5 py-0.5 text-xs font-semibold tabular-nums text-brand-blue">
+              <span className="rounded-full bg-brand-blue-tint px-2.5 py-0.5 text-xs font-semibold tabular-nums text-brand-blue dark:text-[#93C5FD]">
                 {myListings.length}
               </span>
             </div>
@@ -611,7 +611,7 @@ export function ConnectView() {
               <h2 className="text-base font-bold tracking-tight text-ink sm:text-lg">
                 {t.connect.myRequestsHeading}
               </h2>
-              <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold tabular-nums text-amber-900">
+              <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold tabular-nums text-amber-900 dark:bg-amber-500/20 dark:text-amber-300">
                 {myRequests.length}
               </span>
             </div>
@@ -649,10 +649,10 @@ export function ConnectView() {
                             className={cn(
                               "rounded-full px-2.5 py-0.5 text-xs font-semibold",
                               req.status === "pending"
-                                ? "bg-amber-100 text-amber-900"
+                                ? "bg-amber-100 text-amber-900 dark:bg-amber-500/20 dark:text-amber-300"
                                 : req.status === "accepted"
-                                  ? "bg-emerald-100 text-emerald-900"
-                                  : "bg-slate-100 text-slate-600",
+                                  ? "bg-emerald-100 text-emerald-900 dark:bg-emerald-500/20 dark:text-emerald-300"
+                                  : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300",
                             )}
                           >
                             {statusLabel}
@@ -691,7 +691,7 @@ export function ConnectView() {
                             onClick={() => {
                               void handleWithdrawRequest(req.id);
                             }}
-                            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3.5 text-xs font-semibold text-amber-950 transition-colors hover:bg-amber-100 disabled:opacity-60 sm:text-sm"
+                            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3.5 text-xs font-semibold text-amber-950 transition-colors hover:bg-amber-100 disabled:opacity-60 sm:text-sm dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-200 dark:hover:bg-amber-500/25"
                           >
                             {withdrawingId === req.id && (
                               <LoaderCircle

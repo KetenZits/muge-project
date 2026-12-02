@@ -115,15 +115,15 @@ export function ShowcaseMarqueeSection() {
       data-testid="welcome-beat-showcase"
       className="welcome-blueprint-grid w-full overflow-x-clip"
     >
-      {/* Centered Brand Lockup Transition on Light Grid Canvas */}
+      {/* Centered Brand Lockup Transition on Grid Canvas */}
       <div className="mx-auto flex max-w-4xl flex-col items-center px-4 py-16 text-center sm:px-6 sm:py-20">
         <div className="flex size-16 items-center justify-center rounded-2xl bg-brand-blue text-2xl font-bold tracking-tight text-white shadow-[0_16px_36px_-14px_rgba(23,70,140,0.65)]">
           M<span className="text-brand-yellow">·</span>
         </div>
-        <h2 className="mt-5 text-3xl font-bold tracking-[-0.03em] text-brand-blue sm:text-5xl">
-          MU <span className="text-[#0B1F3A]">Connect</span>
+        <h2 className="mt-5 text-3xl font-bold tracking-[-0.03em] text-brand-blue dark:text-[#60A5FA] sm:text-5xl">
+          MU <span className="text-[#0B1F3A] dark:text-slate-100">Connect</span>
         </h2>
-        <p className="mt-3 max-w-xl text-sm leading-relaxed text-slate-600 sm:text-base">
+        <p className="mt-3 max-w-xl text-sm leading-relaxed text-slate-600 dark:text-slate-400 sm:text-base">
           {t.welcome.showcase.lockupSubtitle}
         </p>
       </div>
@@ -182,11 +182,11 @@ export function ShowcaseMarqueeSection() {
           {/* Left & Right Deep Navy Edge-Fade Masks */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 left-0 z-10 w-12 bg-gradient-to-r from-[#0B1F3A] to-transparent sm:w-24 lg:w-32"
+            className="pointer-events-none absolute inset-y-0 left-0 z-10 w-12 bg-gradient-to-r from-[#0B1F3A] to-transparent dark:from-[#0B1529] sm:w-24 lg:w-32"
           />
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 right-0 z-10 w-12 bg-gradient-to-l from-[#0B1F3A] to-transparent sm:w-24 lg:w-32"
+            className="pointer-events-none absolute inset-y-0 right-0 z-10 w-12 bg-gradient-to-l from-[#0B1F3A] to-transparent dark:from-[#0B1529] sm:w-24 lg:w-32"
           />
 
           {/* Row 1: Continuous Leftward Strip */}

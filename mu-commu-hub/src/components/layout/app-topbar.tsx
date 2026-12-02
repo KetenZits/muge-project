@@ -16,6 +16,7 @@ import {
   Search,
   UserRound,
 } from "lucide-react";
+import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   Tooltip,
@@ -71,7 +72,7 @@ export function AppTopbar() {
   const pageTitle = getTopbarTitle(pathname, t);
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-2 border-b border-border-subtle bg-white/95 px-3 backdrop-blur-sm sm:px-6 lg:px-8">
+    <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-2 border-b border-border-subtle bg-white/95 px-2.5 backdrop-blur-sm dark:bg-[#0F172A]/95 sm:px-6 lg:px-8">
       {/* Left: Desktop Sidebar Toggle / Mobile Monogram + Dynamic Page Title */}
       <div className="flex min-w-0 items-center gap-2 sm:gap-3">
         <Tooltip>
@@ -109,7 +110,7 @@ export function AppTopbar() {
           </span>
         </Link>
 
-        <div className="flex min-w-0 items-center gap-2">
+        <div className="hidden min-w-0 items-center gap-2 sm:flex">
           <span
             aria-hidden="true"
             className={cn(
@@ -124,7 +125,7 @@ export function AppTopbar() {
       </div>
 
       {/* Right: Search, Language Toggle, Mobile Quick +, User Account Menu */}
-      <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+      <div className="flex shrink-0 items-center gap-1 sm:gap-2">
         {/* Desktop Search Pill */}
         <button
           type="button"
@@ -151,12 +152,15 @@ export function AppTopbar() {
           <Search className="size-5" aria-hidden="true" />
         </button>
 
+        {/* Theme Toggle (Light ↔ Dark) */}
+        <ThemeToggle variant="icon" data-testid="topbar-theme-toggle" />
+
         {/* Language Switcher (TH / EN) */}
         <button
           type="button"
           onClick={toggleLocale}
           aria-label={t.actions.switchLanguage}
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-border-subtle bg-surface-card px-2.5 text-xs font-semibold text-ink transition-colors hover:border-brand-blue/35 hover:bg-brand-blue-tint hover:text-brand-blue sm:px-3"
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-border-subtle bg-surface-card px-2.5 text-xs font-semibold text-ink transition-colors hover:border-brand-blue/35 hover:bg-brand-blue-tint hover:text-brand-blue dark:hover:text-[#93C5FD] sm:px-3"
         >
           <Globe className="size-4 shrink-0" aria-hidden="true" />
           <span>{locale.toUpperCase()}</span>
@@ -218,7 +222,7 @@ export function AppTopbar() {
             >
               <Avatar size="default">
                 {avatarSrc && <AvatarImage src={avatarSrc} alt={displayName} />}
-                <AvatarFallback className="bg-brand-blue-tint font-semibold text-brand-blue">
+                <AvatarFallback className="bg-brand-blue-tint font-semibold text-brand-blue dark:text-[#93C5FD]">
                   {initials}
                 </AvatarFallback>
               </Avatar>

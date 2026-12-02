@@ -420,11 +420,11 @@ export function HomeView() {
                     className="text-base font-bold tracking-tight text-ink sm:text-lg"
                   >
                     {t.home.eventsOnDateHeading}{" "}
-                    <span className="text-brand-blue">
+                    <span className="text-brand-blue dark:text-[#60A5FA]">
                       {formatFullDate(selectedDateObj, locale)}
                     </span>
                   </h2>
-                  <span className="rounded-full bg-brand-blue-tint px-2.5 py-0.5 text-xs font-semibold tabular-nums text-brand-blue">
+                  <span className="rounded-full bg-brand-blue-tint px-2.5 py-0.5 text-xs font-semibold tabular-nums text-brand-blue dark:text-[#93C5FD]">
                     {eventsOnSelectedDate.length} {t.home.resultsCount}
                   </span>
                 </div>
@@ -548,7 +548,7 @@ export function HomeView() {
                     >
                       {t.home.upcomingHeading}
                     </h2>
-                    <span className="rounded-full bg-brand-blue-tint px-2.5 py-0.5 text-xs font-semibold tabular-nums text-brand-blue">
+                    <span className="rounded-full bg-brand-blue-tint px-2.5 py-0.5 text-xs font-semibold tabular-nums text-brand-blue dark:text-[#93C5FD]">
                       {upcomingFiltered.length} {t.home.resultsCount}
                     </span>
                   </div>

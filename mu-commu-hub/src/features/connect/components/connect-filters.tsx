@@ -94,7 +94,7 @@ export function ConnectFilters({
               activeClass:
                 "bg-mode-casual-tint text-mode-casual-text",
               badgeActiveClass: "bg-mode-casual text-white",
-              dotClass: "bg-mode-casual",
+              dotClass: "bg-mode-casual dark:bg-teal-400",
             },
             {
               key: "serious",
@@ -104,7 +104,7 @@ export function ConnectFilters({
               activeClass:
                 "bg-mode-serious-tint text-mode-serious-text",
               badgeActiveClass: "bg-mode-serious text-white",
-              dotClass: "bg-mode-serious",
+              dotClass: "bg-mode-serious dark:bg-indigo-400",
             },
             {
               key: "people",
@@ -114,16 +114,16 @@ export function ConnectFilters({
               activeClass:
                 "bg-[var(--tint-connect)] text-[var(--accent-connect-text)]",
               badgeActiveClass: "bg-[var(--accent-connect)] text-white",
-              dotClass: "bg-[var(--accent-connect)]",
+              dotClass: "bg-[var(--accent-connect)] dark:bg-violet-400",
             },
             {
               key: "mine",
               label: t.connect.tabMine,
               count: tabCounts.mine,
               icon: FolderKanban,
-              activeClass: "bg-brand-blue-tint text-brand-blue",
+              activeClass: "bg-brand-blue-tint text-brand-blue dark:text-[#93C5FD]",
               badgeActiveClass: "bg-brand-blue text-white",
-              dotClass: "bg-brand-blue",
+              dotClass: "bg-brand-blue dark:bg-[#60A5FA]",
             },
           ] as const
         ).map((tab) => {

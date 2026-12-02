@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useMemo, useState } from "react";
+import { useTheme } from "@/hooks/use-theme";
 import { cn } from "@/lib/utils";
 import type { DailyTrendPoint, Locale } from "@/types";
 
@@ -16,6 +17,7 @@ export type TrendSeriesKey =
 interface SeriesConfig {
   key: TrendSeriesKey;
   color: string;
+  darkColor: string;
   getValue: (pt: DailyTrendPoint) => number;
 }
 
@@ -23,39 +25,53 @@ const SERIES_CONFIGS: readonly SeriesConfig[] = [
   {
     key: "totalActions",
     color: "#17468C",
+    darkColor: "#60A5FA",
     getValue: (pt) => pt.totalActions,
   },
   {
     key: "pageViews",
     color: "#0D9488",
+    darkColor: "#2DD4BF",
     getValue: (pt) => pt.pageViews,
   },
   {
     key: "eventsRsvps",
     color: "#B88A1E",
+    darkColor: "#FAC334",
     getValue: (pt) => pt.eventsCreated + pt.rsvps,
   },
   {
     key: "posts",
     color: "#059669",
+    darkColor: "#34D399",
     getValue: (pt) => pt.posts,
   },
   {
     key: "messages",
     color: "#4338CA",
+    darkColor: "#818CF8",
     getValue: (pt) => pt.messages,
   },
   {
     key: "listings",
     color: "#0284C7",
+    darkColor: "#38BDF8",
     getValue: (pt) => pt.listings,
   },
   {
     key: "reports",
     color: "#E11D48",
+    darkColor: "#FB7185",
     getValue: (pt) => pt.reports,
   },
 ];
+
+const DARK_SEGMENT_COLOR_MAP: Record<string, string> = {
+  "#17468C": "#3B82F6",
+  "#0D9488": "#2DD4BF",
+  "#4338CA": "#818CF8",
+  "#B88A1E": "#FAC334",
+};
 
 function formatShortAxisDate(dateStr: string, locale: Locale): string {
   const parts = dateStr.split("-").map(Number);
@@ -86,6 +102,8 @@ export function MultiSeriesTrendChart({
   totalWindowLabel,
   noDataLabel,
 }: MultiSeriesTrendChartProps) {
+  const { resolvedTheme } = useTheme();
+  const isDark = resolvedTheme === "dark";
   const gradId = useId();
   const [activeKeys, setActiveKeys] = useState<TrendSeriesKey[]>([
     "totalActions",
@@ -94,6 +112,8 @@ export function MultiSeriesTrendChart({
     "messages",
   ]);
   const [focusedIndex, setFocusedIndex] = useState<number | null>(null);
+
+  const seriesColor = (s: SeriesConfig) => (isDark ? s.darkColor : s.color);
 
   const activeSeries = useMemo(
     () => SERIES_CONFIGS.filter((s) => activeKeys.includes(s.key)),
@@ -193,7 +213,9 @@ export function MultiSeriesTrendChart({
 
   if (data.length === 0) {
     return (
-      <p className="py-12 text-center text-sm text-slate-500">{noDataLabel}</p>
+      <p className="py-12 text-center text-sm text-slate-500 dark:text-slate-400">
+        {noDataLabel}
+      </p>
     );
   }
 
@@ -210,6 +232,7 @@ export function MultiSeriesTrendChart({
         <div className="flex flex-wrap items-center gap-1.5">
           {SERIES_CONFIGS.map((s) => {
             const selected = activeKeys.includes(s.key);
+            const swatch = seriesColor(s);
             return (
               <button
                 key={s.key}
@@ -220,14 +243,14 @@ export function MultiSeriesTrendChart({
                 className={cn(
                   "inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-colors",
                   selected
-                    ? "border-slate-300 bg-slate-900 text-white"
-                    : "border-[#E2E8F0] bg-[#F8FAFC] text-slate-600 hover:bg-slate-100 hover:text-slate-900",
+                    ? "border-slate-300 bg-slate-900 text-white dark:border-[#3B82F6]/45 dark:bg-[#1E2D4D] dark:text-slate-100"
+                    : "border-[#E2E8F0] bg-[#F8FAFC] text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:border-[#1F2E4A] dark:bg-[#17223B] dark:text-slate-400 dark:hover:bg-[#1E2D4D] dark:hover:text-slate-100",
                 )}
               >
                 <span
                   aria-hidden="true"
                   className="size-2 shrink-0 rounded-full"
-                  style={{ backgroundColor: s.color }}
+                  style={{ backgroundColor: swatch }}
                 />
                 <span>{seriesLabels[s.key]}</span>
               </button>
@@ -235,7 +258,7 @@ export function MultiSeriesTrendChart({
           })}
         </div>
 
-        <span className="inline-flex items-center rounded-full bg-[#EEF4FC] px-3 py-1 text-xs font-semibold tabular-nums text-[#17468C]">
+        <span className="inline-flex items-center rounded-full bg-[#EEF4FC] px-3 py-1 text-xs font-semibold tabular-nums text-[#17468C] dark:bg-[#17468C]/35 dark:text-[#93C5FD]">
           {totalActionsInWindow} {totalWindowLabel}
         </span>
       </div>
@@ -244,23 +267,25 @@ export function MultiSeriesTrendChart({
       {activePoint && (
         <div
           data-testid="trend-inspector-bar"
-          className="flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3.5 py-2 text-xs"
+          className="flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3.5 py-2 text-xs dark:border-[#1F2E4A] dark:bg-[#17223B]"
         >
-          <span className="font-bold tabular-nums text-slate-900">
+          <span className="font-bold tabular-nums text-slate-900 dark:text-slate-100">
             {formatShortAxisDate(activePoint.date, locale)} ({activePoint.date})
           </span>
           {activeSeries.map((s) => (
             <span
               key={s.key}
-              className="inline-flex items-center gap-1.5 text-slate-700"
+              className="inline-flex items-center gap-1.5 text-slate-700 dark:text-slate-300"
             >
               <span
                 aria-hidden="true"
                 className="size-2 shrink-0 rounded-full"
-                style={{ backgroundColor: s.color }}
+                style={{ backgroundColor: seriesColor(s) }}
               />
-              <span className="text-slate-500">{seriesLabels[s.key]}:</span>
-              <strong className="font-bold tabular-nums text-slate-900">
+              <span className="text-slate-500 dark:text-slate-400">
+                {seriesLabels[s.key]}:
+              </span>
+              <strong className="font-bold tabular-nums text-slate-900 dark:text-slate-100">
                 {s.getValue(activePoint)}
               </strong>
             </span>
@@ -279,8 +304,16 @@ export function MultiSeriesTrendChart({
         >
           <defs>
             <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#17468C" stopOpacity="0.18" />
-              <stop offset="100%" stopColor="#17468C" stopOpacity="0.01" />
+              <stop
+                offset="0%"
+                stopColor={isDark ? "#3B82F6" : "#17468C"}
+                stopOpacity={isDark ? "0.28" : "0.18"}
+              />
+              <stop
+                offset="100%"
+                stopColor={isDark ? "#3B82F6" : "#17468C"}
+                stopOpacity="0.01"
+              />
             </linearGradient>
           </defs>
 
@@ -292,7 +325,7 @@ export function MultiSeriesTrendChart({
                 x2={chart.width - chart.padRight}
                 y1={tick.y}
                 y2={tick.y}
-                stroke="#E2E8F0"
+                stroke={isDark ? "#1F2E4A" : "#E2E8F0"}
                 strokeDasharray={tick.value === 0 ? undefined : "4 4"}
                 strokeWidth="1"
               />
@@ -301,7 +334,7 @@ export function MultiSeriesTrendChart({
                 y={tick.y + 4}
                 textAnchor="end"
                 fontSize="11"
-                fill="#64748B"
+                fill={isDark ? "#94A3B8" : "#64748B"}
                 style={{ fontVariantNumeric: "tabular-nums" }}
               >
                 {tick.value}
@@ -317,7 +350,7 @@ export function MultiSeriesTrendChart({
               y={chart.height - 10}
               textAnchor="middle"
               fontSize="11"
-              fill="#64748B"
+              fill={isDark ? "#94A3B8" : "#64748B"}
             >
               {tick.label}
             </text>
@@ -334,7 +367,7 @@ export function MultiSeriesTrendChart({
               key={series.key}
               d={linePath}
               fill="none"
-              stroke={series.color}
+              stroke={seriesColor(series)}
               strokeWidth={series.key === "totalActions" ? 2.4 : 1.8}
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -347,7 +380,7 @@ export function MultiSeriesTrendChart({
             x2={chart.xFor(effectiveIdx)}
             y1={chart.padTop}
             y2={chart.padTop + chart.plotH}
-            stroke="#94A3B8"
+            stroke={isDark ? "#475569" : "#94A3B8"}
             strokeDasharray="3 3"
             strokeWidth="1.2"
           />
@@ -362,8 +395,8 @@ export function MultiSeriesTrendChart({
                 cx={pt.x}
                 cy={pt.y}
                 r={series.key === "totalActions" ? 4.5 : 3.5}
-                fill="#FFFFFF"
-                stroke={series.color}
+                fill={isDark ? "#0F172A" : "#FFFFFF"}
+                stroke={seriesColor(series)}
                 strokeWidth="2.2"
               />
             );
@@ -421,6 +454,10 @@ export function DonutBreakdownChart({
   centerLabel,
   emptyLabel = "No data",
 }: DonutBreakdownChartProps) {
+  const { resolvedTheme } = useTheme();
+  const isDark = resolvedTheme === "dark";
+  const resolveSegColor = (c: string) =>
+    isDark ? (DARK_SEGMENT_COLOR_MAP[c.toUpperCase()] ?? c) : c;
   const total = segments.reduce((sum, s) => sum + Math.max(0, s.value), 0);
   const radius = 50;
   const circumference = 2 * Math.PI * radius;
@@ -438,7 +475,9 @@ export function DonutBreakdownChart({
 
   if (total === 0) {
     return (
-      <p className="py-6 text-center text-xs text-slate-500">{emptyLabel}</p>
+      <p className="py-6 text-center text-xs text-slate-500 dark:text-slate-400">
+        {emptyLabel}
+      </p>
     );
   }
 
@@ -456,7 +495,7 @@ export function DonutBreakdownChart({
             cy="66"
             r={radius}
             fill="none"
-            stroke="#EEF2F7"
+            stroke={isDark ? "#17223B" : "#EEF2F7"}
             strokeWidth="15"
           />
           {computedArcs.map(({ segment, dash, offset }) =>
@@ -467,7 +506,7 @@ export function DonutBreakdownChart({
                 cy="66"
                 r={radius}
                 fill="none"
-                stroke={segment.color}
+                stroke={resolveSegColor(segment.color)}
                 strokeWidth="15"
                 strokeDasharray={`${dash} ${circumference}`}
                 strokeDashoffset={offset}
@@ -477,10 +516,10 @@ export function DonutBreakdownChart({
           )}
         </svg>
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
-          <span className="text-lg leading-tight font-bold tabular-nums text-slate-900">
+          <span className="text-lg leading-tight font-bold tabular-nums text-slate-900 dark:text-slate-100">
             {centerValue}
           </span>
-          <span className="mt-0.5 max-w-[78px] truncate text-[10px] font-medium text-slate-500">
+          <span className="mt-0.5 max-w-[78px] truncate text-[10px] font-medium text-slate-500 dark:text-slate-400">
             {centerLabel}
           </span>
         </div>
@@ -498,15 +537,17 @@ export function DonutBreakdownChart({
                 <span
                   aria-hidden="true"
                   className="size-2.5 shrink-0 rounded-full"
-                  style={{ backgroundColor: seg.color }}
+                  style={{ backgroundColor: resolveSegColor(seg.color) }}
                 />
-                <span className="truncate font-medium text-slate-700">
+                <span className="truncate font-medium text-slate-700 dark:text-slate-300">
                   {seg.label}
                 </span>
               </span>
-              <span className="shrink-0 font-semibold tabular-nums text-slate-900">
+              <span className="shrink-0 font-semibold tabular-nums text-slate-900 dark:text-slate-100">
                 {seg.value}{" "}
-                <span className="font-normal text-slate-500">({pct}%)</span>
+                <span className="font-normal text-slate-500 dark:text-slate-400">
+                  ({pct}%)
+                </span>
               </span>
             </li>
           );
@@ -540,14 +581,16 @@ export function HorizontalBarBreakdown({
   total,
   maxItems,
   emptyLabel = "No data yet.",
-  barColorClass = "bg-[#17468C]",
+  barColorClass = "bg-[#17468C] dark:bg-[#3B82F6]",
 }: HorizontalBarBreakdownProps) {
   const visible =
     typeof maxItems === "number" ? items.slice(0, maxItems) : items;
 
   if (visible.length === 0) {
     return (
-      <p className="py-6 text-center text-xs text-slate-500">{emptyLabel}</p>
+      <p className="py-6 text-center text-xs text-slate-500 dark:text-slate-400">
+        {emptyLabel}
+      </p>
     );
   }
 
@@ -568,22 +611,22 @@ export function HorizontalBarBreakdown({
         return (
           <li key={item.key} className="space-y-1">
             <div className="flex items-center justify-between gap-2 text-xs">
-              <span className="min-w-0 truncate font-medium text-slate-700">
+              <span className="min-w-0 truncate font-medium text-slate-700 dark:text-slate-300">
                 {item.label}
                 {item.sublabel && (
-                  <span className="ml-1.5 text-[11px] font-normal text-slate-400">
+                  <span className="ml-1.5 text-[11px] font-normal text-slate-400 dark:text-slate-500">
                     {item.sublabel}
                   </span>
                 )}
               </span>
-              <span className="shrink-0 font-semibold tabular-nums text-slate-900">
+              <span className="shrink-0 font-semibold tabular-nums text-slate-900 dark:text-slate-100">
                 {item.count}{" "}
-                <span className="font-normal text-slate-500">
+                <span className="font-normal text-slate-500 dark:text-slate-400">
                   ({sharePct}%)
                 </span>
               </span>
             </div>
-            <div className="h-2 w-full overflow-hidden rounded-full bg-[#EEF2F7]">
+            <div className="h-2 w-full overflow-hidden rounded-full bg-[#EEF2F7] dark:bg-[#17223B]">
               <div
                 className={cn(
                   "h-full rounded-full transition-[width] duration-300 motion-reduce:transition-none",

@@ -146,11 +146,17 @@ export function WelcomePreloader({ onComplete }: WelcomePreloaderProps) {
         });
       }
 
+      const isDark = html.classList.contains("dark");
+
       if (previewShell) {
         gsap.set(previewShell, {
           borderStyle: "dashed",
-          borderColor: "rgba(23, 70, 140, 0.28)",
-          backgroundColor: "rgba(255, 255, 255, 0.45)",
+          borderColor: isDark
+            ? "rgba(96, 165, 250, 0.36)"
+            : "rgba(23, 70, 140, 0.28)",
+          backgroundColor: isDark
+            ? "rgba(15, 23, 42, 0.65)"
+            : "rgba(255, 255, 255, 0.45)",
           boxShadow: "0 0 0 0 rgba(11, 31, 58, 0)",
         });
       }
@@ -375,15 +381,19 @@ export function WelcomePreloader({ onComplete }: WelcomePreloaderProps) {
         );
       }
 
-      // Preview-shell smoothly solidifies from dashed blueprint outline into crisp white card
+      // Preview-shell smoothly solidifies from dashed blueprint outline into crisp themed card
       if (previewShell) {
         tl.to(
           previewShell,
           {
             borderStyle: "solid",
-            borderColor: "rgba(226, 232, 240, 0.9)",
-            backgroundColor: "#ffffff",
-            boxShadow: "0 28px 64px -28px rgba(11, 31, 58, 0.22)",
+            borderColor: isDark
+              ? "rgba(31, 46, 74, 0.95)"
+              : "rgba(226, 232, 240, 0.9)",
+            backgroundColor: isDark ? "#0f172a" : "#ffffff",
+            boxShadow: isDark
+              ? "0 28px 64px -28px rgba(0, 0, 0, 0.7)"
+              : "0 28px 64px -28px rgba(11, 31, 58, 0.22)",
             duration: 0.55,
             ease: "power2.out",
           },
@@ -456,7 +466,7 @@ export function WelcomePreloader({ onComplete }: WelcomePreloaderProps) {
         aria-hidden="true"
         viewBox="0 0 1440 900"
         preserveAspectRatio="none"
-        className="size-full"
+        className="size-full text-[#17468C]/15 dark:text-[#60A5FA]/20"
         fill="none"
       >
         <line
@@ -464,7 +474,7 @@ export function WelcomePreloader({ onComplete }: WelcomePreloaderProps) {
           y1="0"
           x2="1440"
           y2="900"
-          stroke="rgba(23, 70, 140, 0.14)"
+          stroke="currentColor"
           strokeWidth="1"
           strokeDasharray="6 8"
         />
@@ -473,7 +483,7 @@ export function WelcomePreloader({ onComplete }: WelcomePreloaderProps) {
           y1="0"
           x2="0"
           y2="900"
-          stroke="rgba(23, 70, 140, 0.14)"
+          stroke="currentColor"
           strokeWidth="1"
           strokeDasharray="6 8"
         />
@@ -482,7 +492,8 @@ export function WelcomePreloader({ onComplete }: WelcomePreloaderProps) {
           y1="0"
           x2="720"
           y2="900"
-          stroke="rgba(23, 70, 140, 0.08)"
+          stroke="currentColor"
+          strokeOpacity="0.6"
           strokeWidth="1"
           strokeDasharray="4 8"
         />
@@ -491,7 +502,8 @@ export function WelcomePreloader({ onComplete }: WelcomePreloaderProps) {
           y1="450"
           x2="1440"
           y2="450"
-          stroke="rgba(23, 70, 140, 0.08)"
+          stroke="currentColor"
+          strokeOpacity="0.6"
           strokeWidth="1"
           strokeDasharray="4 8"
         />

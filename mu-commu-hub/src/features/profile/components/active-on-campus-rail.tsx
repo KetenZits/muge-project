@@ -71,14 +71,14 @@ function EventThumb({
         src={resolved}
         alt={alt}
         loading="lazy"
-        className="size-12 shrink-0 rounded-xl border border-[#E5EBF2] object-cover"
+        className="size-12 shrink-0 rounded-xl border border-[#E5EBF2] object-cover dark:border-[#1F2E4A]"
       />
     );
   }
   return (
     <div
       aria-hidden="true"
-      className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-brand-blue-tint text-brand-blue"
+      className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-brand-blue-tint text-brand-blue dark:text-[#93C5FD]"
     >
       <CalendarDays className="size-5" />
     </div>
@@ -167,14 +167,16 @@ export function ActiveOnCampusRail({
       className={cn(
         isCompact
           ? "space-y-2.5"
-          : "rounded-2xl border border-[#E5EBF2] bg-white p-4 sm:p-5",
+          : "rounded-2xl border border-[#E5EBF2] bg-white p-4 dark:border-[#1F2E4A] dark:bg-[#0F172A] sm:p-5",
       )}
     >
       <div className="mb-3 flex items-center justify-between gap-2">
         <h2
           className={cn(
-            "font-bold tracking-tight text-slate-900",
-            isCompact ? "text-xs uppercase tracking-wide text-slate-500" : "text-sm sm:text-[15px]",
+            "font-bold tracking-tight text-slate-900 dark:text-slate-100",
+            isCompact
+              ? "text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400"
+              : "text-sm sm:text-[15px]",
           )}
         >
           {t.profile.activeOnCampusTitle}
@@ -185,7 +187,7 @@ export function ActiveOnCampusRail({
             type="button"
             data-testid="active-on-campus-view-all"
             onClick={() => onSelectTab(viewAllTab)}
-            className="inline-flex min-h-9 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-brand-blue transition-colors hover:bg-brand-blue-tint"
+            className="inline-flex min-h-9 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-brand-blue transition-colors hover:bg-brand-blue-tint dark:text-[#60A5FA] dark:hover:text-[#93C5FD]"
           >
             <span>{t.profile.viewAll}</span>
             <ArrowUpRight className="size-3.5 shrink-0" aria-hidden="true" />
@@ -212,7 +214,7 @@ export function ActiveOnCampusRail({
               data-testid={`active-campus-item-${item.id}`}
               onClick={onItemNavigate}
               className={cn(
-                "group flex min-h-14 items-center gap-3 rounded-xl border border-[#E5EBF2] bg-[#FAFBFD] p-2.5 transition-all hover:border-brand-blue/35 hover:bg-white hover:shadow-2xs",
+                "group flex min-h-14 items-center gap-3 rounded-xl border border-[#E5EBF2] bg-[#FAFBFD] p-2.5 transition-all hover:border-brand-blue/35 hover:bg-white hover:shadow-2xs dark:border-[#1F2E4A] dark:bg-[#131D33] dark:hover:border-[#60A5FA]/45 dark:hover:bg-[#17223B]",
                 !isCompact && "w-[260px] shrink-0 snap-start lg:w-full",
               )}
             >
@@ -224,8 +226,8 @@ export function ActiveOnCampusRail({
                   className={cn(
                     "flex size-12 shrink-0 items-center justify-center rounded-xl",
                     item.tone === "casual"
-                      ? "bg-[#CCFBF1]/75 text-[#0D9488]"
-                      : "bg-[#E0E7FF]/80 text-[#4338CA]",
+                      ? "bg-[#CCFBF1]/75 text-[#0D9488] dark:bg-teal-950/75 dark:text-teal-300"
+                      : "bg-[#E0E7FF]/80 text-[#4338CA] dark:bg-indigo-950/75 dark:text-indigo-300",
                   )}
                 >
                   {item.tone === "casual" ? (
@@ -242,19 +244,19 @@ export function ActiveOnCampusRail({
                     className={cn(
                       "inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[10px] font-semibold",
                       item.tone === "blue"
-                        ? "bg-brand-blue-tint text-brand-blue"
+                        ? "bg-brand-blue-tint text-brand-blue dark:text-[#93C5FD]"
                         : item.tone === "casual"
-                          ? "bg-[#CCFBF1]/70 text-[#115E59]"
-                          : "bg-[#E0E7FF]/75 text-[#312E81]",
+                          ? "bg-[#CCFBF1]/70 text-[#115E59] dark:bg-teal-950/75 dark:text-teal-300"
+                          : "bg-[#E0E7FF]/75 text-[#312E81] dark:bg-indigo-950/75 dark:text-indigo-300",
                     )}
                   >
                     {item.badge}
                   </span>
                 </div>
-                <p className="truncate text-xs font-semibold text-slate-900 group-hover:text-brand-blue sm:text-[13px]">
+                <p className="truncate text-xs font-semibold text-slate-900 group-hover:text-brand-blue dark:text-slate-100 dark:group-hover:text-[#60A5FA] sm:text-[13px]">
                   {item.title}
                 </p>
-                <p className="flex items-center gap-1 truncate text-[11px] text-slate-500">
+                <p className="flex items-center gap-1 truncate text-[11px] text-slate-500 dark:text-slate-400">
                   {item.kind === "listing" && (
                     <Users className="size-3 shrink-0" aria-hidden="true" />
                   )}
@@ -263,7 +265,7 @@ export function ActiveOnCampusRail({
               </div>
 
               <ArrowUpRight
-                className="size-4 shrink-0 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-brand-blue motion-reduce:transition-none"
+                className="size-4 shrink-0 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-brand-blue dark:text-slate-500 dark:group-hover:text-[#60A5FA] motion-reduce:transition-none"
                 aria-hidden="true"
               />
             </Link>

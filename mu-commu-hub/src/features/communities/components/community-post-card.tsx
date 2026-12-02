@@ -216,7 +216,7 @@ export function CommunityPostCard({ post, author }: CommunityPostCardProps) {
             }
             aria-label={t.reports.reportPost}
             title={t.reports.reportPost}
-            className="ml-auto inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl text-muted-ink transition-colors hover:bg-rose-50 hover:text-rose-600"
+            className="ml-auto inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl text-muted-ink transition-colors hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/15 dark:hover:text-rose-300"
           >
             <Flag className="size-3.5" aria-hidden="true" />
           </button>

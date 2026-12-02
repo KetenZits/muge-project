@@ -119,7 +119,7 @@ export function PersonCard({
               {person.skills.slice(0, 3).map((sk) => (
                 <span
                   key={sk}
-                  className="rounded-full bg-brand-blue-tint/75 px-2.5 py-0.5 text-xs font-medium text-brand-blue"
+                  className="rounded-full bg-brand-blue-tint/75 px-2.5 py-0.5 text-xs font-medium text-brand-blue dark:border dark:border-[#3B82F6]/30 dark:text-[#93C5FD]"
                 >
                   {sk}
                 </span>

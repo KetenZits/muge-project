@@ -115,9 +115,9 @@ function UserDirectoryRow({
       className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between"
     >
       <div className="flex min-w-0 items-start gap-3">
-        <Avatar className="size-11 shrink-0 ring-1 ring-slate-200">
+        <Avatar className="size-11 shrink-0 ring-1 ring-slate-200 dark:ring-[#2A3B5C]">
           {avatarSrc && <AvatarImage src={avatarSrc} alt={user.displayName} />}
-          <AvatarFallback className="bg-[#EEF4FC] text-xs font-bold text-[#17468C]">
+          <AvatarFallback className="bg-[#EEF4FC] text-xs font-bold text-[#17468C] dark:bg-[#17468C]/35 dark:text-[#93C5FD]">
             {getInitials(user.displayName)}
           </AvatarFallback>
         </Avatar>
@@ -128,11 +128,13 @@ function UserDirectoryRow({
               href={`/profile/${encodeURIComponent(user.username)}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="truncate text-sm font-bold text-slate-900 hover:text-[#17468C] hover:underline"
+              className="truncate text-sm font-bold text-slate-900 hover:text-[#17468C] hover:underline dark:text-[#F1F5F9] dark:hover:text-[#93C5FD]"
             >
               {user.displayName}
             </Link>
-            <span className="text-xs text-slate-500">@{user.username}</span>
+            <span className="text-xs text-slate-500 dark:text-slate-400">
+              @{user.username}
+            </span>
             <RoleBadge
               role={userRole}
               surface="light"
@@ -144,10 +146,10 @@ function UserDirectoryRow({
               className={cn(
                 "rounded-full px-2.5 py-0.5 text-[10px] font-bold",
                 standing === "suspended"
-                  ? "bg-rose-100 text-rose-800"
+                  ? "bg-rose-100 text-rose-800 dark:bg-rose-500/20 dark:text-rose-300"
                   : standing === "warned"
-                    ? "bg-amber-100 text-amber-900"
-                    : "bg-emerald-50 text-emerald-800",
+                    ? "bg-amber-100 text-amber-900 dark:bg-amber-500/20 dark:text-amber-300"
+                    : "bg-emerald-50 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300",
               )}
             >
               {standing === "suspended"
@@ -158,15 +160,17 @@ function UserDirectoryRow({
             </span>
           </div>
 
-          <p className="truncate text-xs text-slate-500">
+          <p className="truncate text-xs text-slate-500 dark:text-slate-400">
             {user.faculty} · {user.major} · {t.common.yearPrefix} {user.year}
           </p>
 
-          <p className="text-[11px] tabular-nums text-slate-500">
+          <p className="text-[11px] tabular-nums text-slate-500 dark:text-slate-400">
             {t.admin.content.reportsAgainstLabel}:{" "}
             <strong
               className={cn(
-                user.openReportsCount > 0 ? "text-rose-700" : "text-slate-700",
+                user.openReportsCount > 0
+                  ? "text-rose-700 dark:text-rose-300"
+                  : "text-slate-700 dark:text-slate-200",
               )}
             >
               {user.openReportsCount} {t.admin.content.openShort}
@@ -180,7 +184,7 @@ function UserDirectoryRow({
         {isProtectedFromPersonnel && (
           <span
             data-testid={`content-user-protected-${user.id}`}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3 text-xs font-semibold text-indigo-800"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3 text-xs font-semibold text-indigo-800 dark:border-indigo-500/35 dark:bg-indigo-500/15 dark:text-indigo-300"
           >
             <Lock className="size-3.5 shrink-0" aria-hidden="true" />
             <span>{t.admin.content.protectedAdminLabel}</span>
@@ -203,7 +207,7 @@ function UserDirectoryRow({
                 userStatus: "active",
               })
             }
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 text-xs font-semibold text-emerald-800 transition-colors hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-45"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 text-xs font-semibold text-emerald-800 transition-colors hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-45 dark:border-emerald-500/35 dark:bg-emerald-500/15 dark:text-emerald-300 dark:hover:bg-emerald-500/25"
           >
             <CheckCircle2 className="size-3.5" aria-hidden="true" />
             <span>{t.admin.content.actionSetActive}</span>
@@ -226,7 +230,7 @@ function UserDirectoryRow({
                 userStatus: "warned",
               })
             }
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3 text-xs font-semibold text-amber-900 transition-colors hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-45"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3 text-xs font-semibold text-amber-900 transition-colors hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-45 dark:border-amber-500/35 dark:bg-amber-500/20 dark:text-amber-300 dark:hover:bg-amber-500/30"
           >
             <AlertTriangle className="size-3.5" aria-hidden="true" />
             <span>{t.admin.content.actionWarnUser}</span>
@@ -249,7 +253,7 @@ function UserDirectoryRow({
                 userStatus: "suspended",
               })
             }
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 text-xs font-semibold text-rose-700 transition-colors hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-45"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 text-xs font-semibold text-rose-700 transition-colors hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-45 dark:border-rose-500/35 dark:bg-rose-500/15 dark:text-rose-300 dark:hover:bg-rose-500/25"
           >
             <Ban className="size-3.5" aria-hidden="true" />
             <span>{t.admin.content.actionSuspendUser}</span>
@@ -273,9 +277,9 @@ function GalleryModerationCard({
   return (
     <article
       data-testid={`content-gallery-card-${item.id}`}
-      className="flex flex-col overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white"
+      className="flex flex-col overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white dark:border-[#1F2E4A] dark:bg-[#0F172A]"
     >
-      <div className="relative aspect-[4/3] w-full overflow-hidden bg-slate-100">
+      <div className="relative aspect-[4/3] w-full overflow-hidden bg-slate-100 dark:bg-[#17223B]">
         {resolvedSrc ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
@@ -285,7 +289,7 @@ function GalleryModerationCard({
             className="size-full object-cover"
           />
         ) : (
-          <div className="flex size-full items-center justify-center text-slate-400">
+          <div className="flex size-full items-center justify-center text-slate-400 dark:text-slate-500">
             <ImageIcon className="size-8" aria-hidden="true" />
           </div>
         )}
@@ -294,8 +298,8 @@ function GalleryModerationCard({
           className={cn(
             "absolute top-2.5 left-2.5 rounded-full px-2.5 py-0.5 text-[10px] font-bold shadow-xs",
             item.isLocalBlob
-              ? "bg-[#17468C] text-white"
-              : "bg-white/95 text-slate-700",
+              ? "bg-[#17468C] text-white dark:bg-[#2563EB]"
+              : "bg-white/95 text-slate-700 dark:bg-[#0F172A]/90 dark:text-slate-200",
           )}
         >
           {item.isLocalBlob
@@ -306,10 +310,10 @@ function GalleryModerationCard({
 
       <div className="flex flex-1 flex-col justify-between gap-3 p-4">
         <div className="space-y-1.5">
-          <p className="line-clamp-2 text-xs font-semibold text-slate-900">
+          <p className="line-clamp-2 text-xs font-semibold text-slate-900 dark:text-[#F1F5F9]">
             {item.caption || item.id}
           </p>
-          <p className="truncate text-[11px] text-slate-500">
+          <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
             {item.authorName} · @{item.authorUsername}
           </p>
           {item.tags.length > 0 && (
@@ -317,7 +321,7 @@ function GalleryModerationCard({
               {item.tags.slice(0, 4).map((tag) => (
                 <span
                   key={tag}
-                  className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-600"
+                  className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-600 dark:bg-[#17223B] dark:text-slate-300"
                 >
                   #{tag}
                 </span>
@@ -326,10 +330,10 @@ function GalleryModerationCard({
           )}
         </div>
 
-        <div className="flex items-center justify-between gap-2 border-t border-[#EEF2F7] pt-3">
+        <div className="flex items-center justify-between gap-2 border-t border-[#EEF2F7] pt-3 dark:border-[#1F2E4A]">
           <time
             dateTime={item.createdAt}
-            className="text-[11px] tabular-nums text-slate-400"
+            className="text-[11px] tabular-nums text-slate-400 dark:text-slate-500"
           >
             {formatAdminDateTime(item.createdAt, locale)}
           </time>
@@ -347,7 +351,7 @@ function GalleryModerationCard({
                 contentAction: "delete_gallery_item",
               })
             }
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 text-xs font-semibold text-rose-700 transition-colors hover:bg-rose-100"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 text-xs font-semibold text-rose-700 transition-colors hover:bg-rose-100 dark:border-rose-500/35 dark:bg-rose-500/15 dark:text-rose-300 dark:hover:bg-rose-500/25"
           >
             <Trash2 className="size-3.5" aria-hidden="true" />
             <span>{t.admin.content.actionDeletePhoto}</span>
@@ -570,11 +574,11 @@ export function AdminContentView() {
   return (
     <div data-testid="admin-content-view" className="space-y-5">
       {/* Header */}
-      <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5">
-        <h2 className="text-lg font-bold tracking-tight text-slate-900">
+      <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5 dark:border-[#1F2E4A] dark:bg-[#0F172A]">
+        <h2 className="text-lg font-bold tracking-tight text-slate-900 dark:text-[#F1F5F9]">
           {t.admin.content.pageTitle}
         </h2>
-        <p className="mt-0.5 text-xs text-slate-500">
+        <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
           {t.admin.content.pageSubtitle}
         </p>
 
@@ -600,8 +604,8 @@ export function AdminContentView() {
                 className={cn(
                   "inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-xl border px-3.5 text-xs font-semibold transition-colors",
                   active
-                    ? "border-[#17468C] bg-[#17468C] text-white shadow-2xs"
-                    : "border-[#E2E8F0] bg-[#F8FAFC] text-slate-700 hover:bg-slate-100",
+                    ? "border-[#17468C] bg-[#17468C] text-white shadow-2xs dark:border-[#2563EB] dark:bg-[#2563EB]"
+                    : "border-[#E2E8F0] bg-[#F8FAFC] text-slate-700 hover:bg-slate-100 dark:border-[#1F2E4A] dark:bg-[#17223B] dark:text-slate-300 dark:hover:bg-[#1E2D4D]",
                 )}
               >
                 <Icon className="size-4 shrink-0" aria-hidden="true" />
@@ -611,7 +615,7 @@ export function AdminContentView() {
                     "rounded-full px-1.5 py-0.2 text-[10px] font-bold tabular-nums",
                     active
                       ? "bg-white/20 text-white"
-                      : "bg-slate-200/80 text-slate-700",
+                      : "bg-slate-200/80 text-slate-700 dark:bg-[#0F172A] dark:text-slate-300",
                   )}
                 >
                   {tab.count}
@@ -623,10 +627,10 @@ export function AdminContentView() {
       </div>
 
       {/* Contextual Search & Status / Mode Filters */}
-      <div className="flex flex-col gap-2.5 rounded-2xl border border-[#E2E8F0] bg-white p-4 sm:flex-row sm:items-center">
+      <div className="flex flex-col gap-2.5 rounded-2xl border border-[#E2E8F0] bg-white p-4 sm:flex-row sm:items-center dark:border-[#1F2E4A] dark:bg-[#0F172A]">
         <div className="relative flex-1">
           <Search
-            className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-slate-400"
+            className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-slate-400 dark:text-slate-500"
             aria-hidden="true"
           />
           <input
@@ -636,7 +640,7 @@ export function AdminContentView() {
             data-testid="content-search-input"
             placeholder={t.admin.content.searchPlaceholder}
             aria-label={t.admin.content.searchPlaceholder}
-            className="h-11 w-full rounded-xl border border-[#D8E1EC] bg-[#F8FAFC] pr-3.5 pl-10 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#17468C] focus:bg-white"
+            className="h-11 w-full rounded-xl border border-[#D8E1EC] bg-[#F8FAFC] pr-3.5 pl-10 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#17468C] focus:bg-white dark:border-[#2A3B5C] dark:bg-[#17223B] dark:text-[#F1F5F9] dark:placeholder:text-slate-500 dark:focus:border-[#60A5FA] dark:focus:bg-[#131D33]"
           />
         </div>
 
@@ -647,7 +651,7 @@ export function AdminContentView() {
               data-testid="content-filter-status"
               value={urlState.status}
               onChange={(e) => setUrlState({ status: e.target.value })}
-              className="h-11 w-full rounded-xl border border-[#D8E1EC] bg-[#F8FAFC] px-3 text-sm text-slate-800 sm:w-44"
+              className="h-11 w-full rounded-xl border border-[#D8E1EC] bg-[#F8FAFC] px-3 text-sm text-slate-800 sm:w-44 dark:border-[#2A3B5C] dark:bg-[#17223B] dark:text-[#F1F5F9]"
             >
               <option value="all">{t.admin.content.allStatuses}</option>
               <option value="active">{t.admin.labels.activeStanding}</option>
@@ -658,7 +662,7 @@ export function AdminContentView() {
               <Link
                 href={`${ADMIN_BASE_PATH}/roles`}
                 data-testid="content-manage-roles-link"
-                className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-[#17468C]/30 bg-[#EEF4FC] px-3.5 text-xs font-semibold text-[#17468C] transition-colors hover:bg-[#DDE9FA]"
+                className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-[#17468C]/30 bg-[#EEF4FC] px-3.5 text-xs font-semibold text-[#17468C] transition-colors hover:bg-[#DDE9FA] dark:border-[#3B82F6]/35 dark:bg-[#17468C]/35 dark:text-[#93C5FD] dark:hover:bg-[#17468C]/55"
               >
                 <span>{t.admin.content.manageRolesLink}</span>
                 <ArrowRight className="size-3.5 shrink-0" aria-hidden="true" />
@@ -674,7 +678,7 @@ export function AdminContentView() {
               data-testid="content-filter-status"
               value={urlState.status}
               onChange={(e) => setUrlState({ status: e.target.value })}
-              className="h-11 w-full rounded-xl border border-[#D8E1EC] bg-[#F8FAFC] px-3 text-sm text-slate-800 sm:w-40"
+              className="h-11 w-full rounded-xl border border-[#D8E1EC] bg-[#F8FAFC] px-3 text-sm text-slate-800 sm:w-40 dark:border-[#2A3B5C] dark:bg-[#17223B] dark:text-[#F1F5F9]"
             >
               <option value="all">{t.admin.content.allStatuses}</option>
               <option value="upcoming">{t.admin.labels.upcoming}</option>
@@ -687,7 +691,7 @@ export function AdminContentView() {
               data-testid="content-filter-mode"
               value={urlState.mode}
               onChange={(e) => setUrlState({ mode: e.target.value })}
-              className="h-11 w-full rounded-xl border border-[#D8E1EC] bg-[#F8FAFC] px-3 text-sm text-slate-800 sm:w-44"
+              className="h-11 w-full rounded-xl border border-[#D8E1EC] bg-[#F8FAFC] px-3 text-sm text-slate-800 sm:w-44 dark:border-[#2A3B5C] dark:bg-[#17223B] dark:text-[#F1F5F9]"
             >
               <option value="all">{t.admin.content.allModes}</option>
               <option value="casual">{t.admin.labels.casualMode}</option>
@@ -703,7 +707,7 @@ export function AdminContentView() {
               data-testid="content-filter-status"
               value={urlState.status}
               onChange={(e) => setUrlState({ status: e.target.value })}
-              className="h-11 w-full rounded-xl border border-[#D8E1EC] bg-[#F8FAFC] px-3 text-sm text-slate-800 sm:w-40"
+              className="h-11 w-full rounded-xl border border-[#D8E1EC] bg-[#F8FAFC] px-3 text-sm text-slate-800 sm:w-40 dark:border-[#2A3B5C] dark:bg-[#17223B] dark:text-[#F1F5F9]"
             >
               <option value="all">{t.admin.content.allStatuses}</option>
               <option value="open">{t.admin.labels.open}</option>
@@ -715,7 +719,7 @@ export function AdminContentView() {
               data-testid="content-filter-mode"
               value={urlState.mode}
               onChange={(e) => setUrlState({ mode: e.target.value })}
-              className="h-11 w-full rounded-xl border border-[#D8E1EC] bg-[#F8FAFC] px-3 text-sm text-slate-800 sm:w-44"
+              className="h-11 w-full rounded-xl border border-[#D8E1EC] bg-[#F8FAFC] px-3 text-sm text-slate-800 sm:w-44 dark:border-[#2A3B5C] dark:bg-[#17223B] dark:text-[#F1F5F9]"
             >
               <option value="all">{t.admin.content.allModes}</option>
               <option value="casual">{t.admin.labels.casualMode}</option>
@@ -729,14 +733,14 @@ export function AdminContentView() {
       {activeTab === "users" && (
         <section
           data-testid="content-panel-users"
-          className="overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white"
+          className="overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white dark:border-[#1F2E4A] dark:bg-[#0F172A]"
         >
           {filteredUsers.length === 0 ? (
-            <div className="p-12 text-center text-xs text-slate-500">
+            <div className="p-12 text-center text-xs text-slate-500 dark:text-slate-400">
               {t.admin.content.emptyTitle}
             </div>
           ) : (
-            <ul className="divide-y divide-[#EEF2F7]">
+            <ul className="divide-y divide-[#EEF2F7] dark:divide-[#1F2E4A]">
               {filteredUsers.map((user) => (
                 <UserDirectoryRow
                   key={user.id}
@@ -755,14 +759,14 @@ export function AdminContentView() {
       {activeTab === "events" && (
         <section
           data-testid="content-panel-events"
-          className="overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white"
+          className="overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white dark:border-[#1F2E4A] dark:bg-[#0F172A]"
         >
           {filteredEvents.length === 0 ? (
-            <div className="p-12 text-center text-xs text-slate-500">
+            <div className="p-12 text-center text-xs text-slate-500 dark:text-slate-400">
               {t.admin.content.emptyTitle}
             </div>
           ) : (
-            <ul className="divide-y divide-[#EEF2F7]">
+            <ul className="divide-y divide-[#EEF2F7] dark:divide-[#1F2E4A]">
               {filteredEvents.map((ev) => (
                 <li
                   key={ev.id}
@@ -777,24 +781,24 @@ export function AdminContentView() {
                         className={cn(
                           "rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase",
                           ev.status === "cancelled"
-                            ? "bg-rose-100 text-rose-800"
+                            ? "bg-rose-100 text-rose-800 dark:bg-rose-500/20 dark:text-rose-300"
                             : ev.status === "ended"
-                              ? "bg-slate-100 text-slate-600"
-                              : "bg-emerald-50 text-emerald-800",
+                              ? "bg-slate-100 text-slate-600 dark:bg-[#17223B] dark:text-slate-300"
+                              : "bg-emerald-50 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300",
                         )}
                       >
                         {ev.status}
                       </span>
-                      <span className="text-[11px] tabular-nums text-slate-500">
+                      <span className="text-[11px] tabular-nums text-slate-500 dark:text-slate-400">
                         {formatAdminDateTime(ev.startAt, locale)}
                       </span>
                     </div>
-                    <p className="truncate text-sm font-bold text-slate-900">
+                    <p className="truncate text-sm font-bold text-slate-900 dark:text-[#F1F5F9]">
                       {ev.title}
                     </p>
-                    <p className="truncate text-xs text-slate-500">
+                    <p className="truncate text-xs text-slate-500 dark:text-slate-400">
                       {ev.hostName} · {ev.location} ·{" "}
-                      <strong className="tabular-nums text-slate-700">
+                      <strong className="tabular-nums text-slate-700 dark:text-slate-200">
                         {ev.currentParticipantsCount}
                         {ev.maxParticipants !== null
                           ? ` / ${ev.maxParticipants}`
@@ -809,7 +813,7 @@ export function AdminContentView() {
                       href={`/home?event=${encodeURIComponent(ev.id)}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-[#D8E1EC] bg-white px-3 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50"
+                      className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-[#D8E1EC] bg-white px-3 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 dark:border-[#2A3B5C] dark:bg-[#17223B] dark:text-slate-200 dark:hover:bg-[#1E2D4D]"
                     >
                       <span>{t.admin.content.openInApp}</span>
                       <ArrowUpRight className="size-3.5" aria-hidden="true" />
@@ -830,7 +834,7 @@ export function AdminContentView() {
                             contentAction: "cancel_event",
                           })
                         }
-                        className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 text-xs font-semibold text-rose-700 transition-colors hover:bg-rose-100"
+                        className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 text-xs font-semibold text-rose-700 transition-colors hover:bg-rose-100 dark:border-rose-500/35 dark:bg-rose-500/15 dark:text-rose-300 dark:hover:bg-rose-500/25"
                       >
                         <XCircle className="size-3.5" aria-hidden="true" />
                         <span>{t.admin.content.actionCancelEvent}</span>
@@ -848,14 +852,14 @@ export function AdminContentView() {
       {activeTab === "posts" && (
         <section
           data-testid="content-panel-posts"
-          className="overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white"
+          className="overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white dark:border-[#1F2E4A] dark:bg-[#0F172A]"
         >
           {filteredPosts.length === 0 ? (
-            <div className="p-12 text-center text-xs text-slate-500">
+            <div className="p-12 text-center text-xs text-slate-500 dark:text-slate-400">
               {t.admin.content.emptyTitle}
             </div>
           ) : (
-            <ul className="divide-y divide-[#EEF2F7]">
+            <ul className="divide-y divide-[#EEF2F7] dark:divide-[#1F2E4A]">
               {filteredPosts.map((post) => (
                 <li
                   key={post.id}
@@ -864,26 +868,26 @@ export function AdminContentView() {
                 >
                   <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800">
+                      <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300">
                         {post.communityName}
                       </span>
                       {post.isPinned && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-800">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:bg-amber-500/20 dark:text-amber-300">
                           <Pin className="size-3" aria-hidden="true" />
                           {t.admin.content.pinnedLabel}
                         </span>
                       )}
-                      <span className="text-[11px] tabular-nums text-slate-400">
+                      <span className="text-[11px] tabular-nums text-slate-400 dark:text-slate-500">
                         {formatAdminDateTime(post.createdAt, locale)}
                       </span>
                     </div>
-                    <p className="truncate text-sm font-bold text-slate-900">
+                    <p className="truncate text-sm font-bold text-slate-900 dark:text-[#F1F5F9]">
                       {post.title}
                     </p>
-                    <p className="line-clamp-2 text-xs text-slate-600">
+                    <p className="line-clamp-2 text-xs text-slate-600 dark:text-slate-300">
                       {post.content}
                     </p>
-                    <p className="text-[11px] text-slate-500">
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
                       {post.authorName} (@{post.authorUsername})
                     </p>
                   </div>
@@ -903,7 +907,7 @@ export function AdminContentView() {
                           contentAction: "delete_post",
                         })
                       }
-                      className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 text-xs font-semibold text-rose-700 transition-colors hover:bg-rose-100"
+                      className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 text-xs font-semibold text-rose-700 transition-colors hover:bg-rose-100 dark:border-rose-500/35 dark:bg-rose-500/15 dark:text-rose-300 dark:hover:bg-rose-500/25"
                     >
                       <Trash2 className="size-3.5" aria-hidden="true" />
                       <span>{t.admin.content.actionDeletePost}</span>
@@ -920,14 +924,14 @@ export function AdminContentView() {
       {activeTab === "connect" && (
         <section
           data-testid="content-panel-connect"
-          className="overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white"
+          className="overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white dark:border-[#1F2E4A] dark:bg-[#0F172A]"
         >
           {filteredListings.length === 0 ? (
-            <div className="p-12 text-center text-xs text-slate-500">
+            <div className="p-12 text-center text-xs text-slate-500 dark:text-slate-400">
               {t.admin.content.emptyTitle}
             </div>
           ) : (
-            <ul className="divide-y divide-[#EEF2F7]">
+            <ul className="divide-y divide-[#EEF2F7] dark:divide-[#1F2E4A]">
               {filteredListings.map((cl) => (
                 <li
                   key={cl.id}
@@ -942,22 +946,22 @@ export function AdminContentView() {
                         className={cn(
                           "rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase",
                           cl.status === "closed"
-                            ? "bg-rose-100 text-rose-800"
+                            ? "bg-rose-100 text-rose-800 dark:bg-rose-500/20 dark:text-rose-300"
                             : cl.status === "full"
-                              ? "bg-amber-100 text-amber-900"
-                              : "bg-emerald-50 text-emerald-800",
+                              ? "bg-amber-100 text-amber-900 dark:bg-amber-500/20 dark:text-amber-300"
+                              : "bg-emerald-50 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300",
                         )}
                       >
                         {cl.status}
                       </span>
-                      <span className="text-[11px] tabular-nums text-slate-500">
+                      <span className="text-[11px] tabular-nums text-slate-500 dark:text-slate-400">
                         {cl.filledSlots} / {cl.maxSlots} slots
                       </span>
                     </div>
-                    <p className="truncate text-sm font-bold text-slate-900">
+                    <p className="truncate text-sm font-bold text-slate-900 dark:text-[#F1F5F9]">
                       {cl.title}
                     </p>
-                    <p className="truncate text-xs text-slate-500">
+                    <p className="truncate text-xs text-slate-500 dark:text-slate-400">
                       {cl.authorName} (@{cl.authorUsername}) · {cl.workMode}
                     </p>
                   </div>
@@ -967,7 +971,7 @@ export function AdminContentView() {
                       href={`/connect?listing=${encodeURIComponent(cl.id)}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-[#D8E1EC] bg-white px-3 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50"
+                      className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-[#D8E1EC] bg-white px-3 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 dark:border-[#2A3B5C] dark:bg-[#17223B] dark:text-slate-200 dark:hover:bg-[#1E2D4D]"
                     >
                       <span>{t.admin.content.openInApp}</span>
                       <ArrowUpRight className="size-3.5" aria-hidden="true" />
@@ -988,7 +992,7 @@ export function AdminContentView() {
                             contentAction: "close_listing",
                           })
                         }
-                        className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 text-xs font-semibold text-rose-700 transition-colors hover:bg-rose-100"
+                        className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 text-xs font-semibold text-rose-700 transition-colors hover:bg-rose-100 dark:border-rose-500/35 dark:bg-rose-500/15 dark:text-rose-300 dark:hover:bg-rose-500/25"
                       >
                         <XCircle className="size-3.5" aria-hidden="true" />
                         <span>{t.admin.content.actionCloseListing}</span>
@@ -1006,7 +1010,7 @@ export function AdminContentView() {
       {activeTab === "gallery" && (
         <section data-testid="content-panel-gallery">
           {filteredGallery.length === 0 ? (
-            <div className="rounded-2xl border border-[#E2E8F0] bg-white p-12 text-center text-xs text-slate-500">
+            <div className="rounded-2xl border border-[#E2E8F0] bg-white p-12 text-center text-xs text-slate-500 dark:border-[#1F2E4A] dark:bg-[#0F172A] dark:text-slate-400">
               {t.admin.content.emptyTitle}
             </div>
           ) : (
@@ -1035,31 +1039,31 @@ export function AdminContentView() {
       >
         <DialogContent
           data-testid="content-confirm-modal"
-          className="w-[calc(100vw-1.5rem)] max-w-md rounded-2xl border border-[#E2E8F0] bg-white p-6 sm:max-w-md"
+          className="w-[calc(100vw-1.5rem)] max-w-md rounded-2xl border border-[#E2E8F0] bg-white p-6 sm:max-w-md dark:border-[#1F2E4A] dark:bg-[#131D33]"
         >
           {pendingAction && (
             <div className="space-y-4">
               <DialogHeader className="text-left">
-                <DialogTitle className="text-base font-bold text-slate-900">
+                <DialogTitle className="text-base font-bold text-slate-900 dark:text-[#F1F5F9]">
                   {t.admin.content.confirmModalTitle}
                 </DialogTitle>
-                <DialogDescription className="text-xs leading-relaxed text-slate-500">
+                <DialogDescription className="text-xs leading-relaxed text-slate-500 dark:text-slate-400">
                   {t.admin.content.confirmModalDescription}
                 </DialogDescription>
               </DialogHeader>
 
-              <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3 text-xs">
+              <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3 text-xs dark:border-[#1F2E4A] dark:bg-[#17223B]">
                 <span
                   className={cn(
                     "inline-block rounded-full px-2.5 py-0.5 text-[11px] font-bold",
                     pendingAction.destructive
-                      ? "bg-rose-100 text-rose-800"
-                      : "bg-amber-100 text-amber-900",
+                      ? "bg-rose-100 text-rose-800 dark:bg-rose-500/20 dark:text-rose-300"
+                      : "bg-amber-100 text-amber-900 dark:bg-amber-500/20 dark:text-amber-300",
                   )}
                 >
                   {pendingAction.actionLabel}
                 </span>
-                <p className="mt-1.5 font-semibold text-slate-900">
+                <p className="mt-1.5 font-semibold text-slate-900 dark:text-[#F1F5F9]">
                   {pendingAction.targetLabel}
                 </p>
               </div>
@@ -1067,7 +1071,7 @@ export function AdminContentView() {
               <div className="space-y-1.5">
                 <label
                   htmlFor="content-confirm-note-input"
-                  className="block text-xs font-semibold text-slate-700"
+                  className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
                 >
                   {t.admin.content.confirmNoteLabel}
                 </label>
@@ -1079,7 +1083,7 @@ export function AdminContentView() {
                   value={confirmNote}
                   onChange={(e) => setConfirmNote(e.target.value)}
                   placeholder={t.admin.content.confirmNotePlaceholder}
-                  className="w-full rounded-xl border border-[#D8E1EC] bg-[#F8FAFC] px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#17468C] focus:bg-white"
+                  className="w-full rounded-xl border border-[#D8E1EC] bg-[#F8FAFC] px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#17468C] focus:bg-white dark:border-[#2A3B5C] dark:bg-[#17223B] dark:text-[#F1F5F9] dark:placeholder:text-slate-500 dark:focus:border-[#60A5FA] dark:focus:bg-[#0F172A]"
                 />
               </div>
 
@@ -1091,7 +1095,7 @@ export function AdminContentView() {
                     setPendingAction(null);
                     setConfirmNote("");
                   }}
-                  className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[#D8E1EC] bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+                  className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[#D8E1EC] bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50 dark:border-[#2A3B5C] dark:bg-[#17223B] dark:text-slate-200 dark:hover:bg-[#1E2D4D]"
                 >
                   {t.admin.content.confirmCancel}
                 </button>
@@ -1105,8 +1109,8 @@ export function AdminContentView() {
                   className={cn(
                     "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold text-white transition-colors disabled:opacity-60",
                     pendingAction.destructive
-                      ? "bg-rose-600 hover:bg-rose-700"
-                      : "bg-[#17468C] hover:bg-[#0F3672]",
+                      ? "bg-rose-600 hover:bg-rose-700 dark:bg-rose-600 dark:hover:bg-rose-500"
+                      : "bg-[#17468C] hover:bg-[#0F3672] dark:bg-[#2563EB] dark:hover:bg-[#1D4ED8]",
                   )}
                 >
                   {executing && (

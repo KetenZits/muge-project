@@ -169,13 +169,13 @@ export function FinalCtaFooterSection() {
     <div
       id="final-cta"
       data-testid="welcome-beat-final-cta"
-      className="w-full overflow-x-clip bg-[#0B1F3A] text-white"
+      className="w-full overflow-x-clip bg-[#0B1F3A] text-white dark:bg-[#0B1529]"
     >
       {/* Rising Circle Framed Viewport Stage */}
       <section
         ref={stageRef}
         aria-label={t.welcome.finalCta.headlineAccent}
-        className="relative h-[86svh] min-h-[520px] w-full overflow-hidden bg-[#0B1F3A] md:h-[100svh] md:min-h-[600px]"
+        className="relative h-[86svh] min-h-[520px] w-full overflow-hidden bg-[#0B1F3A] dark:bg-[#0B1529] md:h-[100svh] md:min-h-[600px]"
       >
         {/* Framed Inset Container preserving clean Deep Navy border on all 4 edges */}
         <div

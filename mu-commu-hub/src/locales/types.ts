@@ -69,6 +69,16 @@ export interface TranslationDictionary {
     createDialogTitlePost: string;
     createDialogDescription: string;
   };
+  theme: {
+    appearanceTitle: string;
+    appearanceDescription: string;
+    light: string;
+    dark: string;
+    system: string;
+    switchToDark: string;
+    switchToLight: string;
+    toggleAriaLabel: string;
+  };
   pages: {
     home: {
       title: string;
@@ -724,6 +734,7 @@ export interface TranslationDictionary {
     actionCreatePost: string;
     actionCreateListing: string;
     actionSwitchLanguage: string;
+    actionSwitchTheme: string;
     actionOpenMessages: string;
     hintNavigate: string;
     hintOpen: string;

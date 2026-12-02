@@ -17,6 +17,7 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
+import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   Sheet,
@@ -343,10 +344,10 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   return (
     <div
       data-testid="admin-shell"
-      className="flex min-h-dvh w-full bg-[#F4F7FB] text-slate-900"
+      className="flex min-h-dvh w-full bg-[#F4F7FB] text-slate-900 dark:bg-[#070D19] dark:text-slate-100"
     >
       {/* Desktop Deep Navy Sidebar (>= 1024px) */}
-      <aside className="sticky top-0 hidden h-dvh w-[252px] shrink-0 lg:block">
+      <aside className="sticky top-0 hidden h-dvh w-[252px] shrink-0 dark:border-r dark:border-[#1E2D45] lg:block">
         <AdminSidebarBody
           pathname={pathname}
           counts={counts}
@@ -381,14 +382,14 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       {/* Main Content Area */}
       <div className="flex min-h-dvh min-w-0 flex-1 flex-col overflow-x-clip">
         {/* Sticky Admin Topbar */}
-        <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-[#E2E8F0] bg-white/95 px-4 backdrop-blur-xs sm:px-6 lg:px-8">
+        <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-[#E2E8F0] bg-white/95 px-4 backdrop-blur-xs dark:border-[#1F2E4A] dark:bg-[#0F172A]/95 sm:px-6 lg:px-8">
           <div className="flex min-w-0 items-center gap-3">
             <button
               type="button"
               data-testid="admin-mobile-menu-btn"
               onClick={() => setMobileMenuOpen(true)}
               aria-label={t.admin.openMenuLabel}
-              className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl border border-[#E2E8F0] bg-white text-slate-700 transition-colors hover:bg-slate-50 lg:hidden"
+              className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl border border-[#E2E8F0] bg-white text-slate-700 transition-colors hover:bg-slate-50 dark:border-[#1F2E4A] dark:bg-[#17223B] dark:text-slate-200 dark:hover:bg-[#1E2D4D] lg:hidden"
             >
               <Menu className="size-5" aria-hidden="true" />
             </button>
@@ -396,11 +397,11 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             <div className="min-w-0">
               <h1
                 data-testid="admin-topbar-title"
-                className="truncate text-base font-bold tracking-tight text-slate-900 sm:text-lg"
+                className="truncate text-base font-bold tracking-tight text-slate-900 dark:text-slate-100 sm:text-lg"
               >
                 {t.admin.nav[activeNavKey]}
               </h1>
-              <p className="hidden items-center gap-1.5 text-[11px] font-medium text-slate-500 sm:flex">
+              <p className="hidden items-center gap-1.5 text-[11px] font-medium text-slate-500 dark:text-slate-400 sm:flex">
                 <span
                   aria-hidden="true"
                   className="size-1.5 shrink-0 rounded-full bg-emerald-500"
@@ -417,7 +418,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
               onClick={handleRefresh}
               aria-label={t.admin.refreshData}
               title={t.admin.refreshData}
-              className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-xl border border-[#E2E8F0] bg-white px-3 text-xs font-semibold text-slate-700 transition-colors hover:border-[#17468C]/35 hover:bg-[#EEF4FC] hover:text-[#17468C]"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-xl border border-[#E2E8F0] bg-white px-3 text-xs font-semibold text-slate-700 transition-colors hover:border-[#17468C]/35 hover:bg-[#EEF4FC] hover:text-[#17468C] dark:border-[#1F2E4A] dark:bg-[#17223B] dark:text-slate-200 dark:hover:border-[#60A5FA]/45 dark:hover:bg-[#17468C]/35 dark:hover:text-[#93C5FD]"
             >
               <RefreshCw
                 className={cn(
@@ -437,7 +438,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
               onClick={handleLock}
               aria-label={t.admin.rbac.lockConsole}
               title={t.admin.rbac.lockConsole}
-              className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3 text-xs font-semibold text-amber-900 transition-colors hover:border-amber-300 hover:bg-amber-100"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3 text-xs font-semibold text-amber-900 transition-colors hover:border-amber-300 hover:bg-amber-100 dark:border-amber-500/35 dark:bg-amber-500/15 dark:text-amber-300 dark:hover:border-amber-400/50 dark:hover:bg-amber-500/25"
             >
               <Lock className="size-4 shrink-0" aria-hidden="true" />
               <span className="hidden md:inline">
@@ -445,31 +446,36 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
               </span>
             </button>
 
+            <ThemeToggle
+              variant="icon"
+              data-testid="admin-theme-toggle"
+            />
+
             <button
               type="button"
               data-testid="admin-locale-toggle"
               onClick={toggleLocale}
               aria-label={t.actions.switchLanguage}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-white px-3 text-xs font-semibold text-slate-700 transition-colors hover:border-[#17468C]/35 hover:bg-[#EEF4FC] hover:text-[#17468C]"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-white px-3 text-xs font-semibold text-slate-700 transition-colors hover:border-[#17468C]/35 hover:bg-[#EEF4FC] hover:text-[#17468C] dark:border-[#1F2E4A] dark:bg-[#17223B] dark:text-slate-200 dark:hover:border-[#60A5FA]/45 dark:hover:bg-[#17468C]/35 dark:hover:text-[#93C5FD]"
             >
               <Globe className="size-4 shrink-0" aria-hidden="true" />
               <span className="uppercase">{locale}</span>
             </button>
 
             {currentUser && (
-              <div className="hidden items-center gap-2 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] py-1 pr-2.5 pl-1.5 sm:flex">
-                <Avatar className="size-8 ring-1 ring-slate-200">
+              <div className="hidden items-center gap-2 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] py-1 pr-2.5 pl-1.5 dark:border-[#1F2E4A] dark:bg-[#17223B] sm:flex">
+                <Avatar className="size-8 ring-1 ring-slate-200 dark:ring-[#2A3B5C]">
                   {avatarSrc && (
                     <AvatarImage
                       src={avatarSrc}
                       alt={currentUser.displayName}
                     />
                   )}
-                  <AvatarFallback className="bg-[#EEF4FC] text-[11px] font-bold text-[#17468C]">
+                  <AvatarFallback className="bg-[#EEF4FC] text-[11px] font-bold text-[#17468C] dark:bg-[#17468C]/40 dark:text-[#93C5FD]">
                     {getInitials(currentUser.displayName)}
                   </AvatarFallback>
                 </Avatar>
-                <span className="max-w-[100px] truncate text-xs font-semibold text-slate-800">
+                <span className="max-w-[100px] truncate text-xs font-semibold text-slate-800 dark:text-slate-200">
                   @{currentUser.username}
                 </span>
                 <RoleBadge

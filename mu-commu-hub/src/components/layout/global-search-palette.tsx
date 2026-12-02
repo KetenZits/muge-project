@@ -11,7 +11,9 @@ import {
   LoaderCircle,
   MessageCircle,
   MessageSquarePlus,
+  Moon,
   Search,
+  Sun,
   Users,
   X,
 } from "lucide-react";
@@ -25,6 +27,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useMediaUrl } from "@/hooks/use-media-url";
+import { useTheme } from "@/hooks/use-theme";
 import { useTranslation } from "@/hooks/use-translation";
 import {
   adminService,
@@ -89,7 +92,7 @@ const EMPTY_RESULTS: SearchResultsState = {
 };
 
 const ITEM_CLASS =
-  "flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-xl px-3 py-2 text-sm text-ink transition-colors aria-selected:bg-brand-blue-tint aria-selected:text-brand-blue data-[selected=true]:bg-brand-blue-tint data-[selected=true]:text-brand-blue";
+  "flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-xl px-3 py-2 text-sm text-ink transition-colors aria-selected:bg-brand-blue-tint aria-selected:text-brand-blue data-[selected=true]:bg-brand-blue-tint data-[selected=true]:text-brand-blue dark:aria-selected:text-[#93C5FD] dark:data-[selected=true]:text-[#93C5FD]";
 
 const GROUP_CLASS =
   "[&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:pt-3 [&_[cmdk-group-heading]]:pb-1.5 [&_[cmdk-group-heading]]:text-[11px] [&_[cmdk-group-heading]]:font-bold [&_[cmdk-group-heading]]:tracking-wide [&_[cmdk-group-heading]]:text-muted-ink";
@@ -97,6 +100,7 @@ const GROUP_CLASS =
 function GlobalSearchPaletteBody({ onClose }: { onClose: () => void }) {
   const router = useRouter();
   const { t, locale, toggleLocale } = useTranslation();
+  const { resolvedTheme, toggleTheme } = useTheme();
   const openCreateModal = useUiStore((s) => s.openCreateModal);
 
   const [query, setQuery] = useState("");
@@ -247,6 +251,7 @@ function GlobalSearchPaletteBody({ onClose }: { onClose: () => void }) {
         "action-create-post",
         "action-create-listing",
         "action-switch-language",
+        "action-switch-theme",
         "action-open-messages",
         ...highlightEvents.map((ev) => `highlight-event-${ev.id}`),
         ...highlightCommunities.map((comm) => `highlight-comm-${comm.slug}`),
@@ -413,6 +418,36 @@ function GlobalSearchPaletteBody({ onClose }: { onClose: () => void }) {
                 </span>
                 <span className="rounded-md bg-canvas px-2 py-0.5 text-xs font-semibold text-muted-ink">
                   {locale.toUpperCase()}
+                </span>
+              </Command.Item>
+
+              <Command.Item
+                value="action-switch-theme"
+                data-testid="search-action-switch-theme"
+                onSelect={() => {
+                  toggleTheme();
+                  onClose();
+                }}
+                className={ITEM_CLASS}
+              >
+                <span className="flex min-w-0 items-center gap-2.5">
+                  {resolvedTheme === "dark" ? (
+                    <Sun
+                      className="size-4 shrink-0 text-[#FAC334]"
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <Moon
+                      className="size-4 shrink-0 text-muted-ink"
+                      aria-hidden="true"
+                    />
+                  )}
+                  <span className="truncate font-medium">
+                    {t.searchPalette.actionSwitchTheme}
+                  </span>
+                </span>
+                <span className="rounded-md bg-canvas px-2 py-0.5 text-xs font-semibold text-muted-ink">
+                  {resolvedTheme === "dark" ? t.theme.dark : t.theme.light}
                 </span>
               </Command.Item>
 
@@ -698,7 +733,9 @@ function GlobalSearchPaletteBody({ onClose }: { onClose: () => void }) {
             {t.searchPalette.hintClose}
           </span>
         </div>
-        <span className="font-semibold text-brand-blue">MU Connect</span>
+        <span className="font-semibold text-brand-blue dark:text-[#60A5FA]">
+          MU Connect
+        </span>
       </div>
     </Command>
   );

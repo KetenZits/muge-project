@@ -184,12 +184,12 @@ function AddGalleryPhotoForm({
           >
             {uploading ? (
               <LoaderCircle
-                className="size-7 animate-spin text-brand-blue"
+                className="size-7 animate-spin text-brand-blue dark:text-[#60A5FA]"
                 aria-hidden="true"
               />
             ) : (
               <ImagePlus
-                className="size-7 text-brand-blue"
+                className="size-7 text-brand-blue dark:text-[#60A5FA]"
                 aria-hidden="true"
               />
             )}

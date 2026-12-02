@@ -17,6 +17,7 @@ import {
   Target,
   Users,
 } from "lucide-react";
+import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { useTranslation } from "@/hooks/use-translation";
 import { adminService, userService } from "@/services";
 import { useAuthStore } from "@/stores/auth-store";
@@ -182,22 +183,25 @@ export function LoginView() {
         <div className="mx-auto flex w-full max-w-[440px] items-center justify-between gap-2">
           <Link
             href="/"
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl px-2 text-sm font-semibold text-muted-ink transition-colors hover:bg-white hover:text-ink"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl px-2 text-sm font-semibold text-muted-ink transition-colors hover:bg-surface-card hover:text-ink"
           >
             <ArrowLeft className="size-4 shrink-0" aria-hidden="true" />
             <span>{t.login.backToWelcome}</span>
           </Link>
 
-          <button
-            type="button"
-            data-testid="login-locale-toggle"
-            onClick={toggleLocale}
-            aria-label={t.actions.switchLanguage}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-border-subtle bg-surface-card px-3 text-xs font-semibold text-ink transition-colors hover:border-brand-blue/40 hover:bg-brand-blue-tint hover:text-brand-blue"
-          >
-            <Globe className="size-4 shrink-0" aria-hidden="true" />
-            <span>{locale.toUpperCase()}</span>
-          </button>
+          <div className="flex items-center gap-2">
+            <ThemeToggle variant="icon" data-testid="login-theme-toggle" />
+            <button
+              type="button"
+              data-testid="login-locale-toggle"
+              onClick={toggleLocale}
+              aria-label={t.actions.switchLanguage}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-border-subtle bg-surface-card px-3 text-xs font-semibold text-ink transition-colors hover:border-brand-blue/40 hover:bg-brand-blue-tint hover:text-brand-blue dark:hover:text-[#93C5FD]"
+            >
+              <Globe className="size-4 shrink-0" aria-hidden="true" />
+              <span>{locale.toUpperCase()}</span>
+            </button>
+          </div>
         </div>
 
         {/* Center Sign-In Card */}
@@ -207,7 +211,7 @@ export function LoginView() {
             <span className="flex size-9 items-center justify-center rounded-xl bg-brand-blue text-base font-bold text-white">
               M<span className="text-brand-yellow">·</span>
             </span>
-            <span className="text-base font-bold text-brand-blue">
+            <span className="text-base font-bold text-brand-blue dark:text-[#60A5FA]">
               MU <span className="font-semibold text-ink">Connect</span>
             </span>
           </div>
@@ -316,7 +320,7 @@ export function LoginView() {
                   className="flex min-h-11 w-full items-center justify-between gap-2 px-3.5 text-left text-xs font-semibold text-ink"
                 >
                   <span className="flex items-center gap-2">
-                    <Users className="size-4 text-brand-blue" aria-hidden="true" />
+                    <Users className="size-4 text-brand-blue dark:text-[#60A5FA]" aria-hidden="true" />
                     <span>{t.login.demoPickerToggle}</span>
                   </span>
                   <ChevronDown
@@ -359,7 +363,7 @@ export function LoginView() {
               </div>
 
               {/* Honest Local Demo Notice */}
-              <p className="rounded-xl bg-brand-blue-tint/70 px-3.5 py-2.5 text-xs leading-relaxed text-brand-blue">
+              <p className="rounded-xl bg-brand-blue-tint/70 px-3.5 py-2.5 text-xs leading-relaxed text-brand-blue dark:border dark:border-[#3B82F6]/30 dark:text-[#93C5FD]">
                 {t.login.demoNotice}
               </p>
 
@@ -388,7 +392,7 @@ export function LoginView() {
                 <Link
                   href="/home"
                   data-testid="login-skip-calendar"
-                  className="inline-flex min-h-11 items-center justify-center rounded-xl px-3 text-xs font-semibold text-muted-ink transition-colors hover:text-brand-blue"
+                  className="inline-flex min-h-11 items-center justify-center rounded-xl px-3 text-xs font-semibold text-muted-ink transition-colors hover:text-brand-blue dark:hover:text-[#60A5FA]"
                 >
                   {t.login.skipToCalendar}
                 </Link>

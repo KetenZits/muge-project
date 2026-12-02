@@ -31,7 +31,7 @@ function EditorialGalleryTile({
       type="button"
       data-testid={`gallery-tile-${item.id}`}
       onClick={onClick}
-      className="group relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-[#E5EBF2]/90 bg-slate-100 text-left transition-shadow hover:shadow-sm focus-visible:z-10"
+      className="group relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-[#E5EBF2]/90 bg-slate-100 text-left transition-shadow hover:shadow-sm focus-visible:z-10 dark:border-[#1F2E4A] dark:bg-[#17223B]"
     >
       {resolvedUrl && (
         // eslint-disable-next-line @next/next/no-img-element

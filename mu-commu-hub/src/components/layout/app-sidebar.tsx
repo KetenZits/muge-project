@@ -102,7 +102,7 @@ export function AppSidebar() {
             <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-brand-blue text-base font-bold tracking-tight text-white">
               M<span className="text-brand-yellow">·</span>
             </span>
-            <span className="truncate text-[17px] font-bold tracking-tight text-brand-blue">
+            <span className="truncate text-[17px] font-bold tracking-tight text-brand-blue dark:text-[#60A5FA]">
               MU <span className="font-semibold text-ink">Connect</span>
             </span>
           </Link>
@@ -158,7 +158,7 @@ export function AppSidebar() {
             >
               <DropdownMenu.Item
                 onSelect={() => openCreateModal("event")}
-                className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-3 text-sm font-medium text-ink outline-none hover:bg-brand-blue-tint hover:text-brand-blue focus:bg-brand-blue-tint focus:text-brand-blue"
+                className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-3 text-sm font-medium text-ink outline-none hover:bg-brand-blue-tint hover:text-brand-blue focus:bg-brand-blue-tint focus:text-brand-blue dark:hover:text-[#93C5FD] dark:focus:text-[#93C5FD]"
               >
                 <CalendarPlus className="size-4 shrink-0" aria-hidden="true" />
                 <span className="truncate">{t.actions.createEvent}</span>
@@ -296,7 +296,7 @@ export function AppSidebar() {
                 type="button"
                 onClick={toggleLocale}
                 aria-label={t.actions.switchLanguage}
-                className="flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-border-subtle bg-canvas text-xs font-bold text-ink transition-colors hover:border-brand-blue/40 hover:bg-brand-blue-tint hover:text-brand-blue"
+                className="flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-border-subtle bg-canvas text-xs font-bold text-ink transition-colors hover:border-brand-blue/40 hover:bg-brand-blue-tint hover:text-brand-blue dark:hover:text-[#93C5FD]"
               >
                 {locale.toUpperCase()}
               </button>
@@ -318,7 +318,7 @@ export function AppSidebar() {
               className={cn(
                 "min-h-9 rounded-lg text-xs font-semibold transition-colors",
                 locale === "th"
-                  ? "bg-surface-card text-brand-blue shadow-xs"
+                  ? "bg-surface-card text-brand-blue shadow-xs dark:bg-[#17223B] dark:text-[#93C5FD]"
                   : "text-muted-ink hover:text-ink",
               )}
             >
@@ -331,7 +331,7 @@ export function AppSidebar() {
               className={cn(
                 "min-h-9 rounded-lg text-xs font-semibold transition-colors",
                 locale === "en"
-                  ? "bg-surface-card text-brand-blue shadow-xs"
+                  ? "bg-surface-card text-brand-blue shadow-xs dark:bg-[#17223B] dark:text-[#93C5FD]"
                   : "text-muted-ink hover:text-ink",
               )}
             >
@@ -352,7 +352,7 @@ export function AppSidebar() {
               >
                 <Avatar size="default">
                   {avatarSrc && <AvatarImage src={avatarSrc} alt={displayName} />}
-                  <AvatarFallback className="bg-brand-blue-tint font-semibold text-brand-blue">
+                  <AvatarFallback className="bg-brand-blue-tint font-semibold text-brand-blue dark:text-[#93C5FD]">
                     {initials}
                   </AvatarFallback>
                 </Avatar>

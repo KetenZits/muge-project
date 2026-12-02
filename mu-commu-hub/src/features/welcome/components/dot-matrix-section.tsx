@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { useTheme } from "@/hooks/use-theme";
 import { useTranslation } from "@/hooks/use-translation";
 import { usePrefersReducedMotion } from "../use-reduced-motion";
 
@@ -14,12 +15,13 @@ interface MatrixParticle {
   burstAngle: number;
   burstRadius: number;
   spinSpeed: number;
-  color: string;
+  colorIndex: number;
   size: number;
   isCoreM: boolean;
 }
 
-const BURST_COLORS = ["#17468C", "#0D9488", "#FAC334", "#4338CA", "#0369A1"];
+const BURST_COLORS_LIGHT = ["#17468C", "#0D9488", "#FAC334", "#4338CA", "#0369A1"];
+const BURST_COLORS_DARK = ["#60A5FA", "#2DD4BF", "#FAC334", "#818CF8", "#38BDF8"];
 
 /**
  * Generates ~340 deterministic particles forming a razor-sharp geometric
@@ -54,7 +56,7 @@ function buildDotMatrixParticles(): MatrixParticle[] {
         burstAngle: (idx * 2.39996) % (Math.PI * 2),
         burstRadius: 0.25 + ((idx * 53) % 100) / 110,
         spinSpeed: idx % 2 === 0 ? 1.8 : -1.4,
-        color: BURST_COLORS[idx % BURST_COLORS.length],
+        colorIndex: idx % BURST_COLORS_LIGHT.length,
         size: 3.1,
         isCoreM: true,
       });
@@ -72,7 +74,7 @@ function buildDotMatrixParticles(): MatrixParticle[] {
       burstAngle: angle + 0.7,
       burstRadius: 0.4 + ((i * 29) % 100) / 100,
       spinSpeed: i % 2 === 0 ? 2.2 : -2.0,
-      color: BURST_COLORS[i % BURST_COLORS.length],
+      colorIndex: i % BURST_COLORS_LIGHT.length,
       size: 2.2,
       isCoreM: false,
     });
@@ -87,6 +89,8 @@ function easeOutCubic(t: number): number {
 
 export function DotMatrixSection() {
   const { t } = useTranslation();
+  const { resolvedTheme } = useTheme();
+  const isDark = resolvedTheme === "dark";
   const prefersReducedMotion = usePrefersReducedMotion();
 
   const sectionRef = useRef<HTMLElement | null>(null);
@@ -102,6 +106,7 @@ export function DotMatrixSection() {
     if (!ctx) return;
 
     const particles = buildDotMatrixParticles();
+    const palette = isDark ? BURST_COLORS_DARK : BURST_COLORS_LIGHT;
 
     const renderFrame = (progress: number) => {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -156,12 +161,18 @@ export function DotMatrixSection() {
         const x = burstX + (targetX - burstX) * snapProgress;
         const y = burstY + (targetY - burstY) * snapProgress;
 
+        const particleColor = palette[pt.colorIndex];
         if (pt.isCoreM) {
-          ctx.fillStyle = snapProgress > 0.65 ? "#FFFFFF" : pt.color;
-          ctx.globalAlpha = 0.72 + snapProgress * 0.28;
+          ctx.fillStyle =
+            snapProgress > 0.65
+              ? isDark
+                ? "#60A5FA"
+                : "#FFFFFF"
+              : particleColor;
+          ctx.globalAlpha = 0.76 + snapProgress * 0.24;
         } else {
-          ctx.fillStyle = snapProgress > 0.65 ? "#FAC334" : pt.color;
-          ctx.globalAlpha = 0.55 - snapProgress * 0.35;
+          ctx.fillStyle = snapProgress > 0.65 ? "#FAC334" : particleColor;
+          ctx.globalAlpha = 0.6 - snapProgress * 0.32;
         }
 
         const dotRadius = pt.isCoreM
@@ -232,18 +243,18 @@ export function DotMatrixSection() {
       window.removeEventListener("resize", handleResize);
       ctxGsap.revert();
     };
-  }, [prefersReducedMotion]);
+  }, [prefersReducedMotion, isDark]);
 
   return (
     <section
       ref={sectionRef}
       data-testid="welcome-beat-dot-matrix"
-      className="relative overflow-hidden bg-brand-blue text-white"
+      className="relative overflow-hidden bg-brand-blue text-white dark:border-y dark:border-[#1F2E4A] dark:bg-[#0B1529]"
     >
       <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-8 px-4 py-16 sm:px-6 sm:py-24 lg:grid-cols-12 lg:px-8">
         {/* Left: Giant Dot-Matrix "M" 2D Canvas */}
         <div className="flex flex-col items-center lg:col-span-6">
-          <div className="w-full max-w-[460px] rounded-3xl border border-white/15 bg-[#0B1F3A]/45 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-[460px] rounded-3xl border border-white/15 bg-[#0B1F3A]/45 p-4 backdrop-blur-xs dark:border-[#1F2E4A] dark:bg-[#070D19]">
             <canvas
               ref={canvasRef}
               data-testid="dot-matrix-canvas"

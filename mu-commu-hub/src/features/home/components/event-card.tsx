@@ -136,9 +136,9 @@ export function EventCard({
         {/* Overlaid Date Chip */}
         <div
           aria-hidden="true"
-          className="absolute right-3 bottom-3 flex min-w-11 flex-col items-center rounded-xl bg-surface-card/95 px-2 py-1 text-center shadow-xs backdrop-blur-xs"
+          className="absolute right-3 bottom-3 flex min-w-11 flex-col items-center rounded-xl bg-surface-card/95 px-2 py-1 text-center shadow-xs backdrop-blur-xs dark:border dark:border-border-subtle"
         >
-          <span className="text-[10px] font-bold uppercase leading-none text-brand-blue">
+          <span className="text-[10px] font-bold uppercase leading-none text-brand-blue dark:text-[#60A5FA]">
             {dateChip.month}
           </span>
           <span className="mt-0.5 text-base font-bold leading-none tabular-nums text-ink">
@@ -152,7 +152,7 @@ export function EventCard({
         <div className="space-y-2">
           {/* Date/Time + Category + Status Pills */}
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs">
-            <span className="inline-flex items-center gap-1 font-semibold tabular-nums text-brand-blue">
+            <span className="inline-flex items-center gap-1 font-semibold tabular-nums text-brand-blue dark:text-[#60A5FA]">
               <CalendarDays className="size-3.5 shrink-0" aria-hidden="true" />
               <span>
                 {dateChip.weekday}, {dateChip.day} {dateChip.month}
@@ -167,18 +167,18 @@ export function EventCard({
             </span>
 
             {isEnded ? (
-              <span className="rounded-full bg-slate-100 px-2.5 py-0.5 font-semibold text-slate-600">
+              <span className="rounded-full bg-slate-100 px-2.5 py-0.5 font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                 {event.status === "cancelled"
                   ? t.events.statusCancelled
                   : t.events.statusEnded}
               </span>
             ) : isGoing ? (
-              <span className="inline-flex items-center gap-1 rounded-full bg-brand-blue-tint px-2.5 py-0.5 font-semibold text-brand-blue">
+              <span className="inline-flex items-center gap-1 rounded-full bg-brand-blue-tint px-2.5 py-0.5 font-semibold text-brand-blue dark:text-[#93C5FD]">
                 <Check className="size-3" aria-hidden="true" />
                 {t.events.rsvpGoing}
               </span>
             ) : isFull ? (
-              <span className="rounded-full bg-amber-100 px-2.5 py-0.5 font-semibold text-amber-900">
+              <span className="rounded-full bg-amber-100 px-2.5 py-0.5 font-semibold text-amber-900 dark:bg-amber-500/20 dark:text-amber-300">
                 {t.events.statusFull}
               </span>
             ) : null}
@@ -192,7 +192,7 @@ export function EventCard({
                 e.stopPropagation();
                 onOpenDetail(event.id);
               }}
-              className="line-clamp-2 text-left transition-colors group-hover:text-brand-blue focus-visible:rounded-md"
+              className="line-clamp-2 text-left transition-colors group-hover:text-brand-blue dark:group-hover:text-[#60A5FA] focus-visible:rounded-md"
             >
               {event.title}
             </button>
@@ -215,7 +215,7 @@ export function EventCard({
                   {hostAvatarSrc && (
                     <AvatarImage src={hostAvatarSrc} alt={host.displayName} />
                   )}
-                  <AvatarFallback className="bg-brand-blue-tint text-[10px] font-semibold text-brand-blue">
+                  <AvatarFallback className="bg-brand-blue-tint text-[10px] font-semibold text-brand-blue dark:text-[#93C5FD]">
                     {getInitials(host.displayName)}
                   </AvatarFallback>
                 </Avatar>
@@ -267,9 +267,9 @@ export function EventCard({
               isEnded
                 ? "border border-border-subtle bg-canvas text-muted-ink opacity-70"
                 : isGoing
-                  ? "border border-brand-blue bg-brand-blue-tint text-brand-blue hover:bg-brand-blue hover:text-white"
+                  ? "border border-brand-blue bg-brand-blue-tint text-brand-blue hover:bg-brand-blue hover:text-white dark:border-[#3B82F6]/60 dark:text-[#93C5FD]"
                   : isFull
-                    ? "border border-amber-200 bg-amber-50 text-amber-900 opacity-80"
+                    ? "border border-amber-200 bg-amber-50 text-amber-900 opacity-80 dark:border-amber-500/35 dark:bg-amber-500/15 dark:text-amber-300"
                     : "bg-brand-blue text-white hover:bg-brand-blue-hover",
             )}
           >

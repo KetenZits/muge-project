@@ -129,7 +129,7 @@ export function ProfileShowcaseSlideshow({
           "relative flex w-full flex-col items-center justify-center overflow-hidden bg-[#0B1F3A] text-white",
           isBanner
             ? "h-44 rounded-t-2xl sm:h-52"
-            : "aspect-[16/10] rounded-2xl border border-[#E5EBF2]/80 p-6 text-center",
+            : "aspect-[16/10] rounded-2xl border border-[#E5EBF2]/80 p-6 text-center dark:border-[#1F2E4A]",
         )}
         style={{
           backgroundImage:
@@ -231,7 +231,7 @@ export function ProfileShowcaseSlideshow({
           setIsFocused(false);
         }
       }}
-      className="group relative aspect-[16/10] w-full overflow-hidden rounded-2xl border border-[#E5EBF2]/90 bg-[#0B1F3A] shadow-2xs"
+      className="group relative aspect-[16/10] w-full overflow-hidden rounded-2xl border border-[#E5EBF2]/90 bg-[#0B1F3A] shadow-2xs dark:border-[#1F2E4A]"
     >
       {/* Crossfading Photo Slides */}
       {items.map((item, idx) => (

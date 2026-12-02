@@ -2,7 +2,7 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-@custom-variant dark (&:is(.dark *));
+@custom-variant dark (&:where(.dark, .dark *));
 
 /* ============================================================================
  * MU Connect V7 — "Campus Commons" Design System Tokens
@@ -10,6 +10,8 @@
  * ============================================================================ */
 
 :root {
+  color-scheme: light;
+
   /* Motion */
   --motion-fast: 150ms;
   --motion-normal: 240ms;
@@ -28,11 +30,14 @@
   /* Surfaces & Ink */
   --canvas: #f6f8fb;
   --surface-card: #ffffff;
+  --surface-elevated: #ffffff;
   --surface-soft: #f5f8fc;
   --border-subtle: #e5ebf2;
   --input-border: #cbd5e1;
   --text-primary: #0f172a;
   --text-muted: #526075;
+  --grid-line: rgba(23, 70, 140, 0.08);
+  --scrollbar-thumb: #b5c4d6;
 
   /* Dual-Mode Semantic Tokens (V7 Core Axis) */
   --mode-casual: #0d9488;
@@ -112,6 +117,96 @@
   --sidebar-accent-foreground: var(--brand-blue);
   --sidebar-border: var(--border-subtle);
   --sidebar-ring: var(--brand-blue);
+}
+
+/* ============================================================================
+ * Mahidol Midnight Dark Mode Palette (`html.dark`)
+ * Deep navy-slate canvas (#070D19), sculpted slate surfaces (#0F172A / #131D33),
+ * luminous Mahidol blue (#2563EB / #60A5FA) & gold (#FAC334) accents.
+ * ============================================================================ */
+html.dark {
+  color-scheme: dark;
+
+  --brand-blue: #2563eb;
+  --brand-blue-hover: #1d4ed8;
+  --brand-blue-tint: rgba(23, 70, 140, 0.32);
+  --brand-gold: #fac334;
+  --brand-gold-text: #fcd34d;
+  --brand-gold-tint: rgba(245, 158, 11, 0.16);
+  --brand-yellow: #fac334;
+
+  --canvas: #070d19;
+  --surface-card: #0f172a;
+  --surface-elevated: #131d33;
+  --surface-soft: #17223b;
+  --border-subtle: #1f2e4a;
+  --input-border: #2a3b5c;
+  --text-primary: #f1f5f9;
+  --text-muted: #94a3b8;
+  --grid-line: rgba(96, 165, 250, 0.12);
+  --scrollbar-thumb: #334155;
+
+  /* Dual-Mode Semantic Tokens (Dark) */
+  --mode-casual: #0f766e;
+  --mode-casual-tint: rgba(19, 78, 74, 0.58);
+  --mode-casual-border: rgba(45, 212, 191, 0.36);
+  --mode-casual-text: #5eead4;
+
+  --mode-serious: #4f46e5;
+  --mode-serious-tint: rgba(49, 46, 129, 0.58);
+  --mode-serious-border: rgba(129, 140, 248, 0.38);
+  --mode-serious-text: #c7d2fe;
+
+  /* 5 Core Section Accents (Dark — solid fills keep >= 4.5:1 with #FFFFFF) */
+  --accent-home: #2563eb;
+  --tint-home: rgba(37, 99, 235, 0.22);
+  --accent-home-text: #93c5fd;
+
+  --accent-communities: #0f766e;
+  --tint-communities: rgba(13, 148, 136, 0.22);
+  --accent-communities-text: #5eead4;
+
+  --accent-connect: #7c3aed;
+  --tint-connect: rgba(109, 40, 217, 0.25);
+  --accent-connect-text: #c4b5fd;
+
+  --accent-messages: #0369a1;
+  --tint-messages: rgba(2, 132, 199, 0.22);
+  --accent-messages-text: #7dd3fc;
+
+  --accent-profile: #b45309;
+  --tint-profile: rgba(245, 158, 11, 0.18);
+  --accent-profile-text: #fcd34d;
+
+  /* shadcn/ui semantic bridge (Dark) */
+  --background: var(--canvas);
+  --foreground: var(--text-primary);
+  --card: var(--surface-card);
+  --card-foreground: var(--text-primary);
+  --popover: var(--surface-elevated);
+  --popover-foreground: var(--text-primary);
+  --primary: #2563eb;
+  --primary-foreground: #ffffff;
+  --secondary: #17223b;
+  --secondary-foreground: var(--text-primary);
+  --muted: #17223b;
+  --muted-foreground: var(--text-muted);
+  --accent: rgba(37, 99, 235, 0.22);
+  --accent-foreground: #93c5fd;
+  --destructive: #ef4444;
+  --border: var(--border-subtle);
+  --input: var(--input-border);
+  --ring: #60a5fa;
+
+  /* Sidebar tokens (Dark) */
+  --sidebar: #0b1222;
+  --sidebar-foreground: #94a3b8;
+  --sidebar-primary: #2563eb;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: rgba(37, 99, 235, 0.22);
+  --sidebar-accent-foreground: #93c5fd;
+  --sidebar-border: #1f2e4a;
+  --sidebar-ring: #60a5fa;
 }
 
 @theme inline {
@@ -244,7 +339,7 @@
   html {
     scroll-behavior: smooth;
     scroll-padding-top: 84px;
-    scrollbar-color: #b5c4d6 var(--canvas);
+    scrollbar-color: var(--scrollbar-thumb) var(--canvas);
     scrollbar-width: thin;
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
@@ -297,11 +392,22 @@
     color: var(--text-primary);
   }
 
+  html.dark ::selection {
+    background-color: rgba(250, 195, 52, 0.28);
+    color: #f8fafc;
+  }
+
   /* Global accessible focus ring: 3px University Blue outer + subtle yellow inner highlight */
   :focus-visible {
     outline: 3px solid var(--brand-blue);
     outline-offset: 2px;
     box-shadow: 0 0 0 2px var(--brand-yellow);
+  }
+
+  html.dark :focus-visible {
+    outline: 3px solid #60a5fa;
+    outline-offset: 2px;
+    box-shadow: 0 0 0 2px #fac334;
   }
 }
 
@@ -518,6 +624,11 @@ html[data-mu-preloader="active"] [data-hero-piece="preview-shell"] {
   border-color: rgba(23, 70, 140, 0.28);
   background-color: rgba(255, 255, 255, 0.45);
   box-shadow: none;
+}
+
+html.dark[data-mu-preloader="active"] [data-hero-piece="preview-shell"] {
+  border-color: rgba(96, 165, 250, 0.36);
+  background-color: rgba(15, 23, 42, 0.65);
 }
 
 html[data-mu-preloader="active"] [data-hero-piece="preview-topbar"] {

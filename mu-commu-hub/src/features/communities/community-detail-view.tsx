@@ -586,7 +586,7 @@ export function CommunityDetailView({ slug }: { slug: string }) {
               <p className="truncate text-xs text-muted-ink">
                 {t.communityDetail.metricEvents}
               </p>
-              <p className="mt-0.5 text-lg font-bold tabular-nums text-brand-blue">
+              <p className="mt-0.5 text-lg font-bold tabular-nums text-brand-blue dark:text-[#60A5FA]">
                 {upcomingEventsCount}
               </p>
             </div>
@@ -780,7 +780,7 @@ export function CommunityDetailView({ slug }: { slug: string }) {
           className="space-y-4"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="rounded-full bg-brand-blue-tint px-3 py-1 text-xs font-semibold tabular-nums text-brand-blue">
+            <span className="rounded-full bg-brand-blue-tint px-3 py-1 text-xs font-semibold tabular-nums text-brand-blue dark:text-[#93C5FD]">
               {events.length} {t.home.resultsCount}
             </span>
             <button

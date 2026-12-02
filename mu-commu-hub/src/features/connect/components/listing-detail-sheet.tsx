@@ -282,10 +282,10 @@ export function ListingDetailSheet({
                   className={cn(
                     "rounded-full px-2.5 py-0.5 text-xs font-semibold",
                     isClosed
-                      ? "bg-slate-100 text-slate-600"
+                      ? "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"
                       : isFull
-                        ? "bg-amber-100 text-amber-900"
-                        : "bg-emerald-50 text-emerald-800",
+                        ? "bg-amber-100 text-amber-900 dark:bg-amber-500/20 dark:text-amber-300"
+                        : "bg-emerald-50 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300",
                   )}
                 >
                   {isClosed
@@ -311,7 +311,7 @@ export function ListingDetailSheet({
                     }
                     aria-label={t.reports.reportListing}
                     title={t.reports.reportListing}
-                    className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl text-muted-ink transition-colors hover:bg-rose-50 hover:text-rose-600"
+                    className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl text-muted-ink transition-colors hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/15 dark:hover:text-rose-300"
                   >
                     <Flag className="size-4" aria-hidden="true" />
                   </button>
@@ -442,7 +442,7 @@ export function ListingDetailSheet({
                 <div className="space-y-2">
                   <h3 className="flex items-center gap-1.5 text-sm font-bold text-ink">
                     <Briefcase
-                      className="size-4 text-mode-serious"
+                      className="size-4 text-mode-serious dark:text-indigo-400"
                       aria-hidden="true"
                     />
                     {t.connect.openRolesLabel}
@@ -519,7 +519,7 @@ export function ListingDetailSheet({
                         onClick={() => {
                           void handleMessageHost();
                         }}
-                        className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-border-subtle bg-surface-card px-3.5 text-xs font-semibold text-ink transition-colors hover:border-brand-blue/40 hover:bg-brand-blue-tint hover:text-brand-blue"
+                        className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-border-subtle bg-surface-card px-3.5 text-xs font-semibold text-ink transition-colors hover:border-brand-blue/40 hover:bg-brand-blue-tint hover:text-brand-blue dark:hover:text-[#93C5FD]"
                       >
                         {messagingHost ? (
                           <LoaderCircle
@@ -544,14 +544,14 @@ export function ListingDetailSheet({
                 {isOwnListing ? (
                   <div
                     data-testid="detail-own-listing-banner"
-                    className="flex items-start gap-3 rounded-2xl border border-brand-blue/25 bg-brand-blue-tint/65 p-4"
+                    className="flex items-start gap-3 rounded-2xl border border-brand-blue/25 bg-brand-blue-tint/65 p-4 dark:border-[#3B82F6]/35"
                   >
                     <UserCheck
-                      className="mt-0.5 size-5 shrink-0 text-brand-blue"
+                      className="mt-0.5 size-5 shrink-0 text-brand-blue dark:text-[#60A5FA]"
                       aria-hidden="true"
                     />
                     <div className="space-y-1">
-                      <p className="text-sm font-bold text-brand-blue">
+                      <p className="text-sm font-bold text-brand-blue dark:text-[#93C5FD]">
                         {t.connect.ownListingBannerTitle}
                       </p>
                       <p className="text-xs leading-relaxed text-ink/80">
@@ -562,24 +562,24 @@ export function ListingDetailSheet({
                 ) : activeRequest?.status === "pending" ? (
                   <div
                     data-testid="detail-pending-request-banner"
-                    className="space-y-3 rounded-2xl border border-amber-200 bg-amber-50/80 p-4"
+                    className="space-y-3 rounded-2xl border border-amber-200 bg-amber-50/80 p-4 dark:border-amber-500/35 dark:bg-amber-500/12"
                   >
                     <div className="flex items-start gap-2.5">
                       <Clock
-                        className="mt-0.5 size-5 shrink-0 text-amber-800"
+                        className="mt-0.5 size-5 shrink-0 text-amber-800 dark:text-amber-300"
                         aria-hidden="true"
                       />
                       <div className="min-w-0 space-y-1">
-                        <p className="text-sm font-bold text-amber-950">
+                        <p className="text-sm font-bold text-amber-950 dark:text-amber-200">
                           {t.connect.pendingRequestBannerTitle}
                         </p>
                         {activeRequest.roleApplied && (
-                          <p className="text-xs font-semibold text-amber-900">
+                          <p className="text-xs font-semibold text-amber-900 dark:text-amber-300">
                             {t.connect.selectRoleLabel}:{" "}
                             {activeRequest.roleApplied}
                           </p>
                         )}
-                        <p className="text-xs leading-relaxed text-amber-900/90">
+                        <p className="text-xs leading-relaxed text-amber-900/90 dark:text-amber-200/85">
                           “{activeRequest.message}”
                         </p>
                       </div>
@@ -592,7 +592,7 @@ export function ListingDetailSheet({
                       onClick={() => {
                         void handleWithdraw();
                       }}
-                      className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-amber-300 bg-surface-card px-4 text-sm font-semibold text-amber-950 transition-colors hover:bg-amber-100 disabled:opacity-60"
+                      className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-amber-300 bg-surface-card px-4 text-sm font-semibold text-amber-950 transition-colors hover:bg-amber-100 disabled:opacity-60 dark:border-amber-500/40 dark:bg-[#0F172A] dark:text-amber-200 dark:hover:bg-amber-500/20"
                     >
                       {withdrawing && (
                         <LoaderCircle
@@ -610,18 +610,18 @@ export function ListingDetailSheet({
                 ) : activeRequest?.status === "accepted" ? (
                   <div
                     data-testid="detail-accepted-request-banner"
-                    className="space-y-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4"
+                    className="space-y-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 dark:border-emerald-500/35 dark:bg-emerald-500/12"
                   >
                     <div className="flex items-start gap-2.5">
                       <CheckCircle2
-                        className="mt-0.5 size-5 shrink-0 text-emerald-700"
+                        className="mt-0.5 size-5 shrink-0 text-emerald-700 dark:text-emerald-300"
                         aria-hidden="true"
                       />
                       <div className="space-y-1">
-                        <p className="text-sm font-bold text-emerald-950">
+                        <p className="text-sm font-bold text-emerald-950 dark:text-emerald-200">
                           {t.connect.acceptedRequestBannerTitle}
                         </p>
-                        <p className="text-xs leading-relaxed text-emerald-900">
+                        <p className="text-xs leading-relaxed text-emerald-900 dark:text-emerald-200/85">
                           {t.connect.acceptedRequestBannerDescription}
                         </p>
                       </div>

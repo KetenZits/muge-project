@@ -62,6 +62,17 @@ export const th: TranslationDictionary = {
     createDialogDescription:
       "หน้าต่างนี้เชื่อมต่อกับโครงสร้าง V7 App Shell และ Zod Validation แล้ว ระบบบันทึกข้อมูลจะเปิดใช้งานใน Phase 2–3",
   },
+  theme: {
+    appearanceTitle: "ธีมการแสดงผล",
+    appearanceDescription:
+      "เลือกโหมดสว่าง โหมดมืด Mahidol Midnight หรือปรับตามการตั้งค่าของอุปกรณ์",
+    light: "โหมดสว่าง",
+    dark: "โหมดมืด",
+    system: "ตามระบบ",
+    switchToDark: "สลับเป็นโหมดมืด",
+    switchToLight: "สลับเป็นโหมดสว่าง",
+    toggleAriaLabel: "สลับธีมสว่างหรือมืด",
+  },
   pages: {
     home: {
       title: "ปฏิทินกิจกรรม",
@@ -775,6 +786,7 @@ export const th: TranslationDictionary = {
     actionCreatePost: "เขียนโพสต์ในกลุ่ม",
     actionCreateListing: "ลงประกาศใน Connect",
     actionSwitchLanguage: "สลับภาษา (TH ↔ EN)",
+    actionSwitchTheme: "สลับธีม (สว่าง ↔ มืด)",
     actionOpenMessages: "ไปที่หน้าแชต",
     hintNavigate: "เลื่อน",
     hintOpen: "เปิด",

@@ -69,7 +69,7 @@ export function EventFilters({
             className={cn(
               "inline-flex min-h-11 items-center justify-center rounded-lg px-2.5 text-xs font-semibold transition-colors sm:px-3.5 sm:text-sm",
               mode === "all"
-                ? "bg-surface-card text-brand-blue shadow-xs"
+                ? "bg-surface-card text-brand-blue shadow-xs dark:text-[#93C5FD]"
                 : "text-muted-ink hover:text-ink",
             )}
           >
@@ -145,7 +145,7 @@ export function EventFilters({
             className={cn(
               "inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border px-3.5 text-sm font-semibold transition-colors",
               goingOnly
-                ? "border-brand-blue bg-brand-blue-tint text-brand-blue"
+                ? "border-brand-blue bg-brand-blue-tint text-brand-blue dark:border-[#3B82F6]/60 dark:text-[#93C5FD]"
                 : "border-border-subtle bg-surface-card text-muted-ink hover:border-brand-blue/35 hover:text-ink",
             )}
           >

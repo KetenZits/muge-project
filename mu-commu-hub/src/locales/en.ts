@@ -62,6 +62,17 @@ export const en: TranslationDictionary = {
     createDialogDescription:
       "This composer is connected to the V7 UI shell and Zod validation contracts. Submission persistence will be enabled in Phase 2–3.",
   },
+  theme: {
+    appearanceTitle: "Appearance",
+    appearanceDescription:
+      "Choose Light, Mahidol Midnight Dark, or follow your device setting.",
+    light: "Light",
+    dark: "Dark",
+    system: "System",
+    switchToDark: "Switch to dark mode",
+    switchToLight: "Switch to light mode",
+    toggleAriaLabel: "Toggle color theme",
+  },
   pages: {
     home: {
       title: "Campus Calendar",
@@ -775,6 +786,7 @@ export const en: TranslationDictionary = {
     actionCreatePost: "New Community Post",
     actionCreateListing: "Post to Connect",
     actionSwitchLanguage: "Switch Language (TH ↔ EN)",
+    actionSwitchTheme: "Switch Theme (Light ↔ Dark)",
     actionOpenMessages: "Open Messages",
     hintNavigate: "Navigate",
     hintOpen: "Open",
