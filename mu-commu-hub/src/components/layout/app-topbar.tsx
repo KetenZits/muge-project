@@ -16,6 +16,7 @@ import {
   Search,
   UserRound,
 } from "lucide-react";
+import { BrandLogo } from "@/components/shared/brand-logo";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
@@ -72,7 +73,7 @@ export function AppTopbar() {
   const pageTitle = getTopbarTitle(pathname, t);
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-2 border-b border-border-subtle bg-white/95 px-2.5 backdrop-blur-sm dark:bg-[#0F172A]/95 sm:px-6 lg:px-8">
+    <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-2 border-b border-border-subtle bg-white/95 px-2.5 backdrop-blur-sm dark:bg-[#0D0D10]/95 sm:px-6 lg:px-8">
       {/* Left: Desktop Sidebar Toggle / Mobile Monogram + Dynamic Page Title */}
       <div className="flex min-w-0 items-center gap-2 sm:gap-3">
         <Tooltip>
@@ -105,9 +106,7 @@ export function AppTopbar() {
           aria-label="MU Connect"
           className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl lg:hidden"
         >
-          <span className="flex size-9 items-center justify-center rounded-xl bg-brand-blue text-sm font-bold text-white">
-            M<span className="text-brand-yellow">·</span>
-          </span>
+          <BrandLogo size="md" showWordmark={false} />
         </Link>
 
         <div className="hidden min-w-0 items-center gap-2 sm:flex">
@@ -160,7 +159,7 @@ export function AppTopbar() {
           type="button"
           onClick={toggleLocale}
           aria-label={t.actions.switchLanguage}
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-border-subtle bg-surface-card px-2.5 text-xs font-semibold text-ink transition-colors hover:border-brand-blue/35 hover:bg-brand-blue-tint hover:text-brand-blue dark:hover:text-[#93C5FD] sm:px-3"
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-border-subtle bg-surface-card px-2.5 text-xs font-semibold text-ink transition-colors hover:border-brand-blue/35 hover:bg-brand-blue-tint hover:text-brand-blue dark:border-white/[0.09] dark:bg-[#141418] dark:text-zinc-200 dark:hover:border-white/20 dark:hover:bg-[#1E1E24] dark:hover:text-white sm:px-3"
         >
           <Globe className="size-4 shrink-0" aria-hidden="true" />
           <span>{locale.toUpperCase()}</span>
@@ -172,7 +171,7 @@ export function AppTopbar() {
             <button
               type="button"
               aria-label={t.actions.create}
-              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl bg-brand-blue text-white transition-colors hover:bg-brand-blue-hover lg:hidden"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl bg-brand-blue text-white transition-colors hover:bg-brand-blue-hover dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 lg:hidden"
             >
               <Plus className="size-5" aria-hidden="true" />
             </button>
@@ -181,25 +180,25 @@ export function AppTopbar() {
             <DropdownMenu.Content
               align="end"
               sideOffset={8}
-              className="z-50 w-56 rounded-2xl border border-border-subtle bg-surface-card p-1.5 shadow-lg"
+              className="z-50 w-56 rounded-[16px] border border-border-subtle bg-surface-card p-1.5 shadow-lg dark:bg-[#141418]"
             >
               <DropdownMenu.Item
                 onSelect={() => openCreateModal("event")}
-                className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-3 text-sm font-medium text-ink outline-none hover:bg-brand-blue-tint hover:text-brand-blue focus:bg-brand-blue-tint focus:text-brand-blue"
+                className="flex min-h-11 cursor-pointer items-center gap-3 rounded-[10px] px-3 text-sm font-medium text-ink outline-none hover:bg-brand-blue-tint hover:text-brand-blue focus:bg-brand-blue-tint focus:text-brand-blue dark:hover:bg-white/[0.08] dark:hover:text-white dark:focus:bg-white/[0.08] dark:focus:text-white"
               >
                 <CalendarPlus className="size-4 shrink-0" aria-hidden="true" />
                 <span>{t.actions.createEvent}</span>
               </DropdownMenu.Item>
               <DropdownMenu.Item
                 onSelect={() => openCreateModal("listing")}
-                className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-3 text-sm font-medium text-ink outline-none hover:bg-[var(--tint-connect)] hover:text-[var(--accent-connect-text)] focus:bg-[var(--tint-connect)] focus:text-[var(--accent-connect-text)]"
+                className="flex min-h-11 cursor-pointer items-center gap-3 rounded-[10px] px-3 text-sm font-medium text-ink outline-none hover:bg-[var(--tint-connect)] hover:text-[var(--accent-connect-text)] focus:bg-[var(--tint-connect)] focus:text-[var(--accent-connect-text)] dark:hover:bg-white/[0.08] dark:hover:text-white dark:focus:bg-white/[0.08] dark:focus:text-white"
               >
                 <Compass className="size-4 shrink-0" aria-hidden="true" />
                 <span>{t.actions.createListing}</span>
               </DropdownMenu.Item>
               <DropdownMenu.Item
                 onSelect={() => openCreateModal("post")}
-                className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-3 text-sm font-medium text-ink outline-none hover:bg-[var(--tint-communities)] hover:text-[var(--accent-communities-text)] focus:bg-[var(--tint-communities)] focus:text-[var(--accent-communities-text)]"
+                className="flex min-h-11 cursor-pointer items-center gap-3 rounded-[10px] px-3 text-sm font-medium text-ink outline-none hover:bg-[var(--tint-communities)] hover:text-[var(--accent-communities-text)] focus:bg-[var(--tint-communities)] focus:text-[var(--accent-communities-text)] dark:hover:bg-white/[0.08] dark:hover:text-white dark:focus:bg-white/[0.08] dark:focus:text-white"
               >
                 <MessageSquarePlus
                   className="size-4 shrink-0"
@@ -222,7 +221,7 @@ export function AppTopbar() {
             >
               <Avatar size="default">
                 {avatarSrc && <AvatarImage src={avatarSrc} alt={displayName} />}
-                <AvatarFallback className="bg-brand-blue-tint font-semibold text-brand-blue dark:text-[#93C5FD]">
+                <AvatarFallback className="bg-brand-blue-tint font-semibold text-brand-blue dark:bg-white/[0.10] dark:text-zinc-100">
                   {initials}
                 </AvatarFallback>
               </Avatar>
@@ -232,7 +231,7 @@ export function AppTopbar() {
             <DropdownMenu.Content
               align="end"
               sideOffset={8}
-              className="z-50 w-64 rounded-2xl border border-border-subtle bg-surface-card p-1.5 shadow-lg"
+              className="z-50 w-64 rounded-[16px] border border-border-subtle bg-surface-card p-1.5 shadow-lg dark:bg-[#141418]"
             >
               <div className="border-b border-border-subtle px-3 py-2.5">
                 <p className="truncate text-sm font-semibold text-ink">
@@ -246,7 +245,7 @@ export function AppTopbar() {
                 <DropdownMenu.Item asChild>
                   <Link
                     href={profileHref}
-                    className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-3 text-sm font-medium text-ink outline-none hover:bg-canvas focus:bg-canvas"
+                    className="flex min-h-11 cursor-pointer items-center gap-3 rounded-[10px] px-3 text-sm font-medium text-ink outline-none hover:bg-canvas focus:bg-canvas"
                   >
                     <UserRound
                       className="size-4 shrink-0 text-muted-ink"
@@ -257,7 +256,7 @@ export function AppTopbar() {
                 </DropdownMenu.Item>
                 <DropdownMenu.Item
                   onSelect={toggleLocale}
-                  className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-3 text-sm font-medium text-ink outline-none hover:bg-canvas focus:bg-canvas"
+                  className="flex min-h-11 cursor-pointer items-center gap-3 rounded-[10px] px-3 text-sm font-medium text-ink outline-none hover:bg-canvas focus:bg-canvas"
                 >
                   <Globe
                     className="size-4 shrink-0 text-muted-ink"
@@ -271,7 +270,7 @@ export function AppTopbar() {
                     void resetDemoData();
                   }}
                   data-testid="reset-demo-data-item"
-                  className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-3 text-sm font-medium text-ink outline-none hover:bg-canvas focus:bg-canvas data-[disabled]:pointer-events-none data-[disabled]:opacity-50"
+                  className="flex min-h-11 cursor-pointer items-center gap-3 rounded-[10px] px-3 text-sm font-medium text-ink outline-none hover:bg-canvas focus:bg-canvas data-[disabled]:pointer-events-none data-[disabled]:opacity-50"
                 >
                   <RotateCcw
                     className="size-4 shrink-0 text-muted-ink"
@@ -288,7 +287,7 @@ export function AppTopbar() {
               <DropdownMenu.Item asChild>
                 <Link
                   href="/login"
-                  className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-3 text-sm font-medium text-muted-ink outline-none hover:bg-canvas hover:text-ink focus:bg-canvas focus:text-ink"
+                  className="flex min-h-11 cursor-pointer items-center gap-3 rounded-[10px] px-3 text-sm font-medium text-muted-ink outline-none hover:bg-canvas hover:text-ink focus:bg-canvas focus:text-ink"
                 >
                   <LogOut className="size-4 shrink-0" aria-hidden="true" />
                   <span>{t.actions.returnToLogin}</span>

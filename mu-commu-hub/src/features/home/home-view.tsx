@@ -325,7 +325,7 @@ export function HomeView() {
                 defaultDate: selectedDate || null,
               })
             }
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand-blue px-4 text-sm font-semibold text-white transition-colors hover:bg-brand-blue-hover"
+            className="inline-flex min-h-11 items-center gap-2 rounded-[10px] bg-brand-blue px-4 text-sm font-semibold text-white transition-colors hover:bg-brand-blue-hover dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
           >
             <CalendarPlus className="size-4 shrink-0" aria-hidden="true" />
             <span>{t.actions.createEvent}</span>
@@ -400,7 +400,7 @@ export function HomeView() {
                   setLoading(true);
                   setRetryCount((c) => c + 1);
                 }}
-                className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand-blue px-4 text-sm font-semibold text-white hover:bg-brand-blue-hover"
+                className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-[10px] bg-brand-blue px-4 text-sm font-semibold text-white hover:bg-brand-blue-hover dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
               >
                 <RotateCcw className="size-4" aria-hidden="true" />
                 <span>{t.home.retry}</span>
@@ -420,11 +420,11 @@ export function HomeView() {
                     className="text-base font-bold tracking-tight text-ink sm:text-lg"
                   >
                     {t.home.eventsOnDateHeading}{" "}
-                    <span className="text-brand-blue dark:text-[#60A5FA]">
+                    <span className="text-brand-blue dark:text-[#FAFAFA]">
                       {formatFullDate(selectedDateObj, locale)}
                     </span>
                   </h2>
-                  <span className="rounded-full bg-brand-blue-tint px-2.5 py-0.5 text-xs font-semibold tabular-nums text-brand-blue dark:text-[#93C5FD]">
+                  <span className="rounded-full bg-brand-blue-tint px-2.5 py-0.5 text-xs font-semibold tabular-nums text-brand-blue dark:bg-white/[0.08] dark:text-zinc-200">
                     {eventsOnSelectedDate.length} {t.home.resultsCount}
                   </span>
                 </div>
@@ -446,7 +446,7 @@ export function HomeView() {
                     ))}
                   </div>
                 ) : (
-                  <div className="flex flex-col items-start justify-between gap-4 rounded-card border border-border-subtle bg-surface-card p-5 sm:flex-row sm:items-center">
+                  <div className="flex flex-col items-start justify-between gap-4 rounded-[20px] border border-border-subtle bg-surface-card p-5 sm:flex-row sm:items-center">
                     <div className="space-y-1">
                       <h3 className="text-sm font-bold text-ink">
                         {t.home.noEventsOnDateTitle}
@@ -460,7 +460,7 @@ export function HomeView() {
                       onClick={() =>
                         openCreateModal("event", { defaultDate: selectedDate })
                       }
-                      className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl bg-brand-blue px-4 text-sm font-semibold text-white transition-colors hover:bg-brand-blue-hover"
+                      className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-[10px] bg-brand-blue px-4 text-sm font-semibold text-white transition-colors hover:bg-brand-blue-hover dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
                     >
                       <CalendarPlus className="size-4" aria-hidden="true" />
                       <span>{t.home.createOnThisDay}</span>
@@ -515,7 +515,7 @@ export function HomeView() {
                   <button
                     type="button"
                     onClick={handleClearFilters}
-                    className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand-blue px-4 text-sm font-semibold text-white hover:bg-brand-blue-hover"
+                    className="inline-flex min-h-11 items-center gap-2 rounded-[10px] bg-brand-blue px-4 text-sm font-semibold text-white hover:bg-brand-blue-hover dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
                   >
                     <RotateCcw className="size-4" aria-hidden="true" />
                     <span>{t.home.clearFilters}</span>
@@ -524,7 +524,7 @@ export function HomeView() {
                   <button
                     type="button"
                     onClick={() => openCreateModal("event")}
-                    className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand-blue px-4 text-sm font-semibold text-white hover:bg-brand-blue-hover"
+                    className="inline-flex min-h-11 items-center gap-2 rounded-[10px] bg-brand-blue px-4 text-sm font-semibold text-white hover:bg-brand-blue-hover dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
                   >
                     <CalendarPlus className="size-4" aria-hidden="true" />
                     <span>{t.actions.createEvent}</span>
@@ -548,7 +548,7 @@ export function HomeView() {
                     >
                       {t.home.upcomingHeading}
                     </h2>
-                    <span className="rounded-full bg-brand-blue-tint px-2.5 py-0.5 text-xs font-semibold tabular-nums text-brand-blue dark:text-[#93C5FD]">
+                    <span className="rounded-full bg-brand-blue-tint px-2.5 py-0.5 text-xs font-semibold tabular-nums text-brand-blue dark:bg-white/[0.08] dark:text-zinc-200">
                       {upcomingFiltered.length} {t.home.resultsCount}
                     </span>
                   </div>

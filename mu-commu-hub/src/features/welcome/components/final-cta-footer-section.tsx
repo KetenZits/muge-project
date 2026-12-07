@@ -5,6 +5,7 @@ import Link from "next/link";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ArrowRight } from "lucide-react";
+import { BrandLogo } from "@/components/shared/brand-logo";
 import { useTranslation } from "@/hooks/use-translation";
 import { usePrefersReducedMotion } from "../use-reduced-motion";
 
@@ -169,15 +170,15 @@ export function FinalCtaFooterSection() {
     <div
       id="final-cta"
       data-testid="welcome-beat-final-cta"
-      className="w-full overflow-x-clip bg-[#0B1F3A] text-white dark:bg-[#0B1529]"
+      className="w-full overflow-x-clip bg-[#0B1F3A] text-white dark:bg-[#09090B]"
     >
       {/* Rising Circle Framed Viewport Stage */}
       <section
         ref={stageRef}
         aria-label={t.welcome.finalCta.headlineAccent}
-        className="relative h-[86svh] min-h-[520px] w-full overflow-hidden bg-[#0B1F3A] dark:bg-[#0B1529] md:h-[100svh] md:min-h-[600px]"
+        className="relative h-[86svh] min-h-[520px] w-full overflow-hidden bg-[#0B1F3A] dark:bg-[#09090B] md:h-[100svh] md:min-h-[600px]"
       >
-        {/* Framed Inset Container preserving clean Deep Navy border on all 4 edges */}
+        {/* Framed Inset Container preserving clean border on all 4 edges */}
         <div
           data-testid="final-cta-frame"
           className="absolute inset-4 overflow-hidden rounded-[28px] sm:inset-6 sm:rounded-[40px] lg:inset-10 lg:rounded-[48px]"
@@ -186,7 +187,7 @@ export function FinalCtaFooterSection() {
           <div
             ref={circleRef}
             data-testid="final-cta-circle"
-            className="relative flex size-full flex-col items-center justify-center bg-gradient-to-br from-[#17468C] via-[#133C7A] to-[#0F3166] px-6 py-12 text-center sm:px-10"
+            className="relative flex size-full flex-col items-center justify-center bg-gradient-to-br from-[#17468C] via-[#133C7A] to-[#0F3166] px-6 py-12 text-center dark:border dark:border-white/[0.08] dark:from-[#16161B] dark:via-[#121216] dark:to-[#0C0C0F] sm:px-10"
             style={{
               clipPath: prefersReducedMotion
                 ? "circle(150% at 50% 50%)"
@@ -196,7 +197,7 @@ export function FinalCtaFooterSection() {
             {/* Subtle Blueprint Grid Texture */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 opacity-20"
+              className="pointer-events-none absolute inset-0 opacity-20 dark:opacity-15"
               style={{
                 backgroundImage:
                   "linear-gradient(to right, rgba(255,255,255,0.22) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.22) 1px, transparent 1px)",
@@ -204,10 +205,10 @@ export function FinalCtaFooterSection() {
               }}
             />
 
-            {/* Soft Warm Gold Ambient Radial Highlight */}
+            {/* Soft Warm Gold Ambient Radial Highlight (light mode) */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0"
+              className="pointer-events-none absolute inset-0 dark:hidden"
               style={{
                 background:
                   "radial-gradient(ellipse 65% 48% at 50% 14%, rgba(250, 195, 52, 0.2), transparent 72%)",
@@ -227,7 +228,7 @@ export function FinalCtaFooterSection() {
                 {t.welcome.finalCta.headlineLead}{" "}
                 <span
                   data-testid="final-cta-accent"
-                  className="relative mt-1 inline-block font-accent text-[1.08em] font-bold italic tracking-[-0.01em] text-brand-yellow sm:mt-0"
+                  className="relative mt-1 inline-block font-accent text-[1.08em] font-bold italic tracking-[-0.01em] text-brand-yellow dark:text-white sm:mt-0"
                 >
                   <span>{t.welcome.finalCta.headlineAccent}</span>
 
@@ -246,7 +247,7 @@ export function FinalCtaFooterSection() {
                     >
                       <path
                         d={WAVE_PATH}
-                        stroke="#FAC334"
+                        className="stroke-[#FAC334] dark:stroke-white/75"
                         strokeWidth="3.5"
                         strokeLinecap="round"
                       />
@@ -255,7 +256,7 @@ export function FinalCtaFooterSection() {
                 </span>
               </h2>
 
-              <p className="mt-6 max-w-xl text-pretty text-sm leading-relaxed text-blue-100/90 sm:text-base lg:text-lg">
+              <p className="mt-6 max-w-xl text-pretty text-sm leading-relaxed text-blue-100/90 dark:text-zinc-400 sm:text-base lg:text-lg">
                 {t.welcome.finalCta.subtitle}
               </p>
 
@@ -263,7 +264,7 @@ export function FinalCtaFooterSection() {
                 <Link
                   href="/login"
                   data-testid="final-cta-start-btn"
-                  className="group inline-flex h-14 min-h-12 items-center gap-2.5 rounded-full bg-brand-yellow px-9 text-base font-bold text-[#0B1F3A] shadow-[0_20px_44px_-16px_rgba(250,195,52,0.55)] ring-4 ring-brand-yellow/25 transition-all hover:bg-[#fbcc4d] hover:ring-brand-yellow/45 sm:text-lg"
+                  className="group inline-flex h-14 min-h-12 items-center gap-2.5 rounded-full bg-brand-yellow px-9 text-base font-bold text-[#0B1F3A] shadow-[0_20px_44px_-16px_rgba(250,195,52,0.55)] ring-4 ring-brand-yellow/25 transition-all hover:bg-[#fbcc4d] hover:ring-brand-yellow/45 dark:bg-white dark:text-zinc-950 dark:shadow-none dark:ring-white/15 dark:hover:bg-zinc-200 dark:hover:ring-white/25 sm:text-lg"
                 >
                   <span>{t.welcome.finalCta.ctaButton}</span>
                   <ArrowRight
@@ -282,18 +283,19 @@ export function FinalCtaFooterSection() {
         data-testid="welcome-footer"
         className="mx-auto max-w-6xl px-4 pt-6 pb-12 sm:px-6 lg:px-8"
       >
-        <div className="flex flex-col justify-between gap-6 border-t border-white/15 pt-8 sm:flex-row sm:items-center">
+        <div className="flex flex-col justify-between gap-6 border-t border-white/15 pt-8 dark:border-white/[0.08] sm:flex-row sm:items-center">
           <div className="space-y-1.5">
             <div className="flex items-center gap-2.5">
-              <span className="flex size-8 items-center justify-center rounded-lg bg-brand-blue text-sm font-bold text-white">
-                M<span className="text-brand-yellow">·</span>
-              </span>
-              <span className="text-sm font-bold text-white">MU Connect</span>
-              <span className="text-xs text-slate-400">
+              <BrandLogo
+                size="sm"
+                wordmarkClassName="text-white"
+                markClassName="ring-white/20"
+              />
+              <span className="text-xs text-slate-400 dark:text-zinc-500">
                 {t.welcome.footer.copyright}
               </span>
             </div>
-            <p className="max-w-xl text-xs leading-relaxed text-slate-300">
+            <p className="max-w-xl text-xs leading-relaxed text-slate-300 dark:text-zinc-400">
               {t.welcome.footer.disclaimer}
             </p>
           </div>

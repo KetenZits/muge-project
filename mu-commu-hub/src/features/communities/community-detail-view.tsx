@@ -161,7 +161,7 @@ function MemberCard({
       <div className="flex flex-wrap items-center gap-2 border-t border-border-subtle pt-3">
         <Link
           href={`/profile/${row.user.username}`}
-          className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border border-border-subtle bg-canvas px-3 text-xs font-semibold text-ink transition-colors hover:border-[var(--accent-communities)]/40 hover:bg-[var(--tint-communities)]/50 hover:text-[var(--accent-communities-text)] sm:text-sm"
+          className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-[8px] border border-border-subtle bg-canvas px-3 text-xs font-semibold text-ink transition-colors hover:border-[var(--accent-communities)]/40 hover:bg-[var(--tint-communities)]/50 hover:text-[var(--accent-communities-text)] dark:border-white/[0.10] dark:bg-[#18181B] dark:hover:border-white/25 dark:hover:bg-[#222227] sm:text-sm"
         >
           <UserRound className="size-4 shrink-0" aria-hidden="true" />
           <span>{t.communityDetail.viewProfile}</span>
@@ -173,7 +173,7 @@ function MemberCard({
             data-testid={`message-member-btn-${row.user.username}`}
             disabled={isMessaging}
             onClick={() => onMessage(row.user.id)}
-            className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-brand-blue px-3 text-xs font-semibold text-white transition-colors hover:bg-brand-blue-hover disabled:opacity-60 sm:text-sm"
+            className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-[8px] bg-brand-blue px-3 text-xs font-semibold text-white transition-colors hover:bg-brand-blue-hover disabled:opacity-60 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 sm:text-sm"
           >
             {isMessaging ? (
               <LoaderCircle
@@ -435,7 +435,7 @@ export function CommunityDetailView({ slug }: { slug: string }) {
           action={
             <Link
               href="/communities"
-              className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--accent-communities)] px-4 text-sm font-semibold text-white hover:opacity-90"
+              className="inline-flex min-h-11 items-center gap-2 rounded-[10px] bg-[var(--accent-communities)] px-4 text-sm font-semibold text-white transition-colors hover:opacity-90 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 dark:hover:opacity-100"
             >
               <ArrowLeft className="size-4 shrink-0" aria-hidden="true" />
               <span>{t.communityDetail.backToDirectory}</span>
@@ -523,10 +523,10 @@ export function CommunityDetailView({ slug }: { slug: string }) {
                   void handleToggleJoin();
                 }}
                 className={cn(
-                  "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition-colors",
+                  "inline-flex min-h-11 items-center justify-center gap-2 rounded-[8px] px-4 text-sm font-semibold transition-colors",
                   isJoined
-                    ? "border border-[var(--accent-communities)] bg-[var(--tint-communities)] text-[var(--accent-communities-text)] hover:bg-[var(--accent-communities)] hover:text-white"
-                    : "bg-[var(--accent-communities)] text-white hover:opacity-90",
+                    ? "border border-[var(--accent-communities)] bg-[var(--tint-communities)] text-[var(--accent-communities-text)] hover:bg-[var(--accent-communities)] hover:text-white dark:border-white/20 dark:bg-white/[0.08] dark:text-zinc-100 dark:hover:bg-white dark:hover:text-zinc-950"
+                    : "bg-[var(--accent-communities)] text-white hover:opacity-90 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 dark:hover:opacity-100",
                 )}
               >
                 {joinBusy ? (
@@ -550,7 +550,7 @@ export function CommunityDetailView({ slug }: { slug: string }) {
                 onClick={() =>
                   openCreateModal("post", { defaultCommunityId: community.id })
                 }
-                className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border-subtle bg-canvas px-4 text-sm font-semibold text-ink transition-colors hover:border-[var(--accent-communities)]/40 hover:bg-[var(--tint-communities)]/60 hover:text-[var(--accent-communities-text)]"
+                className="inline-flex min-h-11 items-center gap-2 rounded-[8px] border border-border-subtle bg-canvas px-4 text-sm font-semibold text-ink transition-colors hover:border-[var(--accent-communities)]/40 hover:bg-[var(--tint-communities)]/60 hover:text-[var(--accent-communities-text)] dark:border-white/[0.10] dark:bg-[#18181B] dark:hover:border-white/25 dark:hover:bg-[#222227]"
               >
                 <MessageSquarePlus
                   className="size-4 shrink-0"
@@ -586,7 +586,7 @@ export function CommunityDetailView({ slug }: { slug: string }) {
               <p className="truncate text-xs text-muted-ink">
                 {t.communityDetail.metricEvents}
               </p>
-              <p className="mt-0.5 text-lg font-bold tabular-nums text-brand-blue dark:text-[#60A5FA]">
+              <p className="mt-0.5 text-lg font-bold tabular-nums text-brand-blue dark:text-zinc-100">
                 {upcomingEventsCount}
               </p>
             </div>
@@ -645,8 +645,8 @@ export function CommunityDetailView({ slug }: { slug: string }) {
                 className={cn(
                   "rounded-full px-2 py-0.5 text-xs font-bold tabular-nums",
                   selected
-                    ? "bg-[var(--accent-communities)] text-white"
-                    : "bg-surface-card text-muted-ink",
+                    ? "bg-[var(--accent-communities)] text-white dark:bg-white dark:text-zinc-950"
+                    : "bg-surface-card text-muted-ink dark:bg-white/[0.08]",
                 )}
               >
                 {tab.count}
@@ -682,7 +682,7 @@ export function CommunityDetailView({ slug }: { slug: string }) {
             <span className="min-w-0 flex-1 truncate text-sm text-muted-ink">
               {t.communityDetail.composerPromptPrefix} {community.name}...
             </span>
-            <span className="hidden shrink-0 rounded-xl bg-[var(--accent-communities)] px-3.5 py-2 text-xs font-semibold text-white sm:inline-flex">
+            <span className="hidden shrink-0 rounded-[8px] bg-[var(--accent-communities)] px-3.5 py-2 text-xs font-semibold text-white dark:bg-white dark:text-zinc-950 sm:inline-flex">
               {t.communities.newPost}
             </span>
           </button>
@@ -698,7 +698,7 @@ export function CommunityDetailView({ slug }: { slug: string }) {
                   onClick={() =>
                     openCreateModal("post", { defaultCommunityId: community.id })
                   }
-                  className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--accent-communities)] px-4 text-sm font-semibold text-white hover:opacity-90"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-[10px] bg-[var(--accent-communities)] px-4 text-sm font-semibold text-white transition-colors hover:opacity-90 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 dark:hover:opacity-100"
                 >
                   <MessageSquarePlus className="size-4" aria-hidden="true" />
                   <span>{t.communityDetail.writeFirstPost}</span>
@@ -780,7 +780,7 @@ export function CommunityDetailView({ slug }: { slug: string }) {
           className="space-y-4"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="rounded-full bg-brand-blue-tint px-3 py-1 text-xs font-semibold tabular-nums text-brand-blue dark:text-[#93C5FD]">
+            <span className="rounded-full bg-brand-blue-tint px-3 py-1 text-xs font-semibold tabular-nums text-brand-blue dark:text-zinc-100">
               {events.length} {t.home.resultsCount}
             </span>
             <button
@@ -789,7 +789,7 @@ export function CommunityDetailView({ slug }: { slug: string }) {
               onClick={() =>
                 openCreateModal("event", { defaultCommunityId: community.id })
               }
-              className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand-blue px-4 text-sm font-semibold text-white transition-colors hover:bg-brand-blue-hover"
+              className="inline-flex min-h-11 items-center gap-2 rounded-[10px] bg-brand-blue px-4 text-sm font-semibold text-white transition-colors hover:bg-brand-blue-hover dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
             >
               <CalendarPlus className="size-4 shrink-0" aria-hidden="true" />
               <span>{t.communityDetail.createGroupEvent}</span>
@@ -809,7 +809,7 @@ export function CommunityDetailView({ slug }: { slug: string }) {
                       defaultCommunityId: community.id,
                     })
                   }
-                  className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand-blue px-4 text-sm font-semibold text-white hover:bg-brand-blue-hover"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-[10px] bg-brand-blue px-4 text-sm font-semibold text-white transition-colors hover:bg-brand-blue-hover dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
                 >
                   <CalendarPlus className="size-4" aria-hidden="true" />
                   <span>{t.communityDetail.hostFirstEvent}</span>
@@ -860,8 +860,8 @@ export function CommunityDetailView({ slug }: { slug: string }) {
               className={cn(
                 "inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold whitespace-nowrap transition-colors sm:text-[13px]",
                 facultyFilter === "all"
-                  ? "border-[var(--accent-communities)] bg-[var(--accent-communities)] text-white"
-                  : "border-border-subtle bg-surface-card text-muted-ink hover:border-[var(--accent-communities)]/40 hover:text-ink",
+                  ? "border-[var(--accent-communities)] bg-[var(--accent-communities)] text-white dark:border-white dark:bg-white dark:text-zinc-950"
+                  : "border-border-subtle bg-surface-card text-muted-ink hover:border-[var(--accent-communities)]/40 hover:text-ink dark:border-white/[0.08] dark:bg-[#18181B] dark:hover:border-white/25",
               )}
             >
               <span>{t.communityDetail.allFacultiesFilter}</span>
@@ -880,8 +880,8 @@ export function CommunityDetailView({ slug }: { slug: string }) {
                   className={cn(
                     "inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold whitespace-nowrap transition-colors sm:text-[13px]",
                     active
-                      ? "border-[var(--accent-communities)] bg-[var(--accent-communities)] text-white"
-                      : "border-border-subtle bg-surface-card text-muted-ink hover:border-[var(--accent-communities)]/40 hover:text-ink",
+                      ? "border-[var(--accent-communities)] bg-[var(--accent-communities)] text-white dark:border-white dark:bg-white dark:text-zinc-950"
+                      : "border-border-subtle bg-surface-card text-muted-ink hover:border-[var(--accent-communities)]/40 hover:text-ink dark:border-white/[0.08] dark:bg-[#18181B] dark:hover:border-white/25",
                   )}
                 >
                   <span>{facultyName}</span>

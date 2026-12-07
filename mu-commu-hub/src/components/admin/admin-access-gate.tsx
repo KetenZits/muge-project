@@ -26,6 +26,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { toast } from "sonner";
+import { BrandLogo } from "@/components/shared/brand-logo";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useMediaUrl } from "@/hooks/use-media-url";
@@ -245,7 +246,7 @@ export function AdminAccessGate({ children }: { children: React.ReactNode }) {
         data-testid="admin-gate-loading"
         className="ops-console flex min-h-dvh w-full flex-col items-center justify-center bg-[#F7F7F8] px-4 text-zinc-900 dark:bg-[#09090B] dark:text-zinc-200"
       >
-        <div className="ops-card flex items-center gap-3 rounded-2xl px-5 py-3.5">
+        <div className="ops-card ops-enter flex items-center gap-3 rounded-[20px] px-5 py-3.5">
           <LoaderCircle
             className="size-4.5 animate-spin text-zinc-700 dark:text-zinc-200 motion-reduce:animate-none"
             aria-hidden="true"
@@ -270,9 +271,7 @@ export function AdminAccessGate({ children }: { children: React.ReactNode }) {
         {/* Minimal Vault Header */}
         <header className="flex items-center justify-between gap-2 px-4 py-3.5 sm:gap-3 sm:px-8 sm:py-4">
           <div className="flex min-w-0 flex-1 items-center gap-2.5 sm:gap-3">
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-zinc-950 text-sm font-bold text-white dark:bg-white dark:text-zinc-950">
-              M<span className="text-amber-500">·</span>
-            </span>
+            <BrandLogo size="md" showWordmark={false} wordmark="MU Ops" />
             <div className="min-w-0">
               <p className="truncate text-sm font-bold tracking-tight text-zinc-950 dark:text-[#FAFAFA]">
                 {t.admin.gate.vaultBrandTitle}
@@ -287,7 +286,7 @@ export function AdminAccessGate({ children }: { children: React.ReactNode }) {
             <ThemeToggle
               variant="icon"
               data-testid="admin-gate-theme-toggle"
-              className={VAULT_ICON_BTN_CLASS}
+              className={cn("rounded-[10px]", VAULT_ICON_BTN_CLASS)}
             />
             <button
               type="button"
@@ -295,7 +294,7 @@ export function AdminAccessGate({ children }: { children: React.ReactNode }) {
               onClick={toggleLocale}
               aria-label={t.actions.switchLanguage}
               className={cn(
-                "inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition-colors sm:px-3.5",
+                "inline-flex min-h-11 items-center gap-1.5 rounded-[10px] border px-3 text-xs font-semibold transition-colors sm:px-3.5",
                 VAULT_ICON_BTN_CLASS,
               )}
             >
@@ -307,9 +306,9 @@ export function AdminAccessGate({ children }: { children: React.ReactNode }) {
 
         {/* Centered 403 Card */}
         <main className="flex flex-1 items-center justify-center px-4 py-8">
-          <section className="ops-card w-full max-w-md rounded-2xl p-6 sm:p-8">
+          <section className="ops-card ops-enter w-full max-w-md rounded-[24px] p-6 sm:p-8">
             <div className="flex items-center justify-between gap-3">
-              <span className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-zinc-200 bg-zinc-100 text-rose-600 dark:border-white/[0.08] dark:bg-[#18181D] dark:text-rose-400">
+              <span className="flex size-11 shrink-0 items-center justify-center rounded-[10px] border border-zinc-200 bg-zinc-100 text-rose-600 dark:border-white/[0.08] dark:bg-[#18181D] dark:text-rose-400">
                 <ShieldBan className="size-5" aria-hidden="true" />
               </span>
               <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-200/90 bg-rose-50 px-2.5 py-1 text-[11px] font-semibold text-rose-700 dark:border-rose-500/25 dark:bg-rose-500/10 dark:text-rose-300">
@@ -330,7 +329,7 @@ export function AdminAccessGate({ children }: { children: React.ReactNode }) {
             {/* Current Account Summary */}
             <div
               data-testid="admin-denied-identity"
-              className="ops-tile mt-5 flex items-center justify-between gap-3 rounded-xl px-4 py-3"
+              className="ops-tile mt-5 flex items-center justify-between gap-3 rounded-[8px] px-4 py-3"
             >
               <div className="min-w-0">
                 <p className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
@@ -355,7 +354,7 @@ export function AdminAccessGate({ children }: { children: React.ReactNode }) {
               <Link
                 href="/home"
                 data-testid="admin-denied-back-home"
-                className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-zinc-950 px-4 text-sm font-semibold text-white transition-colors hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
+                className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-[8px] bg-zinc-950 px-4 text-sm font-semibold text-white transition-colors hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
               >
                 <ArrowLeft className="size-4 shrink-0" aria-hidden="true" />
                 <span>{t.admin.rbac.backToMuConnect}</span>
@@ -381,9 +380,7 @@ export function AdminAccessGate({ children }: { children: React.ReactNode }) {
         {/* Top Bar */}
         <header className="flex items-center justify-between gap-2 px-4 py-3.5 sm:gap-3 sm:px-8 sm:py-4">
           <div className="flex min-w-0 flex-1 items-center gap-2.5 sm:gap-3">
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-zinc-950 text-sm font-bold text-white dark:bg-white dark:text-zinc-950">
-              M<span className="text-amber-500">·</span>
-            </span>
+            <BrandLogo size="md" showWordmark={false} wordmark="MU Ops" />
             <div className="min-w-0">
               <p className="truncate text-sm font-bold tracking-tight text-zinc-950 dark:text-[#FAFAFA]">
                 {t.admin.gate.vaultBrandTitle}
@@ -398,7 +395,7 @@ export function AdminAccessGate({ children }: { children: React.ReactNode }) {
             <ThemeToggle
               variant="icon"
               data-testid="admin-gate-theme-toggle"
-              className={VAULT_ICON_BTN_CLASS}
+              className={cn("rounded-[10px]", VAULT_ICON_BTN_CLASS)}
             />
             <button
               type="button"
@@ -406,7 +403,7 @@ export function AdminAccessGate({ children }: { children: React.ReactNode }) {
               onClick={toggleLocale}
               aria-label={t.actions.switchLanguage}
               className={cn(
-                "inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition-colors sm:px-3.5",
+                "inline-flex min-h-11 items-center gap-1.5 rounded-[10px] border px-3 text-xs font-semibold transition-colors sm:px-3.5",
                 VAULT_ICON_BTN_CLASS,
               )}
             >
@@ -418,9 +415,24 @@ export function AdminAccessGate({ children }: { children: React.ReactNode }) {
 
         {/* Centered Operations Vault Unlock Card */}
         <main className="flex flex-1 items-center justify-center px-4 py-8">
-          <section className="ops-card w-full max-w-md rounded-2xl p-6 sm:p-8">
+          <section
+            className={cn(
+              "ops-card ops-enter relative w-full max-w-md overflow-hidden rounded-[24px] p-6 transition-colors duration-200 sm:p-8",
+              submitting && "border-zinc-400 dark:border-white/25",
+            )}
+          >
+            {/* Subtle top-edge unlock shimmer sweep while verifying */}
+            {submitting && (
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 top-0 h-[2px] overflow-hidden"
+              >
+                <span className="ops-vault-shimmer-bar block h-full w-full bg-gradient-to-r from-transparent via-zinc-900/70 to-transparent dark:via-white/80" />
+              </div>
+            )}
+
             <div className="flex items-center gap-3.5">
-              <span className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-zinc-200 bg-zinc-100 text-zinc-900 dark:border-white/[0.08] dark:bg-[#18181D] dark:text-zinc-100">
+              <span className="flex size-11 shrink-0 items-center justify-center rounded-[10px] border border-zinc-200 bg-zinc-100 text-zinc-900 dark:border-white/[0.08] dark:bg-[#18181D] dark:text-zinc-100">
                 {isLockedOut ? (
                   <Lock className="size-5 text-rose-600 dark:text-rose-400" aria-hidden="true" />
                 ) : (
@@ -444,7 +456,7 @@ export function AdminAccessGate({ children }: { children: React.ReactNode }) {
             {/* Verified Staff Identity Chip */}
             <div
               data-testid="admin-gate-identity"
-              className="ops-tile mt-5 flex items-center justify-between gap-3 rounded-xl p-3"
+              className="ops-tile mt-5 flex items-center justify-between gap-3 rounded-[8px] p-3"
             >
               <div className="flex min-w-0 items-center gap-2.5">
                 <Avatar className="size-9 shrink-0 ring-1 ring-zinc-200 dark:ring-white/10">
@@ -501,7 +513,7 @@ export function AdminAccessGate({ children }: { children: React.ReactNode }) {
                     data-testid="admin-gate-password-input"
                     placeholder={t.admin.gate.passcodePlaceholder}
                     className={cn(
-                      "h-11 w-full rounded-xl border bg-zinc-50 pr-12 pl-3.5 text-sm text-zinc-950 placeholder:text-zinc-400 transition-colors focus:bg-white focus:outline-none disabled:cursor-not-allowed disabled:opacity-55 dark:bg-[#18181D] dark:text-[#FAFAFA] dark:placeholder:text-zinc-500 dark:focus:bg-[#1F1F26]",
+                      "h-11 w-full rounded-[8px] border bg-zinc-50 pr-12 pl-3.5 text-sm text-zinc-950 placeholder:text-zinc-400 transition-colors focus:bg-white focus:outline-none disabled:cursor-not-allowed disabled:opacity-55 dark:bg-[#18181D] dark:text-[#FAFAFA] dark:placeholder:text-zinc-500 dark:focus:bg-[#1F1F26]",
                       errorMessage || isLockedOut
                         ? "border-rose-400 focus:border-rose-500 dark:border-rose-500/45 dark:focus:border-rose-400"
                         : "border-zinc-200 focus:border-zinc-900 dark:border-white/[0.09] dark:focus:border-white/30",
@@ -517,7 +529,7 @@ export function AdminAccessGate({ children }: { children: React.ReactNode }) {
                         ? t.admin.gate.hidePasscode
                         : t.admin.gate.showPasscode
                     }
-                    className="absolute top-0 right-0 inline-flex h-11 w-11 items-center justify-center rounded-r-xl text-zinc-500 transition-colors hover:text-zinc-900 disabled:opacity-50 dark:text-zinc-400 dark:hover:text-zinc-100"
+                    className="absolute top-0 right-0 inline-flex h-11 w-11 items-center justify-center rounded-r-[8px] text-zinc-500 transition-colors hover:text-zinc-900 disabled:opacity-50 dark:text-zinc-400 dark:hover:text-zinc-100"
                   >
                     {showPasscode ? (
                       <EyeOff className="size-4" aria-hidden="true" />
@@ -533,7 +545,7 @@ export function AdminAccessGate({ children }: { children: React.ReactNode }) {
                 <div
                   role="alert"
                   data-testid="admin-gate-lockout-alert"
-                  className="flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-3 text-xs text-rose-900 dark:border-rose-500/25 dark:bg-rose-500/10 dark:text-rose-200"
+                  className="flex items-start gap-2.5 rounded-[8px] border border-rose-200 bg-rose-50 px-3.5 py-3 text-xs text-rose-900 dark:border-rose-500/25 dark:bg-rose-500/10 dark:text-rose-200"
                 >
                   <Clock
                     className="mt-0.5 size-4 shrink-0 text-rose-600 dark:text-rose-400"
@@ -557,7 +569,7 @@ export function AdminAccessGate({ children }: { children: React.ReactNode }) {
                 <div
                   role="alert"
                   data-testid="admin-gate-error"
-                  className="flex items-start gap-2 rounded-xl border border-orange-200 bg-orange-50 px-3.5 py-2.5 text-xs font-medium text-orange-950 dark:border-orange-500/25 dark:bg-orange-500/10 dark:text-orange-200"
+                  className="flex items-start gap-2 rounded-[8px] border border-orange-200 bg-orange-50 px-3.5 py-2.5 text-xs font-medium text-orange-950 dark:border-orange-500/25 dark:bg-orange-500/10 dark:text-orange-200"
                 >
                   <AlertTriangle
                     className="mt-0.5 size-4 shrink-0 text-orange-600 dark:text-orange-400"
@@ -571,7 +583,7 @@ export function AdminAccessGate({ children }: { children: React.ReactNode }) {
                 type="submit"
                 data-testid="admin-gate-submit"
                 disabled={submitting || isLockedOut || passcode.length === 0}
-                className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-zinc-950 px-4 text-sm font-semibold text-white transition-colors hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-45 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
+                className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-[8px] bg-zinc-950 px-4 text-sm font-semibold text-white transition-colors hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-45 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
               >
                 {submitting ? (
                   <>
@@ -592,14 +604,14 @@ export function AdminAccessGate({ children }: { children: React.ReactNode }) {
 
             {/* Subtle Local Demo Hint & Campus Return */}
             <div className="mt-5 space-y-3 border-t border-zinc-200/80 pt-4 dark:border-white/[0.07]">
-              <p className="rounded-lg bg-zinc-100 px-3 py-2 text-center font-mono text-[11px] text-zinc-600 dark:bg-[#18181D] dark:text-zinc-400">
+              <p className="rounded-[8px] bg-zinc-100 px-3 py-2 text-center font-mono text-[11px] text-zinc-600 dark:bg-[#18181D] dark:text-zinc-400">
                 {t.admin.gate.demoPasscodeHint}
               </p>
 
               <Link
                 href="/home"
                 data-testid="admin-gate-back-home"
-                className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-zinc-200 bg-white px-4 text-xs font-semibold text-zinc-700 transition-colors hover:bg-zinc-100 hover:text-zinc-950 dark:border-white/[0.08] dark:bg-[#18181D] dark:text-zinc-300 dark:hover:bg-[#1F1F26] dark:hover:text-white"
+                className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-[8px] border border-zinc-200 bg-white px-4 text-xs font-semibold text-zinc-700 transition-colors hover:bg-zinc-100 hover:text-zinc-950 dark:border-white/[0.08] dark:bg-[#18181D] dark:text-zinc-300 dark:hover:bg-[#1F1F26] dark:hover:text-white"
               >
                 <ArrowLeft className="size-3.5 shrink-0" aria-hidden="true" />
                 <span>{t.admin.gate.returnToCampusApp}</span>

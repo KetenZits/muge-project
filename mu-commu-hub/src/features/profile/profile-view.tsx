@@ -460,7 +460,7 @@ export function ProfileView({ username }: ProfileViewProps) {
                 setLoading(true);
                 setRetryCount((c) => c + 1);
               }}
-              className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand-blue px-4 text-sm font-semibold text-white hover:bg-brand-blue-hover"
+              className="inline-flex min-h-11 items-center gap-2 rounded-[10px] bg-brand-blue px-4 text-sm font-semibold text-white hover:bg-brand-blue-hover dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
             >
               <RotateCcw className="size-4" aria-hidden="true" />
               <span>{t.connect.retry}</span>
@@ -481,7 +481,7 @@ export function ProfileView({ username }: ProfileViewProps) {
           action={
             <Link
               href="/connect?tab=people"
-              className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand-blue px-4 text-sm font-semibold text-white hover:bg-brand-blue-hover"
+              className="inline-flex min-h-11 items-center gap-2 rounded-[10px] bg-brand-blue px-4 text-sm font-semibold text-white hover:bg-brand-blue-hover dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
             >
               <Users className="size-4" aria-hidden="true" />
               <span>{t.profile.backToPeople}</span>
@@ -560,7 +560,7 @@ export function ProfileView({ username }: ProfileViewProps) {
       />
 
       {/* Minimalist Editorial Underline Tab Bar + Right + Add Photo Pill */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E5EBF2] dark:border-[#1F2E4A]">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E5EBF2] dark:border-white/[0.08]">
         <nav
           aria-label={t.nav.profile}
           className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto pb-px"
@@ -578,8 +578,8 @@ export function ProfileView({ username }: ProfileViewProps) {
                 className={cn(
                   "relative inline-flex min-h-11 shrink-0 items-center gap-2 px-3.5 text-sm font-semibold transition-colors sm:px-4",
                   active
-                    ? "text-[#0F172A] dark:text-slate-100"
-                    : "text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100",
+                    ? "text-[#0F172A] dark:text-white"
+                    : "text-slate-500 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-zinc-100",
                 )}
               >
                 <Icon className="size-4 shrink-0" aria-hidden="true" />
@@ -589,8 +589,8 @@ export function ProfileView({ username }: ProfileViewProps) {
                     className={cn(
                       "rounded-full px-2 py-0.5 text-xs tabular-nums",
                       active
-                        ? "bg-brand-blue-tint text-brand-blue dark:text-[#93C5FD]"
-                        : "bg-slate-100 text-slate-500 dark:bg-[#17223B] dark:text-slate-400",
+                        ? "bg-brand-blue-tint text-brand-blue dark:bg-white/[0.12] dark:text-white"
+                        : "bg-slate-100 text-slate-500 dark:bg-[#18181B] dark:text-zinc-400",
                     )}
                   >
                     {tab.count}
@@ -599,7 +599,7 @@ export function ProfileView({ username }: ProfileViewProps) {
                 {active && (
                   <span
                     aria-hidden="true"
-                    className="absolute inset-x-2 bottom-0 h-0.5 rounded-full bg-[#17468C] dark:bg-[#60A5FA]"
+                    className="absolute inset-x-2 bottom-0 h-0.5 rounded-full bg-[#17468C] dark:bg-white"
                   />
                 )}
               </button>
@@ -613,7 +613,7 @@ export function ProfileView({ username }: ProfileViewProps) {
               type="button"
               data-testid="profile-add-photo-btn"
               onClick={() => setAddPhotoOpen(true)}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-[#17468C] px-4 text-xs font-semibold text-white shadow-2xs transition-colors hover:bg-[#0F3672] dark:bg-[#2563EB] dark:hover:bg-[#1D4ED8] sm:text-sm"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-[#17468C] px-4 text-xs font-semibold text-white shadow-2xs transition-colors hover:bg-[#0F3672] dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 sm:text-sm"
             >
               <Plus className="size-4 shrink-0" aria-hidden="true" />
               <span>{t.profile.addPhoto}</span>
@@ -661,7 +661,7 @@ export function ProfileView({ username }: ProfileViewProps) {
               action={
                 <Link
                   href="/home"
-                  className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand-blue px-4 text-sm font-semibold text-white hover:bg-brand-blue-hover"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-[10px] bg-brand-blue px-4 text-sm font-semibold text-white hover:bg-brand-blue-hover dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
                 >
                   <span>{t.profile.exploreCalendar}</span>
                 </Link>
@@ -699,7 +699,7 @@ export function ProfileView({ username }: ProfileViewProps) {
               action={
                 <Link
                   href="/connect"
-                  className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand-blue px-4 text-sm font-semibold text-white hover:bg-brand-blue-hover"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-[10px] bg-brand-blue px-4 text-sm font-semibold text-white hover:bg-brand-blue-hover dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
                 >
                   <span>{t.profile.exploreConnect}</span>
                 </Link>
@@ -740,7 +740,7 @@ export function ProfileView({ username }: ProfileViewProps) {
               action={
                 <Link
                   href="/communities"
-                  className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand-blue px-4 text-sm font-semibold text-white hover:bg-brand-blue-hover"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-[10px] bg-brand-blue px-4 text-sm font-semibold text-white hover:bg-brand-blue-hover dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
                 >
                   <span>{t.profile.exploreCommunities}</span>
                 </Link>
@@ -782,7 +782,7 @@ export function ProfileView({ username }: ProfileViewProps) {
               className="space-y-3.5"
             >
               <div className="flex items-start gap-3">
-                <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-blue-tint text-brand-blue dark:text-[#93C5FD]">
+                <div className="flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-brand-blue-tint text-brand-blue dark:text-zinc-200">
                   <Palette className="size-5" aria-hidden="true" />
                 </div>
                 <div className="space-y-1">
@@ -804,7 +804,7 @@ export function ProfileView({ username }: ProfileViewProps) {
             {/* Language */}
             <div className="space-y-3.5 border-t border-border-subtle pt-5">
               <div className="flex items-start gap-3">
-                <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-blue-tint text-brand-blue dark:text-[#93C5FD]">
+                <div className="flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-brand-blue-tint text-brand-blue dark:text-zinc-200">
                   <Globe className="size-5" aria-hidden="true" />
                 </div>
                 <div className="space-y-1">
@@ -817,16 +817,16 @@ export function ProfileView({ username }: ProfileViewProps) {
                 </div>
               </div>
 
-              <div className="inline-flex rounded-xl border border-border-subtle bg-canvas p-1">
+              <div className="inline-flex rounded-[12px] border border-border-subtle bg-canvas p-1 dark:border-white/[0.08] dark:bg-[#18181B]">
                 <button
                   type="button"
                   data-testid="settings-locale-th"
                   aria-pressed={locale === "th"}
                   onClick={() => setLocale("th")}
                   className={cn(
-                    "min-h-11 rounded-lg px-4 text-sm font-semibold transition-colors",
+                    "min-h-11 rounded-[8px] px-4 text-sm font-semibold transition-colors",
                     locale === "th"
-                      ? "bg-brand-blue text-white shadow-xs"
+                      ? "bg-brand-blue text-white shadow-xs dark:bg-white dark:text-zinc-950"
                       : "text-muted-ink hover:text-ink",
                   )}
                 >
@@ -838,9 +838,9 @@ export function ProfileView({ username }: ProfileViewProps) {
                   aria-pressed={locale === "en"}
                   onClick={() => setLocale("en")}
                   className={cn(
-                    "min-h-11 rounded-lg px-4 text-sm font-semibold transition-colors",
+                    "min-h-11 rounded-[8px] px-4 text-sm font-semibold transition-colors",
                     locale === "en"
-                      ? "bg-brand-blue text-white shadow-xs"
+                      ? "bg-brand-blue text-white shadow-xs dark:bg-white dark:text-zinc-950"
                       : "text-muted-ink hover:text-ink",
                   )}
                 >
@@ -853,7 +853,7 @@ export function ProfileView({ username }: ProfileViewProps) {
           {/* Local Demo Controls Card */}
           <div className="space-y-4 rounded-card border border-border-subtle bg-surface-card p-5">
             <div className="flex items-start gap-3">
-              <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-gold-tint text-brand-gold-text">
+              <div className="flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-brand-gold-tint text-brand-gold-text">
                 <UserCheck className="size-5" aria-hidden="true" />
               </div>
               <div className="space-y-1">
@@ -882,7 +882,7 @@ export function ProfileView({ username }: ProfileViewProps) {
                 onChange={(e) => {
                   void handleSwitchDemoStudent(e.target.value);
                 }}
-                className="min-h-11 w-full rounded-xl border border-input bg-surface-card px-3.5 text-sm text-ink focus:border-brand-blue disabled:opacity-60"
+                className="min-h-11 w-full rounded-[8px] border border-input bg-surface-card px-3.5 text-sm text-ink focus:border-brand-blue disabled:opacity-60 dark:border-white/[0.12] dark:bg-[#18181B] dark:focus:border-white/40"
               >
                 {allDemoUsers.length === 0 ? (
                   <option value={profile.id}>
@@ -919,7 +919,7 @@ export function ProfileView({ username }: ProfileViewProps) {
                 onClick={() => {
                   void handleResetDemo();
                 }}
-                className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-destructive/35 bg-destructive/5 px-4 text-sm font-semibold text-destructive transition-colors hover:bg-destructive/10 disabled:opacity-60"
+                className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-[8px] border border-destructive/35 bg-destructive/5 px-4 text-sm font-semibold text-destructive transition-colors hover:bg-destructive/10 disabled:opacity-60"
               >
                 {resettingDemo ? (
                   <LoaderCircle
@@ -937,7 +937,7 @@ export function ProfileView({ username }: ProfileViewProps) {
               </button>
             </div>
 
-            <p className="rounded-xl bg-canvas px-3.5 py-2.5 text-xs leading-relaxed text-muted-ink">
+            <p className="rounded-[8px] bg-canvas px-3.5 py-2.5 text-xs leading-relaxed text-muted-ink dark:bg-[#18181B]">
               {t.common.independentDemoNotice}
             </p>
           </div>

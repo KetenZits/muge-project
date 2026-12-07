@@ -114,7 +114,7 @@ export function CampusCalendar({
     <section
       aria-label={t.pages.home.title}
       data-testid="campus-calendar"
-      className="rounded-card border border-border-subtle bg-surface-card p-4 sm:p-5"
+      className="rounded-[20px] border border-border-subtle bg-surface-card p-4 sm:p-5"
     >
       {/* Header Controls */}
       <div className="flex items-center justify-between gap-2 pb-4">
@@ -129,7 +129,7 @@ export function CampusCalendar({
           <button
             type="button"
             onClick={onJumpToday}
-            className="inline-flex min-h-11 items-center rounded-xl border border-border-subtle bg-canvas px-3 text-xs font-semibold text-ink transition-colors hover:border-brand-blue/40 hover:bg-brand-blue-tint hover:text-brand-blue dark:hover:border-[#60A5FA]/50 dark:hover:text-[#93C5FD]"
+            className="inline-flex min-h-11 items-center rounded-[8px] border border-border-subtle bg-canvas px-3 text-xs font-semibold text-ink transition-colors hover:border-brand-blue/40 hover:bg-brand-blue-tint hover:text-brand-blue dark:bg-[#18181B] dark:hover:border-white/20 dark:hover:bg-[#222227] dark:hover:text-white"
           >
             {t.calendar.today}
           </button>
@@ -137,7 +137,7 @@ export function CampusCalendar({
             type="button"
             onClick={handlePrevMonth}
             aria-label={t.calendar.previousMonth}
-            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-border-subtle bg-surface-card text-muted-ink transition-colors hover:bg-canvas hover:text-ink"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-[8px] border border-border-subtle bg-surface-card text-muted-ink transition-colors hover:bg-canvas hover:text-ink dark:bg-[#18181B] dark:hover:bg-[#222227]"
           >
             <ChevronLeft className="size-4" aria-hidden="true" />
           </button>
@@ -145,7 +145,7 @@ export function CampusCalendar({
             type="button"
             onClick={handleNextMonth}
             aria-label={t.calendar.nextMonth}
-            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-border-subtle bg-surface-card text-muted-ink transition-colors hover:bg-canvas hover:text-ink"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-[8px] border border-border-subtle bg-surface-card text-muted-ink transition-colors hover:bg-canvas hover:text-ink dark:bg-[#18181B] dark:hover:bg-[#222227]"
           >
             <ChevronRight className="size-4" aria-hidden="true" />
           </button>
@@ -203,13 +203,13 @@ export function CampusCalendar({
                 handleCellClick(cell.dateKey, cell.year, cell.month)
               }
               className={cn(
-                "relative flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-xl px-0.5 py-1 text-center tabular-nums transition-colors sm:min-h-12",
+                "relative flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-[8px] px-0.5 py-1 text-center tabular-nums transition-colors sm:min-h-12",
                 isSelected
-                  ? "bg-brand-blue font-bold text-white"
+                  ? "bg-brand-blue font-bold text-white dark:bg-white dark:text-zinc-950"
                   : isToday
-                    ? "bg-brand-blue-tint/70 font-bold text-brand-blue ring-2 ring-inset ring-brand-blue/60 hover:bg-brand-blue-tint dark:bg-[#17468C]/35 dark:text-[#93C5FD] dark:ring-[#60A5FA]/75 dark:hover:bg-[#17468C]/50"
+                    ? "bg-brand-blue-tint/70 font-bold text-brand-blue ring-2 ring-inset ring-brand-blue/60 hover:bg-brand-blue-tint dark:bg-white/[0.10] dark:text-white dark:ring-white/45 dark:hover:bg-white/[0.16]"
                     : cell.inCurrentMonth
-                      ? "font-medium text-ink hover:bg-canvas"
+                      ? "font-medium text-ink hover:bg-canvas dark:hover:bg-white/[0.06]"
                       : "font-normal text-muted-ink/50 hover:bg-canvas/70 hover:text-muted-ink",
               )}
             >
@@ -229,11 +229,11 @@ export function CampusCalendar({
                       "size-1.5 rounded-full",
                       isSelected
                         ? ev.mode === "casual"
-                          ? "bg-teal-200"
-                          : "bg-indigo-200"
+                          ? "bg-teal-200 dark:bg-emerald-600"
+                          : "bg-indigo-200 dark:bg-zinc-600"
                         : ev.mode === "casual"
-                          ? "bg-mode-casual dark:bg-teal-400"
-                          : "bg-mode-serious dark:bg-indigo-400",
+                          ? "bg-mode-casual dark:bg-emerald-400"
+                          : "bg-mode-serious dark:bg-zinc-300",
                     )}
                   />
                 ))}
@@ -241,7 +241,9 @@ export function CampusCalendar({
                   <span
                     className={cn(
                       "text-[9px] font-bold leading-none",
-                      isSelected ? "text-white/90" : "text-muted-ink",
+                      isSelected
+                        ? "text-white/90 dark:text-zinc-700"
+                        : "text-muted-ink",
                     )}
                   >
                     +{extraCount}
@@ -255,8 +257,8 @@ export function CampusCalendar({
 
       {/* Selected Date Active Pill */}
       {selectedDateObj && (
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-brand-blue/20 bg-brand-blue-tint/65 px-3 py-2 dark:border-[#3B82F6]/35">
-          <div className="flex min-w-0 items-center gap-2 text-xs font-semibold text-brand-blue dark:text-[#93C5FD]">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-brand-blue/20 bg-brand-blue-tint/65 px-3 py-2 dark:border-white/[0.10] dark:bg-[#18181B]">
+          <div className="flex min-w-0 items-center gap-2 text-xs font-semibold text-brand-blue dark:text-zinc-100">
             <CalendarDays className="size-4 shrink-0" aria-hidden="true" />
             <span className="truncate">
               {formatFullDate(selectedDateObj, locale)}
@@ -265,7 +267,7 @@ export function CampusCalendar({
           <button
             type="button"
             onClick={() => onSelectDate("")}
-            className="inline-flex min-h-9 items-center gap-1 rounded-lg bg-surface-card px-2.5 text-xs font-semibold text-brand-blue transition-colors hover:bg-brand-blue hover:text-white dark:text-[#93C5FD]"
+            className="inline-flex min-h-9 items-center gap-1 rounded-[6px] bg-surface-card px-2.5 text-xs font-semibold text-brand-blue transition-colors hover:bg-brand-blue hover:text-white dark:bg-white/[0.08] dark:text-zinc-200 dark:hover:bg-white dark:hover:text-zinc-950"
           >
             <X className="size-3.5" aria-hidden="true" />
             <span>{t.calendar.clearDate}</span>
@@ -279,14 +281,14 @@ export function CampusCalendar({
           <span className="inline-flex items-center gap-1.5 font-medium">
             <span
               aria-hidden="true"
-              className="size-2.5 rounded-full bg-mode-casual dark:bg-teal-400"
+              className="size-2.5 rounded-full bg-mode-casual dark:bg-emerald-400"
             />
             {t.calendar.legendCasual}
           </span>
           <span className="inline-flex items-center gap-1.5 font-medium">
             <span
               aria-hidden="true"
-              className="size-2.5 rounded-full bg-mode-serious dark:bg-indigo-400"
+              className="size-2.5 rounded-full bg-mode-serious dark:bg-zinc-300"
             />
             {t.calendar.legendSerious}
           </span>
@@ -305,7 +307,7 @@ export function CampusCalendar({
             <p className="truncate text-xs text-muted-ink">
               {t.calendar.monthGoingLabel}
             </p>
-            <p className="mt-0.5 text-lg font-bold tabular-nums text-brand-blue dark:text-[#60A5FA]">
+            <p className="mt-0.5 text-lg font-bold tabular-nums text-brand-blue dark:text-[#FAFAFA]">
               {monthStats.goingInMonth}
             </p>
           </div>

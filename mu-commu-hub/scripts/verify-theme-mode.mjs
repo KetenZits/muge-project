@@ -131,7 +131,7 @@ try {
       canvas.height = 1;
       const ctx = canvas.getContext("2d", { willReadFrequently: true });
 
-      function parseLuminance(colorStr) {
+      function parseColorInfo(colorStr) {
         if (!colorStr || !ctx) return null;
         ctx.clearRect(0, 0, 1, 1);
         ctx.fillStyle = "rgba(0, 0, 0, 0)";
@@ -139,16 +139,22 @@ try {
         ctx.fillRect(0, 0, 1, 1);
         const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data;
         if (a === 0) return null;
-        return (
-          0.2126 * srgbToLinear(r) +
-          0.7152 * srgbToLinear(g) +
-          0.0722 * srgbToLinear(b)
-        );
+        return {
+          r,
+          g,
+          b,
+          chromaSpread: Math.max(r, g, b) - Math.min(r, g, b),
+          lum:
+            0.2126 * srgbToLinear(r) +
+            0.7152 * srgbToLinear(g) +
+            0.0722 * srgbToLinear(b),
+        };
       }
 
       const bodyBg = getComputedStyle(document.body).backgroundColor;
       const htmlBg = getComputedStyle(document.documentElement).backgroundColor;
-      const bgLum = parseLuminance(bodyBg) ?? parseLuminance(htmlBg);
+      const bgInfo = parseColorInfo(bodyBg) ?? parseColorInfo(htmlBg);
+      const bgLum = bgInfo?.lum ?? null;
 
       let headingLum = null;
       let headingText = null;
@@ -160,9 +166,9 @@ try {
         if (style.visibility === "hidden" || style.opacity === "0") continue;
         const text = (el.textContent || "").trim();
         if (!text) continue;
-        const lum = parseLuminance(style.color);
-        if (lum !== null) {
-          headingLum = lum;
+        const info = parseColorInfo(style.color);
+        if (info !== null) {
+          headingLum = info.lum;
           headingText = text.slice(0, 60);
           break;
         }
@@ -174,6 +180,9 @@ try {
           document.documentElement.getAttribute("data-theme-preference"),
         colorScheme: getComputedStyle(document.documentElement).colorScheme,
         bodyBg,
+        bgRgb: bgInfo
+          ? { r: bgInfo.r, g: bgInfo.g, b: bgInfo.b, chromaSpread: bgInfo.chromaSpread }
+          : null,
         bgLum,
         headingLum,
         headingText,
@@ -181,6 +190,51 @@ try {
           document.documentElement.scrollWidth - window.innerWidth,
       };
     });
+  }
+
+  async function assertConcentricPair(page, label, outerSelector, innerSelector) {
+    const result = await page.evaluate(
+      ({ outerSel, innerSel }) => {
+        const outer = document.querySelector(outerSel);
+        if (!outer) return { error: `Outer selector not found: ${outerSel}` };
+        const inner = outer.querySelector(innerSel);
+        if (!inner) return { error: `Inner selector not found inside ${outerSel}: ${innerSel}` };
+        const outerStyle = getComputedStyle(outer);
+        const innerStyle = getComputedStyle(inner);
+        const outerR = parseFloat(outerStyle.borderTopLeftRadius) || 0;
+        const innerR = parseFloat(innerStyle.borderTopLeftRadius) || 0;
+        const padLeft = parseFloat(outerStyle.paddingLeft) || 0;
+        const padTop = parseFloat(outerStyle.paddingTop) || 0;
+        const outerPad = Math.min(padLeft, padTop);
+        const outerRect = outer.getBoundingClientRect();
+        const innerRect = inner.getBoundingClientRect();
+        const pad =
+          outerPad > 0
+            ? outerPad
+            : Math.max(
+                0,
+                Math.round(
+                  Math.min(
+                    outerRect.right - innerRect.right,
+                    outerRect.bottom - innerRect.bottom,
+                  ),
+                ),
+              );
+        const expected = Math.max(6, outerR - pad);
+        return { outerR, innerR, pad, expected, diff: Math.abs(innerR - expected) };
+      },
+      { outerSel: outerSelector, innerSel: innerSelector },
+    );
+
+    assert.ok(!result.error, `${label}: ${result.error}`);
+    assert.ok(
+      result.innerR <= result.outerR,
+      `${label}: inner radius (${result.innerR}px) must be <= outer radius (${result.outerR}px)`,
+    );
+    assert.ok(
+      result.diff <= 2.5,
+      `${label}: expected concentric inner radius ~${result.expected}px (outer=${result.outerR}px, pad=${result.pad}px), got ${result.innerR}px (diff=${result.diff.toFixed(1)}px)`,
+    );
   }
 
   // =========================================================================
@@ -379,12 +433,16 @@ try {
       `${r.path} must report color-scheme: dark`,
     );
     assert.ok(
-      metrics.bgLum !== null && metrics.bgLum < 0.12,
-      `${r.path} dark canvas luminance must be < 0.12 (got ${metrics.bgLum}, bg=${metrics.bodyBg})`,
+      metrics.bgRgb !== null && metrics.bgRgb.chromaSpread <= 6,
+      `${r.path} dark body must be pure neutral monochrome (chromaSpread <= 6, got ${JSON.stringify(metrics.bgRgb)}, bg=${metrics.bodyBg})`,
     );
     assert.ok(
-      metrics.headingLum !== null && metrics.headingLum > 0.7,
-      `${r.path} primary heading luminance must be > 0.70 (got ${metrics.headingLum} on "${metrics.headingText}")`,
+      metrics.bgLum !== null && metrics.bgLum < 0.08,
+      `${r.path} dark canvas luminance must be < 0.08 (got ${metrics.bgLum}, bg=${metrics.bodyBg})`,
+    );
+    assert.ok(
+      metrics.headingLum !== null && metrics.headingLum > 0.75,
+      `${r.path} primary heading luminance must be > 0.75 (got ${metrics.headingLum} on "${metrics.headingText}")`,
     );
     assert.ok(
       metrics.overflowPx <= 1,
@@ -415,19 +473,77 @@ try {
     const metrics = await measureSurfaceLuminance(page);
     assert.equal(metrics.isDark, true, `${route} must stay in Dark Mode`);
     assert.ok(
-      metrics.bgLum !== null && metrics.bgLum < 0.12,
-      `${route} dark canvas luminance must be < 0.12 (got ${metrics.bgLum})`,
+      metrics.bgRgb !== null && metrics.bgRgb.chromaSpread <= 6,
+      `${route} dark body must be pure neutral monochrome (chromaSpread <= 6, got ${JSON.stringify(metrics.bgRgb)})`,
     );
     assert.ok(
-      metrics.headingLum !== null && metrics.headingLum > 0.7,
-      `${route} heading luminance must be > 0.70 (got ${metrics.headingLum} on "${metrics.headingText}")`,
+      metrics.bgLum !== null && metrics.bgLum < 0.08,
+      `${route} dark canvas luminance must be < 0.08 (got ${metrics.bgLum})`,
+    );
+    assert.ok(
+      metrics.headingLum !== null && metrics.headingLum > 0.75,
+      `${route} heading luminance must be > 0.75 (got ${metrics.headingLum} on "${metrics.headingText}")`,
     );
     assert.ok(
       metrics.overflowPx <= 1,
       `${route} desktop 1280px must have 0 horizontal overflow (got ${metrics.overflowPx}px)`,
     );
   }
-  console.log("✓ 6. All 13 routes passed dark luminance (<0.12), heading contrast (>0.70), toggle mounts & desktop overflow");
+  console.log("✓ 6. All 13 routes passed pure monochrome dark RGB (chroma <= 6, lum < 0.08), heading contrast (>0.75), toggles & desktop overflow");
+
+  // =========================================================================
+  // 6B. Concentric Border Radius Optical Geometry Audit
+  // =========================================================================
+  await page.goto(`${BASE_URL}/home`, { waitUntil: "networkidle" });
+  await page.waitForSelector('[data-testid^="event-card-"]');
+  await assertConcentricPair(
+    page,
+    "/home event-card -> rsvp-btn",
+    '[data-testid^="event-card-"]',
+    '[data-testid^="event-rsvp-btn-"]',
+  );
+  await assertConcentricPair(
+    page,
+    "/home campus-calendar -> control button",
+    '[data-testid="campus-calendar"]',
+    "button",
+  );
+
+  await page.goto(`${BASE_URL}/profile/tester`, { waitUntil: "networkidle" });
+  await page.waitForSelector('[data-testid="active-on-campus-rail"]');
+  await assertConcentricPair(
+    page,
+    "/profile/tester active-on-campus-rail -> item",
+    '[data-testid="active-on-campus-rail"]',
+    '[data-testid^="active-campus-item-"]',
+  );
+
+  await page.goto(`${BASE_URL}/profile/tester?tab=settings`, {
+    waitUntil: "networkidle",
+  });
+  await page.waitForSelector('[data-testid="settings-theme-segmented"]');
+  await assertConcentricPair(
+    page,
+    "/profile/tester settings-theme-segmented -> option",
+    '[data-testid="settings-theme-segmented"]',
+    '[data-testid="theme-option-dark"]',
+  );
+
+  await page.goto(`${BASE_URL}${ADMIN_PATH}`, { waitUntil: "networkidle" });
+  await page.waitForSelector('[data-testid="admin-dual-mode-card"]');
+  await assertConcentricPair(
+    page,
+    `${ADMIN_PATH} admin-range-switcher -> range-14`,
+    '[data-testid="admin-range-switcher"]',
+    '[data-testid="admin-range-14"]',
+  );
+  await assertConcentricPair(
+    page,
+    `${ADMIN_PATH} admin-dual-mode-card -> kpi-communities`,
+    '[data-testid="admin-dual-mode-card"]',
+    '[data-testid="kpi-communities"]',
+  );
+  console.log("✓ 6B. Optical concentric border radius verified across /home, /profile/tester, and /wingardiumleviosa");
 
   // =========================================================================
   // 7. Mobile Responsive Zero-Overflow Check (375px & 320px) in Dark Mode
@@ -503,7 +619,7 @@ try {
   console.log("✓ 9. Zero console, hydration, and page errors");
 
   await context.close();
-  console.log("\nALL PHASE 5.10 THEME MODE CHECKS PASSED!");
+  console.log("\nALL PHASE 5.11 THEME, MONOCHROME & CONCENTRIC GEOMETRY CHECKS PASSED!");
 } finally {
   if (browser) await browser.close();
   server.kill("SIGTERM");

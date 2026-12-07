@@ -57,7 +57,7 @@ function PostImageTile({
       onClick={onClick}
       data-testid="post-image-thumb"
       className={cn(
-        "group/img relative overflow-hidden rounded-xl border border-border-subtle bg-canvas text-left focus-visible:z-10",
+        "group/img relative overflow-hidden rounded-[8px] border border-border-subtle bg-canvas text-left focus-visible:z-10",
         spanFull ? "col-span-2 aspect-[16/9] max-h-80" : "aspect-[4/3]",
       )}
     >
@@ -96,7 +96,7 @@ export function CommunityPostCard({ post, author }: CommunityPostCardProps) {
       className={cn(
         "rounded-card border bg-surface-card p-5 transition-colors",
         post.isPinned
-          ? "border-[var(--accent-communities)]/35 bg-[var(--tint-communities)]/25"
+          ? "border-[var(--accent-communities)]/35 bg-[var(--tint-communities)]/25 dark:border-white/[0.16] dark:bg-white/[0.04]"
           : "border-border-subtle",
       )}
     >
@@ -216,7 +216,7 @@ export function CommunityPostCard({ post, author }: CommunityPostCardProps) {
             }
             aria-label={t.reports.reportPost}
             title={t.reports.reportPost}
-            className="ml-auto inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl text-muted-ink transition-colors hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/15 dark:hover:text-rose-300"
+            className="ml-auto inline-flex min-h-11 min-w-11 items-center justify-center rounded-[8px] text-muted-ink transition-colors hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/15 dark:hover:text-rose-300"
           >
             <Flag className="size-3.5" aria-hidden="true" />
           </button>

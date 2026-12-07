@@ -95,7 +95,7 @@ export function CommunityCard({
           </span>
 
           {isJoined && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-[var(--accent-communities)] px-2.5 py-1 text-xs font-semibold text-white shadow-xs">
+            <span className="inline-flex items-center gap-1 rounded-full bg-[var(--accent-communities)] px-2.5 py-1 text-xs font-semibold text-white shadow-xs dark:bg-white dark:text-zinc-950">
               <Check className="size-3" aria-hidden="true" />
               {t.communities.joinedBadge}
             </span>
@@ -171,10 +171,10 @@ export function CommunityCard({
               onToggleJoin(community);
             }}
             className={cn(
-              "inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl px-4 text-sm font-semibold transition-colors",
+              "inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-[8px] px-4 text-sm font-semibold transition-colors",
               isJoined
-                ? "border border-[var(--accent-communities)] bg-[var(--tint-communities)] text-[var(--accent-communities-text)] hover:bg-[var(--accent-communities)] hover:text-white"
-                : "bg-[var(--accent-communities)] text-white hover:opacity-90",
+                ? "border border-[var(--accent-communities)] bg-[var(--tint-communities)] text-[var(--accent-communities-text)] hover:bg-[var(--accent-communities)] hover:text-white dark:border-white/20 dark:bg-white/[0.08] dark:text-zinc-100 dark:hover:bg-white dark:hover:text-zinc-950"
+                : "bg-[var(--accent-communities)] text-white hover:opacity-90 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 dark:hover:opacity-100",
             )}
           >
             {isBusy ? (

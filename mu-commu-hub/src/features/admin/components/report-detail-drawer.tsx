@@ -73,7 +73,7 @@ const DESTRUCTIVE_ACTIONS: ReadonlySet<ModerationActionType> = new Set([
 ]);
 
 const FIELD_CLASS =
-  "h-11 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-sm text-zinc-950 transition-colors focus:border-zinc-900 focus:bg-white focus:outline-none dark:border-white/[0.08] dark:bg-[#18181D] dark:text-[#FAFAFA] dark:focus:border-white/25 dark:focus:bg-[#1F1F26]";
+  "h-11 w-full rounded-[8px] border border-zinc-200 bg-zinc-50 px-3 text-sm text-zinc-950 transition-colors focus:border-zinc-900 focus:bg-white focus:outline-none dark:border-white/[0.08] dark:bg-[#18181D] dark:text-[#FAFAFA] dark:focus:border-white/25 dark:focus:bg-[#1F1F26]";
 
 function priorityDot(priority: ReportPriority): string {
   if (priority === "critical") return "bg-rose-500";
@@ -119,7 +119,7 @@ function PreviewImage({ src, alt }: { src: string; alt: string }) {
   const resolved = useMediaUrl(src);
   if (!resolved) return null;
   return (
-    <div className="ops-tile overflow-hidden rounded-xl">
+    <div className="ops-tile overflow-hidden rounded-[8px]">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={resolved}
@@ -280,7 +280,7 @@ function ReportDetailFormBody({
             type="button"
             onClick={onClose}
             aria-label={t.actions.close}
-            className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-white/[0.06] dark:hover:text-white"
+            className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-[10px] text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-white/[0.06] dark:hover:text-white"
           >
             <X className="size-5" aria-hidden="true" />
           </button>
@@ -290,7 +290,7 @@ function ReportDetailFormBody({
       {/* Scrollable Review Body */}
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-5 sm:px-6">
         {/* 1. Reporter & Submitted Details */}
-        <section className="ops-card space-y-3 rounded-2xl p-4">
+        <section className="ops-card space-y-3 rounded-[20px] p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-xs font-semibold tracking-tight text-zinc-950 dark:text-[#FAFAFA]">
               {t.admin.reports.reporterHeading}
@@ -324,7 +324,7 @@ function ReportDetailFormBody({
             </div>
           </div>
 
-          <div className="ops-tile rounded-xl p-3">
+          <div className="ops-tile rounded-[8px] p-3">
             <p className="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">
               {t.admin.reports.reportDetailsHeading}
             </p>
@@ -352,7 +352,7 @@ function ReportDetailFormBody({
         {/* 2. Live Target Content Preview */}
         <section
           data-testid="report-live-target-preview"
-          className="ops-card space-y-3 rounded-2xl p-4"
+          className="ops-card space-y-3 rounded-[20px] p-4"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-xs font-semibold tracking-tight text-zinc-950 dark:text-[#FAFAFA]">
@@ -366,12 +366,12 @@ function ReportDetailFormBody({
           {previewLoading ? (
             <div className="space-y-2">
               <Skeleton className="h-5 w-3/4 rounded-md" />
-              <Skeleton className="h-16 w-full rounded-xl" />
+              <Skeleton className="h-16 w-full rounded-[8px]" />
             </div>
           ) : !preview || !preview.exists ? (
             <div
               data-testid="report-target-removed"
-              className="ops-tile flex items-start gap-2.5 rounded-xl p-3.5 text-xs text-zinc-600 dark:text-zinc-300"
+              className="ops-tile flex items-start gap-2.5 rounded-[8px] p-3.5 text-xs text-zinc-600 dark:text-zinc-300"
             >
               <UserX
                 className="mt-0.5 size-4 shrink-0 text-zinc-400 dark:text-zinc-500"
@@ -387,7 +387,7 @@ function ReportDetailFormBody({
               </div>
             </div>
           ) : (
-            <div className="ops-tile space-y-3 rounded-xl p-3.5">
+            <div className="ops-tile space-y-3 rounded-[8px] p-3.5">
               {preview.imageUrl && (
                 <PreviewImage src={preview.imageUrl} alt={preview.title} />
               )}
@@ -486,7 +486,7 @@ function ReportDetailFormBody({
           }}
           noValidate
           data-testid="report-decision-form"
-          className="ops-card space-y-4 rounded-2xl p-4"
+          className="ops-card space-y-4 rounded-[20px] p-4"
         >
           <div className="flex items-center gap-2">
             <ShieldAlert
@@ -592,7 +592,7 @@ function ReportDetailFormBody({
                   if (noteError) setNoteError(null);
                 },
               })}
-              className="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3.5 py-2.5 text-sm leading-relaxed text-zinc-950 placeholder:text-zinc-400 focus:border-zinc-900 focus:bg-white focus:outline-none dark:border-white/[0.08] dark:bg-[#18181D] dark:text-[#FAFAFA] dark:placeholder:text-zinc-500 dark:focus:border-white/25 dark:focus:bg-[#1F1F26]"
+              className="w-full rounded-[8px] border border-zinc-200 bg-zinc-50 px-3.5 py-2.5 text-sm leading-relaxed text-zinc-950 placeholder:text-zinc-400 focus:border-zinc-900 focus:bg-white focus:outline-none dark:border-white/[0.08] dark:bg-[#18181D] dark:text-[#FAFAFA] dark:placeholder:text-zinc-500 dark:focus:border-white/25 dark:focus:bg-[#1F1F26]"
             />
             {noteError && (
               <p
@@ -608,7 +608,7 @@ function ReportDetailFormBody({
           {isDestructive && (
             <label
               data-testid="report-destructive-box"
-              className="flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border border-rose-200 bg-rose-50/80 p-3 text-xs text-rose-950 dark:border-rose-500/25 dark:bg-rose-500/10 dark:text-rose-200"
+              className="flex min-h-11 cursor-pointer items-start gap-3 rounded-[8px] border border-rose-200 bg-rose-50/80 p-3 text-xs text-rose-950 dark:border-rose-500/25 dark:bg-rose-500/10 dark:text-rose-200"
             >
               <input
                 type="checkbox"
@@ -640,7 +640,7 @@ function ReportDetailFormBody({
         <button
           type="button"
           onClick={onClose}
-          className="inline-flex min-h-11 items-center justify-center rounded-xl border border-zinc-200/90 bg-white px-4 text-sm font-semibold text-zinc-700 transition-colors hover:bg-zinc-100 dark:border-white/[0.09] dark:bg-[#18181D] dark:text-zinc-200 dark:hover:bg-[#1F1F26]"
+          className="inline-flex min-h-11 items-center justify-center rounded-[10px] border border-zinc-200/90 bg-white px-4 text-sm font-semibold text-zinc-700 transition-colors hover:bg-zinc-100 dark:border-white/[0.09] dark:bg-[#18181D] dark:text-zinc-200 dark:hover:bg-[#1F1F26]"
         >
           {t.actions.close}
         </button>
@@ -650,7 +650,7 @@ function ReportDetailFormBody({
           data-testid="report-decision-submit"
           disabled={isSubmitting || (isDestructive && !confirmChecked)}
           className={cn(
-            "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-5 text-sm font-semibold transition-colors disabled:opacity-45",
+            "inline-flex min-h-11 items-center justify-center gap-2 rounded-[10px] px-5 text-sm font-semibold transition-colors disabled:opacity-45",
             isDestructive
               ? "bg-rose-600 text-white hover:bg-rose-700 dark:bg-rose-500 dark:hover:bg-rose-400"
               : "bg-zinc-950 text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200",

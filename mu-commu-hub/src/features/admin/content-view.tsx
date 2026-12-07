@@ -53,6 +53,7 @@ import type {
   ReportTargetType,
   UserRole,
 } from "@/types";
+import { BentoCard } from "./components/ops-motion";
 import { formatAdminDateTime, getInitials } from "./utils";
 
 type ContentTabKey = "users" | "events" | "posts" | "connect" | "gallery";
@@ -65,7 +66,7 @@ const URL_DEFAULTS = {
 };
 
 const INPUT_CLASS =
-  "h-11 rounded-xl border border-zinc-200 bg-zinc-50 text-sm text-zinc-950 placeholder:text-zinc-400 transition-colors focus:border-zinc-900 focus:bg-white focus:outline-none dark:border-white/[0.08] dark:bg-[#18181D] dark:text-[#FAFAFA] dark:placeholder:text-zinc-500 dark:focus:border-white/25 dark:focus:bg-[#1F1F26]";
+  "h-11 rounded-[8px] border border-zinc-200 bg-zinc-50 text-sm text-zinc-950 placeholder:text-zinc-400 transition-colors focus:border-zinc-900 focus:bg-white focus:outline-none dark:border-white/[0.08] dark:bg-[#18181D] dark:text-[#FAFAFA] dark:placeholder:text-zinc-500 dark:focus:border-white/25 dark:focus:bg-[#1F1F26]";
 
 interface PendingAction {
   kind: "user" | "content";
@@ -131,7 +132,7 @@ function UserDirectoryRow({
       data-testid={`content-user-row-${user.id}`}
       data-standing={standing}
       data-role={userRole}
-      className="flex flex-col gap-3 px-5 py-4 transition-colors hover:bg-zinc-50/80 sm:flex-row sm:items-center sm:justify-between dark:hover:bg-white/[0.02]"
+      className="flex flex-col gap-3 px-5 py-4 transition-colors hover:bg-zinc-50/80 sm:flex-row sm:items-center sm:justify-between dark:hover:bg-white/[0.03]"
     >
       <div className="flex min-w-0 items-start gap-3">
         <Avatar className="size-11 shrink-0 ring-1 ring-zinc-200/80 dark:ring-white/[0.08]">
@@ -209,7 +210,7 @@ function UserDirectoryRow({
         {isProtectedFromPersonnel && (
           <span
             data-testid={`content-user-protected-${user.id}`}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-zinc-200/90 bg-zinc-100 px-3 text-xs font-medium text-zinc-700 dark:border-white/[0.10] dark:bg-white/[0.06] dark:text-zinc-300"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-[8px] border border-zinc-200/90 bg-zinc-100 px-3 text-xs font-medium text-zinc-700 dark:border-white/[0.10] dark:bg-white/[0.06] dark:text-zinc-300"
           >
             <Lock className="size-3.5 shrink-0" aria-hidden="true" />
             <span>{t.admin.content.protectedAdminLabel}</span>
@@ -232,7 +233,7 @@ function UserDirectoryRow({
                 userStatus: "active",
               })
             }
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-emerald-200/90 bg-emerald-50/80 px-3 text-xs font-medium text-emerald-700 transition-colors hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-45 dark:border-emerald-500/25 dark:bg-emerald-500/10 dark:text-emerald-300 dark:hover:bg-emerald-500/20"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-[8px] border border-emerald-200/90 bg-emerald-50/80 px-3 text-xs font-medium text-emerald-700 transition-colors hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-45 dark:border-emerald-500/25 dark:bg-emerald-500/10 dark:text-emerald-300 dark:hover:bg-emerald-500/20"
           >
             <CheckCircle2 className="size-3.5" aria-hidden="true" />
             <span>{t.admin.content.actionSetActive}</span>
@@ -255,7 +256,7 @@ function UserDirectoryRow({
                 userStatus: "warned",
               })
             }
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-orange-200/90 bg-orange-50/80 px-3 text-xs font-medium text-orange-800 transition-colors hover:bg-orange-100 disabled:cursor-not-allowed disabled:opacity-45 dark:border-orange-500/25 dark:bg-orange-500/10 dark:text-orange-300 dark:hover:bg-orange-500/20"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-[8px] border border-orange-200/90 bg-orange-50/80 px-3 text-xs font-medium text-orange-800 transition-colors hover:bg-orange-100 disabled:cursor-not-allowed disabled:opacity-45 dark:border-orange-500/25 dark:bg-orange-500/10 dark:text-orange-300 dark:hover:bg-orange-500/20"
           >
             <AlertTriangle className="size-3.5" aria-hidden="true" />
             <span>{t.admin.content.actionWarnUser}</span>
@@ -278,7 +279,7 @@ function UserDirectoryRow({
                 userStatus: "suspended",
               })
             }
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-rose-200/90 bg-rose-50/80 px-3 text-xs font-medium text-rose-700 transition-colors hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-45 dark:border-rose-500/25 dark:bg-rose-500/10 dark:text-rose-300 dark:hover:bg-rose-500/20"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-[8px] border border-rose-200/90 bg-rose-50/80 px-3 text-xs font-medium text-rose-700 transition-colors hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-45 dark:border-rose-500/25 dark:bg-rose-500/10 dark:text-rose-300 dark:hover:bg-rose-500/20"
           >
             <Ban className="size-3.5" aria-hidden="true" />
             <span>{t.admin.content.actionSuspendUser}</span>
@@ -291,18 +292,23 @@ function UserDirectoryRow({
 
 function GalleryModerationCard({
   item,
+  delayIndex = 0,
   onDelete,
 }: {
   item: AdminModerationGalleryRow;
+  delayIndex?: number;
   onDelete: (pending: PendingAction) => void;
 }) {
   const { t, locale } = useTranslation();
   const resolvedSrc = useMediaUrl(item.imageUrl);
 
   return (
-    <article
+    <BentoCard
+      delayIndex={delayIndex}
+      outerRadius={20}
+      padPx={16}
       data-testid={`content-gallery-card-${item.id}`}
-      className="ops-card flex flex-col overflow-hidden rounded-2xl"
+      className="flex flex-col overflow-hidden rounded-[20px]"
     >
       <div className="relative aspect-[4/3] w-full overflow-hidden bg-zinc-100 dark:bg-[#18181D]">
         {resolvedSrc ? (
@@ -376,14 +382,14 @@ function GalleryModerationCard({
                 contentAction: "delete_gallery_item",
               })
             }
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-rose-200/90 bg-rose-50/80 px-3 text-xs font-medium text-rose-700 transition-colors hover:bg-rose-100 dark:border-rose-500/25 dark:bg-rose-500/10 dark:text-rose-300 dark:hover:bg-rose-500/20"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-[8px] border border-rose-200/90 bg-rose-50/80 px-3 text-xs font-medium text-rose-700 transition-colors hover:bg-rose-100 dark:border-rose-500/25 dark:bg-rose-500/10 dark:text-rose-300 dark:hover:bg-rose-500/20"
           >
             <Trash2 className="size-3.5" aria-hidden="true" />
             <span>{t.admin.content.actionDeletePhoto}</span>
           </button>
         </div>
       </div>
-    </article>
+    </BentoCard>
   );
 }
 
@@ -599,7 +605,13 @@ export function AdminContentView() {
   return (
     <div data-testid="admin-content-view" className="space-y-5">
       {/* Header + Segmented Domain Tabs */}
-      <div className="ops-card rounded-2xl p-5">
+      <BentoCard
+        as="div"
+        delayIndex={0}
+        outerRadius={22}
+        padPx={16}
+        className="rounded-[22px] p-5"
+      >
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0">
             <h2 className="text-lg font-semibold tracking-tight text-zinc-950 dark:text-[#FAFAFA]">
@@ -613,7 +625,7 @@ export function AdminContentView() {
             <Link
               href={`${ADMIN_BASE_PATH}/roles`}
               data-testid="content-manage-roles-link"
-              className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-zinc-200/90 bg-white px-3.5 text-xs font-medium text-zinc-900 transition-colors hover:bg-zinc-100 dark:border-white/[0.10] dark:bg-[#18181D] dark:text-[#FAFAFA] dark:hover:bg-[#1F1F26]"
+              className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-[10px] border border-zinc-200/90 bg-white px-3.5 text-xs font-medium text-zinc-900 transition-colors hover:bg-zinc-100 dark:border-white/[0.10] dark:bg-[#18181D] dark:text-[#FAFAFA] dark:hover:bg-[#1F1F26]"
             >
               <span>{t.admin.content.manageRolesLink}</span>
               <ArrowRight className="size-3.5 shrink-0" aria-hidden="true" />
@@ -621,11 +633,11 @@ export function AdminContentView() {
           )}
         </div>
 
-        {/* 5 URL-Synced Segmented Domain Tabs */}
+        {/* 5 URL-Synced Segmented Domain Tabs (Concentric: 14px - 4px = 10px) */}
         <div
           role="tablist"
           aria-label={t.admin.content.pageTitle}
-          className="mt-4 flex max-w-full flex-nowrap items-center gap-1 overflow-x-auto rounded-xl border border-zinc-200/80 bg-zinc-100/90 p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden dark:border-white/[0.06] dark:bg-[#141419]"
+          className="mt-4 flex max-w-full flex-nowrap items-center gap-1 overflow-x-auto rounded-[14px] border border-zinc-200/80 bg-zinc-100/90 p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden dark:border-white/[0.06] dark:bg-[#141419]"
         >
           {tabItems.map((tab) => {
             const Icon = tab.icon;
@@ -641,7 +653,7 @@ export function AdminContentView() {
                   setUrlState({ tab: tab.key, status: "all", mode: "all" })
                 }
                 className={cn(
-                  "inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg px-3.5 text-xs font-medium transition-colors",
+                  "inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-[10px] px-3.5 text-xs font-medium transition-colors",
                   active
                     ? "bg-zinc-950 text-white shadow-2xs dark:bg-white dark:text-zinc-950"
                     : "text-zinc-600 hover:bg-white/70 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-white/[0.05] dark:hover:text-[#FAFAFA]",
@@ -663,10 +675,16 @@ export function AdminContentView() {
             );
           })}
         </div>
-      </div>
+      </BentoCard>
 
       {/* Contextual Search & Status / Mode Filters */}
-      <div className="ops-card flex flex-col gap-2.5 rounded-2xl p-4 sm:flex-row sm:items-center">
+      <BentoCard
+        as="div"
+        delayIndex={1}
+        outerRadius={20}
+        padPx={16}
+        className="flex flex-col gap-2.5 rounded-[20px] p-4 sm:flex-row sm:items-center"
+      >
         <div className="relative flex-1">
           <Search
             className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-zinc-400 dark:text-zinc-500"
@@ -754,13 +772,17 @@ export function AdminContentView() {
             </select>
           </>
         )}
-      </div>
+      </BentoCard>
 
       {/* TAB 1: USERS */}
       {activeTab === "users" && (
-        <section
+        <BentoCard
+          as="section"
+          delayIndex={2}
+          outerRadius={20}
+          padPx={16}
           data-testid="content-panel-users"
-          className="ops-card overflow-hidden rounded-2xl"
+          className="overflow-hidden rounded-[20px]"
         >
           {filteredUsers.length === 0 ? (
             <div className="p-12 text-center text-xs text-zinc-500 dark:text-zinc-400">
@@ -779,14 +801,18 @@ export function AdminContentView() {
               ))}
             </ul>
           )}
-        </section>
+        </BentoCard>
       )}
 
       {/* TAB 2: EVENTS */}
       {activeTab === "events" && (
-        <section
+        <BentoCard
+          as="section"
+          delayIndex={2}
+          outerRadius={20}
+          padPx={16}
           data-testid="content-panel-events"
-          className="ops-card overflow-hidden rounded-2xl"
+          className="overflow-hidden rounded-[20px]"
         >
           {filteredEvents.length === 0 ? (
             <div className="p-12 text-center text-xs text-zinc-500 dark:text-zinc-400">
@@ -799,7 +825,7 @@ export function AdminContentView() {
                   key={ev.id}
                   data-testid={`content-event-row-${ev.id}`}
                   data-status={ev.status}
-                  className="flex flex-col gap-3 px-5 py-4 transition-colors hover:bg-zinc-50/80 sm:flex-row sm:items-center sm:justify-between dark:hover:bg-white/[0.02]"
+                  className="flex flex-col gap-3 px-5 py-4 transition-colors hover:bg-zinc-50/80 sm:flex-row sm:items-center sm:justify-between dark:hover:bg-white/[0.03]"
                 >
                   <div className="min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center gap-1.5">
@@ -851,7 +877,7 @@ export function AdminContentView() {
                       href={`/home?event=${encodeURIComponent(ev.id)}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-zinc-200/90 bg-white px-3 text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-100 hover:text-zinc-950 dark:border-white/[0.09] dark:bg-[#18181D] dark:text-zinc-300 dark:hover:bg-[#1F1F26] dark:hover:text-[#FAFAFA]"
+                      className="inline-flex min-h-11 items-center gap-1 rounded-[8px] border border-zinc-200/90 bg-white px-3 text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-100 hover:text-zinc-950 dark:border-white/[0.09] dark:bg-[#18181D] dark:text-zinc-300 dark:hover:bg-[#1F1F26] dark:hover:text-[#FAFAFA]"
                     >
                       <span>{t.admin.content.openInApp}</span>
                       <ArrowUpRight className="size-3.5" aria-hidden="true" />
@@ -872,7 +898,7 @@ export function AdminContentView() {
                             contentAction: "cancel_event",
                           })
                         }
-                        className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-rose-200/90 bg-rose-50/80 px-3 text-xs font-medium text-rose-700 transition-colors hover:bg-rose-100 dark:border-rose-500/25 dark:bg-rose-500/10 dark:text-rose-300 dark:hover:bg-rose-500/20"
+                        className="inline-flex min-h-11 items-center gap-1.5 rounded-[8px] border border-rose-200/90 bg-rose-50/80 px-3 text-xs font-medium text-rose-700 transition-colors hover:bg-rose-100 dark:border-rose-500/25 dark:bg-rose-500/10 dark:text-rose-300 dark:hover:bg-rose-500/20"
                       >
                         <XCircle className="size-3.5" aria-hidden="true" />
                         <span>{t.admin.content.actionCancelEvent}</span>
@@ -883,14 +909,18 @@ export function AdminContentView() {
               ))}
             </ul>
           )}
-        </section>
+        </BentoCard>
       )}
 
       {/* TAB 3: COMMUNITY POSTS */}
       {activeTab === "posts" && (
-        <section
+        <BentoCard
+          as="section"
+          delayIndex={2}
+          outerRadius={20}
+          padPx={16}
           data-testid="content-panel-posts"
-          className="ops-card overflow-hidden rounded-2xl"
+          className="overflow-hidden rounded-[20px]"
         >
           {filteredPosts.length === 0 ? (
             <div className="p-12 text-center text-xs text-zinc-500 dark:text-zinc-400">
@@ -902,7 +932,7 @@ export function AdminContentView() {
                 <li
                   key={post.id}
                   data-testid={`content-post-row-${post.id}`}
-                  className="flex flex-col gap-3 px-5 py-4 transition-colors hover:bg-zinc-50/80 sm:flex-row sm:items-start sm:justify-between dark:hover:bg-white/[0.02]"
+                  className="flex flex-col gap-3 px-5 py-4 transition-colors hover:bg-zinc-50/80 sm:flex-row sm:items-start sm:justify-between dark:hover:bg-white/[0.03]"
                 >
                   <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex flex-wrap items-center gap-1.5">
@@ -945,7 +975,7 @@ export function AdminContentView() {
                           contentAction: "delete_post",
                         })
                       }
-                      className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-rose-200/90 bg-rose-50/80 px-3 text-xs font-medium text-rose-700 transition-colors hover:bg-rose-100 dark:border-rose-500/25 dark:bg-rose-500/10 dark:text-rose-300 dark:hover:bg-rose-500/20"
+                      className="inline-flex min-h-11 items-center gap-1.5 rounded-[8px] border border-rose-200/90 bg-rose-50/80 px-3 text-xs font-medium text-rose-700 transition-colors hover:bg-rose-100 dark:border-rose-500/25 dark:bg-rose-500/10 dark:text-rose-300 dark:hover:bg-rose-500/20"
                     >
                       <Trash2 className="size-3.5" aria-hidden="true" />
                       <span>{t.admin.content.actionDeletePost}</span>
@@ -955,14 +985,18 @@ export function AdminContentView() {
               ))}
             </ul>
           )}
-        </section>
+        </BentoCard>
       )}
 
       {/* TAB 4: CONNECT LISTINGS */}
       {activeTab === "connect" && (
-        <section
+        <BentoCard
+          as="section"
+          delayIndex={2}
+          outerRadius={20}
+          padPx={16}
           data-testid="content-panel-connect"
-          className="ops-card overflow-hidden rounded-2xl"
+          className="overflow-hidden rounded-[20px]"
         >
           {filteredListings.length === 0 ? (
             <div className="p-12 text-center text-xs text-zinc-500 dark:text-zinc-400">
@@ -975,7 +1009,7 @@ export function AdminContentView() {
                   key={cl.id}
                   data-testid={`content-listing-row-${cl.id}`}
                   data-status={cl.status}
-                  className="flex flex-col gap-3 px-5 py-4 transition-colors hover:bg-zinc-50/80 sm:flex-row sm:items-center sm:justify-between dark:hover:bg-white/[0.02]"
+                  className="flex flex-col gap-3 px-5 py-4 transition-colors hover:bg-zinc-50/80 sm:flex-row sm:items-center sm:justify-between dark:hover:bg-white/[0.03]"
                 >
                   <div className="min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center gap-1.5">
@@ -1020,7 +1054,7 @@ export function AdminContentView() {
                       href={`/connect?listing=${encodeURIComponent(cl.id)}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-zinc-200/90 bg-white px-3 text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-100 hover:text-zinc-950 dark:border-white/[0.09] dark:bg-[#18181D] dark:text-zinc-300 dark:hover:bg-[#1F1F26] dark:hover:text-[#FAFAFA]"
+                      className="inline-flex min-h-11 items-center gap-1 rounded-[8px] border border-zinc-200/90 bg-white px-3 text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-100 hover:text-zinc-950 dark:border-white/[0.09] dark:bg-[#18181D] dark:text-zinc-300 dark:hover:bg-[#1F1F26] dark:hover:text-[#FAFAFA]"
                     >
                       <span>{t.admin.content.openInApp}</span>
                       <ArrowUpRight className="size-3.5" aria-hidden="true" />
@@ -1041,7 +1075,7 @@ export function AdminContentView() {
                             contentAction: "close_listing",
                           })
                         }
-                        className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-rose-200/90 bg-rose-50/80 px-3 text-xs font-medium text-rose-700 transition-colors hover:bg-rose-100 dark:border-rose-500/25 dark:bg-rose-500/10 dark:text-rose-300 dark:hover:bg-rose-500/20"
+                        className="inline-flex min-h-11 items-center gap-1.5 rounded-[8px] border border-rose-200/90 bg-rose-50/80 px-3 text-xs font-medium text-rose-700 transition-colors hover:bg-rose-100 dark:border-rose-500/25 dark:bg-rose-500/10 dark:text-rose-300 dark:hover:bg-rose-500/20"
                       >
                         <XCircle className="size-3.5" aria-hidden="true" />
                         <span>{t.admin.content.actionCloseListing}</span>
@@ -1052,22 +1086,29 @@ export function AdminContentView() {
               ))}
             </ul>
           )}
-        </section>
+        </BentoCard>
       )}
 
       {/* TAB 5: GALLERY MEDIA */}
       {activeTab === "gallery" && (
         <section data-testid="content-panel-gallery">
           {filteredGallery.length === 0 ? (
-            <div className="ops-card rounded-2xl p-12 text-center text-xs text-zinc-500 dark:text-zinc-400">
+            <BentoCard
+              as="div"
+              delayIndex={2}
+              outerRadius={20}
+              padPx={16}
+              className="rounded-[20px] p-12 text-center text-xs text-zinc-500 dark:text-zinc-400"
+            >
               {t.admin.content.emptyTitle}
-            </div>
+            </BentoCard>
           ) : (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {filteredGallery.map((item) => (
+              {filteredGallery.map((item, idx) => (
                 <GalleryModerationCard
                   key={item.id}
                   item={item}
+                  delayIndex={Math.min(idx + 2, 10)}
                   onDelete={setPendingAction}
                 />
               ))}
@@ -1088,7 +1129,7 @@ export function AdminContentView() {
       >
         <DialogContent
           data-testid="content-confirm-modal"
-          className="ops-console w-[calc(100vw-1.5rem)] max-w-md rounded-2xl border border-zinc-200/80 bg-white p-6 sm:max-w-md dark:border-white/[0.08] dark:bg-[#121216]"
+          className="ops-console w-[calc(100vw-1.5rem)] max-w-md rounded-[20px] border border-zinc-200/80 bg-white p-6 sm:max-w-md dark:border-white/[0.08] dark:bg-[#121216]"
         >
           {pendingAction && (
             <div className="space-y-4">
@@ -1101,7 +1142,7 @@ export function AdminContentView() {
                 </DialogDescription>
               </DialogHeader>
 
-              <div className="ops-tile rounded-xl p-3 text-xs">
+              <div className="ops-tile rounded-[8px] p-3 text-xs">
                 <span
                   className={cn(
                     "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold",
@@ -1141,7 +1182,7 @@ export function AdminContentView() {
                   value={confirmNote}
                   onChange={(e) => setConfirmNote(e.target.value)}
                   placeholder={t.admin.content.confirmNotePlaceholder}
-                  className="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 text-sm text-zinc-950 placeholder:text-zinc-400 transition-colors focus:border-zinc-900 focus:bg-white focus:outline-none dark:border-white/[0.08] dark:bg-[#18181D] dark:text-[#FAFAFA] dark:placeholder:text-zinc-500 dark:focus:border-white/25 dark:focus:bg-[#1F1F26]"
+                  className="w-full rounded-[8px] border border-zinc-200 bg-zinc-50 px-3 py-2 text-sm text-zinc-950 placeholder:text-zinc-400 transition-colors focus:border-zinc-900 focus:bg-white focus:outline-none dark:border-white/[0.08] dark:bg-[#18181D] dark:text-[#FAFAFA] dark:placeholder:text-zinc-500 dark:focus:border-white/25 dark:focus:bg-[#1F1F26]"
                 />
               </div>
 
@@ -1153,7 +1194,7 @@ export function AdminContentView() {
                     setPendingAction(null);
                     setConfirmNote("");
                   }}
-                  className="inline-flex min-h-11 items-center justify-center rounded-xl border border-zinc-200/90 bg-white px-4 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-100 dark:border-white/[0.09] dark:bg-[#18181D] dark:text-zinc-200 dark:hover:bg-[#1F1F26]"
+                  className="inline-flex min-h-11 items-center justify-center rounded-[8px] border border-zinc-200/90 bg-white px-4 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-100 dark:border-white/[0.09] dark:bg-[#18181D] dark:text-zinc-200 dark:hover:bg-[#1F1F26]"
                 >
                   {t.admin.content.confirmCancel}
                 </button>
@@ -1165,7 +1206,7 @@ export function AdminContentView() {
                     void handleConfirmModeration();
                   }}
                   className={cn(
-                    "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition-colors disabled:opacity-60",
+                    "inline-flex min-h-11 items-center justify-center gap-2 rounded-[8px] px-4 text-sm font-semibold transition-colors disabled:opacity-60",
                     pendingAction.destructive
                       ? "bg-rose-600 text-white hover:bg-rose-700 dark:bg-rose-600 dark:hover:bg-rose-500"
                       : "bg-zinc-950 text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200",

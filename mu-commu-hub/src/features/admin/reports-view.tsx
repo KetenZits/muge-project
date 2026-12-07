@@ -32,6 +32,12 @@ import type {
   ReportTargetType,
   UserProfile,
 } from "@/types";
+import {
+  AnimatedNumber,
+  BentoCard,
+  buildBentoStyle,
+  useBentoSpotlight,
+} from "./components/ops-motion";
 import { ReportDetailDrawer } from "./components/report-detail-drawer";
 import { formatAdminDateTime, triggerFileDownload } from "./utils";
 
@@ -59,7 +65,7 @@ const PRIORITY_SORT_ORDER: Record<ReportPriority, number> = {
 };
 
 const INPUT_CLASS =
-  "h-11 w-full rounded-xl border border-zinc-200 bg-zinc-50 text-sm text-zinc-950 placeholder:text-zinc-400 transition-colors focus:border-zinc-900 focus:bg-white focus:outline-none dark:border-white/[0.08] dark:bg-[#18181D] dark:text-[#FAFAFA] dark:placeholder:text-zinc-500 dark:focus:border-white/25 dark:focus:bg-[#1F1F26]";
+  "h-11 w-full rounded-[8px] border border-zinc-200 bg-zinc-50 text-sm text-zinc-950 placeholder:text-zinc-400 transition-colors focus:border-zinc-900 focus:bg-white focus:outline-none dark:border-white/[0.08] dark:bg-[#18181D] dark:text-[#FAFAFA] dark:placeholder:text-zinc-500 dark:focus:border-white/25 dark:focus:bg-[#1F1F26]";
 
 function priorityDot(priority: ReportPriority): string {
   if (priority === "critical") return "bg-rose-500";
@@ -116,6 +122,7 @@ export function AdminReportsView() {
   );
   const [searchDraft, setSearchDraft] = useState<string | null>(null);
   const searchInputValue = searchDraft ?? urlState.q;
+  const handlePillSpotlight = useBentoSpotlight<HTMLButtonElement>();
 
   useEffect(() => {
     if (searchDraft === null) return;
@@ -325,10 +332,10 @@ export function AdminReportsView() {
             onClick={() => {
               void handleExport("json");
             }}
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-zinc-200/90 bg-white px-3.5 text-xs font-semibold text-zinc-800 transition-colors hover:bg-zinc-100 disabled:opacity-55 dark:border-white/[0.09] dark:bg-[#141419] dark:text-zinc-200 dark:hover:bg-[#1C1C23]"
+            className="inline-flex min-h-11 items-center gap-2 rounded-[10px] border border-zinc-200/90 bg-white px-3.5 text-xs font-semibold text-zinc-800 transition-colors hover:bg-zinc-100 disabled:opacity-55 dark:border-white/[0.09] dark:bg-[#141419] dark:text-zinc-200 dark:hover:bg-[#1C1C23]"
           >
             {exportingKind === "json" ? (
-              <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
+              <LoaderCircle className="size-3.5 animate-spin motion-reduce:animate-none" aria-hidden="true" />
             ) : (
               <Download className="size-3.5 shrink-0" aria-hidden="true" />
             )}
@@ -342,10 +349,10 @@ export function AdminReportsView() {
             onClick={() => {
               void handleExport("csv");
             }}
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-zinc-950 px-4 text-xs font-semibold text-white transition-colors hover:bg-zinc-800 disabled:opacity-55 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
+            className="inline-flex min-h-11 items-center gap-2 rounded-[10px] bg-zinc-950 px-4 text-xs font-semibold text-white transition-colors hover:bg-zinc-800 disabled:opacity-55 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
           >
             {exportingKind === "csv" ? (
-              <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
+              <LoaderCircle className="size-3.5 animate-spin motion-reduce:animate-none" aria-hidden="true" />
             ) : (
               <FileSpreadsheet className="size-3.5 shrink-0" aria-hidden="true" />
             )}
@@ -381,7 +388,7 @@ export function AdminReportsView() {
             value: counts.closed,
             dot: "bg-emerald-500",
           },
-        ].map((pill) => {
+        ].map((pill, idx) => {
           const isSelected = urlState.status === pill.key;
           return (
             <button
@@ -389,13 +396,15 @@ export function AdminReportsView() {
               type="button"
               data-testid={`reports-summary-${pill.key}`}
               aria-pressed={isSelected}
+              onPointerMove={handlePillSpotlight}
+              style={buildBentoStyle({ delayIndex: idx, outerRadius: 20, padPx: 16 })}
               onClick={() =>
                 setUrlState({
                   status: isSelected ? "all" : pill.key,
                 })
               }
               className={cn(
-                "ops-card flex min-h-11 flex-col items-start justify-between rounded-2xl p-4 text-left transition-all",
+                "ops-card ops-enter ops-bento-spotlight concentric-card flex min-h-11 flex-col items-start justify-between rounded-[20px] p-4 text-left transition-all",
                 isSelected
                   ? "ring-2 ring-zinc-900 dark:ring-white/80"
                   : "hover:border-zinc-300 dark:hover:border-white/15",
@@ -409,7 +418,7 @@ export function AdminReportsView() {
                 {pill.label}
               </span>
               <span className="mt-1.5 text-2xl font-bold tracking-tight tabular-nums text-zinc-950 dark:text-[#FAFAFA]">
-                {pill.value}
+                <AnimatedNumber value={pill.value} />
               </span>
             </button>
           );
@@ -417,7 +426,13 @@ export function AdminReportsView() {
       </div>
 
       {/* Multi-Facet Carbon Filter Toolbar */}
-      <div className="ops-card space-y-3 rounded-2xl p-4">
+      <BentoCard
+        as="div"
+        delayIndex={4}
+        outerRadius={20}
+        padPx={16}
+        className="space-y-3 rounded-[20px] p-4"
+      >
         <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2 xl:grid-cols-6">
           <div className="relative md:col-span-2">
             <Search
@@ -523,10 +538,16 @@ export function AdminReportsView() {
             </button>
           )}
         </div>
-      </div>
+      </BentoCard>
 
       {/* Queue List */}
-      <section className="ops-card overflow-hidden rounded-2xl">
+      <BentoCard
+        as="section"
+        delayIndex={5}
+        outerRadius={20}
+        padPx={16}
+        className="overflow-hidden rounded-[20px]"
+      >
         {filteredReports.length === 0 ? (
           <div className="flex flex-col items-center justify-center px-6 py-14 text-center">
             <ShieldCheck
@@ -554,7 +575,7 @@ export function AdminReportsView() {
                     data-testid={`report-row-${rep.id}`}
                     data-status={rep.status}
                     onClick={() => setUrlState({ report: rep.id })}
-                    className="flex min-h-11 w-full items-start justify-between gap-4 px-5 py-4 text-left transition-colors hover:bg-zinc-50 dark:hover:bg-white/[0.025]"
+                    className="flex min-h-11 w-full items-start justify-between gap-4 px-5 py-4 text-left transition-colors hover:bg-zinc-50 dark:hover:bg-white/[0.03]"
                   >
                     <div className="min-w-0 flex-1 space-y-1.5">
                       <div className="flex flex-wrap items-center gap-1.5">
@@ -636,7 +657,7 @@ export function AdminReportsView() {
             })}
           </ul>
         )}
-      </section>
+      </BentoCard>
 
       <ReportDetailDrawer
         report={activeReport}

@@ -12,10 +12,10 @@
 }
 
 html.dark .welcome-blueprint-grid {
-  background-color: #070d19;
+  background-color: #09090b;
   background-image:
-    linear-gradient(to right, rgba(96, 165, 250, 0.08) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(96, 165, 250, 0.08) 1px, transparent 1px);
+    linear-gradient(to right, rgba(255, 255, 255, 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.055) 1px, transparent 1px);
 }
 
 .welcome-perspective-stage {
@@ -43,8 +43,8 @@ html.dark .welcome-blueprint-grid {
 
 html.dark .welcome-perspective-floor {
   background-image:
-    linear-gradient(to right, rgba(96, 165, 250, 0.22) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(96, 165, 250, 0.22) 1px, transparent 1px);
+    linear-gradient(to right, rgba(255, 255, 255, 0.14) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.14) 1px, transparent 1px);
 }
 
 .welcome-navy-grid {
@@ -56,8 +56,8 @@ html.dark .welcome-perspective-floor {
 }
 
 html.dark .welcome-navy-grid {
-  background-color: #0b1529;
-  border-top: 1px solid rgba(96, 165, 250, 0.16);
+  background-color: #0d0d10;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 /* ============================================================================
@@ -142,16 +142,16 @@ html.dark .welcome-navy-grid {
 
 html.dark .journey-3d-hover-layer {
   box-shadow:
-    inset 0 1px 0 rgba(148, 163, 184, 0.2),
-    0 24px 48px -22px rgba(0, 0, 0, 0.65),
-    0 8px 18px -10px rgba(37, 99, 235, 0.16);
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 24px 48px -22px rgba(0, 0, 0, 0.72),
+    0 8px 18px -10px rgba(0, 0, 0, 0.5);
 }
 
 html.dark .journey-3d-hover-layer:hover {
   box-shadow:
-    inset 0 1px 0 rgba(148, 163, 184, 0.35),
-    0 32px 60px -22px rgba(0, 0, 0, 0.8),
-    0 12px 24px -12px rgba(96, 165, 250, 0.24);
+    inset 0 1px 0 rgba(255, 255, 255, 0.15),
+    0 32px 60px -22px rgba(0, 0, 0, 0.85),
+    0 12px 24px -12px rgba(255, 255, 255, 0.06);
 }
 
 .journey-3d-float-svg {

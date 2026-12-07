@@ -233,7 +233,7 @@ export function CommunitiesView() {
             type="button"
             data-testid="communities-new-post-btn"
             onClick={() => openCreateModal("post")}
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--accent-communities)] px-4 text-sm font-semibold text-white transition-opacity hover:opacity-90"
+            className="inline-flex min-h-11 items-center gap-2 rounded-[10px] bg-[var(--accent-communities)] px-4 text-sm font-semibold text-white transition-colors hover:opacity-90 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 dark:hover:opacity-100"
           >
             <MessageSquarePlus className="size-4 shrink-0" aria-hidden="true" />
             <span>{t.communities.newPost}</span>
@@ -281,7 +281,7 @@ export function CommunitiesView() {
               setLoading(true);
               setRetryCount((c) => c + 1);
             }}
-            className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--accent-communities)] px-4 text-sm font-semibold text-white hover:opacity-90"
+            className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-[10px] bg-[var(--accent-communities)] px-4 text-sm font-semibold text-white transition-colors hover:opacity-90 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 dark:hover:opacity-100"
           >
             <RotateCcw className="size-4" aria-hidden="true" />
             <span>{t.communities.retry}</span>
@@ -297,7 +297,7 @@ export function CommunitiesView() {
               <button
                 type="button"
                 onClick={handleClearFilters}
-                className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--accent-communities)] px-4 text-sm font-semibold text-white hover:opacity-90"
+                className="inline-flex min-h-11 items-center gap-2 rounded-[10px] bg-[var(--accent-communities)] px-4 text-sm font-semibold text-white transition-colors hover:opacity-90 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 dark:hover:opacity-100"
               >
                 <RotateCcw className="size-4" aria-hidden="true" />
                 <span>{t.communities.clearFilters}</span>

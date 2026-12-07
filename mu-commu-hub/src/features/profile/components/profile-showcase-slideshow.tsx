@@ -126,14 +126,14 @@ export function ProfileShowcaseSlideshow({
           isBanner ? "profile-mobile-banner" : "profile-showcase-slideshow"
         }
         className={cn(
-          "relative flex w-full flex-col items-center justify-center overflow-hidden bg-[#0B1F3A] text-white",
+          "relative flex w-full flex-col items-center justify-center overflow-hidden bg-[#0B1F3A] text-white dark:bg-[#09090B]",
           isBanner
-            ? "h-44 rounded-t-2xl sm:h-52"
-            : "aspect-[16/10] rounded-2xl border border-[#E5EBF2]/80 p-6 text-center dark:border-[#1F2E4A]",
+            ? "h-44 rounded-t-[20px] sm:h-52"
+            : "aspect-[16/10] rounded-[12px] border border-[#E5EBF2]/80 p-6 text-center dark:border-white/[0.08]",
         )}
         style={{
           backgroundImage:
-            "linear-gradient(to right, rgba(255,255,255,0.08) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.08) 1px, transparent 1px)",
+            "linear-gradient(to right, rgba(255,255,255,0.06) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.06) 1px, transparent 1px)",
           backgroundSize: "32px 32px",
         }}
       >
@@ -145,7 +145,7 @@ export function ProfileShowcaseSlideshow({
             <p className="text-sm font-bold tracking-tight text-white">
               {profile.displayName}
             </p>
-            <p className="line-clamp-1 text-xs text-blue-100/80">
+            <p className="line-clamp-1 text-xs text-zinc-300">
               {profile.faculty}
             </p>
           </div>
@@ -154,7 +154,7 @@ export function ProfileShowcaseSlideshow({
               type="button"
               data-testid="slideshow-add-first-btn"
               onClick={onOpenAddPhoto}
-              className="mt-1 inline-flex min-h-11 items-center gap-1.5 rounded-full bg-white px-4 text-xs font-semibold text-[#0B1F3A] shadow-sm transition-colors hover:bg-blue-50"
+              className="mt-1 inline-flex min-h-11 items-center gap-1.5 rounded-full bg-white px-4 text-xs font-semibold text-[#0B1F3A] shadow-sm transition-colors hover:bg-blue-50 dark:text-zinc-950 dark:hover:bg-zinc-200"
             >
               <Plus className="size-3.5 shrink-0" aria-hidden="true" />
               <span>{t.profile.showcaseAddFirst}</span>
@@ -170,7 +170,7 @@ export function ProfileShowcaseSlideshow({
     return (
       <div
         data-testid="profile-mobile-banner"
-        className="relative h-44 w-full overflow-hidden rounded-t-2xl bg-[#0B1F3A] sm:h-52"
+        className="relative h-44 w-full overflow-hidden rounded-t-[20px] bg-[#0B1F3A] dark:bg-[#09090B] sm:h-52"
         onMouseEnter={() => setIsHovered(true)}
         onMouseLeave={() => setIsHovered(false)}
       >
@@ -193,14 +193,14 @@ export function ProfileShowcaseSlideshow({
         {/* Subtle Top & Bottom Scrims */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-[3] bg-gradient-to-b from-slate-950/35 via-transparent to-slate-950/45"
+          className="pointer-events-none absolute inset-0 z-[3] bg-gradient-to-b from-black/35 via-transparent to-black/45"
         />
 
         {/* Minimal Top-Right Dot Indicators */}
         {count > 1 && (
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute top-3.5 right-3.5 z-[4] flex items-center gap-1.5 rounded-full bg-slate-950/45 px-2.5 py-1.5 backdrop-blur-xs"
+            className="pointer-events-none absolute top-3.5 right-3.5 z-[4] flex items-center gap-1.5 rounded-full bg-black/50 px-2.5 py-1.5 backdrop-blur-xs"
           >
             {items.slice(0, 6).map((item, idx) => (
               <span
@@ -231,7 +231,7 @@ export function ProfileShowcaseSlideshow({
           setIsFocused(false);
         }
       }}
-      className="group relative aspect-[16/10] w-full overflow-hidden rounded-2xl border border-[#E5EBF2]/90 bg-[#0B1F3A] shadow-2xs dark:border-[#1F2E4A]"
+      className="group relative aspect-[16/10] w-full overflow-hidden rounded-[12px] border border-[#E5EBF2]/90 bg-[#0B1F3A] shadow-2xs dark:border-white/[0.08] dark:bg-[#09090B]"
     >
       {/* Crossfading Photo Slides */}
       {items.map((item, idx) => (
@@ -248,28 +248,28 @@ export function ProfileShowcaseSlideshow({
         data-testid="slideshow-open-lightbox"
         onClick={() => onSelectPhoto(activeIndex)}
         aria-label={t.profile.showcaseOpenPhoto}
-        className="absolute inset-0 z-[2] cursor-pointer focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-brand-yellow"
+        className="absolute inset-0 z-[2] cursor-pointer focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-white"
       />
 
       {/* Subtle Top & Bottom Gradient Scrims */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 z-[3] h-20 bg-gradient-to-b from-slate-950/45 to-transparent"
+        className="pointer-events-none absolute inset-x-0 top-0 z-[3] h-20 bg-gradient-to-b from-black/45 to-transparent"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 z-[3] h-28 bg-gradient-to-t from-slate-950/85 via-slate-950/40 to-transparent"
+        className="pointer-events-none absolute inset-x-0 bottom-0 z-[3] h-28 bg-gradient-to-t from-black/85 via-black/40 to-transparent"
       />
 
       {/* Top Controls: Tag Pill (Left) + Play/Pause (Right) */}
       <div className="pointer-events-none absolute inset-x-3.5 top-3.5 z-[4] flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5">
           {activeItem?.tags[0] ? (
-            <span className="inline-flex items-center rounded-full bg-slate-950/55 px-2.5 py-1 text-[11px] font-semibold text-white ring-1 ring-white/15 backdrop-blur-xs">
+            <span className="inline-flex items-center rounded-full bg-black/60 px-2.5 py-1 text-[11px] font-semibold text-white ring-1 ring-white/15 backdrop-blur-xs">
               #{activeItem.tags[0]}
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1 rounded-full bg-slate-950/55 px-2.5 py-1 text-[11px] font-semibold text-white ring-1 ring-white/15 backdrop-blur-xs">
+            <span className="inline-flex items-center gap-1 rounded-full bg-black/60 px-2.5 py-1 text-[11px] font-semibold text-white ring-1 ring-white/15 backdrop-blur-xs">
               <Camera className="size-3 shrink-0" aria-hidden="true" />
               <span>{t.profile.showcaseEmptyTitle}</span>
             </span>
@@ -288,7 +288,7 @@ export function ProfileShowcaseSlideshow({
               e.stopPropagation();
               setPaused((prev) => !prev);
             }}
-            className="pointer-events-auto inline-flex min-h-11 min-w-11 items-center justify-center rounded-full bg-slate-950/55 text-white ring-1 ring-white/20 backdrop-blur-xs transition-colors hover:bg-slate-950/80"
+            className="pointer-events-auto inline-flex min-h-11 min-w-11 items-center justify-center rounded-full bg-black/60 text-white ring-1 ring-white/20 backdrop-blur-xs transition-colors hover:bg-black/80"
           >
             {paused ? (
               <Play className="size-4 fill-current" aria-hidden="true" />
@@ -310,7 +310,7 @@ export function ProfileShowcaseSlideshow({
               e.stopPropagation();
               handleStep(-1);
             }}
-            className="absolute top-1/2 left-3 z-[4] inline-flex min-h-11 min-w-11 -translate-y-1/2 items-center justify-center rounded-full bg-slate-950/60 text-white opacity-0 ring-1 ring-white/20 backdrop-blur-xs transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 hover:bg-slate-950/85 motion-reduce:transition-none"
+            className="absolute top-1/2 left-3 z-[4] inline-flex min-h-11 min-w-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/65 text-white opacity-0 ring-1 ring-white/20 backdrop-blur-xs transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 hover:bg-black/85 motion-reduce:transition-none"
           >
             <ChevronLeft className="size-5" aria-hidden="true" />
           </button>
@@ -322,7 +322,7 @@ export function ProfileShowcaseSlideshow({
               e.stopPropagation();
               handleStep(1);
             }}
-            className="absolute top-1/2 right-3 z-[4] inline-flex min-h-11 min-w-11 -translate-y-1/2 items-center justify-center rounded-full bg-slate-950/60 text-white opacity-0 ring-1 ring-white/20 backdrop-blur-xs transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 hover:bg-slate-950/85 motion-reduce:transition-none"
+            className="absolute top-1/2 right-3 z-[4] inline-flex min-h-11 min-w-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/65 text-white opacity-0 ring-1 ring-white/20 backdrop-blur-xs transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 hover:bg-black/85 motion-reduce:transition-none"
           >
             <ChevronRight className="size-5" aria-hidden="true" />
           </button>
@@ -368,7 +368,7 @@ export function ProfileShowcaseSlideshow({
 
           <span
             data-testid="slideshow-counter"
-            className="rounded-full bg-slate-950/60 px-2.5 py-0.5 text-[11px] font-semibold tabular-nums text-white ring-1 ring-white/15 backdrop-blur-xs"
+            className="rounded-full bg-black/65 px-2.5 py-0.5 text-[11px] font-semibold tabular-nums text-white ring-1 ring-white/15 backdrop-blur-xs"
           >
             {activeIndex + 1} / {count}
           </span>

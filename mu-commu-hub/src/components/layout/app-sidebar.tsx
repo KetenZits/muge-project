@@ -11,6 +11,7 @@ import {
   MessageSquarePlus,
   Plus,
 } from "lucide-react";
+import { BrandLogo } from "@/components/shared/brand-logo";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   Tooltip,
@@ -66,7 +67,7 @@ export function AppSidebar() {
       aria-label="Primary sidebar"
       data-collapsed={collapsed ? "true" : "false"}
       className={cn(
-        "sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-border-subtle bg-surface-card transition-[width] duration-200 ease-out lg:flex",
+        "sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-border-subtle bg-surface-card transition-[width] duration-200 ease-out dark:bg-[#0D0D10] lg:flex",
         collapsed ? "w-[76px]" : "w-[248px]",
       )}
     >
@@ -85,9 +86,7 @@ export function AppSidebar() {
                 aria-label="MU Connect"
                 className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl transition-colors hover:bg-brand-blue-tint"
               >
-                <span className="flex size-9 items-center justify-center rounded-xl bg-brand-blue text-base font-bold tracking-tight text-white">
-                  M<span className="text-brand-yellow">·</span>
-                </span>
+                <BrandLogo size="md" showWordmark={false} />
               </Link>
             </TooltipTrigger>
             <TooltipContent side="right" sideOffset={10}>
@@ -97,14 +96,9 @@ export function AppSidebar() {
         ) : (
           <Link
             href="/home"
-            className="flex min-h-11 w-full items-center gap-3 rounded-xl px-1 transition-colors hover:bg-canvas"
+            className="flex min-h-11 w-full items-center rounded-xl px-1 transition-colors hover:bg-canvas"
           >
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-brand-blue text-base font-bold tracking-tight text-white">
-              M<span className="text-brand-yellow">·</span>
-            </span>
-            <span className="truncate text-[17px] font-bold tracking-tight text-brand-blue dark:text-[#60A5FA]">
-              MU <span className="font-semibold text-ink">Connect</span>
-            </span>
+            <BrandLogo size="md" className="gap-3" />
           </Link>
         )}
       </div>
@@ -119,7 +113,7 @@ export function AppSidebar() {
                   <button
                     type="button"
                     aria-label={t.actions.create}
-                    className="mx-auto flex min-h-11 min-w-11 items-center justify-center rounded-xl bg-brand-blue text-white transition-colors hover:bg-brand-blue-hover"
+                    className="mx-auto flex min-h-11 min-w-11 items-center justify-center rounded-xl bg-brand-blue text-white transition-colors hover:bg-brand-blue-hover dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
                   >
                     <Plus className="size-5" aria-hidden="true" />
                   </button>
@@ -133,7 +127,7 @@ export function AppSidebar() {
             <DropdownMenu.Trigger asChild>
               <button
                 type="button"
-                className="flex min-h-11 w-full items-center justify-between gap-2 rounded-xl bg-brand-blue px-4 text-sm font-semibold text-white transition-colors hover:bg-brand-blue-hover"
+                className="flex min-h-11 w-full items-center justify-between gap-2 rounded-xl bg-brand-blue px-4 text-sm font-semibold text-white transition-colors hover:bg-brand-blue-hover dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
               >
                 <span className="flex items-center gap-2 truncate">
                   <Plus className="size-4 shrink-0" aria-hidden="true" />
@@ -154,25 +148,25 @@ export function AppSidebar() {
               side={collapsed ? "right" : "bottom"}
               align="start"
               sideOffset={8}
-              className="z-50 w-56 rounded-2xl border border-border-subtle bg-surface-card p-1.5 shadow-lg"
+              className="z-50 w-56 rounded-[16px] border border-border-subtle bg-surface-card p-1.5 shadow-lg dark:bg-[#141418]"
             >
               <DropdownMenu.Item
                 onSelect={() => openCreateModal("event")}
-                className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-3 text-sm font-medium text-ink outline-none hover:bg-brand-blue-tint hover:text-brand-blue focus:bg-brand-blue-tint focus:text-brand-blue dark:hover:text-[#93C5FD] dark:focus:text-[#93C5FD]"
+                className="flex min-h-11 cursor-pointer items-center gap-3 rounded-[10px] px-3 text-sm font-medium text-ink outline-none hover:bg-brand-blue-tint hover:text-brand-blue focus:bg-brand-blue-tint focus:text-brand-blue dark:hover:bg-white/[0.08] dark:hover:text-white dark:focus:bg-white/[0.08] dark:focus:text-white"
               >
                 <CalendarPlus className="size-4 shrink-0" aria-hidden="true" />
                 <span className="truncate">{t.actions.createEvent}</span>
               </DropdownMenu.Item>
               <DropdownMenu.Item
                 onSelect={() => openCreateModal("listing")}
-                className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-3 text-sm font-medium text-ink outline-none hover:bg-[var(--tint-connect)] hover:text-[var(--accent-connect-text)] focus:bg-[var(--tint-connect)] focus:text-[var(--accent-connect-text)]"
+                className="flex min-h-11 cursor-pointer items-center gap-3 rounded-[10px] px-3 text-sm font-medium text-ink outline-none hover:bg-[var(--tint-connect)] hover:text-[var(--accent-connect-text)] focus:bg-[var(--tint-connect)] focus:text-[var(--accent-connect-text)] dark:hover:bg-white/[0.08] dark:hover:text-white dark:focus:bg-white/[0.08] dark:focus:text-white"
               >
                 <Compass className="size-4 shrink-0" aria-hidden="true" />
                 <span className="truncate">{t.actions.createListing}</span>
               </DropdownMenu.Item>
               <DropdownMenu.Item
                 onSelect={() => openCreateModal("post")}
-                className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-3 text-sm font-medium text-ink outline-none hover:bg-[var(--tint-communities)] hover:text-[var(--accent-communities-text)] focus:bg-[var(--tint-communities)] focus:text-[var(--accent-communities-text)]"
+                className="flex min-h-11 cursor-pointer items-center gap-3 rounded-[10px] px-3 text-sm font-medium text-ink outline-none hover:bg-[var(--tint-communities)] hover:text-[var(--accent-communities-text)] focus:bg-[var(--tint-communities)] focus:text-[var(--accent-communities-text)] dark:hover:bg-white/[0.08] dark:hover:text-white dark:focus:bg-white/[0.08] dark:focus:text-white"
               >
                 <MessageSquarePlus
                   className="size-4 shrink-0"
@@ -223,7 +217,7 @@ export function AppSidebar() {
                     {showUnread && (
                       <span
                         data-testid="sidebar-unread-badge"
-                        className="absolute -top-0.5 -right-0.5 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[var(--accent-messages)] px-1 text-[10px] font-bold leading-none tabular-nums text-white ring-2 ring-surface-card"
+                        className="absolute -top-0.5 -right-0.5 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[var(--accent-messages)] px-1 text-[10px] font-bold leading-none tabular-nums text-white ring-2 ring-surface-card dark:bg-white dark:text-zinc-950 dark:ring-[#0D0D10]"
                       >
                         {unreadBadgeText}
                       </span>
@@ -266,7 +260,7 @@ export function AppSidebar() {
                 <span
                   data-testid="sidebar-unread-badge"
                   aria-label={`${visibleUnreadCount} ${t.messages.unreadBadgeLabel}`}
-                  className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-[var(--accent-messages)] px-1.5 text-[11px] font-bold leading-none tabular-nums text-white"
+                  className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-[var(--accent-messages)] px-1.5 text-[11px] font-bold leading-none tabular-nums text-white dark:bg-white dark:text-zinc-950"
                 >
                   {unreadBadgeText}
                 </span>
@@ -296,7 +290,7 @@ export function AppSidebar() {
                 type="button"
                 onClick={toggleLocale}
                 aria-label={t.actions.switchLanguage}
-                className="flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-border-subtle bg-canvas text-xs font-bold text-ink transition-colors hover:border-brand-blue/40 hover:bg-brand-blue-tint hover:text-brand-blue dark:hover:text-[#93C5FD]"
+                className="flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-border-subtle bg-canvas text-xs font-bold text-ink transition-colors hover:border-brand-blue/40 hover:bg-brand-blue-tint hover:text-brand-blue dark:bg-[#18181B] dark:hover:border-white/20 dark:hover:bg-[#222227] dark:hover:text-white"
               >
                 {locale.toUpperCase()}
               </button>
@@ -309,16 +303,16 @@ export function AppSidebar() {
           <div
             role="group"
             aria-label={t.common.languageLabel}
-            className="grid grid-cols-2 gap-1 rounded-xl border border-border-subtle bg-canvas p-1"
+            className="grid grid-cols-2 gap-1 rounded-[12px] border border-border-subtle bg-canvas p-1 dark:bg-[#18181B]"
           >
             <button
               type="button"
               onClick={() => setLocale("th")}
               aria-pressed={locale === "th"}
               className={cn(
-                "min-h-9 rounded-lg text-xs font-semibold transition-colors",
+                "min-h-9 rounded-[8px] text-xs font-semibold transition-colors",
                 locale === "th"
-                  ? "bg-surface-card text-brand-blue shadow-xs dark:bg-[#17223B] dark:text-[#93C5FD]"
+                  ? "bg-surface-card text-brand-blue shadow-xs dark:bg-white dark:text-zinc-950"
                   : "text-muted-ink hover:text-ink",
               )}
             >
@@ -329,9 +323,9 @@ export function AppSidebar() {
               onClick={() => setLocale("en")}
               aria-pressed={locale === "en"}
               className={cn(
-                "min-h-9 rounded-lg text-xs font-semibold transition-colors",
+                "min-h-9 rounded-[8px] text-xs font-semibold transition-colors",
                 locale === "en"
-                  ? "bg-surface-card text-brand-blue shadow-xs dark:bg-[#17223B] dark:text-[#93C5FD]"
+                  ? "bg-surface-card text-brand-blue shadow-xs dark:bg-white dark:text-zinc-950"
                   : "text-muted-ink hover:text-ink",
               )}
             >
@@ -352,7 +346,7 @@ export function AppSidebar() {
               >
                 <Avatar size="default">
                   {avatarSrc && <AvatarImage src={avatarSrc} alt={displayName} />}
-                  <AvatarFallback className="bg-brand-blue-tint font-semibold text-brand-blue dark:text-[#93C5FD]">
+                  <AvatarFallback className="bg-brand-blue-tint font-semibold text-brand-blue dark:bg-white/[0.10] dark:text-zinc-100">
                     {initials}
                   </AvatarFallback>
                 </Avatar>
@@ -366,11 +360,11 @@ export function AppSidebar() {
           <Link
             href={profileHref}
             data-testid="sidebar-user-chip"
-            className="flex min-h-11 items-center gap-3 rounded-xl border border-border-subtle bg-canvas/70 px-2.5 py-2 transition-colors hover:bg-brand-blue-tint/50"
+            className="flex min-h-11 items-center gap-3 rounded-xl border border-border-subtle bg-canvas/70 px-2.5 py-2 transition-colors hover:bg-brand-blue-tint/50 dark:bg-[#141418] dark:hover:bg-[#1C1C22]"
           >
             <Avatar size="default">
               {avatarSrc && <AvatarImage src={avatarSrc} alt={displayName} />}
-              <AvatarFallback className="bg-brand-blue-tint font-semibold text-brand-blue">
+              <AvatarFallback className="bg-brand-blue-tint font-semibold text-brand-blue dark:bg-white/[0.10] dark:text-zinc-100">
                 {initials}
               </AvatarFallback>
             </Avatar>

@@ -86,11 +86,11 @@ function UserMiniAvatar({
     <Avatar
       className={cn(
         sizeClass,
-        "shrink-0 ring-1 ring-slate-200/80 dark:ring-[#1F2E4A]",
+        "shrink-0 ring-1 ring-slate-200/80 dark:ring-white/[0.10]",
       )}
     >
       {src && <AvatarImage src={src} alt={user?.displayName ?? "Student"} />}
-      <AvatarFallback className="bg-[#EEF4FC] text-[11px] font-bold text-[#17468C] dark:bg-[#17468C]/35 dark:text-[#93C5FD]">
+      <AvatarFallback className="bg-[#EEF4FC] text-[11px] font-bold text-[#17468C] dark:bg-[#18181B] dark:text-zinc-200">
         {getInitials(user?.displayName)}
       </AvatarFallback>
     </Avatar>
@@ -114,7 +114,7 @@ function MessageAttachmentImage({
       type="button"
       data-testid="chat-message-image-thumb"
       onClick={() => onOpen(resolved)}
-      className="group block max-w-[260px] overflow-hidden rounded-2xl bg-slate-100 text-left shadow-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#17468C] dark:bg-[#17223B] dark:focus-visible:outline-[#60A5FA] sm:max-w-[320px]"
+      className="group block max-w-[260px] overflow-hidden rounded-2xl bg-slate-100 text-left shadow-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#17468C] dark:bg-[#18181B] dark:focus-visible:outline-white sm:max-w-[320px]"
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
@@ -219,14 +219,14 @@ export function ChatThread({
   }, [conversation.id, messages.length]);
 
   return (
-    <div className="flex h-full min-h-0 min-w-0 flex-1 overflow-hidden bg-white dark:bg-[#070D19]">
+    <div className="flex h-full min-h-0 min-w-0 flex-1 overflow-hidden bg-white dark:bg-[#09090B]">
       <section
         data-testid="chat-thread-pane"
         data-conversation-id={conversation.id}
-        className="flex h-full min-h-0 min-w-0 flex-1 flex-col bg-white dark:bg-[#070D19]"
+        className="flex h-full min-h-0 min-w-0 flex-1 flex-col bg-white dark:bg-[#09090B]"
       >
         {/* Clean Minimal 64px Thread Header */}
-        <header className="flex h-16 shrink-0 items-center justify-between gap-2 border-b border-[#E5EBF2] bg-white px-3 dark:border-[#1F2E4A] dark:bg-[#0F172A] sm:px-5">
+        <header className="flex h-16 shrink-0 items-center justify-between gap-2 border-b border-[#E5EBF2] bg-white px-3 dark:border-white/[0.08] dark:bg-[#0D0D10] sm:px-5">
           <div className="flex min-w-0 items-center gap-2.5">
             {/* Mobile Full-Screen Back Arrow (< 768px) */}
             <button
@@ -234,7 +234,7 @@ export function ChatThread({
               data-testid="chat-back-btn"
               onClick={onBack}
               aria-label={t.messages.backToList}
-              className="-ml-1 inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-[#17223B] dark:hover:text-slate-100 md:hidden"
+              className="-ml-1 inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:text-zinc-300 dark:hover:bg-[#18181B] dark:hover:text-white md:hidden"
             >
               <ArrowLeft className="size-5" aria-hidden="true" />
             </button>
@@ -245,8 +245,8 @@ export function ChatThread({
                   className={cn(
                     "flex size-10 shrink-0 items-center justify-center rounded-full",
                     conversation.type === "event_group"
-                      ? "bg-[#E6F4F4] text-[#0F766E] dark:bg-teal-950/75 dark:text-teal-300"
-                      : "bg-[#E0E7FF] text-[#4338CA] dark:bg-indigo-950/75 dark:text-indigo-300",
+                      ? "bg-[#E6F4F4] text-[#0F766E] dark:bg-[#18181B] dark:text-zinc-200 dark:ring-1 dark:ring-white/[0.08]"
+                      : "bg-[#E0E7FF] text-[#4338CA] dark:bg-[#18181B] dark:text-zinc-200 dark:ring-1 dark:ring-white/[0.08]",
                   )}
                 >
                   {conversation.type === "event_group" ? (
@@ -258,7 +258,7 @@ export function ChatThread({
                 <div className="min-w-0">
                   <h2
                     data-testid="chat-thread-title"
-                    className="truncate text-sm font-semibold text-slate-900 dark:text-slate-100 sm:text-[15px]"
+                    className="truncate text-sm font-semibold text-slate-900 dark:text-zinc-50 sm:text-[15px]"
                   >
                     {headerTitle}
                   </h2>
@@ -266,7 +266,7 @@ export function ChatThread({
                     type="button"
                     data-testid="chat-members-trigger"
                     onClick={() => setInfoOpen(true)}
-                    className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 transition-colors hover:text-[#17468C] dark:text-slate-400 dark:hover:text-[#60A5FA]"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 transition-colors hover:text-[#17468C] dark:text-zinc-400 dark:hover:text-white"
                   >
                     <span>
                       {conversation.participantIds.length}{" "}
@@ -279,17 +279,17 @@ export function ChatThread({
               <Link
                 href={`/profile/${encodeURIComponent(peer.username)}`}
                 data-testid="chat-peer-profile-link"
-                className="group flex min-h-11 min-w-0 items-center gap-2.5 rounded-xl pr-2 transition-colors hover:bg-slate-50 dark:hover:bg-[#17223B]/70"
+                className="group flex min-h-11 min-w-0 items-center gap-2.5 rounded-xl pr-2 transition-colors hover:bg-slate-50 dark:hover:bg-white/[0.05]"
               >
                 <UserMiniAvatar user={peer} sizeClass="size-10" />
                 <div className="min-w-0">
                   <p
                     data-testid="chat-thread-title"
-                    className="truncate text-sm font-semibold text-slate-900 group-hover:text-[#17468C] dark:text-slate-100 dark:group-hover:text-[#60A5FA] sm:text-[15px]"
+                    className="truncate text-sm font-semibold text-slate-900 group-hover:text-[#17468C] dark:text-zinc-50 dark:group-hover:text-white sm:text-[15px]"
                   >
                     {peer.displayName}
                   </p>
-                  <p className="truncate text-xs text-slate-500 dark:text-slate-400">
+                  <p className="truncate text-xs text-slate-500 dark:text-zinc-400">
                     {peer.faculty} · {t.common.yearPrefix} {peer.year}
                   </p>
                 </div>
@@ -298,7 +298,7 @@ export function ChatThread({
               <div className="min-w-0">
                 <h2
                   data-testid="chat-thread-title"
-                  className="truncate text-sm font-semibold text-slate-900 dark:text-slate-100 sm:text-[15px]"
+                  className="truncate text-sm font-semibold text-slate-900 dark:text-zinc-50 sm:text-[15px]"
                 >
                   {headerTitle}
                 </h2>
@@ -313,7 +313,7 @@ export function ChatThread({
                 href={referenceHref}
                 data-testid="chat-reference-link"
                 aria-label={referenceLabel}
-                className="inline-flex min-h-11 items-center gap-1 rounded-full border border-[#E5EBF2] bg-[#F8FAFC] px-3 text-xs font-semibold text-slate-700 transition-colors hover:border-[#17468C]/35 hover:bg-[#EEF4FC] hover:text-[#17468C] dark:border-[#1F2E4A] dark:bg-[#17223B] dark:text-slate-200 dark:hover:border-[#60A5FA]/45 dark:hover:bg-[#17468C]/35 dark:hover:text-[#93C5FD]"
+                className="inline-flex min-h-11 items-center gap-1 rounded-full border border-[#E5EBF2] bg-[#F8FAFC] px-3 text-xs font-semibold text-slate-700 transition-colors hover:border-[#17468C]/35 hover:bg-[#EEF4FC] hover:text-[#17468C] dark:border-white/[0.10] dark:bg-[#18181B] dark:text-zinc-200 dark:hover:border-white/25 dark:hover:bg-[#222227] dark:hover:text-white"
               >
                 <span className="hidden sm:inline">{referenceLabel}</span>
                 <ArrowUpRight className="size-4 shrink-0" aria-hidden="true" />
@@ -329,8 +329,8 @@ export function ChatThread({
               className={cn(
                 "inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full transition-colors",
                 infoOpen
-                  ? "bg-[#EEF4FC] text-[#17468C] dark:bg-[#17468C]/35 dark:text-[#93C5FD]"
-                  : "text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-[#17223B] dark:hover:text-slate-100",
+                  ? "bg-[#EEF4FC] text-[#17468C] dark:bg-white/[0.12] dark:text-white"
+                  : "text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-zinc-300 dark:hover:bg-[#18181B] dark:hover:text-white",
               )}
             >
               <Info className="size-5" aria-hidden="true" />
@@ -341,14 +341,14 @@ export function ChatThread({
         {/* Crisp Scrollable Message Timeline */}
         <div
           data-testid="chat-messages-timeline"
-          className="min-h-0 flex-1 overflow-y-auto bg-white px-4 py-5 dark:bg-[#070D19] sm:px-6"
+          className="min-h-0 flex-1 overflow-y-auto bg-white px-4 py-5 dark:bg-[#09090B] sm:px-6"
         >
           {groupedMessages.length === 0 ? (
             <div className="flex h-full flex-col items-center justify-center gap-2 py-12 text-center">
-              <div className="flex size-12 items-center justify-center rounded-full bg-[#EEF4FC] text-[#17468C] dark:bg-[#17468C]/35 dark:text-[#93C5FD]">
+              <div className="flex size-12 items-center justify-center rounded-full bg-[#EEF4FC] text-[#17468C] dark:bg-[#18181B] dark:text-zinc-200">
                 <MessageCircle className="size-6" aria-hidden="true" />
               </div>
-              <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+              <p className="text-sm font-semibold text-slate-900 dark:text-zinc-100">
                 {t.messages.noMessagesYet}
               </p>
             </div>
@@ -393,7 +393,7 @@ export function ChatThread({
                             idx === 0 ? "pb-4" : "py-5",
                           )}
                         >
-                          <span className="rounded-full bg-[#1E293B] px-3 py-1 text-[11px] font-medium text-white shadow-xs dark:border dark:border-[#1F2E4A] dark:bg-[#131D33] dark:text-slate-200">
+                          <span className="rounded-full bg-[#1E293B] px-3 py-1 text-[11px] font-medium text-white shadow-xs dark:border dark:border-white/[0.08] dark:bg-[#18181B] dark:text-zinc-300">
                             {formatDateDividerLabel(
                               msg.createdAt,
                               locale,
@@ -449,11 +449,11 @@ export function ChatThread({
                             <div className="mb-1 flex flex-wrap items-baseline gap-1.5 px-1">
                               <Link
                                 href={`/profile/${encodeURIComponent(sender.username)}`}
-                                className="text-xs font-semibold text-slate-900 hover:text-[#17468C] dark:text-slate-200 dark:hover:text-[#60A5FA]"
+                                className="text-xs font-semibold text-slate-900 hover:text-[#17468C] dark:text-zinc-200 dark:hover:text-white"
                               >
                                 {sender.displayName}
                               </Link>
-                              <span className="text-[11px] text-slate-400 dark:text-slate-500">
+                              <span className="text-[11px] text-slate-400 dark:text-zinc-500">
                                 {sender.faculty}
                               </span>
                             </div>
@@ -482,8 +482,8 @@ export function ChatThread({
                                 "space-y-2 px-3.5 py-2.5 text-[14px] leading-relaxed",
                                 bubbleRadius,
                                 isOwn
-                                  ? "bg-[#17468C] text-white dark:bg-[#2563EB]"
-                                  : "bg-[#F1F5F9] text-slate-800 dark:bg-[#17223B] dark:text-slate-100",
+                                  ? "bg-[#17468C] text-white dark:bg-white dark:text-zinc-950"
+                                  : "bg-[#F1F5F9] text-slate-800 dark:border dark:border-white/[0.06] dark:bg-[#18181B] dark:text-zinc-100",
                               )}
                             >
                               {msg.imageUrl && (
@@ -506,7 +506,7 @@ export function ChatThread({
                           {isGroupEnd && (
                             <div
                               className={cn(
-                                "mt-1 flex items-center gap-1 px-1 text-[11px] tabular-nums text-slate-400 dark:text-slate-500",
+                                "mt-1 flex items-center gap-1 px-1 text-[11px] tabular-nums text-slate-400 dark:text-zinc-500",
                                 isOwn ? "justify-end" : "justify-start",
                               )}
                             >
@@ -516,12 +516,12 @@ export function ChatThread({
                               {isOwn &&
                                 (readByOther ? (
                                   <CheckCheck
-                                    className="size-3.5 text-[#17468C] dark:text-[#60A5FA]"
+                                    className="size-3.5 text-[#17468C] dark:text-zinc-200"
                                     aria-hidden="true"
                                   />
                                 ) : (
                                   <Check
-                                    className="size-3.5 text-slate-400 dark:text-slate-500"
+                                    className="size-3.5 text-slate-400 dark:text-zinc-500"
                                     aria-hidden="true"
                                   />
                                 ))}
@@ -556,14 +556,14 @@ export function ChatThread({
         >
           <DialogContent
             data-testid="chat-image-lightbox"
-            className="max-h-[92dvh] w-[calc(100%-1.5rem)] max-w-3xl overflow-hidden rounded-2xl border border-[#E5EBF2] bg-slate-950 p-3 text-white dark:border-[#1F2E4A] sm:max-w-3xl"
+            className="max-h-[92dvh] w-[calc(100%-1.5rem)] max-w-3xl overflow-hidden rounded-[20px] border border-[#E5EBF2] bg-[#09090B] p-3 text-white dark:border-white/[0.10] sm:max-w-3xl"
           >
             <DialogHeader className="sr-only">
               <DialogTitle>{t.messages.lightboxTitle}</DialogTitle>
               <DialogDescription>{t.messages.lightboxTitle}</DialogDescription>
             </DialogHeader>
             {lightboxImageSrc && (
-              <div className="flex max-h-[82dvh] items-center justify-center overflow-hidden rounded-xl bg-black">
+              <div className="flex max-h-[82dvh] items-center justify-center overflow-hidden rounded-[8px] bg-black">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={lightboxImageSrc}

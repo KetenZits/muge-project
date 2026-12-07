@@ -41,6 +41,12 @@ import {
   SegmentedTickBar,
   SegmentedTickList,
 } from "./components/charts";
+import {
+  AnimatedNumber,
+  BentoCard,
+  buildBentoStyle,
+  useBentoSpotlight,
+} from "./components/ops-motion";
 import { getInitials, triggerFileDownload } from "./utils";
 
 const URL_DEFAULTS = { range: "14" };
@@ -185,6 +191,7 @@ export function AdminOverviewView() {
   const [exportingKind, setExportingKind] = useState<"json" | "csv" | null>(
     null,
   );
+  const handleReportsSpotlight = useBentoSpotlight<HTMLAnchorElement>();
 
   useEffect(() => {
     if (!isInitialized) return;
@@ -338,7 +345,7 @@ export function AdminOverviewView() {
             role="group"
             aria-label={t.admin.range.label}
             data-testid="admin-range-switcher"
-            className="inline-flex rounded-xl border border-zinc-200/90 bg-zinc-100/90 p-1 dark:border-white/[0.08] dark:bg-[#141419]"
+            className="inline-flex rounded-[12px] border border-zinc-200/90 bg-zinc-100/90 p-1 dark:border-white/[0.08] dark:bg-[#141419]"
           >
             {RANGE_OPTIONS.map((days) => {
               const active = rangeDays === days;
@@ -356,7 +363,7 @@ export function AdminOverviewView() {
                   aria-pressed={active}
                   onClick={() => setUrlState({ range: String(days) })}
                   className={cn(
-                    "inline-flex min-h-9 items-center justify-center rounded-lg px-3 text-xs font-semibold tabular-nums transition-colors",
+                    "inline-flex min-h-9 items-center justify-center rounded-[8px] px-3 text-xs font-semibold tabular-nums transition-colors",
                     active
                       ? "bg-zinc-950 text-white dark:bg-white dark:text-zinc-950"
                       : "text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-zinc-100",
@@ -375,10 +382,10 @@ export function AdminOverviewView() {
             onClick={() => {
               void handleExport("json");
             }}
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-zinc-200/90 bg-white px-3.5 text-xs font-semibold text-zinc-800 transition-colors hover:border-zinc-300 hover:bg-zinc-100 disabled:opacity-55 dark:border-white/[0.09] dark:bg-[#141419] dark:text-zinc-200 dark:hover:border-white/15 dark:hover:bg-[#1C1C23]"
+            className="inline-flex min-h-11 items-center gap-2 rounded-[10px] border border-zinc-200/90 bg-white px-3.5 text-xs font-semibold text-zinc-800 transition-colors hover:border-zinc-300 hover:bg-zinc-100 disabled:opacity-55 dark:border-white/[0.09] dark:bg-[#141419] dark:text-zinc-200 dark:hover:border-white/15 dark:hover:bg-[#1C1C23]"
           >
             {exportingKind === "json" ? (
-              <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
+              <LoaderCircle className="size-3.5 animate-spin motion-reduce:animate-none" aria-hidden="true" />
             ) : (
               <Download className="size-3.5 shrink-0" aria-hidden="true" />
             )}
@@ -396,10 +403,10 @@ export function AdminOverviewView() {
             onClick={() => {
               void handleExport("csv");
             }}
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-zinc-950 px-4 text-xs font-semibold text-white transition-colors hover:bg-zinc-800 disabled:opacity-55 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
+            className="inline-flex min-h-11 items-center gap-2 rounded-[10px] bg-zinc-950 px-4 text-xs font-semibold text-white transition-colors hover:bg-zinc-800 disabled:opacity-55 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
           >
             {exportingKind === "csv" ? (
-              <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
+              <LoaderCircle className="size-3.5 animate-spin motion-reduce:animate-none" aria-hidden="true" />
             ) : (
               <FileSpreadsheet className="size-3.5 shrink-0" aria-hidden="true" />
             )}
@@ -416,17 +423,21 @@ export function AdminOverviewView() {
           CONDITIONAL SLEEK URGENT MODERATION BANNER
          ==================================================================== */}
       {stats.reports.highOrCriticalOpen > 0 && (
-        <div
+        <BentoCard
+          as="div"
+          delayIndex={0}
+          outerRadius={20}
+          padPx={14}
           data-testid="admin-urgent-reports-banner"
           role="status"
-          className="ops-card relative flex flex-col gap-3 overflow-hidden rounded-2xl border-rose-200/90 px-5 py-3.5 dark:border-rose-500/25 sm:flex-row sm:items-center sm:justify-between"
+          className="relative flex flex-col gap-3 overflow-hidden rounded-[20px] border-rose-200/90 px-4 py-3.5 dark:border-rose-500/25 sm:flex-row sm:items-center sm:justify-between"
         >
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-y-0 left-0 w-40 bg-gradient-to-r from-rose-500/[0.08] to-transparent dark:from-rose-500/[0.12]"
           />
           <div className="relative flex items-start gap-3">
-            <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg border border-rose-200 bg-rose-50 text-rose-600 dark:border-rose-500/30 dark:bg-rose-500/15 dark:text-rose-400">
+            <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-[8px] border border-rose-200 bg-rose-50 text-rose-600 dark:border-rose-500/30 dark:bg-rose-500/15 dark:text-rose-400">
               <AlertTriangle className="size-4" aria-hidden="true" />
             </span>
             <div className="min-w-0">
@@ -445,12 +456,12 @@ export function AdminOverviewView() {
 
           <Link
             href={`${ADMIN_BASE_PATH}/reports`}
-            className="relative inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-zinc-950 px-4 text-xs font-semibold text-white transition-colors hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
+            className="relative inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-[8px] bg-zinc-950 px-4 text-xs font-semibold text-white transition-colors hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
           >
             <span>{t.admin.alertBanner.reviewCta}</span>
             <ArrowRight className="size-3.5 shrink-0" aria-hidden="true" />
           </Link>
-        </div>
+        </BentoCard>
       )}
 
       {/* ====================================================================
@@ -464,9 +475,12 @@ export function AdminOverviewView() {
         {/* ROW 1: Hero Spotlight Spline Card (5 cols) + 3 Sparkline Cards (7 cols) */}
         <section className="grid grid-cols-1 gap-4 xl:grid-cols-12">
           {/* Left: Hero Platform Telemetry Card (CryptoLink My Balance) */}
-          <article
+          <BentoCard
+            delayIndex={1}
+            outerRadius={22}
+            padPx={20}
             data-testid="kpi-telemetry"
-            className="ops-card flex flex-col justify-between gap-4 rounded-2xl p-5 sm:p-6 xl:col-span-5"
+            className="flex flex-col justify-between gap-4 rounded-[22px] p-5 sm:p-6 xl:col-span-5"
           >
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-2">
@@ -484,7 +498,7 @@ export function AdminOverviewView() {
 
               <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                 <p className="text-4xl font-bold tracking-[-0.035em] tabular-nums text-zinc-950 dark:text-[#FAFAFA]">
-                  {stats.logs.total}
+                  <AnimatedNumber value={stats.logs.total} />
                 </p>
                 <span className="inline-flex items-center gap-1.5 text-xs font-medium tabular-nums text-zinc-500 dark:text-zinc-400">
                   <span
@@ -504,14 +518,17 @@ export function AdminOverviewView() {
               locale={locale}
               unitLabel={t.admin.labels.actionsUnit}
             />
-          </article>
+          </BentoCard>
 
           {/* Right: 3 Side-by-Side Sparkline Cards (CryptoLink My Top Coins) */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 xl:col-span-7">
             {/* Sparkline Card 1: Students & Reach */}
-            <article
+            <BentoCard
+              delayIndex={2}
+              outerRadius={22}
+              padPx={20}
               data-testid="kpi-students"
-              className="ops-card flex flex-col justify-between gap-3 rounded-2xl p-5"
+              className="flex flex-col justify-between gap-3 rounded-[22px] p-5"
             >
               <div className="space-y-2">
                 <div className="flex items-center justify-between gap-2">
@@ -525,7 +542,7 @@ export function AdminOverviewView() {
                 </div>
 
                 <p className="text-3xl font-bold tracking-[-0.03em] tabular-nums text-zinc-950 dark:text-[#FAFAFA]">
-                  {stats.users.total}
+                  <AnimatedNumber value={stats.users.total} />
                 </p>
 
                 <div className="space-y-1 text-[11px] text-zinc-500 dark:text-zinc-400">
@@ -569,12 +586,15 @@ export function AdminOverviewView() {
                 accent="blue"
                 label={t.admin.kpis.students}
               />
-            </article>
+            </BentoCard>
 
             {/* Sparkline Card 2: Events & RSVPs */}
-            <article
+            <BentoCard
+              delayIndex={3}
+              outerRadius={22}
+              padPx={20}
               data-testid="kpi-events"
-              className="ops-card flex flex-col justify-between gap-3 rounded-2xl p-5"
+              className="flex flex-col justify-between gap-3 rounded-[22px] p-5"
             >
               <div className="space-y-2">
                 <div className="flex items-center justify-between gap-2">
@@ -588,7 +608,7 @@ export function AdminOverviewView() {
                 </div>
 
                 <p className="text-3xl font-bold tracking-[-0.03em] tabular-nums text-zinc-950 dark:text-[#FAFAFA]">
-                  {stats.events.total}
+                  <AnimatedNumber value={stats.events.total} />
                 </p>
 
                 <div className="space-y-1 text-[11px] text-zinc-500 dark:text-zinc-400">
@@ -613,13 +633,15 @@ export function AdminOverviewView() {
                 accent="emerald"
                 label={t.admin.kpis.eventsRsvps}
               />
-            </article>
+            </BentoCard>
 
             {/* Sparkline Card 3: Reports & Moderation (Clickable to Queue) */}
             <Link
               href={`${ADMIN_BASE_PATH}/reports`}
               data-testid="kpi-reports"
-              className="ops-card group flex flex-col justify-between gap-3 rounded-2xl p-5 transition-colors hover:border-zinc-300 dark:hover:border-white/15"
+              onPointerMove={handleReportsSpotlight}
+              style={buildBentoStyle({ delayIndex: 4, outerRadius: 22, padPx: 20 })}
+              className="ops-card ops-enter ops-bento-spotlight concentric-card group flex flex-col justify-between gap-3 rounded-[22px] p-5 transition-colors hover:border-zinc-300 dark:hover:border-white/15"
             >
               <div className="space-y-2">
                 <div className="flex items-center justify-between gap-2">
@@ -658,7 +680,7 @@ export function AdminOverviewView() {
                         : "text-zinc-950 dark:text-[#FAFAFA]",
                     )}
                   >
-                    {openAndInvestigating}
+                    <AnimatedNumber value={openAndInvestigating} />
                   </p>
                   <ArrowUpRight
                     className="size-4 text-zinc-400 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-zinc-900 dark:text-zinc-500 dark:group-hover:text-zinc-100 motion-reduce:transition-none"
@@ -689,9 +711,12 @@ export function AdminOverviewView() {
         {/* ROW 2: 2x2 Campus Modules Wallet Grid (5 cols) + Glowing Activity Flow Chart (7 cols) */}
         <section className="grid grid-cols-1 gap-4 xl:grid-cols-12">
           {/* Left: "Campus Modules" 2x2 Nested Tile Grid + Dual-Mode SegmentedTickBar */}
-          <article
+          <BentoCard
+            delayIndex={5}
+            outerRadius={24}
+            padPx={16}
             data-testid="admin-dual-mode-card"
-            className="ops-card flex flex-col justify-between gap-5 rounded-2xl p-5 sm:p-6 xl:col-span-5"
+            className="flex flex-col justify-between gap-5 rounded-[24px] p-4 xl:col-span-5"
           >
             <div className="space-y-4">
               <div>
@@ -703,12 +728,12 @@ export function AdminOverviewView() {
                 </p>
               </div>
 
-              {/* 2x2 Nested Matte Tiles (Fintrixity My Wallet) */}
+              {/* 2x2 Nested Matte Tiles (Concentric: 24px - 16px = 8px) */}
               <div className="grid grid-cols-2 gap-3">
                 {/* Tile 1: Communities */}
                 <div
                   data-testid="kpi-communities"
-                  className="ops-tile flex flex-col justify-between gap-2 rounded-xl p-3.5"
+                  className="ops-tile flex flex-col justify-between gap-2 rounded-[8px] p-3.5 transition-colors hover:border-zinc-300 dark:hover:border-white/[0.12]"
                 >
                   <div className="flex items-center justify-between gap-1.5">
                     <span className="truncate text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
@@ -720,7 +745,7 @@ export function AdminOverviewView() {
                     </span>
                   </div>
                   <p className="text-2xl font-bold tracking-tight tabular-nums text-zinc-950 dark:text-[#FAFAFA]">
-                    {stats.communities.total}
+                    <AnimatedNumber value={stats.communities.total} />
                   </p>
                   <p className="text-[11px] leading-snug tabular-nums text-zinc-500 dark:text-zinc-400">
                     <strong className="font-semibold text-zinc-800 dark:text-zinc-200">
@@ -735,7 +760,7 @@ export function AdminOverviewView() {
                 {/* Tile 2: Connect Hub */}
                 <div
                   data-testid="kpi-connect"
-                  className="ops-tile flex flex-col justify-between gap-2 rounded-xl p-3.5"
+                  className="ops-tile flex flex-col justify-between gap-2 rounded-[8px] p-3.5 transition-colors hover:border-zinc-300 dark:hover:border-white/[0.12]"
                 >
                   <div className="flex items-center justify-between gap-1.5">
                     <span className="truncate text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
@@ -746,7 +771,7 @@ export function AdminOverviewView() {
                     </span>
                   </div>
                   <p className="text-2xl font-bold tracking-tight tabular-nums text-zinc-950 dark:text-[#FAFAFA]">
-                    {stats.connect.totalListings}
+                    <AnimatedNumber value={stats.connect.totalListings} />
                   </p>
                   <p className="text-[11px] leading-snug tabular-nums text-zinc-500 dark:text-zinc-400">
                     <strong className="font-semibold text-zinc-800 dark:text-zinc-200">
@@ -761,7 +786,7 @@ export function AdminOverviewView() {
                 {/* Tile 3: Messages */}
                 <div
                   data-testid="kpi-messages"
-                  className="ops-tile flex flex-col justify-between gap-2 rounded-xl p-3.5"
+                  className="ops-tile flex flex-col justify-between gap-2 rounded-[8px] p-3.5 transition-colors hover:border-zinc-300 dark:hover:border-white/[0.12]"
                 >
                   <div className="flex items-center justify-between gap-1.5">
                     <span className="truncate text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
@@ -772,7 +797,7 @@ export function AdminOverviewView() {
                     </span>
                   </div>
                   <p className="text-2xl font-bold tracking-tight tabular-nums text-zinc-950 dark:text-[#FAFAFA]">
-                    {stats.chat.totalMessages}
+                    <AnimatedNumber value={stats.chat.totalMessages} />
                   </p>
                   <p className="text-[11px] leading-snug tabular-nums text-zinc-500 dark:text-zinc-400">
                     <strong className="font-semibold text-zinc-800 dark:text-zinc-200">
@@ -787,7 +812,7 @@ export function AdminOverviewView() {
                 {/* Tile 4: Media & Storage */}
                 <div
                   data-testid="kpi-media"
-                  className="ops-tile flex flex-col justify-between gap-2 rounded-xl p-3.5"
+                  className="ops-tile flex flex-col justify-between gap-2 rounded-[8px] p-3.5 transition-colors hover:border-zinc-300 dark:hover:border-white/[0.12]"
                 >
                   <div className="flex items-center justify-between gap-1.5">
                     <span className="truncate text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
@@ -798,7 +823,10 @@ export function AdminOverviewView() {
                     </span>
                   </div>
                   <p className="text-2xl font-bold tracking-tight tabular-nums text-zinc-950 dark:text-[#FAFAFA]">
-                    {formatBytes(stats.media.estimatedStorageBytes)}
+                    <AnimatedNumber
+                      value={stats.media.estimatedStorageBytes}
+                      format={formatBytes}
+                    />
                   </p>
                   <p className="text-[11px] leading-snug tabular-nums text-zinc-500 dark:text-zinc-400">
                     <strong className="font-semibold text-zinc-800 dark:text-zinc-200">
@@ -853,10 +881,15 @@ export function AdminOverviewView() {
                 </div>
               </div>
             </div>
-          </article>
+          </BentoCard>
 
           {/* Right: "Activity Flow" Card (Fintrixity Cash Flow Glowing Bar Chart) */}
-          <article className="ops-card flex flex-col justify-between gap-4 rounded-2xl p-5 sm:p-6 xl:col-span-7">
+          <BentoCard
+            delayIndex={6}
+            outerRadius={24}
+            padPx={20}
+            className="flex flex-col justify-between gap-4 rounded-[24px] p-5 sm:p-6 xl:col-span-7"
+          >
             <div>
               <h3 className="text-sm font-semibold tracking-tight text-zinc-950 dark:text-[#FAFAFA]">
                 {t.admin.sections.activityFlowTitle}
@@ -873,7 +906,7 @@ export function AdminOverviewView() {
               totalWindowLabel={t.admin.labels.totalWindowActions}
               noDataLabel={t.admin.labels.noDataYet}
             />
-          </article>
+          </BentoCard>
         </section>
       </div>
 
@@ -882,9 +915,12 @@ export function AdminOverviewView() {
          ==================================================================== */}
       <section className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         {/* Card A: Cross-Faculty & Demographics */}
-        <article
+        <BentoCard
+          delayIndex={7}
+          outerRadius={22}
+          padPx={16}
           data-testid="admin-cross-faculty-card"
-          className="ops-card flex flex-col justify-between gap-5 rounded-2xl p-5"
+          className="flex flex-col justify-between gap-5 rounded-[22px] p-4 sm:p-5"
         >
           <div className="space-y-4">
             <div>
@@ -898,31 +934,38 @@ export function AdminOverviewView() {
 
             {/* 3 Crisp Monochrome Stat Tiles */}
             <div className="grid grid-cols-3 gap-2">
-              <div className="ops-tile flex flex-col justify-between rounded-xl p-2.5">
+              <div className="ops-tile flex flex-col justify-between rounded-[8px] p-2.5">
                 <p className="text-[10px] leading-tight font-medium text-zinc-500 dark:text-zinc-400">
                   {t.admin.labels.crossFacultyEventRate}
                 </p>
                 <p className="mt-1.5 text-lg font-bold tabular-nums text-zinc-950 dark:text-[#FAFAFA]">
-                  {stats.crossFacultyMetrics.crossFacultyEventParticipationRate}%
+                  <AnimatedNumber
+                    value={stats.crossFacultyMetrics.crossFacultyEventParticipationRate}
+                    format={(v) => `${Math.round(v)}%`}
+                  />
                 </p>
               </div>
-              <div className="ops-tile flex flex-col justify-between rounded-xl p-2.5">
+              <div className="ops-tile flex flex-col justify-between rounded-[8px] p-2.5">
                 <p className="text-[10px] leading-tight font-medium text-zinc-500 dark:text-zinc-400">
                   {t.admin.labels.multiFacultyCommunities}
                 </p>
                 <p className="mt-1.5 text-lg font-bold tabular-nums text-zinc-950 dark:text-[#FAFAFA]">
-                  {stats.crossFacultyMetrics.multiFacultyCommunitiesCount}
+                  <AnimatedNumber
+                    value={stats.crossFacultyMetrics.multiFacultyCommunitiesCount}
+                  />
                   <span className="text-xs font-normal text-zinc-500">
                     /{stats.communities.total}
                   </span>
                 </p>
               </div>
-              <div className="ops-tile flex flex-col justify-between rounded-xl p-2.5">
+              <div className="ops-tile flex flex-col justify-between rounded-[8px] p-2.5">
                 <p className="text-[10px] leading-tight font-medium text-zinc-500 dark:text-zinc-400">
                   {t.admin.labels.facultiesRepresented}
                 </p>
                 <p className="mt-1.5 text-lg font-bold tabular-nums text-zinc-950 dark:text-[#FAFAFA]">
-                  {stats.crossFacultyMetrics.uniqueFacultiesRepresented}
+                  <AnimatedNumber
+                    value={stats.crossFacultyMetrics.uniqueFacultiesRepresented}
+                  />
                 </p>
               </div>
             </div>
@@ -961,7 +1004,7 @@ export function AdminOverviewView() {
                 return (
                   <div
                     key={yb.year}
-                    className="ops-tile flex flex-col items-center gap-1 rounded-lg px-1.5 py-2"
+                    className="ops-tile flex flex-col items-center gap-1 rounded-[8px] px-1.5 py-2"
                   >
                     <span className="text-[11px] font-semibold tabular-nums text-zinc-900 dark:text-zinc-100">
                       {yb.count}
@@ -980,10 +1023,15 @@ export function AdminOverviewView() {
               })}
             </div>
           </div>
-        </article>
+        </BentoCard>
 
         {/* Card B: Behavior, Locale, Routes, Search & Event Categories */}
-        <article className="ops-card flex flex-col justify-between gap-5 rounded-2xl p-5">
+        <BentoCard
+          delayIndex={8}
+          outerRadius={22}
+          padPx={20}
+          className="flex flex-col justify-between gap-5 rounded-[22px] p-5"
+        >
           {/* Locale Split MinimalDonutChart */}
           <div className="space-y-3">
             <h3 className="text-sm font-semibold tracking-tight text-zinc-950 dark:text-[#FAFAFA]">
@@ -1086,10 +1134,15 @@ export function AdminOverviewView() {
               emptyLabel={t.admin.labels.noDataYet}
             />
           </div>
-        </article>
+        </BentoCard>
 
         {/* Card C: Communities, Active Students, Reports Health & Severity Mix */}
-        <article className="ops-card flex flex-col justify-between gap-4 rounded-2xl p-5">
+        <BentoCard
+          delayIndex={9}
+          outerRadius={22}
+          padPx={20}
+          className="flex flex-col justify-between gap-4 rounded-[22px] p-5"
+        >
           {/* Top Communities */}
           <div data-testid="admin-top-communities" className="space-y-2.5">
             <h3 className="text-sm font-semibold tracking-tight text-zinc-950 dark:text-[#FAFAFA]">
@@ -1231,30 +1284,37 @@ export function AdminOverviewView() {
               ))}
             </div>
           </div>
-        </article>
+        </BentoCard>
       </section>
 
       {/* ====================================================================
           ROW 4 — FULL-WIDTH "RECENT AUDIT TRAIL" TABLE (Fintrixity Activities)
          ==================================================================== */}
-      <section
+      <BentoCard
+        as="section"
+        delayIndex={10}
+        outerRadius={22}
+        padPx={20}
         data-testid="admin-recent-audit-stream"
-        className="ops-card overflow-hidden rounded-2xl"
+        className="overflow-hidden rounded-[22px]"
       >
         {/* Table Header Strip */}
         <div className="flex flex-col gap-3 border-b border-zinc-200/80 px-5 py-4 dark:border-white/[0.07] md:flex-row md:items-center md:justify-between">
           <div className="flex items-center gap-2.5">
             <span
               aria-hidden="true"
-              className="size-2 shrink-0 rounded-full bg-emerald-500"
-            />
+              className="relative flex size-2 shrink-0"
+            >
+              <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400/75 opacity-75 motion-reduce:animate-none" />
+              <span className="relative inline-flex size-2 rounded-full bg-emerald-500" />
+            </span>
             <h3 className="text-sm font-semibold tracking-tight text-zinc-950 dark:text-[#FAFAFA]">
               {t.admin.sections.recentAuditTitle}
             </h3>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <div className="flex flex-wrap items-center gap-1 rounded-xl border border-zinc-200/90 bg-zinc-100/80 p-1 dark:border-white/[0.07] dark:bg-[#18181D]">
+            <div className="flex flex-wrap items-center gap-1 rounded-[12px] border border-zinc-200/90 bg-zinc-100/80 p-1 dark:border-white/[0.07] dark:bg-[#18181D]">
               {QUICK_AUDIT_CATEGORIES.map((cat) => {
                 const selected = auditFilter === cat;
                 return (
@@ -1263,7 +1323,7 @@ export function AdminOverviewView() {
                     type="button"
                     onClick={() => setAuditFilter(cat)}
                     className={cn(
-                      "rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-colors",
+                      "rounded-[8px] px-2.5 py-1 text-[11px] font-semibold transition-colors",
                       selected
                         ? "bg-zinc-950 text-white dark:bg-white dark:text-zinc-950"
                         : "text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-zinc-100",
@@ -1279,7 +1339,7 @@ export function AdminOverviewView() {
 
             <Link
               href={`${ADMIN_BASE_PATH}/logs`}
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-zinc-200/90 bg-white px-3 text-xs font-semibold text-zinc-800 transition-colors hover:bg-zinc-100 dark:border-white/[0.08] dark:bg-[#18181D] dark:text-zinc-200 dark:hover:bg-[#1F1F26]"
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-[10px] border border-zinc-200/90 bg-white px-3 text-xs font-semibold text-zinc-800 transition-colors hover:bg-zinc-100 dark:border-white/[0.08] dark:bg-[#18181D] dark:text-zinc-200 dark:hover:bg-[#1F1F26]"
             >
               <span>{t.admin.labels.viewAllLogs}</span>
               <ArrowRight className="size-3.5" aria-hidden="true" />
@@ -1316,7 +1376,7 @@ export function AdminOverviewView() {
                   key={log.id}
                   data-testid="recent-audit-row"
                   data-action={log.action}
-                  className="flex flex-col gap-2 px-5 py-3 text-xs transition-colors hover:bg-zinc-50 dark:hover:bg-white/[0.025] md:grid md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_96px_minmax(0,1.2fr)_minmax(0,0.85fr)_130px_90px] md:items-center md:gap-3"
+                  className="flex flex-col gap-2 px-5 py-3 text-xs transition-colors hover:bg-zinc-50 dark:hover:bg-white/[0.03] md:grid md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_96px_minmax(0,1.2fr)_minmax(0,0.85fr)_130px_90px] md:items-center md:gap-3"
                 >
                   {/* Action */}
                   <div className="flex items-center justify-between gap-2 md:block">
@@ -1398,7 +1458,7 @@ export function AdminOverviewView() {
             })}
           </ul>
         )}
-      </section>
+      </BentoCard>
     </div>
   );
 }

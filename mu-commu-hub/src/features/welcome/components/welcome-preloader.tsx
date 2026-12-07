@@ -152,10 +152,10 @@ export function WelcomePreloader({ onComplete }: WelcomePreloaderProps) {
         gsap.set(previewShell, {
           borderStyle: "dashed",
           borderColor: isDark
-            ? "rgba(96, 165, 250, 0.36)"
+            ? "rgba(255, 255, 255, 0.22)"
             : "rgba(23, 70, 140, 0.28)",
           backgroundColor: isDark
-            ? "rgba(15, 23, 42, 0.65)"
+            ? "rgba(17, 17, 20, 0.72)"
             : "rgba(255, 255, 255, 0.45)",
           boxShadow: "0 0 0 0 rgba(11, 31, 58, 0)",
         });
@@ -388,11 +388,11 @@ export function WelcomePreloader({ onComplete }: WelcomePreloaderProps) {
           {
             borderStyle: "solid",
             borderColor: isDark
-              ? "rgba(31, 46, 74, 0.95)"
+              ? "rgba(255, 255, 255, 0.09)"
               : "rgba(226, 232, 240, 0.9)",
-            backgroundColor: isDark ? "#0f172a" : "#ffffff",
+            backgroundColor: isDark ? "#121216" : "#ffffff",
             boxShadow: isDark
-              ? "0 28px 64px -28px rgba(0, 0, 0, 0.7)"
+              ? "0 28px 64px -28px rgba(0, 0, 0, 0.8)"
               : "0 28px 64px -28px rgba(11, 31, 58, 0.22)",
             duration: 0.55,
             ease: "power2.out",
@@ -466,7 +466,7 @@ export function WelcomePreloader({ onComplete }: WelcomePreloaderProps) {
         aria-hidden="true"
         viewBox="0 0 1440 900"
         preserveAspectRatio="none"
-        className="size-full text-[#17468C]/15 dark:text-[#60A5FA]/20"
+        className="size-full text-[#17468C]/15 dark:text-white/15"
         fill="none"
       >
         <line

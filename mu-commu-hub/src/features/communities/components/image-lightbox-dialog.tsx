@@ -68,15 +68,15 @@ export function ImageLightboxDialog({
       <DialogContent
         showCloseButton={false}
         data-testid="image-lightbox-dialog"
-        className="flex max-h-[92dvh] w-[calc(100%-1.5rem)] max-w-4xl flex-col gap-0 overflow-hidden rounded-2xl border border-white/15 bg-slate-950 p-0 text-white shadow-2xl sm:max-w-4xl"
+        className="flex max-h-[92dvh] w-[calc(100%-1.5rem)] max-w-4xl flex-col gap-0 overflow-hidden rounded-[20px] border border-white/12 bg-[#09090B] p-0 text-white shadow-2xl sm:max-w-4xl"
       >
         {/* Top Bar */}
-        <div className="flex items-center justify-between gap-3 border-b border-white/10 px-4 py-3">
+        <div className="flex items-center justify-between gap-3 border-b border-white/[0.08] px-4 py-3">
           <div className="min-w-0">
             <DialogTitle className="truncate text-sm font-semibold text-white">
               {altPrefix}
             </DialogTitle>
-            <DialogDescription className="text-xs tabular-nums text-slate-300">
+            <DialogDescription className="text-xs tabular-nums text-zinc-400">
               {isOpen && activeIndex !== null
                 ? `${activeIndex + 1} / ${images.length}`
                 : t.communityDetail.lightboxTitle}
@@ -88,7 +88,7 @@ export function ImageLightboxDialog({
               type="button"
               data-testid="lightbox-close-btn"
               aria-label={t.communityDetail.lightboxClose}
-              className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl bg-white/10 text-white transition-colors hover:bg-white/20"
+              className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-[8px] bg-white/10 text-white transition-colors hover:bg-white/20"
             >
               <X className="size-5" aria-hidden="true" />
             </button>
@@ -96,14 +96,14 @@ export function ImageLightboxDialog({
         </div>
 
         {/* Image Stage */}
-        <div className="relative flex min-h-[300px] flex-1 items-center justify-center bg-slate-950 p-4 sm:min-h-[420px] sm:p-6">
+        <div className="relative flex min-h-[300px] flex-1 items-center justify-center bg-[#09090B] p-4 sm:min-h-[420px] sm:p-6">
           {resolvedUrl && (
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={resolvedUrl}
               alt={`${altPrefix} (${(activeIndex ?? 0) + 1})`}
               data-testid="lightbox-active-image"
-              className="max-h-[72dvh] max-w-full rounded-xl object-contain"
+              className="max-h-[72dvh] max-w-full rounded-[10px] object-contain"
             />
           )}
 
@@ -114,7 +114,7 @@ export function ImageLightboxDialog({
                 data-testid="lightbox-prev-btn"
                 onClick={handlePrev}
                 aria-label={t.communityDetail.lightboxPrev}
-                className="absolute top-1/2 left-3 inline-flex min-h-11 min-w-11 -translate-y-1/2 items-center justify-center rounded-full bg-slate-900/80 text-white ring-1 ring-white/20 transition-colors hover:bg-slate-800"
+                className="absolute top-1/2 left-3 inline-flex min-h-11 min-w-11 -translate-y-1/2 items-center justify-center rounded-full bg-[#18181B]/90 text-white ring-1 ring-white/15 transition-colors hover:bg-[#27272A]"
               >
                 <ChevronLeft className="size-5" aria-hidden="true" />
               </button>
@@ -123,7 +123,7 @@ export function ImageLightboxDialog({
                 data-testid="lightbox-next-btn"
                 onClick={handleNext}
                 aria-label={t.communityDetail.lightboxNext}
-                className="absolute top-1/2 right-3 inline-flex min-h-11 min-w-11 -translate-y-1/2 items-center justify-center rounded-full bg-slate-900/80 text-white ring-1 ring-white/20 transition-colors hover:bg-slate-800"
+                className="absolute top-1/2 right-3 inline-flex min-h-11 min-w-11 -translate-y-1/2 items-center justify-center rounded-full bg-[#18181B]/90 text-white ring-1 ring-white/15 transition-colors hover:bg-[#27272A]"
               >
                 <ChevronRight className="size-5" aria-hidden="true" />
               </button>

@@ -103,7 +103,7 @@ export function LogDetailDrawer({ log, onClose }: LogDetailDrawerProps) {
                   type="button"
                   onClick={onClose}
                   aria-label={t.actions.close}
-                  className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-white/[0.06] dark:hover:text-white"
+                  className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-[10px] text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-white/[0.06] dark:hover:text-white"
                 >
                   <X className="size-5" aria-hidden="true" />
                 </button>
@@ -113,7 +113,7 @@ export function LogDetailDrawer({ log, onClose }: LogDetailDrawerProps) {
             {/* Scrollable Body */}
             <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-5 sm:px-6">
               {/* Structured Key-Value Card */}
-              <div className="ops-card grid grid-cols-1 gap-3.5 rounded-2xl p-4 sm:grid-cols-2">
+              <div className="ops-card grid grid-cols-1 gap-3.5 rounded-[20px] p-4 sm:grid-cols-2">
                 <div className="min-w-0">
                   <p className="text-[11px] font-medium text-zinc-400 dark:text-zinc-500">
                     {t.admin.logs.logIdLabel}
@@ -187,7 +187,7 @@ export function LogDetailDrawer({ log, onClose }: LogDetailDrawerProps) {
 
               {/* Client Context */}
               {log.clientContext && (
-                <div className="ops-card rounded-2xl p-4">
+                <div className="ops-card rounded-[20px] p-4">
                   <div className="mb-2.5 flex items-center gap-2 text-xs font-semibold text-zinc-950 dark:text-[#FAFAFA]">
                     <Monitor
                       className="size-4 text-zinc-500 dark:text-zinc-400"
@@ -217,7 +217,7 @@ export function LogDetailDrawer({ log, onClose }: LogDetailDrawerProps) {
               )}
 
               {/* Obsidian JSON Payload Frame */}
-              <div className="ops-card space-y-2.5 rounded-2xl p-4">
+              <div className="ops-card space-y-2.5 rounded-[20px] p-4">
                 <div className="flex items-center justify-between gap-2">
                   <h3 className="text-xs font-semibold text-zinc-950 dark:text-[#FAFAFA]">
                     {t.admin.logs.metadataHeading}
@@ -246,7 +246,7 @@ export function LogDetailDrawer({ log, onClose }: LogDetailDrawerProps) {
 
                 <pre
                   data-testid="log-json-payload"
-                  className="max-h-[420px] overflow-x-auto rounded-xl border border-zinc-800 bg-[#09090B] p-4 font-mono text-xs leading-relaxed text-zinc-200 dark:border-white/[0.08]"
+                  className="max-h-[420px] overflow-x-auto rounded-[8px] border border-zinc-800 bg-[#09090B] p-4 font-mono text-xs leading-relaxed text-zinc-200 dark:border-white/[0.08]"
                 >
                   {formattedJson}
                 </pre>

@@ -119,7 +119,7 @@ export function PersonCard({
               {person.skills.slice(0, 3).map((sk) => (
                 <span
                   key={sk}
-                  className="rounded-full bg-brand-blue-tint/75 px-2.5 py-0.5 text-xs font-medium text-brand-blue dark:border dark:border-[#3B82F6]/30 dark:text-[#93C5FD]"
+                  className="rounded-full bg-brand-blue-tint/75 px-2.5 py-0.5 text-xs font-medium text-brand-blue dark:border dark:border-white/[0.10] dark:bg-[#18181B] dark:text-zinc-200"
                 >
                   {sk}
                 </span>
@@ -157,7 +157,7 @@ export function PersonCard({
       <div className="flex flex-wrap items-center gap-2 border-t border-border-subtle pt-3.5">
         <Link
           href={`/profile/${person.username}`}
-          className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl border border-border-subtle bg-canvas px-3 text-xs font-semibold text-ink transition-colors hover:border-[var(--accent-connect)]/40 hover:bg-[var(--tint-connect)]/50 hover:text-[var(--accent-connect-text)] sm:text-sm"
+          className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-[8px] border border-border-subtle bg-canvas px-3 text-xs font-semibold text-ink transition-colors hover:border-[var(--accent-connect)]/40 hover:bg-[var(--tint-connect)]/50 hover:text-[var(--accent-connect-text)] dark:border-white/[0.10] dark:bg-[#18181B] dark:hover:border-white/25 dark:hover:bg-[#222227] sm:text-sm"
         >
           <UserRound className="size-4 shrink-0" aria-hidden="true" />
           <span>{t.connect.viewProfile}</span>
@@ -168,7 +168,7 @@ export function PersonCard({
           data-testid={`connect-message-peer-${person.username}`}
           disabled={isMessaging}
           onClick={() => onMessage(person.id)}
-          className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-brand-blue px-3 text-xs font-semibold text-white transition-colors hover:bg-brand-blue-hover disabled:opacity-60 sm:text-sm"
+          className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-[8px] bg-brand-blue px-3 text-xs font-semibold text-white transition-colors hover:bg-brand-blue-hover disabled:opacity-60 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 sm:text-sm"
         >
           {isMessaging ? (
             <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />

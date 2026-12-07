@@ -26,11 +26,11 @@ const RIBBON_COLORS_LIGHT = [
   "#0369A1",
 ];
 const RIBBON_COLORS_DARK = [
-  "#60A5FA",
-  "#2DD4BF",
-  "#FAC334",
-  "#818CF8",
-  "#38BDF8",
+  "#FAFAFA",
+  "#E4E4E7",
+  "#A1A1AA",
+  "#D4D4D8",
+  "#71717A",
 ];
 
 function createRibbonParticles(count: number): RibbonParticle[] {
@@ -73,8 +73,8 @@ function StopDiagramSvg({
           width="196"
           height="84"
           rx="12"
-          fill={isDark ? "#0F172A" : "#F8FAFC"}
-          stroke={isDark ? "#2A3B5C" : "#CBD5E1"}
+          fill={isDark ? "#121216" : "#F8FAFC"}
+          stroke={isDark ? "#27272A" : "#CBD5E1"}
           strokeWidth="1.5"
         />
         <line
@@ -82,7 +82,7 @@ function StopDiagramSvg({
           y1="36"
           x2="208"
           y2="36"
-          stroke={isDark ? "#1F2E4A" : "#E2E8F0"}
+          stroke={isDark ? "#27272A" : "#E2E8F0"}
           strokeWidth="1.5"
         />
         <rect
@@ -91,7 +91,7 @@ function StopDiagramSvg({
           width="32"
           height="18"
           rx="5"
-          fill={isDark ? "#1E3A8A" : "#EAF1FC"}
+          fill={isDark ? "#27272A" : "#EAF1FC"}
         />
         <rect x="68" y="46" width="32" height="18" rx="5" fill={accent} />
         <rect
@@ -100,7 +100,7 @@ function StopDiagramSvg({
           width="32"
           height="18"
           rx="5"
-          fill={isDark ? "#115E59" : "#CCFBF1"}
+          fill={isDark ? "#3F3F46" : "#CCFBF1"}
         />
         <rect
           x="148"
@@ -108,7 +108,7 @@ function StopDiagramSvg({
           width="44"
           height="18"
           rx="5"
-          fill={isDark ? "#78350F" : "#FBF3DA"}
+          fill={isDark ? "#27272A" : "#FBF3DA"}
         />
         <rect
           x="28"
@@ -116,7 +116,7 @@ function StopDiagramSvg({
           width="60"
           height="14"
           rx="4"
-          fill={isDark ? "#1E293B" : "#E2E8F0"}
+          fill={isDark ? "#1F1F23" : "#E2E8F0"}
         />
         <rect
           x="96"
@@ -124,11 +124,11 @@ function StopDiagramSvg({
           width="96"
           height="14"
           rx="4"
-          fill={isDark ? "#312E81" : "#E0E7FF"}
+          fill={isDark ? "#27272A" : "#E0E7FF"}
         />
         <circle cx="30" cy="26" r="3" fill={accent} />
-        <circle cx="42" cy="26" r="3" fill={isDark ? "#2DD4BF" : "#0D9488"} />
-        <circle cx="54" cy="26" r="3" fill="#FAC334" />
+        <circle cx="42" cy="26" r="3" fill={isDark ? "#A1A1AA" : "#0D9488"} />
+        <circle cx="54" cy="26" r="3" fill={isDark ? "#52525B" : "#FAC334"} />
       </svg>
     );
   }
@@ -152,7 +152,7 @@ function StopDiagramSvg({
           cx="110"
           cy="34"
           r="16"
-          fill={isDark ? "#134E4A" : "#E6F6F4"}
+          fill={isDark ? "#18181B" : "#E6F6F4"}
           stroke={accent}
           strokeWidth="2"
         />
@@ -160,24 +160,24 @@ function StopDiagramSvg({
           cx="44"
           cy="74"
           r="13"
-          fill={isDark ? "#1E3A8A" : "#EAF1FC"}
-          stroke={isDark ? "#60A5FA" : "#17468C"}
+          fill={isDark ? "#18181B" : "#EAF1FC"}
+          stroke={isDark ? "#D4D4D8" : "#17468C"}
           strokeWidth="2"
         />
         <circle
           cx="176"
           cy="70"
           r="14"
-          fill={isDark ? "#78350F" : "#FBF3DA"}
-          stroke={isDark ? "#FAC334" : "#A5812D"}
+          fill={isDark ? "#18181B" : "#FBF3DA"}
+          stroke={isDark ? "#A1A1AA" : "#A5812D"}
           strokeWidth="2"
         />
         <circle
           cx="110"
           cy="84"
           r="11"
-          fill={isDark ? "#4C1D95" : "#F3EEFF"}
-          stroke={isDark ? "#A78BFA" : "#6D28D9"}
+          fill={isDark ? "#18181B" : "#F3EEFF"}
+          stroke={isDark ? "#71717A" : "#6D28D9"}
           strokeWidth="2"
         />
         <circle cx="110" cy="34" r="5" fill={accent} />
@@ -195,20 +195,20 @@ function StopDiagramSvg({
       >
         <path
           d="M24 56 C62 56, 70 28, 110 28 C150 28, 158 56, 196 56"
-          stroke={isDark ? "#2DD4BF" : "#0D9488"}
+          stroke={isDark ? "#FAFAFA" : "#0D9488"}
           strokeWidth="3"
           strokeLinecap="round"
         />
         <path
           d="M24 56 C62 56, 70 84, 110 84 C150 84, 158 56, 196 56"
-          stroke={isDark ? "#818CF8" : "#4338CA"}
+          stroke={isDark ? "#71717A" : "#4338CA"}
           strokeWidth="3"
           strokeLinecap="round"
         />
         <circle cx="24" cy="56" r="7" fill={accent} />
-        <circle cx="110" cy="28" r="9" fill={isDark ? "#2DD4BF" : "#0D9488"} />
-        <circle cx="110" cy="84" r="9" fill={isDark ? "#818CF8" : "#4338CA"} />
-        <circle cx="196" cy="56" r="7" fill="#FAC334" />
+        <circle cx="110" cy="28" r="9" fill={isDark ? "#FAFAFA" : "#0D9488"} />
+        <circle cx="110" cy="84" r="9" fill={isDark ? "#A1A1AA" : "#4338CA"} />
+        <circle cx="196" cy="56" r="7" fill={isDark ? "#E4E4E7" : "#FAC334"} />
       </svg>
     );
   }
@@ -233,8 +233,8 @@ function StopDiagramSvg({
           width="86"
           height="26"
           rx="13"
-          fill={isDark ? "#17223B" : "#FFFFFF"}
-          stroke={isDark ? "#2A3B5C" : "#CBD5E1"}
+          fill={isDark ? "#18181B" : "#FFFFFF"}
+          stroke={isDark ? "#3F3F46" : "#CBD5E1"}
           strokeWidth="1.5"
         />
         <rect
@@ -243,7 +243,7 @@ function StopDiagramSvg({
           width="88"
           height="28"
           rx="14"
-          fill={isDark ? "#2563EB" : "#17468C"}
+          fill={isDark ? "#FAFAFA" : "#17468C"}
         />
         <circle cx="46" cy="35" r="3" fill={accent} />
         <circle cx="58" cy="35" r="3" fill={accent} opacity="0.6" />
@@ -263,7 +263,7 @@ function StopDiagramSvg({
         cx="46"
         cy="56"
         r="22"
-        fill={isDark ? "#78350F" : "#FBF3DA"}
+        fill={isDark ? "#18181B" : "#FBF3DA"}
         stroke={accent}
         strokeWidth="2.5"
       />
@@ -274,12 +274,12 @@ function StopDiagramSvg({
         strokeWidth="2.5"
         strokeLinecap="round"
       />
-      <rect x="86" y="20" width="32" height="32" rx="7" fill={isDark ? "#1E3A8A" : "#EAF1FC"} />
-      <rect x="124" y="20" width="32" height="32" rx="7" fill={isDark ? "#134E4A" : "#CCFBF1"} />
-      <rect x="162" y="20" width="32" height="32" rx="7" fill={isDark ? "#78350F" : "#FBF3DA"} />
-      <rect x="86" y="58" width="32" height="32" rx="7" fill={isDark ? "#312E81" : "#E0E7FF"} />
-      <rect x="124" y="58" width="32" height="32" rx="7" fill={isDark ? "#0C4A6E" : "#E8F5FC"} />
-      <rect x="162" y="58" width="32" height="32" rx="7" fill={isDark ? "#4C1D95" : "#F3EEFF"} />
+      <rect x="86" y="20" width="32" height="32" rx="7" fill={isDark ? "#27272A" : "#EAF1FC"} />
+      <rect x="124" y="20" width="32" height="32" rx="7" fill={isDark ? "#3F3F46" : "#CCFBF1"} />
+      <rect x="162" y="20" width="32" height="32" rx="7" fill={isDark ? "#27272A" : "#FBF3DA"} />
+      <rect x="86" y="58" width="32" height="32" rx="7" fill={isDark ? "#1F1F23" : "#E0E7FF"} />
+      <rect x="124" y="58" width="32" height="32" rx="7" fill={isDark ? "#27272A" : "#E8F5FC"} />
+      <rect x="162" y="58" width="32" height="32" rx="7" fill={isDark ? "#3F3F46" : "#F3EEFF"} />
     </svg>
   );
 }
@@ -607,32 +607,32 @@ export function JourneySection() {
   const stops = [
     {
       key: "calendar" as const,
-      accent: isDark ? "#60A5FA" : "#17468C",
-      tint: isDark ? "rgba(37, 99, 235, 0.24)" : "#EAF1FC",
+      accent: isDark ? "#FAFAFA" : "#17468C",
+      tint: isDark ? "rgba(255, 255, 255, 0.08)" : "#EAF1FC",
       data: t.welcome.journey.stops.calendar,
     },
     {
       key: "communities" as const,
-      accent: isDark ? "#2DD4BF" : "#0F766E",
-      tint: isDark ? "rgba(13, 148, 136, 0.24)" : "#E6F6F4",
+      accent: isDark ? "#E4E4E7" : "#0F766E",
+      tint: isDark ? "rgba(255, 255, 255, 0.08)" : "#E6F6F4",
       data: t.welcome.journey.stops.communities,
     },
     {
       key: "connect" as const,
-      accent: isDark ? "#A78BFA" : "#6D28D9",
-      tint: isDark ? "rgba(109, 40, 217, 0.26)" : "#F3EEFF",
+      accent: isDark ? "#D4D4D8" : "#6D28D9",
+      tint: isDark ? "rgba(255, 255, 255, 0.08)" : "#F3EEFF",
       data: t.welcome.journey.stops.connect,
     },
     {
       key: "chat" as const,
-      accent: isDark ? "#38BDF8" : "#0369A1",
-      tint: isDark ? "rgba(2, 132, 199, 0.24)" : "#E8F5FC",
+      accent: isDark ? "#E4E4E7" : "#0369A1",
+      tint: isDark ? "rgba(255, 255, 255, 0.08)" : "#E8F5FC",
       data: t.welcome.journey.stops.chat,
     },
     {
       key: "profile" as const,
-      accent: isDark ? "#FAC334" : "#A5812D",
-      tint: isDark ? "rgba(245, 158, 11, 0.2)" : "#FBF3DA",
+      accent: isDark ? "#FAFAFA" : "#A5812D",
+      tint: isDark ? "rgba(255, 255, 255, 0.08)" : "#FBF3DA",
       data: t.welcome.journey.stops.profile,
     },
   ];
@@ -644,8 +644,14 @@ export function JourneySection() {
       data-testid="welcome-beat-journey"
       className="welcome-blueprint-grid relative w-full overflow-x-clip pb-16 sm:pb-24"
     >
+      {/* Soft top-edge canvas fade so Hero's clean backdrop eases into Explore's flat grid */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-[#F8FAFC] via-[#F8FAFC]/65 to-transparent dark:from-[#09090B] dark:via-[#09090B]/65"
+      />
+
       {/* Beat 2 Particle Dissolve Transition Canvas */}
-      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+      <div className="relative z-10 mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <canvas
           ref={ribbonCanvasRef}
           aria-hidden="true"
@@ -657,27 +663,27 @@ export function JourneySection() {
       {/* Full-Bleed Pinned 3D Stage (Desktop >= 768px) / Clean Vertical Timeline (Mobile < 768px) */}
       <div
         ref={pinContainerRef}
-        className="w-full overflow-hidden pt-6 md:flex md:min-h-[calc(100svh-4rem)] md:flex-col md:justify-center md:py-8"
+        className="relative z-10 w-full overflow-hidden pt-6 md:flex md:min-h-[calc(100svh-4rem)] md:flex-col md:justify-center md:py-8"
       >
         {/* Bounded Section Header + Sleek Step Progress Indicator (01 / 05) */}
         <div className="mx-auto mb-8 flex w-full max-w-6xl flex-col justify-between gap-4 px-4 sm:px-6 md:mb-10 md:flex-row md:items-end lg:px-8">
           <div className="max-w-2xl">
-            <h2 className="text-balance text-2xl font-bold tracking-[-0.025em] text-[#0B1F3A] dark:text-slate-100 sm:text-3xl lg:text-4xl">
+            <h2 className="text-balance text-2xl font-bold tracking-[-0.025em] text-[#0B1F3A] dark:text-[#FAFAFA] sm:text-3xl lg:text-4xl">
               {t.welcome.journey.heading}
             </h2>
-            <p className="mt-2.5 text-sm leading-relaxed text-slate-600 dark:text-slate-400 sm:text-base">
+            <p className="mt-2.5 text-sm leading-relaxed text-slate-600 dark:text-zinc-400 sm:text-base">
               {t.welcome.journey.subheading}
             </p>
           </div>
 
           {/* Step Progress Indicator (Desktop) */}
           <div className="hidden shrink-0 flex-col items-end gap-1.5 md:flex">
-            <div className="flex items-center gap-2 rounded-full border border-slate-200/90 bg-white/95 px-4 shadow-xs backdrop-blur-xs dark:border-[#1F2E4A] dark:bg-[#0F172A]/95">
+            <div className="flex items-center gap-2 rounded-full border border-slate-200/90 bg-white/95 px-4 shadow-xs backdrop-blur-xs dark:border-white/[0.09] dark:bg-[#121216]/95">
               <span
                 data-testid="journey-step-counter"
-                className="pr-1 text-xs font-bold tracking-wider tabular-nums text-[#0B1F3A] dark:text-slate-100"
+                className="pr-1 text-xs font-bold tracking-wider tabular-nums text-[#0B1F3A] dark:text-[#FAFAFA]"
               >
-                0{activeStep + 1} <span className="text-slate-400 dark:text-slate-500">/ 05</span>
+                0{activeStep + 1} <span className="text-slate-400 dark:text-zinc-500">/ 05</span>
               </span>
               <div className="flex items-center">
                 {stops.map((stop, idx) => {
@@ -701,7 +707,7 @@ export function JourneySection() {
                           backgroundColor: isPassed
                             ? stop.accent
                             : isDark
-                              ? "#334155"
+                              ? "#3F3F46"
                               : "#CBD5E1",
                         }}
                       />
@@ -710,7 +716,7 @@ export function JourneySection() {
                 })}
               </div>
             </div>
-            <p className="text-[11px] font-semibold text-brand-blue dark:text-[#60A5FA]">
+            <p className="text-[11px] font-semibold text-brand-blue dark:text-zinc-400">
               {t.welcome.journey.scrollHint} →
             </p>
           </div>
@@ -739,7 +745,7 @@ export function JourneySection() {
                     className="journey-3d-card relative z-10 w-full md:w-[360px] md:shrink-0 lg:w-[390px]"
                   >
                     <div
-                      className="journey-3d-hover-layer relative flex h-full flex-col justify-between gap-4 rounded-2xl border border-slate-200/90 bg-white p-5 dark:border-[#1F2E4A] dark:bg-[#0F172A] md:p-6"
+                      className="journey-3d-hover-layer relative flex h-full flex-col justify-between gap-4 rounded-[22px] border border-slate-200/90 bg-white p-5 dark:border-white/[0.08] dark:bg-[#121216] md:p-6"
                       style={{
                         borderTopWidth: "3px",
                         borderTopColor: stop.accent,
@@ -765,7 +771,7 @@ export function JourneySection() {
                         </div>
 
                         {/* Floating 3D-elevated vector illustration */}
-                        <div className="journey-3d-float-svg rounded-xl bg-slate-50/70 p-2 ring-1 ring-slate-100 dark:bg-[#131D33] dark:ring-[#1F2E4A]">
+                        <div className="journey-3d-float-svg rounded-[12px] bg-slate-50/70 p-2 ring-1 ring-slate-100 dark:bg-[#18181B] dark:ring-white/[0.06]">
                           <StopDiagramSvg
                             kind={stop.key}
                             accent={stop.accent}
@@ -774,10 +780,10 @@ export function JourneySection() {
                         </div>
 
                         <div className="space-y-1.5">
-                          <h3 className="text-lg font-bold tracking-tight text-[#0B1F3A] dark:text-slate-100 sm:text-xl">
+                          <h3 className="text-lg font-bold tracking-tight text-[#0B1F3A] dark:text-[#FAFAFA] sm:text-xl">
                             {stop.data.title}
                           </h3>
-                          <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+                          <p className="text-sm leading-relaxed text-slate-600 dark:text-zinc-400">
                             {stop.data.description}
                           </p>
                         </div>
@@ -828,7 +834,7 @@ export function JourneySection() {
                           {/* Subtle blueprint guide line */}
                           <path
                             d={CONNECTOR_CURVE}
-                            stroke={isDark ? "#334155" : "#CBD5E1"}
+                            stroke={isDark ? "#3F3F46" : "#CBD5E1"}
                             strokeWidth="2"
                             strokeDasharray="5 5"
                             opacity="0.55"
@@ -850,7 +856,7 @@ export function JourneySection() {
                             cx="10"
                             cy="44"
                             r="5.5"
-                            fill={isDark ? "#0F172A" : "#FFFFFF"}
+                            fill={isDark ? "#121216" : "#FFFFFF"}
                             stroke={stop.accent}
                             strokeWidth="3"
                           />
@@ -863,7 +869,7 @@ export function JourneySection() {
                             cx="130"
                             cy="44"
                             r="5.5"
-                            fill={isDark ? "#0F172A" : "#FFFFFF"}
+                            fill={isDark ? "#121216" : "#FFFFFF"}
                             stroke={nextStop.accent}
                             strokeWidth="3"
                           />
@@ -876,7 +882,7 @@ export function JourneySection() {
                             cx="10"
                             cy="44"
                             r="6.5"
-                            fill="#FAC334"
+                            fill={isDark ? "#FAFAFA" : "#FAC334"}
                             stroke={nextStop.accent}
                             strokeWidth="2.5"
                           />

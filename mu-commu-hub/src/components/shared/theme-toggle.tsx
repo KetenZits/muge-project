@@ -45,7 +45,7 @@ export function ThemeToggle({
         aria-label={t.theme.appearanceTitle}
         data-testid={testId ?? "theme-segmented-control"}
         className={cn(
-          "grid grid-cols-3 gap-1.5 rounded-xl border border-border-subtle bg-[#F8FAFC] p-1 dark:border-[#1F2E4A] dark:bg-[#0B1222]",
+          "grid grid-cols-3 gap-1.5 rounded-[12px] border border-border-subtle bg-[#F8FAFC] p-1 dark:border-white/[0.08] dark:bg-[#18181B]",
           className,
         )}
       >
@@ -60,10 +60,10 @@ export function ThemeToggle({
               data-testid={`theme-option-${opt.value}`}
               onClick={() => setTheme(opt.value)}
               className={cn(
-                "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition-colors",
+                "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-[8px] px-2.5 text-xs font-semibold transition-colors",
                 active
-                  ? "bg-[#17468C] text-white shadow-2xs dark:bg-[#2563EB]"
-                  : "text-slate-600 hover:bg-white hover:text-slate-900 dark:text-slate-400 dark:hover:bg-[#17223B] dark:hover:text-slate-100",
+                  ? "bg-[#17468C] text-white shadow-2xs dark:bg-white dark:text-zinc-950"
+                  : "text-slate-600 hover:bg-white hover:text-slate-900 dark:text-zinc-400 dark:hover:bg-white/[0.06] dark:hover:text-zinc-100",
               )}
             >
               <Icon className="size-3.5 shrink-0" aria-hidden="true" />
@@ -89,14 +89,14 @@ export function ThemeToggle({
       className={cn(
         "inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl border transition-colors",
         surface === "dark-surface"
-          ? "border-white/15 bg-white/8 text-slate-100 hover:bg-white/15"
-          : "border-[#E2E8F0] bg-white text-slate-700 hover:border-[#17468C]/35 hover:bg-[#EEF4FC] hover:text-[#17468C] dark:border-[#1F2E4A] dark:bg-[#0F172A] dark:text-slate-200 dark:hover:border-[#3B82F6]/45 dark:hover:bg-[#17223B] dark:hover:text-[#93C5FD]",
+          ? "border-white/15 bg-white/8 text-zinc-100 hover:bg-white/15"
+          : "border-[#E2E8F0] bg-white text-slate-700 hover:border-[#17468C]/35 hover:bg-[#EEF4FC] hover:text-[#17468C] dark:border-white/[0.09] dark:bg-[#141418] dark:text-zinc-200 dark:hover:border-white/20 dark:hover:bg-[#1E1E24] dark:hover:text-white",
         className,
       )}
     >
       {isDark ? (
         <Sun
-          className="size-4.5 shrink-0 text-[#FAC334] transition-transform duration-200 motion-reduce:transition-none"
+          className="size-4.5 shrink-0 text-zinc-100 transition-transform duration-200 motion-reduce:transition-none"
           aria-hidden="true"
         />
       ) : (

@@ -42,7 +42,7 @@ export function OnboardingStepper({
               "inline-flex min-h-11 items-center gap-2 rounded-xl px-2 py-1.5 text-left transition-colors motion-reduce:transition-none",
               step === 1
                 ? "text-ink"
-                : "text-muted-ink hover:bg-white/80 hover:text-ink dark:hover:bg-[#17223B]/80",
+                : "text-muted-ink hover:bg-white/80 hover:text-ink dark:hover:bg-white/[0.06]",
             )}
           >
             <span
@@ -50,7 +50,7 @@ export function OnboardingStepper({
                 "flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-bold tabular-nums transition-colors motion-reduce:transition-none",
                 step1Done
                   ? "bg-emerald-600 text-white"
-                  : "bg-brand-blue text-white shadow-2xs",
+                  : "bg-brand-blue text-white shadow-2xs dark:bg-white dark:text-zinc-950",
               )}
             >
               {step1Done ? (
@@ -64,7 +64,7 @@ export function OnboardingStepper({
                 "truncate text-xs font-semibold sm:text-[13px]",
                 step === 1
                   ? "text-ink"
-                  : "text-emerald-800 dark:text-emerald-300",
+                  : "text-emerald-800 dark:text-emerald-400",
               )}
             >
               {t.onboarding.stepperStep1}
@@ -74,10 +74,10 @@ export function OnboardingStepper({
 
         {/* Connecting Progress Line */}
         <li aria-hidden="true" className="flex shrink-0 items-center">
-          <div className="h-[2px] w-6 overflow-hidden rounded-full bg-[#D8E1EC] dark:bg-[#1F2E4A] sm:w-10">
+          <div className="h-[2px] w-6 overflow-hidden rounded-full bg-[#D8E1EC] dark:bg-white/[0.10] sm:w-10">
             <div
               className={cn(
-                "h-full rounded-full bg-brand-blue transition-[width] duration-300 ease-out motion-reduce:transition-none",
+                "h-full rounded-full bg-brand-blue transition-[width] duration-300 ease-out dark:bg-white motion-reduce:transition-none",
                 step === 2 ? "w-full" : "w-0",
               )}
             />
@@ -95,15 +95,15 @@ export function OnboardingStepper({
               "inline-flex min-h-11 items-center gap-2 rounded-xl px-2 py-1.5 text-left transition-colors motion-reduce:transition-none",
               step === 2
                 ? "text-ink"
-                : "text-muted-ink hover:bg-white/80 hover:text-ink dark:hover:bg-[#17223B]/80",
+                : "text-muted-ink hover:bg-white/80 hover:text-ink dark:hover:bg-white/[0.06]",
             )}
           >
             <span
               className={cn(
                 "flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-bold tabular-nums transition-colors motion-reduce:transition-none",
                 step === 2
-                  ? "bg-brand-blue text-white shadow-2xs"
-                  : "border border-[#D8E1EC] bg-white text-muted-ink dark:border-[#1F2E4A] dark:bg-[#17223B]",
+                  ? "bg-brand-blue text-white shadow-2xs dark:bg-white dark:text-zinc-950"
+                  : "border border-[#D8E1EC] bg-white text-muted-ink dark:border-white/[0.10] dark:bg-[#18181B]",
               )}
             >
               2

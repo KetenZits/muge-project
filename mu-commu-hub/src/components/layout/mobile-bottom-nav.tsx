@@ -26,7 +26,7 @@ export function MobileBottomNav() {
   return (
     <nav
       aria-label="Mobile navigation"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-border-subtle bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md dark:bg-[#0F172A]/95 lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-border-subtle bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md dark:bg-[#0D0D10]/95 lg:hidden"
     >
       <ul className="mx-auto grid max-w-xl grid-cols-5 px-1 py-1">
         {CORE_NAV_ITEMS.map((item) => {
@@ -73,7 +73,7 @@ export function MobileBottomNav() {
                   {showUnread && (
                     <span
                       data-testid="mobile-nav-unread-badge"
-                      className="absolute -top-1 -right-0.5 inline-flex h-[16px] min-w-[16px] items-center justify-center rounded-full bg-[var(--accent-messages)] px-1 text-[10px] font-bold leading-none tabular-nums text-white ring-2 ring-white dark:ring-[#0F172A]"
+                      className="absolute -top-1 -right-0.5 inline-flex h-[16px] min-w-[16px] items-center justify-center rounded-full bg-[var(--accent-messages)] px-1 text-[10px] font-bold leading-none tabular-nums text-white ring-2 ring-white dark:bg-white dark:text-zinc-950 dark:ring-[#0D0D10]"
                     >
                       {unreadBadgeText}
                     </span>

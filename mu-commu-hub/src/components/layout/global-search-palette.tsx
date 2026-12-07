@@ -92,7 +92,7 @@ const EMPTY_RESULTS: SearchResultsState = {
 };
 
 const ITEM_CLASS =
-  "flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-xl px-3 py-2 text-sm text-ink transition-colors aria-selected:bg-brand-blue-tint aria-selected:text-brand-blue data-[selected=true]:bg-brand-blue-tint data-[selected=true]:text-brand-blue dark:aria-selected:text-[#93C5FD] dark:data-[selected=true]:text-[#93C5FD]";
+  "flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-[10px] px-3 py-2 text-sm text-ink transition-colors aria-selected:bg-brand-blue-tint aria-selected:text-brand-blue data-[selected=true]:bg-brand-blue-tint data-[selected=true]:text-brand-blue dark:aria-selected:bg-white/[0.09] dark:aria-selected:text-white dark:data-[selected=true]:bg-white/[0.09] dark:data-[selected=true]:text-white";
 
 const GROUP_CLASS =
   "[&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:pt-3 [&_[cmdk-group-heading]]:pb-1.5 [&_[cmdk-group-heading]]:text-[11px] [&_[cmdk-group-heading]]:font-bold [&_[cmdk-group-heading]]:tracking-wide [&_[cmdk-group-heading]]:text-muted-ink";
@@ -433,7 +433,7 @@ function GlobalSearchPaletteBody({ onClose }: { onClose: () => void }) {
                 <span className="flex min-w-0 items-center gap-2.5">
                   {resolvedTheme === "dark" ? (
                     <Sun
-                      className="size-4 shrink-0 text-[#FAC334]"
+                      className="size-4 shrink-0 text-zinc-200"
                       aria-hidden="true"
                     />
                   ) : (
@@ -733,7 +733,7 @@ function GlobalSearchPaletteBody({ onClose }: { onClose: () => void }) {
             {t.searchPalette.hintClose}
           </span>
         </div>
-        <span className="font-semibold text-brand-blue dark:text-[#60A5FA]">
+        <span className="font-semibold text-brand-blue dark:text-[#FAFAFA]">
           MU Connect
         </span>
       </div>
@@ -751,7 +751,7 @@ export function GlobalSearchPalette() {
       <DialogContent
         showCloseButton={false}
         data-testid="search-palette"
-        className="w-[calc(100%-1.5rem)] max-w-xl gap-0 overflow-hidden rounded-card border border-border-subtle bg-surface-card p-0 shadow-2xl sm:max-w-xl"
+        className="w-[calc(100%-1.5rem)] max-w-xl gap-0 overflow-hidden rounded-[18px] border border-border-subtle bg-surface-card p-0 shadow-2xl sm:max-w-xl"
       >
         <DialogHeader className="sr-only">
           <DialogTitle>{t.searchPalette.title}</DialogTitle>

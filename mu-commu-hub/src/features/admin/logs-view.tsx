@@ -27,6 +27,7 @@ import type {
   UserProfile,
 } from "@/types";
 import { LogDetailDrawer } from "./components/log-detail-drawer";
+import { BentoCard } from "./components/ops-motion";
 import { formatIsoCompact, getInitials, triggerFileDownload } from "./utils";
 
 const PAGE_SIZE = 25;
@@ -60,7 +61,7 @@ const ALL_CATEGORIES: readonly AuditCategory[] = [
 const ALL_SEVERITIES: readonly AuditSeverity[] = ["info", "warn", "critical"];
 
 const INPUT_CLASS =
-  "h-11 w-full rounded-xl border border-zinc-200 bg-zinc-50 text-sm text-zinc-950 placeholder:text-zinc-400 transition-colors focus:border-zinc-900 focus:bg-white focus:outline-none dark:border-white/[0.08] dark:bg-[#18181D] dark:text-[#FAFAFA] dark:placeholder:text-zinc-500 dark:focus:border-white/25 dark:focus:bg-[#1F1F26]";
+  "h-11 w-full rounded-[8px] border border-zinc-200 bg-zinc-50 text-sm text-zinc-950 placeholder:text-zinc-400 transition-colors focus:border-zinc-900 focus:bg-white focus:outline-none dark:border-white/[0.08] dark:bg-[#18181D] dark:text-[#FAFAFA] dark:placeholder:text-zinc-500 dark:focus:border-white/25 dark:focus:bg-[#1F1F26]";
 
 function severityPillClass(severity: AuditSeverity): string {
   if (severity === "critical") {
@@ -273,7 +274,7 @@ export function AdminLogsView() {
             data-testid="logs-refresh-btn"
             onClick={handleRefresh}
             aria-label={t.admin.refreshData}
-            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-zinc-200/90 bg-white px-3 text-xs font-semibold text-zinc-700 transition-colors hover:bg-zinc-100 dark:border-white/[0.09] dark:bg-[#141419] dark:text-zinc-200 dark:hover:bg-[#1C1C23]"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-[10px] border border-zinc-200/90 bg-white px-3 text-xs font-semibold text-zinc-700 transition-colors hover:bg-zinc-100 dark:border-white/[0.09] dark:bg-[#141419] dark:text-zinc-200 dark:hover:bg-[#1C1C23]"
           >
             <RefreshCw
               className={cn(
@@ -291,10 +292,10 @@ export function AdminLogsView() {
             onClick={() => {
               void handleExport("json");
             }}
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-zinc-200/90 bg-white px-3.5 text-xs font-semibold text-zinc-800 transition-colors hover:bg-zinc-100 disabled:opacity-55 dark:border-white/[0.09] dark:bg-[#141419] dark:text-zinc-200 dark:hover:bg-[#1C1C23]"
+            className="inline-flex min-h-11 items-center gap-2 rounded-[10px] border border-zinc-200/90 bg-white px-3.5 text-xs font-semibold text-zinc-800 transition-colors hover:bg-zinc-100 disabled:opacity-55 dark:border-white/[0.09] dark:bg-[#141419] dark:text-zinc-200 dark:hover:bg-[#1C1C23]"
           >
             {exportingKind === "json" ? (
-              <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
+              <LoaderCircle className="size-3.5 animate-spin motion-reduce:animate-none" aria-hidden="true" />
             ) : (
               <Download className="size-3.5 shrink-0" aria-hidden="true" />
             )}
@@ -308,10 +309,10 @@ export function AdminLogsView() {
             onClick={() => {
               void handleExport("csv");
             }}
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-zinc-950 px-4 text-xs font-semibold text-white transition-colors hover:bg-zinc-800 disabled:opacity-55 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
+            className="inline-flex min-h-11 items-center gap-2 rounded-[10px] bg-zinc-950 px-4 text-xs font-semibold text-white transition-colors hover:bg-zinc-800 disabled:opacity-55 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
           >
             {exportingKind === "csv" ? (
-              <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
+              <LoaderCircle className="size-3.5 animate-spin motion-reduce:animate-none" aria-hidden="true" />
             ) : (
               <FileSpreadsheet className="size-3.5 shrink-0" aria-hidden="true" />
             )}
@@ -321,7 +322,13 @@ export function AdminLogsView() {
       </div>
 
       {/* Multi-Facet Carbon Filter Bar */}
-      <div className="ops-card space-y-3 rounded-2xl p-4">
+      <BentoCard
+        as="div"
+        delayIndex={0}
+        outerRadius={20}
+        padPx={16}
+        className="space-y-3 rounded-[20px] p-4"
+      >
         <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2 xl:grid-cols-12">
           <div className="relative md:col-span-2 xl:col-span-3">
             <Search
@@ -426,10 +433,16 @@ export function AdminLogsView() {
             </button>
           </div>
         )}
-      </div>
+      </BentoCard>
 
       {/* Responsive Carbon Table + Stacked Mobile Cards */}
-      <section className="ops-card overflow-hidden rounded-2xl">
+      <BentoCard
+        as="section"
+        delayIndex={1}
+        outerRadius={20}
+        padPx={16}
+        className="overflow-hidden rounded-[20px]"
+      >
         {items.length === 0 ? (
           <div className="flex flex-col items-center justify-center px-6 py-14 text-center">
             <ScrollText
@@ -643,7 +656,7 @@ export function AdminLogsView() {
                   data-testid="logs-prev-page"
                   disabled={pageNum <= 1}
                   onClick={() => setUrlState({ page: String(pageNum - 1) })}
-                  className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-zinc-200/90 bg-white px-3.5 text-xs font-semibold text-zinc-800 transition-colors hover:bg-zinc-100 disabled:opacity-40 dark:border-white/[0.09] dark:bg-[#18181D] dark:text-zinc-200 dark:hover:bg-[#1F1F26]"
+                  className="inline-flex min-h-11 items-center gap-1 rounded-[8px] border border-zinc-200/90 bg-white px-3.5 text-xs font-semibold text-zinc-800 transition-colors hover:bg-zinc-100 disabled:opacity-40 dark:border-white/[0.09] dark:bg-[#18181D] dark:text-zinc-200 dark:hover:bg-[#1F1F26]"
                 >
                   <ChevronLeft className="size-4" aria-hidden="true" />
                   <span>{t.admin.logs.prevPage}</span>
@@ -653,7 +666,7 @@ export function AdminLogsView() {
                   data-testid="logs-next-page"
                   disabled={!hasMore}
                   onClick={() => setUrlState({ page: String(pageNum + 1) })}
-                  className="inline-flex min-h-11 items-center gap-1 rounded-xl border border-zinc-200/90 bg-white px-3.5 text-xs font-semibold text-zinc-800 transition-colors hover:bg-zinc-100 disabled:opacity-40 dark:border-white/[0.09] dark:bg-[#18181D] dark:text-zinc-200 dark:hover:bg-[#1F1F26]"
+                  className="inline-flex min-h-11 items-center gap-1 rounded-[8px] border border-zinc-200/90 bg-white px-3.5 text-xs font-semibold text-zinc-800 transition-colors hover:bg-zinc-100 disabled:opacity-40 dark:border-white/[0.09] dark:bg-[#18181D] dark:text-zinc-200 dark:hover:bg-[#1F1F26]"
                 >
                   <span>{t.admin.logs.nextPage}</span>
                   <ChevronRight className="size-4" aria-hidden="true" />
@@ -662,7 +675,7 @@ export function AdminLogsView() {
             </div>
           </>
         )}
-      </section>
+      </BentoCard>
 
       <LogDetailDrawer
         log={activeLog}

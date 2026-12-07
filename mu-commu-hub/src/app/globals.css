@@ -120,93 +120,93 @@
 }
 
 /* ============================================================================
- * Mahidol Midnight Dark Mode Palette (`html.dark`)
- * Deep navy-slate canvas (#070D19), sculpted slate surfaces (#0F172A / #131D33),
- * luminous Mahidol blue (#2563EB / #60A5FA) & gold (#FAC334) accents.
+ * Pure Obsidian Monochrome Dark Mode Palette (`html.dark`)
+ * True neutral near-black canvas (#09090B), carbon surfaces (#111114 / #18181B),
+ * crisp monochrome white (#FAFAFA) typography & primary controls.
  * ============================================================================ */
 html.dark {
   color-scheme: dark;
 
-  --brand-blue: #2563eb;
-  --brand-blue-hover: #1d4ed8;
-  --brand-blue-tint: rgba(23, 70, 140, 0.32);
-  --brand-gold: #fac334;
-  --brand-gold-text: #fcd34d;
-  --brand-gold-tint: rgba(245, 158, 11, 0.16);
-  --brand-yellow: #fac334;
+  --brand-blue: #fafafa;
+  --brand-blue-hover: #e4e4e7;
+  --brand-blue-tint: rgba(255, 255, 255, 0.08);
+  --brand-gold: #e4e4e7;
+  --brand-gold-text: #fafafa;
+  --brand-gold-tint: rgba(255, 255, 255, 0.08);
+  --brand-yellow: #ffffff;
 
-  --canvas: #070d19;
-  --surface-card: #0f172a;
-  --surface-elevated: #131d33;
-  --surface-soft: #17223b;
-  --border-subtle: #1f2e4a;
-  --input-border: #2a3b5c;
-  --text-primary: #f1f5f9;
-  --text-muted: #94a3b8;
-  --grid-line: rgba(96, 165, 250, 0.12);
-  --scrollbar-thumb: #334155;
+  --canvas: #09090b;
+  --surface-card: #111114;
+  --surface-elevated: #141418;
+  --surface-soft: #18181b;
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --input-border: rgba(255, 255, 255, 0.12);
+  --text-primary: #fafafa;
+  --text-muted: #a1a1aa;
+  --grid-line: rgba(255, 255, 255, 0.055);
+  --scrollbar-thumb: #27272a;
 
-  /* Dual-Mode Semantic Tokens (Dark) */
-  --mode-casual: #0f766e;
-  --mode-casual-tint: rgba(19, 78, 74, 0.58);
-  --mode-casual-border: rgba(45, 212, 191, 0.36);
-  --mode-casual-text: #5eead4;
+  /* Dual-Mode Semantic Tokens (Dark — refined dark matte pills) */
+  --mode-casual: #10b981;
+  --mode-casual-tint: #18181b;
+  --mode-casual-border: rgba(255, 255, 255, 0.1);
+  --mode-casual-text: #e4e4e7;
 
-  --mode-serious: #4f46e5;
-  --mode-serious-tint: rgba(49, 46, 129, 0.58);
-  --mode-serious-border: rgba(129, 140, 248, 0.38);
-  --mode-serious-text: #c7d2fe;
+  --mode-serious: #a1a1aa;
+  --mode-serious-tint: #18181b;
+  --mode-serious-border: rgba(255, 255, 255, 0.1);
+  --mode-serious-text: #e4e4e7;
 
-  /* 5 Core Section Accents (Dark — solid fills keep >= 4.5:1 with #FFFFFF) */
-  --accent-home: #2563eb;
-  --tint-home: rgba(37, 99, 235, 0.22);
-  --accent-home-text: #93c5fd;
+  /* 5 Core Section Accents (Dark — true monochrome elevation) */
+  --accent-home: #fafafa;
+  --tint-home: rgba(255, 255, 255, 0.08);
+  --accent-home-text: #fafafa;
 
-  --accent-communities: #0f766e;
-  --tint-communities: rgba(13, 148, 136, 0.22);
-  --accent-communities-text: #5eead4;
+  --accent-communities: #fafafa;
+  --tint-communities: rgba(255, 255, 255, 0.08);
+  --accent-communities-text: #fafafa;
 
-  --accent-connect: #7c3aed;
-  --tint-connect: rgba(109, 40, 217, 0.25);
-  --accent-connect-text: #c4b5fd;
+  --accent-connect: #fafafa;
+  --tint-connect: rgba(255, 255, 255, 0.08);
+  --accent-connect-text: #fafafa;
 
-  --accent-messages: #0369a1;
-  --tint-messages: rgba(2, 132, 199, 0.22);
-  --accent-messages-text: #7dd3fc;
+  --accent-messages: #fafafa;
+  --tint-messages: rgba(255, 255, 255, 0.08);
+  --accent-messages-text: #fafafa;
 
-  --accent-profile: #b45309;
-  --tint-profile: rgba(245, 158, 11, 0.18);
-  --accent-profile-text: #fcd34d;
+  --accent-profile: #fafafa;
+  --tint-profile: rgba(255, 255, 255, 0.08);
+  --accent-profile-text: #fafafa;
 
-  /* shadcn/ui semantic bridge (Dark) */
+  /* shadcn/ui semantic bridge (Dark — pure monochrome) */
   --background: var(--canvas);
   --foreground: var(--text-primary);
   --card: var(--surface-card);
   --card-foreground: var(--text-primary);
   --popover: var(--surface-elevated);
   --popover-foreground: var(--text-primary);
-  --primary: #2563eb;
-  --primary-foreground: #ffffff;
-  --secondary: #17223b;
+  --primary: #ffffff;
+  --primary-foreground: #09090b;
+  --secondary: #18181b;
   --secondary-foreground: var(--text-primary);
-  --muted: #17223b;
+  --muted: #18181b;
   --muted-foreground: var(--text-muted);
-  --accent: rgba(37, 99, 235, 0.22);
-  --accent-foreground: #93c5fd;
-  --destructive: #ef4444;
+  --accent: rgba(255, 255, 255, 0.08);
+  --accent-foreground: #fafafa;
+  --destructive: #f43f5e;
   --border: var(--border-subtle);
   --input: var(--input-border);
-  --ring: #60a5fa;
+  --ring: rgba(255, 255, 255, 0.35);
 
   /* Sidebar tokens (Dark) */
-  --sidebar: #0b1222;
-  --sidebar-foreground: #94a3b8;
-  --sidebar-primary: #2563eb;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: rgba(37, 99, 235, 0.22);
-  --sidebar-accent-foreground: #93c5fd;
-  --sidebar-border: #1f2e4a;
-  --sidebar-ring: #60a5fa;
+  --sidebar: #0d0d10;
+  --sidebar-foreground: #a1a1aa;
+  --sidebar-primary: #ffffff;
+  --sidebar-primary-foreground: #09090b;
+  --sidebar-accent: rgba(255, 255, 255, 0.09);
+  --sidebar-accent-foreground: #fafafa;
+  --sidebar-border: rgba(255, 255, 255, 0.08);
+  --sidebar-ring: rgba(255, 255, 255, 0.35);
 }
 
 @theme inline {
@@ -387,17 +387,22 @@ html.dark {
     color: var(--text-muted);
   }
 
+  html.dark input,
+  html.dark textarea {
+    caret-color: #fafafa;
+  }
+
   ::selection {
     background-color: rgba(250, 195, 52, 0.45);
     color: var(--text-primary);
   }
 
   html.dark ::selection {
-    background-color: rgba(250, 195, 52, 0.28);
-    color: #f8fafc;
+    background-color: rgba(255, 255, 255, 0.22);
+    color: #fafafa;
   }
 
-  /* Global accessible focus ring: 3px University Blue outer + subtle yellow inner highlight */
+  /* Global accessible focus ring: University Blue in light, crisp monochrome white in dark */
   :focus-visible {
     outline: 3px solid var(--brand-blue);
     outline-offset: 2px;
@@ -405,9 +410,9 @@ html.dark {
   }
 
   html.dark :focus-visible {
-    outline: 3px solid #60a5fa;
+    outline: 2px solid rgba(255, 255, 255, 0.55);
     outline-offset: 2px;
-    box-shadow: 0 0 0 2px #fac334;
+    box-shadow: none;
   }
 }
 
@@ -627,8 +632,8 @@ html[data-mu-preloader="active"] [data-hero-piece="preview-shell"] {
 }
 
 html.dark[data-mu-preloader="active"] [data-hero-piece="preview-shell"] {
-  border-color: rgba(96, 165, 250, 0.36);
-  background-color: rgba(15, 23, 42, 0.65);
+  border-color: rgba(255, 255, 255, 0.22);
+  background-color: rgba(17, 17, 20, 0.72);
 }
 
 html[data-mu-preloader="active"] [data-hero-piece="preview-topbar"] {
@@ -780,12 +785,187 @@ html.dark .ops-console :focus-visible {
 }
 
 /* ============================================================================
+ * Phase 5.11 — Optical Concentric Border Radius Helpers
+ * Formula: R_inner = max(6px, R_outer - padding)
+ * ============================================================================ */
+
+.concentric-card {
+  --r-outer: 20px;
+  --r-pad: 12px;
+  border-radius: var(--r-outer);
+}
+
+.concentric-inner {
+  border-radius: max(6px, calc(var(--r-outer, 20px) - var(--r-pad, 12px)));
+}
+
+/* ============================================================================
+ * Phase 5.11 — Operations Console Tactile Motion Primitives
+ * ============================================================================ */
+
+@keyframes ops-card-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes ops-bar-rise {
+  from {
+    opacity: 0.25;
+    transform: scaleY(0);
+  }
+  to {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+}
+
+@keyframes ops-tick-pop {
+  from {
+    opacity: 0.15;
+    transform: scaleY(0.55);
+  }
+  to {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+}
+
+@keyframes ops-halo-breathe {
+  0%,
+  100% {
+    opacity: 0.26;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.5;
+    transform: scale(1.22);
+  }
+}
+
+@keyframes ops-vault-shimmer {
+  0% {
+    transform: translateX(-120%);
+  }
+  100% {
+    transform: translateX(120%);
+  }
+}
+
+@keyframes ops-spline-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes ops-area-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.ops-enter {
+  animation: ops-card-enter 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.ops-bar-rise {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: ops-bar-rise 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.ops-tick-pop {
+  transform-origin: center bottom;
+  animation: ops-tick-pop 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.ops-halo-breathe {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ops-halo-breathe 2.6s ease-in-out infinite;
+}
+
+.ops-spline-draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  animation: ops-spline-draw 650ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.ops-area-fade {
+  animation: ops-area-fade 520ms ease-out 120ms both;
+}
+
+.ops-vault-shimmer-bar {
+  animation: ops-vault-shimmer 700ms cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.ops-bento-spotlight {
+  position: relative;
+  overflow: hidden;
+  transition:
+    border-color 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ops-bento-spotlight::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  opacity: 0;
+  background: radial-gradient(
+    280px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(9, 9, 11, 0.03),
+    transparent 65%
+  );
+  transition: opacity 220ms ease-out;
+}
+
+html.dark .ops-bento-spotlight::after {
+  background: radial-gradient(
+    300px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(255, 255, 255, 0.055),
+    transparent 65%
+  );
+}
+
+.ops-bento-spotlight:hover::after {
+  opacity: 1;
+}
+
+.ops-bento-spotlight:hover {
+  border-color: var(--ops-border-strong);
+}
+
+@media (hover: none), (pointer: coarse) {
+  .ops-bento-spotlight::after {
+    display: none;
+  }
+}
+
+/* ============================================================================
  * Reduced Motion Accessibility
  * ============================================================================ */
 
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+
+  .ops-bento-spotlight::after {
+    display: none !important;
   }
 
   *,

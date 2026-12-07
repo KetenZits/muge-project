@@ -47,7 +47,7 @@ export function PillarsSection() {
       subtitle: t.welcome.pillars.casual.subtitle,
       tags: t.welcome.pillars.casual.tags,
       icon: Sparkles,
-      badgeBg: "bg-mode-casual",
+      badgeBg: "bg-mode-casual dark:bg-[#18181B] dark:ring-1 dark:ring-white/15",
       badgeIconClass: "text-white",
     },
     {
@@ -56,7 +56,7 @@ export function PillarsSection() {
       subtitle: t.welcome.pillars.serious.subtitle,
       tags: t.welcome.pillars.serious.tags,
       icon: Target,
-      badgeBg: "bg-mode-serious",
+      badgeBg: "bg-mode-serious dark:bg-[#18181B] dark:ring-1 dark:ring-white/15",
       badgeIconClass: "text-white",
     },
     {
@@ -65,8 +65,8 @@ export function PillarsSection() {
       subtitle: t.welcome.pillars.network.subtitle,
       tags: t.welcome.pillars.network.tags,
       icon: Compass,
-      badgeBg: "bg-brand-yellow",
-      badgeIconClass: "text-[#0B1F3A]",
+      badgeBg: "bg-brand-yellow dark:bg-white",
+      badgeIconClass: "text-[#0B1F3A] dark:text-zinc-950",
     },
   ];
 
@@ -80,18 +80,18 @@ export function PillarsSection() {
       <div className="welcome-navy-grid rounded-t-[32px] px-4 py-16 text-white sm:rounded-t-[48px] sm:px-6 sm:py-24 lg:px-8">
         <div className="mx-auto max-w-5xl">
           <div className="max-w-2xl space-y-3">
-            <p className="text-sm font-semibold text-brand-yellow">
+            <p className="text-sm font-semibold text-brand-yellow dark:text-zinc-400">
               {t.welcome.pillars.leadLabel}
             </p>
             <h2 className="text-balance text-3xl font-bold tracking-[-0.03em] text-white sm:text-4xl lg:text-5xl">
               {t.welcome.pillars.heading}
             </h2>
-            <p className="text-base leading-relaxed text-slate-300 sm:text-lg">
+            <p className="text-base leading-relaxed text-slate-300 dark:text-zinc-400 sm:text-lg">
               {t.welcome.pillars.subheading}
             </p>
           </div>
 
-          <div className="mt-12 divide-y divide-white/15 border-y border-white/15 sm:mt-16">
+          <div className="mt-12 divide-y divide-white/15 border-y border-white/15 dark:divide-white/[0.08] dark:border-white/[0.08] sm:mt-16">
             {pillars.map((pillar) => {
               const Icon = pillar.icon;
               return (

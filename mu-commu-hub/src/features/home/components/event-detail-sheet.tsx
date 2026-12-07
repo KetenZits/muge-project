@@ -94,7 +94,7 @@ function ParticipantRow({ user }: { user: UserProfile }) {
       <span className="flex min-w-0 items-center gap-2.5">
         <Avatar size="sm">
           {avatarSrc && <AvatarImage src={avatarSrc} alt={user.displayName} />}
-          <AvatarFallback className="bg-brand-blue-tint text-[10px] font-semibold text-brand-blue dark:text-[#93C5FD]">
+          <AvatarFallback className="bg-brand-blue-tint text-[10px] font-semibold text-brand-blue dark:bg-white/[0.10] dark:text-zinc-100">
             {getInitials(user.displayName)}
           </AvatarFallback>
         </Avatar>
@@ -296,7 +296,7 @@ export function EventDetailSheet({
             <button
               type="button"
               onClick={onClose}
-              className="inline-flex min-h-11 items-center rounded-xl bg-brand-blue px-4 text-sm font-semibold text-white hover:bg-brand-blue-hover"
+              className="inline-flex min-h-11 items-center rounded-[10px] bg-brand-blue px-4 text-sm font-semibold text-white hover:bg-brand-blue-hover dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
             >
               {t.actions.close}
             </button>
@@ -343,10 +343,10 @@ export function EventDetailSheet({
                     className={cn(
                       "rounded-full px-3 py-1 text-xs font-semibold shadow-xs",
                       isEnded
-                        ? "bg-slate-800/90 text-white"
+                        ? "bg-zinc-800/90 text-white"
                         : isFull
                           ? "bg-amber-100 text-amber-900 dark:bg-amber-500/25 dark:text-amber-200"
-                          : "bg-surface-card/95 text-brand-blue dark:text-[#93C5FD]",
+                          : "bg-surface-card/95 text-brand-blue dark:bg-[#111114]/95 dark:text-zinc-100",
                     )}
                   >
                     {event.status === "cancelled"
@@ -385,7 +385,7 @@ export function EventDetailSheet({
                 {/* 2x2 Key Info Grid */}
                 <div className="grid grid-cols-1 gap-3 border-y border-border-subtle py-4 sm:grid-cols-2">
                   <div className="flex items-start gap-3">
-                    <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-brand-blue-tint text-brand-blue dark:text-[#60A5FA]">
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-brand-blue-tint text-brand-blue dark:bg-white/[0.08] dark:text-zinc-200">
                       <CalendarDays className="size-4" aria-hidden="true" />
                     </span>
                     <div className="min-w-0">
@@ -402,7 +402,7 @@ export function EventDetailSheet({
                   </div>
 
                   <div className="flex items-start gap-3">
-                    <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-brand-blue-tint text-brand-blue dark:text-[#60A5FA]">
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-brand-blue-tint text-brand-blue dark:bg-white/[0.08] dark:text-zinc-200">
                       <MapPin className="size-4" aria-hidden="true" />
                     </span>
                     <div className="min-w-0">
@@ -416,7 +416,7 @@ export function EventDetailSheet({
                   </div>
 
                   <div className="flex items-start gap-3">
-                    <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-brand-blue-tint text-brand-blue dark:text-[#60A5FA]">
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-brand-blue-tint text-brand-blue dark:bg-white/[0.08] dark:text-zinc-200">
                       <GraduationCap className="size-4" aria-hidden="true" />
                     </span>
                     <div className="min-w-0">
@@ -432,7 +432,7 @@ export function EventDetailSheet({
                   </div>
 
                   <div className="flex items-start gap-3">
-                    <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-brand-blue-tint text-brand-blue dark:text-[#60A5FA]">
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-brand-blue-tint text-brand-blue dark:bg-white/[0.08] dark:text-zinc-200">
                       <Users className="size-4" aria-hidden="true" />
                     </span>
                     <div className="min-w-0 flex-1 space-y-1.5">
@@ -495,7 +495,7 @@ export function EventDetailSheet({
                                 alt={activeDetail.host.displayName}
                               />
                             )}
-                            <AvatarFallback className="bg-brand-blue-tint font-semibold text-brand-blue dark:text-[#93C5FD]">
+                            <AvatarFallback className="bg-brand-blue-tint font-semibold text-brand-blue dark:bg-white/[0.10] dark:text-zinc-100">
                               {getInitials(activeDetail.host.displayName)}
                             </AvatarFallback>
                           </Avatar>
@@ -592,14 +592,14 @@ export function EventDetailSheet({
                   void onToggleRsvp(event, isGoing ? "cancelled" : "going");
                 }}
                 className={cn(
-                  "inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition-colors",
+                  "inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-[10px] px-4 text-sm font-semibold transition-colors",
                   isEnded
                     ? "border border-border-subtle bg-canvas text-muted-ink opacity-70"
                     : isGoing
-                      ? "border border-brand-blue bg-brand-blue-tint text-brand-blue hover:bg-brand-blue hover:text-white dark:border-[#3B82F6]/60 dark:text-[#93C5FD]"
+                      ? "border border-brand-blue bg-brand-blue-tint text-brand-blue hover:bg-brand-blue hover:text-white dark:border-white/25 dark:bg-white/[0.08] dark:text-white dark:hover:bg-white dark:hover:text-zinc-950"
                       : isFull
                         ? "border border-amber-200 bg-amber-50 text-amber-900 opacity-80 dark:border-amber-500/35 dark:bg-amber-500/15 dark:text-amber-300"
-                        : "bg-brand-blue text-white hover:bg-brand-blue-hover",
+                        : "bg-brand-blue text-white hover:bg-brand-blue-hover dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200",
                 )}
               >
                 {isRsvpBusy ? (
@@ -633,7 +633,7 @@ export function EventDetailSheet({
                   onClick={() => {
                     void handleOpenChat();
                   }}
-                  className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-border-subtle bg-canvas px-3.5 text-sm font-semibold text-ink transition-colors hover:border-brand-blue/35 hover:bg-brand-blue-tint hover:text-brand-blue dark:hover:text-[#93C5FD]"
+                  className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-[10px] border border-border-subtle bg-canvas px-3.5 text-sm font-semibold text-ink transition-colors hover:border-brand-blue/35 hover:bg-brand-blue-tint hover:text-brand-blue dark:bg-[#18181B] dark:hover:border-white/20 dark:hover:bg-[#222227] dark:hover:text-white"
                 >
                   {openingChat ? (
                     <LoaderCircle

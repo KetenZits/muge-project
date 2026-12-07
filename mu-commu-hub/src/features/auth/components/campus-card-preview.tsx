@@ -64,19 +64,19 @@ export function CampusCardPreview({
       data-testid="onboarding-live-preview"
       className="sticky top-8 hidden lg:col-span-4 lg:block"
     >
-      <div className="overflow-hidden rounded-2xl border border-[#E5EBF2] bg-white shadow-[0_12px_40px_-16px_rgba(15,23,42,0.08)] dark:border-[#1F2E4A] dark:bg-[#0F172A] dark:shadow-none">
-        {/* Mahidol Campus Blue Top Band */}
-        <div className="bg-gradient-to-br from-[#17468C] via-[#1C51A1] to-[#0F3672] px-5 pt-4 pb-10 text-white">
+      <div className="overflow-hidden rounded-[24px] border border-[#E5EBF2] bg-white shadow-[0_12px_40px_-16px_rgba(15,23,42,0.08)] dark:border-white/[0.08] dark:bg-[#111114] dark:shadow-none">
+        {/* Campus Top Band */}
+        <div className="bg-gradient-to-br from-[#17468C] via-[#1C51A1] to-[#0F3672] px-5 pt-4 pb-10 text-white dark:border-b dark:border-white/[0.06] dark:from-[#1B1B20] dark:via-[#151519] dark:to-[#0F0F12]">
           <div className="flex items-center gap-2">
             <span
               aria-hidden="true"
-              className="size-2 shrink-0 rounded-full bg-[#FAC334]"
+              className="size-2 shrink-0 rounded-full bg-[#FAC334] dark:bg-white"
             />
             <p className="text-xs font-semibold tracking-tight text-white">
               {t.onboarding.previewTitle}
             </p>
           </div>
-          <p className="mt-0.5 text-[11px] text-blue-100/90">
+          <p className="mt-0.5 text-[11px] text-blue-100/90 dark:text-zinc-400">
             {t.onboarding.previewSubtitle}
           </p>
         </div>
@@ -90,12 +90,12 @@ export function CampusCardPreview({
               <img
                 src={avatarSrc}
                 alt={visibleName}
-                className="size-14 rounded-[14px] border border-white/40 bg-white object-cover ring-4 ring-white shadow-sm dark:border-[#1F2E4A] dark:bg-[#0F172A] dark:ring-[#0F172A]"
+                className="size-14 rounded-[12px] border border-white/40 bg-white object-cover ring-4 ring-white shadow-sm dark:border-white/[0.10] dark:bg-[#111114] dark:ring-[#111114]"
               />
             ) : (
               <div
                 aria-hidden="true"
-                className="flex size-14 items-center justify-center rounded-[14px] bg-gradient-to-br from-[#17468C] to-[#0F3672] text-base font-bold tracking-tight text-white ring-4 ring-white shadow-sm dark:ring-[#0F172A]"
+                className="flex size-14 items-center justify-center rounded-[12px] bg-gradient-to-br from-[#17468C] to-[#0F3672] text-base font-bold tracking-tight text-white ring-4 ring-white shadow-sm dark:from-white dark:to-zinc-200 dark:text-zinc-950 dark:ring-[#111114]"
               >
                 {initials}
               </div>
@@ -120,20 +120,20 @@ export function CampusCardPreview({
           {/* Faculty · Major · Year Metadata Pill */}
           <div
             data-testid="preview-academic-meta"
-            className="mt-3.5 flex items-start gap-2 rounded-[12px] border border-[#E5EBF2] bg-[#F8FAFC] px-3 py-2.5 text-xs leading-relaxed text-ink dark:border-[#1F2E4A] dark:bg-[#17223B]"
+            className="mt-3.5 flex items-start gap-2 rounded-[10px] border border-[#E5EBF2] bg-[#F8FAFC] px-3 py-2.5 text-xs leading-relaxed text-ink dark:border-white/[0.08] dark:bg-[#18181B]"
           >
             <GraduationCap
-              className="mt-0.5 size-4 shrink-0 text-brand-blue dark:text-[#60A5FA]"
+              className="mt-0.5 size-4 shrink-0 text-brand-blue dark:text-zinc-300"
               aria-hidden="true"
             />
             <p className="min-w-0 font-medium text-ink">
               <span>{faculty}</span>
-              <span className="mx-1.5 text-slate-400 dark:text-slate-500">·</span>
+              <span className="mx-1.5 text-slate-400 dark:text-zinc-600">·</span>
               <span className={trimmedMajor ? "text-ink" : "text-muted-ink"}>
                 {visibleMajor}
               </span>
-              <span className="mx-1.5 text-slate-400 dark:text-slate-500">·</span>
-              <span className="font-semibold tabular-nums text-brand-blue dark:text-[#60A5FA]">
+              <span className="mx-1.5 text-slate-400 dark:text-zinc-600">·</span>
+              <span className="font-semibold tabular-nums text-brand-blue dark:text-[#FAFAFA]">
                 {t.onboarding.yearPillPrefix} {year}
               </span>
             </p>
@@ -162,8 +162,8 @@ export function CampusCardPreview({
                       className={cn(
                         "inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold",
                         isCasual
-                          ? "border-[#99F6E4] bg-[#CCFBF1]/70 text-[#115E59] dark:border-teal-500/40 dark:bg-teal-950/65 dark:text-teal-300"
-                          : "border-[#C7D2FE] bg-[#E0E7FF]/75 text-[#312E81] dark:border-indigo-400/40 dark:bg-indigo-950/65 dark:text-indigo-300",
+                          ? "border-[#99F6E4] bg-[#CCFBF1]/70 text-[#115E59] dark:border-white/[0.10] dark:bg-[#18181B] dark:text-zinc-200"
+                          : "border-[#C7D2FE] bg-[#E0E7FF]/75 text-[#312E81] dark:border-white/[0.12] dark:bg-white/[0.08] dark:text-zinc-100",
                       )}
                     >
                       <Icon className="size-3 shrink-0" aria-hidden="true" />
@@ -178,7 +178,7 @@ export function CampusCardPreview({
           {/* Interests & Skills Preview (Prominent on Step 2, Live Throughout) */}
           <div
             className={cn(
-              "mt-4 space-y-3 border-t border-[#E5EBF2] pt-4 transition-opacity dark:border-[#1F2E4A] motion-reduce:transition-none",
+              "mt-4 space-y-3 border-t border-[#E5EBF2] pt-4 transition-opacity dark:border-white/[0.08] motion-reduce:transition-none",
               step === 2 ? "opacity-100" : "opacity-85",
             )}
           >
@@ -205,13 +205,13 @@ export function CampusCardPreview({
                     {visibleInterests.map((tag) => (
                       <span
                         key={tag}
-                        className="inline-flex items-center rounded-full border border-[#A5812D]/30 bg-[#FBF3DA] px-2.5 py-0.5 text-[11px] font-semibold text-[#735714] dark:border-amber-400/35 dark:bg-amber-500/15 dark:text-amber-300"
+                        className="inline-flex items-center rounded-full border border-[#A5812D]/30 bg-[#FBF3DA] px-2.5 py-0.5 text-[11px] font-semibold text-[#735714] dark:border-white/[0.09] dark:bg-[#18181B] dark:text-zinc-300"
                       >
                         {tag}
                       </span>
                     ))}
                     {extraInterests > 0 && (
-                      <span className="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-muted-ink dark:bg-[#17223B]">
+                      <span className="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-muted-ink dark:bg-[#18181B]">
                         +{extraInterests}
                       </span>
                     )}
@@ -243,13 +243,13 @@ export function CampusCardPreview({
                     {visibleSkills.map((tag) => (
                       <span
                         key={tag}
-                        className="inline-flex items-center rounded-full border border-brand-blue/20 bg-brand-blue-tint px-2.5 py-0.5 text-[11px] font-semibold text-brand-blue dark:border-[#3B82F6]/35 dark:text-[#93C5FD]"
+                        className="inline-flex items-center rounded-full border border-brand-blue/20 bg-brand-blue-tint px-2.5 py-0.5 text-[11px] font-semibold text-brand-blue dark:border-white/[0.14] dark:bg-white/[0.08] dark:text-zinc-100"
                       >
                         {tag}
                       </span>
                     ))}
                     {extraSkills > 0 && (
-                      <span className="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-muted-ink dark:bg-[#17223B]">
+                      <span className="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-muted-ink dark:bg-[#18181B]">
                         +{extraSkills}
                       </span>
                     )}
@@ -264,10 +264,10 @@ export function CampusCardPreview({
         <div
           data-testid="preview-status-footer"
           className={cn(
-            "flex items-center gap-2 border-t border-[#E5EBF2] px-5 py-3 text-xs font-medium dark:border-[#1F2E4A]",
+            "flex items-center gap-2 border-t border-[#E5EBF2] px-5 py-3 text-xs font-medium dark:border-white/[0.08]",
             isReady
-              ? "bg-emerald-50/75 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300"
-              : "bg-[#F8FAFC] text-muted-ink dark:bg-[#131D33]",
+              ? "bg-emerald-50/75 text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-300"
+              : "bg-[#F8FAFC] text-muted-ink dark:bg-[#16161B]",
           )}
         >
           {isReady ? (
@@ -278,7 +278,7 @@ export function CampusCardPreview({
           ) : (
             <span
               aria-hidden="true"
-              className="size-2 shrink-0 rounded-full bg-brand-blue dark:bg-[#60A5FA]"
+              className="size-2 shrink-0 rounded-full bg-brand-blue dark:bg-white"
             />
           )}
           <span>

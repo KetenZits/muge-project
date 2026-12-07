@@ -38,7 +38,7 @@ export default function AppRouteError({
         <button
           type="button"
           onClick={reset}
-          className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand-blue px-4 text-sm font-semibold text-white transition-colors hover:bg-brand-blue-hover"
+          className="inline-flex min-h-11 items-center gap-2 rounded-[10px] bg-brand-blue px-4 text-sm font-semibold text-white transition-colors hover:bg-brand-blue-hover dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
         >
           <RotateCcw className="size-4" aria-hidden="true" />
           <span>{t.errorBoundary.tryAgain}</span>

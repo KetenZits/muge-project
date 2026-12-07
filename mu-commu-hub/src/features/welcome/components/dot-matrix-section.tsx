@@ -21,7 +21,7 @@ interface MatrixParticle {
 }
 
 const BURST_COLORS_LIGHT = ["#17468C", "#0D9488", "#FAC334", "#4338CA", "#0369A1"];
-const BURST_COLORS_DARK = ["#60A5FA", "#2DD4BF", "#FAC334", "#818CF8", "#38BDF8"];
+const BURST_COLORS_DARK = ["#FAFAFA", "#E4E4E7", "#A1A1AA", "#D4D4D8", "#71717A"];
 
 /**
  * Generates ~340 deterministic particles forming a razor-sharp geometric
@@ -128,12 +128,14 @@ export function DotMatrixSection() {
       const scale = Math.min(width * 0.34, height * 0.37);
       const p = Math.max(0, Math.min(1, progress));
 
-      // Phase 1 (0.00 - 0.20): Single glowing University Blue dot scales up
+      // Phase 1 (0.00 - 0.20): Single glowing dot scales up
       if (p < 0.2) {
         const local = easeOutCubic(p / 0.2);
         const r = 8 + local * 18;
         ctx.beginPath();
-        ctx.fillStyle = "rgba(250, 195, 52, 0.28)";
+        ctx.fillStyle = isDark
+          ? "rgba(255, 255, 255, 0.22)"
+          : "rgba(250, 195, 52, 0.28)";
         ctx.arc(cx, cy, r * 1.9, 0, Math.PI * 2);
         ctx.fill();
 
@@ -166,12 +168,17 @@ export function DotMatrixSection() {
           ctx.fillStyle =
             snapProgress > 0.65
               ? isDark
-                ? "#60A5FA"
+                ? "#FAFAFA"
                 : "#FFFFFF"
               : particleColor;
           ctx.globalAlpha = 0.76 + snapProgress * 0.24;
         } else {
-          ctx.fillStyle = snapProgress > 0.65 ? "#FAC334" : particleColor;
+          ctx.fillStyle =
+            snapProgress > 0.65
+              ? isDark
+                ? "#A1A1AA"
+                : "#FAC334"
+              : particleColor;
           ctx.globalAlpha = 0.6 - snapProgress * 0.32;
         }
 
@@ -249,12 +256,12 @@ export function DotMatrixSection() {
     <section
       ref={sectionRef}
       data-testid="welcome-beat-dot-matrix"
-      className="relative overflow-hidden bg-brand-blue text-white dark:border-y dark:border-[#1F2E4A] dark:bg-[#0B1529]"
+      className="relative overflow-hidden bg-brand-blue text-white dark:border-y dark:border-white/[0.08] dark:bg-[#111114]"
     >
       <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-8 px-4 py-16 sm:px-6 sm:py-24 lg:grid-cols-12 lg:px-8">
         {/* Left: Giant Dot-Matrix "M" 2D Canvas */}
         <div className="flex flex-col items-center lg:col-span-6">
-          <div className="w-full max-w-[460px] rounded-3xl border border-white/15 bg-[#0B1F3A]/45 p-4 backdrop-blur-xs dark:border-[#1F2E4A] dark:bg-[#070D19]">
+          <div className="w-full max-w-[460px] rounded-[24px] border border-white/15 bg-[#0B1F3A]/45 p-4 backdrop-blur-xs dark:border-white/[0.08] dark:bg-[#09090B]">
             <canvas
               ref={canvasRef}
               data-testid="dot-matrix-canvas"
@@ -262,7 +269,7 @@ export function DotMatrixSection() {
               className="h-[260px] w-full sm:h-[320px]"
             />
           </div>
-          <p className="mt-3 text-center text-xs font-semibold tracking-wide text-brand-yellow">
+          <p className="mt-3 text-center text-xs font-semibold tracking-wide text-brand-yellow dark:text-zinc-400">
             {t.welcome.dotMatrix.caption}
           </p>
         </div>
@@ -274,30 +281,30 @@ export function DotMatrixSection() {
               <span
                 ref={primaryStatRef}
                 data-testid="dot-matrix-primary-stat"
-                className="block text-6xl font-bold tracking-[-0.04em] tabular-nums text-white sm:text-7xl lg:text-8xl"
+                className="block text-6xl font-bold tracking-[-0.04em] tabular-nums text-white dark:text-[#FAFAFA] sm:text-7xl lg:text-8xl"
               >
                 {t.welcome.dotMatrix.primaryStat}
               </span>
             </div>
 
-            <div className="border-l border-white/25 pl-5">
+            <div className="border-l border-white/25 pl-5 dark:border-white/15">
               <span
                 ref={secondaryStatRef}
-                className="block text-3xl font-bold tabular-nums text-brand-yellow sm:text-4xl"
+                className="block text-3xl font-bold tabular-nums text-brand-yellow dark:text-zinc-200 sm:text-4xl"
               >
                 {t.welcome.dotMatrix.secondaryStat}
               </span>
-              <span className="mt-0.5 block text-xs font-medium text-blue-100">
+              <span className="mt-0.5 block text-xs font-medium text-blue-100 dark:text-zinc-400">
                 {t.welcome.dotMatrix.secondaryLabel}
               </span>
             </div>
           </div>
 
-          <h2 className="text-balance text-2xl font-bold leading-snug tracking-[-0.02em] text-white sm:text-3xl">
+          <h2 className="text-balance text-2xl font-bold leading-snug tracking-[-0.02em] text-white dark:text-[#FAFAFA] sm:text-3xl">
             {t.welcome.dotMatrix.headline}
           </h2>
 
-          <p className="max-w-[56ch] text-xs leading-relaxed text-blue-100/90 sm:text-sm">
+          <p className="max-w-[56ch] text-xs leading-relaxed text-blue-100/90 dark:text-zinc-400 sm:text-sm">
             {t.welcome.dotMatrix.footnote}
           </p>
         </div>

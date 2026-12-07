@@ -68,14 +68,14 @@ export function CommunityFilters({
             placeholder={t.communities.searchPlaceholder}
             aria-label={t.communities.searchPlaceholder}
             data-testid="community-search-input"
-            className="min-h-11 w-full rounded-xl border border-border-subtle bg-canvas py-2 pr-10 pl-10 text-sm text-ink placeholder:text-muted-ink transition-colors hover:border-[var(--accent-communities)]/40 focus:border-[var(--accent-communities)] focus:bg-surface-card"
+            className="min-h-11 w-full rounded-[8px] border border-border-subtle bg-canvas py-2 pr-10 pl-10 text-sm text-ink placeholder:text-muted-ink transition-colors hover:border-[var(--accent-communities)]/40 focus:border-[var(--accent-communities)] focus:bg-surface-card dark:border-white/[0.10] dark:bg-[#18181B] dark:hover:border-white/25 dark:focus:border-white/40 dark:focus:bg-[#18181B]"
           />
           {search.length > 0 && (
             <button
               type="button"
               onClick={() => onSearchChange("")}
               aria-label={t.communities.clearFilters}
-              className="absolute top-1/2 right-1 inline-flex size-9 -translate-y-1/2 items-center justify-center rounded-lg text-muted-ink hover:bg-surface-card hover:text-ink"
+              className="absolute top-1/2 right-1 inline-flex size-9 -translate-y-1/2 items-center justify-center rounded-[6px] text-muted-ink hover:bg-surface-card hover:text-ink dark:hover:bg-white/[0.08]"
             >
               <X className="size-4" aria-hidden="true" />
             </button>
@@ -88,10 +88,10 @@ export function CommunityFilters({
           aria-pressed={joinedOnly}
           onClick={onJoinedOnlyToggle}
           className={cn(
-            "inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl border px-3.5 text-sm font-semibold transition-colors",
+            "inline-flex min-h-11 shrink-0 items-center gap-2 rounded-[8px] border px-3.5 text-sm font-semibold transition-colors",
             joinedOnly
-              ? "border-[var(--accent-communities)] bg-[var(--tint-communities)] text-[var(--accent-communities-text)]"
-              : "border-border-subtle bg-surface-card text-muted-ink hover:border-[var(--accent-communities)]/40 hover:text-ink",
+              ? "border-[var(--accent-communities)] bg-[var(--tint-communities)] text-[var(--accent-communities-text)] dark:border-white/30 dark:bg-white/[0.10] dark:text-white"
+              : "border-border-subtle bg-surface-card text-muted-ink hover:border-[var(--accent-communities)]/40 hover:text-ink dark:border-white/[0.10] dark:bg-[#18181B] dark:hover:border-white/25 dark:hover:bg-[#222227]",
           )}
         >
           <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />
@@ -100,8 +100,8 @@ export function CommunityFilters({
             className={cn(
               "inline-flex min-w-5 items-center justify-center rounded-full px-1.5 py-0.5 text-xs font-bold tabular-nums",
               joinedOnly
-                ? "bg-[var(--accent-communities)] text-white"
-                : "bg-canvas text-ink",
+                ? "bg-[var(--accent-communities)] text-white dark:bg-white dark:text-zinc-950"
+                : "bg-canvas text-ink dark:bg-white/[0.10] dark:text-zinc-200",
             )}
           >
             {joinedCount}
@@ -113,7 +113,7 @@ export function CommunityFilters({
             type="button"
             data-testid="clear-community-filters"
             onClick={onClearFilters}
-            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-border-subtle bg-canvas px-3 text-xs font-semibold text-muted-ink transition-colors hover:text-ink sm:text-sm"
+            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-[8px] border border-border-subtle bg-canvas px-3 text-xs font-semibold text-muted-ink transition-colors hover:text-ink dark:border-white/[0.10] dark:bg-[#18181B] dark:hover:bg-[#222227] sm:text-sm"
           >
             <RotateCcw className="size-3.5 shrink-0" aria-hidden="true" />
             <span>{t.communities.clearFilters}</span>
@@ -144,8 +144,8 @@ export function CommunityFilters({
               className={cn(
                 "inline-flex min-h-11 shrink-0 items-center rounded-full border px-3.5 text-xs font-semibold whitespace-nowrap transition-colors sm:text-[13px]",
                 active
-                  ? "border-[var(--accent-communities)] bg-[var(--accent-communities)] text-white"
-                  : "border-border-subtle bg-canvas text-muted-ink hover:border-[var(--accent-communities)]/40 hover:bg-surface-card hover:text-ink",
+                  ? "border-[var(--accent-communities)] bg-[var(--accent-communities)] text-white dark:border-white dark:bg-white dark:text-zinc-950"
+                  : "border-border-subtle bg-canvas text-muted-ink hover:border-[var(--accent-communities)]/40 hover:bg-surface-card hover:text-ink dark:border-white/[0.08] dark:bg-[#18181B] dark:hover:border-white/25 dark:hover:bg-[#222227]",
               )}
             >
               {label}

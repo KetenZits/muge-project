@@ -17,6 +17,7 @@ import {
   Target,
   Users,
 } from "lucide-react";
+import { BrandLogo } from "@/components/shared/brand-logo";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { useTranslation } from "@/hooks/use-translation";
 import { adminService, userService } from "@/services";
@@ -120,10 +121,10 @@ export function LoginView() {
       className="grid min-h-dvh w-full grid-cols-1 overflow-x-clip bg-canvas lg:grid-cols-12"
     >
       {/* Left Visual Story Column (Desktop >= 1024px) */}
-      <aside className="relative hidden flex-col justify-between overflow-hidden bg-[#0B1F3A] p-10 text-white lg:col-span-6 lg:flex xl:p-14">
+      <aside className="relative hidden flex-col justify-between overflow-hidden bg-[#0B1F3A] p-10 text-white dark:border-r dark:border-white/[0.08] dark:bg-[#0D0D10] lg:col-span-6 lg:flex xl:p-14">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-20"
+          className="pointer-events-none absolute inset-0 opacity-20 dark:opacity-15"
           style={{
             backgroundImage:
               "linear-gradient(to right, rgba(255,255,255,0.22) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.22) 1px, transparent 1px)",
@@ -131,22 +132,21 @@ export function LoginView() {
           }}
         />
 
-        <div className="relative z-10 flex items-center gap-2.5">
-          <span className="flex size-10 items-center justify-center rounded-xl bg-brand-blue text-lg font-bold text-white shadow-sm">
-            M<span className="text-brand-yellow">·</span>
-          </span>
-          <span className="text-lg font-bold tracking-tight text-white">
-            MU Connect
-          </span>
+        <div className="relative z-10 flex items-center">
+          <BrandLogo
+            size="lg"
+            wordmarkClassName="text-white"
+            markClassName="ring-white/25 shadow-sm"
+          />
         </div>
 
         <div className="relative z-10 my-auto max-w-lg space-y-6 py-8">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-mode-casual/20 px-3 py-1 text-xs font-semibold text-teal-200 ring-1 ring-teal-400/30">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-mode-casual/20 px-3 py-1 text-xs font-semibold text-teal-200 ring-1 ring-teal-400/30 dark:bg-[#18181B] dark:text-zinc-200 dark:ring-white/10">
               <Sparkles className="size-3.5" aria-hidden="true" />
               {t.modes.casual}
             </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-mode-serious/30 px-3 py-1 text-xs font-semibold text-indigo-200 ring-1 ring-indigo-400/35">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-mode-serious/30 px-3 py-1 text-xs font-semibold text-indigo-200 ring-1 ring-indigo-400/35 dark:bg-[#18181B] dark:text-zinc-200 dark:ring-white/10">
               <Target className="size-3.5" aria-hidden="true" />
               {t.modes.serious}
             </span>
@@ -155,24 +155,24 @@ export function LoginView() {
           <h2 className="text-balance text-3xl font-bold tracking-[-0.03em] text-white xl:text-4xl">
             {t.login.storyHeadline}
           </h2>
-          <p className="text-sm leading-relaxed text-slate-300 xl:text-base">
+          <p className="text-sm leading-relaxed text-slate-300 dark:text-zinc-400 xl:text-base">
             {t.login.storySubtitle}
           </p>
 
-          <figure className="overflow-hidden rounded-2xl border border-white/15 bg-slate-900 shadow-2xl">
+          <figure className="overflow-hidden rounded-[20px] border border-white/15 bg-slate-900 shadow-2xl dark:border-white/[0.08] dark:bg-[#121216]">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/images/welcome/photo-collaboration.webp"
               alt={t.login.storyHeadline}
               className="aspect-[16/10] w-full object-cover"
             />
-            <figcaption className="border-t border-white/10 bg-[#0B1F3A]/90 px-4 py-2.5 text-xs text-slate-300">
+            <figcaption className="border-t border-white/10 bg-[#0B1F3A]/90 px-4 py-2.5 text-xs text-slate-300 dark:border-white/[0.08] dark:bg-[#121216] dark:text-zinc-400">
               {t.login.storyCaption}
             </figcaption>
           </figure>
         </div>
 
-        <p className="relative z-10 text-xs text-slate-400">
+        <p className="relative z-10 text-xs text-slate-400 dark:text-zinc-500">
           {t.common.independentDemoNotice}
         </p>
       </aside>
@@ -196,7 +196,7 @@ export function LoginView() {
               data-testid="login-locale-toggle"
               onClick={toggleLocale}
               aria-label={t.actions.switchLanguage}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-border-subtle bg-surface-card px-3 text-xs font-semibold text-ink transition-colors hover:border-brand-blue/40 hover:bg-brand-blue-tint hover:text-brand-blue dark:hover:text-[#93C5FD]"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-border-subtle bg-surface-card px-3 text-xs font-semibold text-ink transition-colors hover:border-brand-blue/40 hover:bg-brand-blue-tint hover:text-brand-blue dark:border-white/[0.09] dark:bg-[#141418] dark:text-zinc-200 dark:hover:border-white/20 dark:hover:bg-[#1E1E24] dark:hover:text-white"
             >
               <Globe className="size-4 shrink-0" aria-hidden="true" />
               <span>{locale.toUpperCase()}</span>
@@ -207,16 +207,11 @@ export function LoginView() {
         {/* Center Sign-In Card */}
         <div className="mx-auto my-8 w-full max-w-[420px]">
           {/* Compact Mobile Brand Header */}
-          <div className="mb-5 flex items-center gap-2.5 lg:hidden">
-            <span className="flex size-9 items-center justify-center rounded-xl bg-brand-blue text-base font-bold text-white">
-              M<span className="text-brand-yellow">·</span>
-            </span>
-            <span className="text-base font-bold text-brand-blue dark:text-[#60A5FA]">
-              MU <span className="font-semibold text-ink">Connect</span>
-            </span>
+          <div className="mb-5 flex items-center lg:hidden">
+            <BrandLogo size="md" />
           </div>
 
-          <div className="rounded-card border border-border-subtle bg-surface-card p-6 shadow-xs sm:p-7">
+          <div className="rounded-[24px] border border-border-subtle bg-surface-card p-6 shadow-xs sm:p-7">
             <h1 className="text-2xl font-bold tracking-[-0.025em] text-ink">
               {t.login.title}
             </h1>
@@ -270,7 +265,7 @@ export function LoginView() {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="min-h-11 w-full rounded-xl border border-input bg-surface-card px-3.5 text-sm text-ink focus:border-brand-blue"
+                  className="min-h-11 w-full rounded-[10px] border border-input bg-surface-card px-3.5 text-sm text-ink focus:border-brand-blue dark:bg-[#18181B] dark:focus:border-white/30"
                 />
               </div>
 
@@ -289,7 +284,7 @@ export function LoginView() {
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="min-h-11 w-full rounded-xl border border-input bg-surface-card pr-12 pl-3.5 text-sm text-ink focus:border-brand-blue"
+                    className="min-h-11 w-full rounded-[10px] border border-input bg-surface-card pr-12 pl-3.5 text-sm text-ink focus:border-brand-blue dark:bg-[#18181B] dark:focus:border-white/30"
                   />
                   <button
                     type="button"
@@ -299,7 +294,7 @@ export function LoginView() {
                         ? t.login.hidePassword
                         : t.login.showPassword
                     }
-                    className="absolute top-0 right-0 inline-flex min-h-11 min-w-11 items-center justify-center rounded-r-xl text-muted-ink hover:text-ink"
+                    className="absolute top-0 right-0 inline-flex min-h-11 min-w-11 items-center justify-center rounded-r-[10px] text-muted-ink hover:text-ink"
                   >
                     {showPassword ? (
                       <EyeOff className="size-4" aria-hidden="true" />
@@ -311,7 +306,7 @@ export function LoginView() {
               </div>
 
               {/* Optional Collapsible Demo Student Picker */}
-              <div className="rounded-xl border border-border-subtle bg-canvas/70">
+              <div className="rounded-[10px] border border-border-subtle bg-canvas/70 dark:bg-[#18181B]">
                 <button
                   type="button"
                   data-testid="login-demo-picker-toggle"
@@ -320,7 +315,7 @@ export function LoginView() {
                   className="flex min-h-11 w-full items-center justify-between gap-2 px-3.5 text-left text-xs font-semibold text-ink"
                 >
                   <span className="flex items-center gap-2">
-                    <Users className="size-4 text-brand-blue dark:text-[#60A5FA]" aria-hidden="true" />
+                    <Users className="size-4 text-brand-blue dark:text-zinc-300" aria-hidden="true" />
                     <span>{t.login.demoPickerToggle}</span>
                   </span>
                   <ChevronDown
@@ -342,7 +337,7 @@ export function LoginView() {
                       data-testid="login-demo-student-select"
                       value={effectiveUserId}
                       onChange={(e) => handleSelectDemoStudent(e.target.value)}
-                      className="min-h-11 w-full rounded-xl border border-input bg-surface-card px-3 text-xs text-ink focus:border-brand-blue"
+                      className="min-h-11 w-full rounded-[8px] border border-input bg-surface-card px-3 text-xs text-ink focus:border-brand-blue dark:bg-[#121216] dark:focus:border-white/30"
                     >
                       {demoUsers.length === 0 ? (
                         <option value="u0">Tester (@tester) — ICT</option>
@@ -363,7 +358,7 @@ export function LoginView() {
               </div>
 
               {/* Honest Local Demo Notice */}
-              <p className="rounded-xl bg-brand-blue-tint/70 px-3.5 py-2.5 text-xs leading-relaxed text-brand-blue dark:border dark:border-[#3B82F6]/30 dark:text-[#93C5FD]">
+              <p className="rounded-[10px] bg-brand-blue-tint/70 px-3.5 py-2.5 text-xs leading-relaxed text-brand-blue dark:border dark:border-white/[0.08] dark:bg-[#18181B] dark:text-zinc-300">
                 {t.login.demoNotice}
               </p>
 
@@ -372,7 +367,7 @@ export function LoginView() {
                 type="submit"
                 data-testid="login-submit-btn"
                 disabled={submitting}
-                className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand-blue px-4 text-sm font-semibold text-white transition-colors hover:bg-brand-blue-hover disabled:opacity-60"
+                className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-[10px] bg-brand-blue px-4 text-sm font-semibold text-white transition-colors hover:bg-brand-blue-hover disabled:opacity-60 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
               >
                 {submitting ? (
                   <LoaderCircle
@@ -392,7 +387,7 @@ export function LoginView() {
                 <Link
                   href="/home"
                   data-testid="login-skip-calendar"
-                  className="inline-flex min-h-11 items-center justify-center rounded-xl px-3 text-xs font-semibold text-muted-ink transition-colors hover:text-brand-blue dark:hover:text-[#60A5FA]"
+                  className="inline-flex min-h-11 items-center justify-center rounded-[10px] px-3 text-xs font-semibold text-muted-ink transition-colors hover:text-brand-blue dark:hover:text-white"
                 >
                   {t.login.skipToCalendar}
                 </Link>

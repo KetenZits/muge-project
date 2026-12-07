@@ -12,7 +12,7 @@ export default function AppRouteNotFound() {
       data-testid="app-not-found"
       className="mx-auto flex max-w-lg flex-col items-center justify-center rounded-card border border-border-subtle bg-surface-card px-6 py-12 text-center shadow-2xs"
     >
-      <div className="mb-4 flex size-14 items-center justify-center rounded-2xl bg-brand-blue-tint text-brand-blue dark:text-[#60A5FA]">
+      <div className="mb-4 flex size-14 items-center justify-center rounded-2xl bg-brand-blue-tint text-brand-blue dark:bg-white/[0.08] dark:text-zinc-100">
         <Compass className="size-7" aria-hidden="true" />
       </div>
 
@@ -26,7 +26,7 @@ export default function AppRouteNotFound() {
       <div className="mt-6">
         <Link
           href="/home"
-          className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand-blue px-5 text-sm font-semibold text-white transition-colors hover:bg-brand-blue-hover"
+          className="inline-flex min-h-11 items-center gap-2 rounded-[10px] bg-brand-blue px-5 text-sm font-semibold text-white transition-colors hover:bg-brand-blue-hover dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
         >
           <CalendarDays className="size-4" aria-hidden="true" />
           <span>{t.errorBoundary.backToCalendar}</span>

@@ -42,6 +42,12 @@ import type { AdminModerationUserRow } from "@/services/contracts";
 import { useAuthStore } from "@/stores/auth-store";
 import { useUiStore } from "@/stores/ui-store";
 import type { AuditLogEntry, AuditSeverity, UserRole } from "@/types";
+import {
+  AnimatedNumber,
+  BentoCard,
+  buildBentoStyle,
+  useBentoSpotlight,
+} from "./components/ops-motion";
 import { formatAdminDateTime, getInitials } from "./utils";
 
 const URL_DEFAULTS = {
@@ -53,10 +59,10 @@ const ROLE_OPTIONS: readonly UserRole[] = ["admin", "personnel", "user"];
 const TIMEOUT_OPTIONS: readonly (15 | 30 | 60)[] = [15, 30, 60];
 
 const INPUT_CLASS =
-  "h-11 rounded-xl border border-zinc-200 bg-zinc-50 text-sm text-zinc-950 placeholder:text-zinc-400 transition-colors focus:border-zinc-900 focus:bg-white focus:outline-none dark:border-white/[0.08] dark:bg-[#18181D] dark:text-[#FAFAFA] dark:placeholder:text-zinc-500 dark:focus:border-white/25 dark:focus:bg-[#1F1F26]";
+  "h-11 rounded-[8px] border border-zinc-200 bg-zinc-50 text-sm text-zinc-950 placeholder:text-zinc-400 transition-colors focus:border-zinc-900 focus:bg-white focus:outline-none dark:border-white/[0.08] dark:bg-[#18181D] dark:text-[#FAFAFA] dark:placeholder:text-zinc-500 dark:focus:border-white/25 dark:focus:bg-[#1F1F26]";
 
 const TILE_INPUT_CLASS =
-  "h-11 w-full rounded-xl border border-zinc-200 bg-white px-3.5 text-sm text-zinc-950 placeholder:text-zinc-400 transition-colors focus:border-zinc-900 focus:outline-none dark:border-white/[0.08] dark:bg-[#121216] dark:text-[#FAFAFA] dark:placeholder:text-zinc-500 dark:focus:border-white/25";
+  "h-11 w-full rounded-[8px] border border-zinc-200 bg-white px-3.5 text-sm text-zinc-950 placeholder:text-zinc-400 transition-colors focus:border-zinc-900 focus:outline-none dark:border-white/[0.08] dark:bg-[#121216] dark:text-[#FAFAFA] dark:placeholder:text-zinc-500 dark:focus:border-white/25";
 
 function normalizeRole(role?: UserRole): UserRole {
   if (role === "admin" || role === "personnel") return role;
@@ -106,7 +112,7 @@ function RoleDirectoryRow({
     <li
       data-testid={`roles-user-row-${user.id}`}
       data-role={role}
-      className="flex flex-col gap-3 px-5 py-4 transition-colors hover:bg-zinc-50/80 md:grid md:grid-cols-[minmax(0,1.55fr)_minmax(0,1.15fr)_116px_104px_184px] md:items-center md:gap-4 dark:hover:bg-white/[0.02]"
+      className="flex flex-col gap-3 px-5 py-4 transition-colors hover:bg-zinc-50/80 md:grid md:grid-cols-[minmax(0,1.55fr)_minmax(0,1.15fr)_116px_104px_184px] md:items-center md:gap-4 dark:hover:bg-white/[0.03]"
     >
       {/* Account */}
       <div className="flex min-w-0 items-center gap-3">
@@ -187,7 +193,7 @@ function RoleDirectoryRow({
             type="button"
             disabled
             data-testid={`roles-change-btn-${user.id}`}
-            className="inline-flex min-h-11 w-full cursor-not-allowed items-center justify-center gap-1.5 rounded-xl border border-zinc-200/80 bg-zinc-100/80 px-3 text-[11px] font-medium text-zinc-500 md:w-auto dark:border-white/[0.06] dark:bg-white/[0.03] dark:text-zinc-500"
+            className="inline-flex min-h-11 w-full cursor-not-allowed items-center justify-center gap-1.5 rounded-[8px] border border-zinc-200/80 bg-zinc-100/80 px-3 text-[11px] font-medium text-zinc-500 md:w-auto dark:border-white/[0.06] dark:bg-white/[0.03] dark:text-zinc-500"
           >
             <Lock className="size-3.5 shrink-0" aria-hidden="true" />
             <span className="truncate">
@@ -199,7 +205,7 @@ function RoleDirectoryRow({
             type="button"
             data-testid={`roles-change-btn-${user.id}`}
             onClick={() => onSelectChangeRole(user)}
-            className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-zinc-200/90 bg-white px-3.5 text-xs font-medium text-zinc-800 transition-colors hover:border-zinc-400 hover:bg-zinc-100 hover:text-zinc-950 md:w-auto dark:border-white/[0.09] dark:bg-[#18181D] dark:text-zinc-200 dark:hover:border-white/25 dark:hover:bg-[#1F1F26] dark:hover:text-[#FAFAFA]"
+            className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-[8px] border border-zinc-200/90 bg-white px-3.5 text-xs font-medium text-zinc-800 transition-colors hover:border-zinc-400 hover:bg-zinc-100 hover:text-zinc-950 md:w-auto dark:border-white/[0.09] dark:bg-[#18181D] dark:text-zinc-200 dark:hover:border-white/25 dark:hover:bg-[#1F1F26] dark:hover:text-[#FAFAFA]"
           >
             <UserCog className="size-3.5 shrink-0" aria-hidden="true" />
             <span>{t.admin.roles.changeRoleBtn}</span>
@@ -250,6 +256,7 @@ export function AdminRolesView() {
   const [passcodeError, setPasscodeError] = useState<string | null>(null);
   const [rotatingPasscode, setRotatingPasscode] = useState(false);
   const [updatingTimeout, setUpdatingTimeout] = useState(false);
+  const handleKpiSpotlight = useBentoSpotlight<HTMLButtonElement>();
 
   const deniedRouteLoggedRef = useRef<string | null>(null);
 
@@ -354,11 +361,15 @@ export function AdminRolesView() {
   // ============================================================================
   if (isInitialized && !isAdmin) {
     return (
-      <section
+      <BentoCard
+        as="section"
+        delayIndex={0}
+        outerRadius={24}
+        padPx={24}
         data-testid="admin-roles-forbidden"
-        className="ops-card mx-auto max-w-xl rounded-2xl p-7 text-center sm:p-9"
+        className="mx-auto max-w-xl rounded-[24px] p-7 text-center sm:p-9"
       >
-        <div className="mx-auto flex size-14 items-center justify-center rounded-2xl border border-orange-200/90 bg-orange-50 text-orange-700 dark:border-orange-500/25 dark:bg-orange-500/10 dark:text-orange-300">
+        <div className="mx-auto flex size-14 items-center justify-center rounded-[12px] border border-orange-200/90 bg-orange-50 text-orange-700 dark:border-orange-500/25 dark:bg-orange-500/10 dark:text-orange-300">
           <ShieldAlert className="size-7" aria-hidden="true" />
         </div>
         <div className="mt-4 flex justify-center">
@@ -374,13 +385,13 @@ export function AdminRolesView() {
           <Link
             href={ADMIN_BASE_PATH}
             data-testid="admin-roles-back-overview"
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-zinc-950 px-5 text-sm font-semibold text-white transition-colors hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
+            className="inline-flex min-h-11 items-center gap-2 rounded-[10px] bg-zinc-950 px-5 text-sm font-semibold text-white transition-colors hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
           >
             <ArrowLeft className="size-4 shrink-0" aria-hidden="true" />
             <span>{t.admin.rbac.backToOverview}</span>
           </Link>
         </div>
-      </section>
+      </BentoCard>
     );
   }
 
@@ -534,7 +545,13 @@ export function AdminRolesView() {
   return (
     <div data-testid="admin-roles-view" className="space-y-6">
       {/* Header */}
-      <div className="ops-card rounded-2xl p-5">
+      <BentoCard
+        as="div"
+        delayIndex={0}
+        outerRadius={20}
+        padPx={20}
+        className="rounded-[20px] p-5"
+      >
         <div className="flex flex-wrap items-center gap-2.5">
           <h2 className="text-lg font-semibold tracking-tight text-zinc-950 dark:text-[#FAFAFA]">
             {t.admin.roles.pageTitle}
@@ -544,7 +561,7 @@ export function AdminRolesView() {
         <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
           {t.admin.roles.pageSubtitle}
         </p>
-      </div>
+      </BentoCard>
 
       {/* ====================================================================
           SECTION 1: 3 CLICKABLE ROLE KPI CARDS + CAPABILITIES MATRIX
@@ -574,7 +591,7 @@ export function AdminRolesView() {
               dotClass: "bg-zinc-400 dark:bg-zinc-500",
             },
           ] as const
-        ).map((card) => {
+        ).map((card, idx) => {
           const Icon = card.icon;
           const active = urlState.role === card.role;
           return (
@@ -583,11 +600,13 @@ export function AdminRolesView() {
               type="button"
               data-testid={`roles-kpi-${card.role}`}
               aria-pressed={active}
+              onPointerMove={handleKpiSpotlight}
+              style={buildBentoStyle({ delayIndex: idx + 1, outerRadius: 20, padPx: 20 })}
               onClick={() =>
                 setUrlState({ role: active ? "all" : card.role })
               }
               className={cn(
-                "ops-card flex min-h-11 flex-col rounded-2xl p-5 text-left transition-colors",
+                "ops-card ops-enter ops-bento-spotlight concentric-card flex min-h-11 flex-col rounded-[20px] p-5 text-left transition-colors",
                 active
                   ? "border-zinc-950 ring-1 ring-zinc-950/15 dark:border-white/40 dark:ring-white/15"
                   : "hover:border-zinc-300 dark:hover:border-white/15",
@@ -601,12 +620,12 @@ export function AdminRolesView() {
                   />
                   <span>{card.label}</span>
                 </span>
-                <span className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-zinc-200/80 bg-zinc-100/80 text-zinc-700 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-zinc-300">
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-[8px] border border-zinc-200/80 bg-zinc-100/80 text-zinc-700 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-zinc-300">
                   <Icon className="size-4" aria-hidden="true" />
                 </span>
               </div>
               <p className="mt-3 text-3xl font-semibold tracking-tight tabular-nums text-zinc-950 dark:text-[#FAFAFA]">
-                {card.count}
+                <AnimatedNumber value={card.count} />
               </p>
               <p className="mt-1 text-[11px] text-zinc-500 dark:text-zinc-400">
                 {t.admin.roles.kpiClickToFilter}
@@ -617,7 +636,13 @@ export function AdminRolesView() {
       </div>
 
       {/* Compact Role Capabilities Matrix */}
-      <section className="ops-card overflow-hidden rounded-2xl">
+      <BentoCard
+        as="section"
+        delayIndex={4}
+        outerRadius={20}
+        padPx={20}
+        className="overflow-hidden rounded-[20px]"
+      >
         <div className="border-b border-zinc-200/70 px-5 py-4 dark:border-white/[0.06]">
           <h3 className="text-sm font-semibold text-zinc-950 dark:text-[#FAFAFA]">
             {t.admin.roles.matrixTitle}
@@ -679,14 +704,18 @@ export function AdminRolesView() {
             </tbody>
           </table>
         </div>
-      </section>
+      </BentoCard>
 
       {/* ====================================================================
           SECTION 2: SEARCHABLE USER ROLE DIRECTORY
          ==================================================================== */}
-      <section
+      <BentoCard
+        as="section"
+        delayIndex={5}
+        outerRadius={20}
+        padPx={20}
         data-testid="roles-directory-section"
-        className="ops-card overflow-hidden rounded-2xl"
+        className="overflow-hidden rounded-[20px]"
       >
         <div className="flex flex-col gap-3 border-b border-zinc-200/70 p-5 sm:flex-row sm:items-center sm:justify-between dark:border-white/[0.06]">
           <div>
@@ -762,19 +791,23 @@ export function AdminRolesView() {
             ))}
           </ul>
         )}
-      </section>
+      </BentoCard>
 
       {/* ====================================================================
           SECTION 3: CONSOLE SECURITY POLICY + RECENT SECURITY AUDIT LOGS
          ==================================================================== */}
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
         {/* Console Security & Password Policy */}
-        <section
+        <BentoCard
+          as="section"
+          delayIndex={6}
+          outerRadius={22}
+          padPx={20}
           data-testid="roles-security-policy-card"
-          className="ops-card space-y-5 rounded-2xl p-5 sm:p-6"
+          className="space-y-5 rounded-[22px] p-5 sm:p-6"
         >
           <div className="flex items-start gap-3">
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-zinc-200/80 bg-zinc-100/80 text-zinc-700 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-zinc-200">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-[10px] border border-zinc-200/80 bg-zinc-100/80 text-zinc-700 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-zinc-200">
               <KeyRound className="size-4.5" aria-hidden="true" />
             </span>
             <div className="min-w-0">
@@ -790,7 +823,7 @@ export function AdminRolesView() {
           {/* Rotate Passcode Form */}
           <form
             onSubmit={handleRotatePasscode}
-            className="ops-tile space-y-3.5 rounded-xl p-4"
+            className="ops-tile space-y-3.5 rounded-[12px] p-4"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h4 className="text-xs font-semibold text-zinc-950 dark:text-[#FAFAFA]">
@@ -900,7 +933,7 @@ export function AdminRolesView() {
                 type="submit"
                 disabled={rotatingPasscode}
                 data-testid="security-rotate-submit"
-                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-zinc-950 px-4 text-xs font-semibold text-white transition-colors hover:bg-zinc-800 disabled:opacity-60 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-[8px] bg-zinc-950 px-4 text-xs font-semibold text-white transition-colors hover:bg-zinc-800 disabled:opacity-60 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
               >
                 {rotatingPasscode ? (
                   <>
@@ -918,7 +951,7 @@ export function AdminRolesView() {
           </form>
 
           {/* Auto-Lock Session Timeout Selector */}
-          <div className="ops-tile space-y-2.5 rounded-xl p-4">
+          <div className="ops-tile space-y-2.5 rounded-[12px] p-4">
             <div className="flex items-center gap-2">
               <Clock
                 className="size-4 text-zinc-600 dark:text-zinc-300"
@@ -949,7 +982,7 @@ export function AdminRolesView() {
                       void handleSelectTimeout(mins);
                     }}
                     className={cn(
-                      "inline-flex min-h-11 items-center justify-center rounded-xl border px-3 text-xs font-semibold tabular-nums transition-colors",
+                      "inline-flex min-h-11 items-center justify-center rounded-[8px] border px-3 text-xs font-semibold tabular-nums transition-colors",
                       selected
                         ? "border-zinc-950 bg-zinc-950 text-white shadow-2xs dark:border-white dark:bg-white dark:text-zinc-950"
                         : "border-zinc-200/90 bg-white text-zinc-700 hover:bg-zinc-100 hover:text-zinc-950 dark:border-white/[0.08] dark:bg-[#121216] dark:text-zinc-300 dark:hover:bg-[#1F1F26] dark:hover:text-[#FAFAFA]",
@@ -961,12 +994,16 @@ export function AdminRolesView() {
               })}
             </div>
           </div>
-        </section>
+        </BentoCard>
 
         {/* Recent Access & Role Security Logs */}
-        <section
+        <BentoCard
+          as="section"
+          delayIndex={7}
+          outerRadius={22}
+          padPx={20}
           data-testid="roles-security-logs-card"
-          className="ops-card flex flex-col overflow-hidden rounded-2xl"
+          className="flex flex-col overflow-hidden rounded-[22px]"
         >
           <div className="flex items-center justify-between gap-3 border-b border-zinc-200/70 px-5 py-4 dark:border-white/[0.06]">
             <div className="min-w-0">
@@ -979,7 +1016,7 @@ export function AdminRolesView() {
             </div>
             <Link
               href={`${ADMIN_BASE_PATH}/logs?category=admin`}
-              className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-xl border border-zinc-200/90 bg-white px-3 text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-100 hover:text-zinc-950 dark:border-white/[0.09] dark:bg-[#18181D] dark:text-zinc-300 dark:hover:bg-[#1F1F26] dark:hover:text-[#FAFAFA]"
+              className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-[8px] border border-zinc-200/90 bg-white px-3 text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-100 hover:text-zinc-950 dark:border-white/[0.09] dark:bg-[#18181D] dark:text-zinc-300 dark:hover:bg-[#1F1F26] dark:hover:text-[#FAFAFA]"
             >
               <span>{t.admin.roles.viewAllSecurityLogs}</span>
               <ArrowRight className="size-3.5 shrink-0" aria-hidden="true" />
@@ -998,7 +1035,7 @@ export function AdminRolesView() {
               {securityLogs.map((entry) => (
                 <li
                   key={entry.id}
-                  className="flex flex-col gap-1 px-5 py-3.5 transition-colors hover:bg-zinc-50/80 sm:flex-row sm:items-center sm:justify-between sm:gap-3 dark:hover:bg-white/[0.02]"
+                  className="flex flex-col gap-1 px-5 py-3.5 transition-colors hover:bg-zinc-50/80 sm:flex-row sm:items-center sm:justify-between sm:gap-3 dark:hover:bg-white/[0.03]"
                 >
                   <div className="min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center gap-1.5">
@@ -1041,7 +1078,7 @@ export function AdminRolesView() {
               ))}
             </ul>
           )}
-        </section>
+        </BentoCard>
       </div>
 
       {/* ====================================================================
@@ -1059,7 +1096,7 @@ export function AdminRolesView() {
       >
         <DialogContent
           data-testid="change-role-dialog"
-          className="ops-console w-[calc(100vw-1.5rem)] max-w-lg rounded-2xl border border-zinc-200/80 bg-white p-6 dark:border-white/[0.08] dark:bg-[#121216]"
+          className="ops-console w-[calc(100vw-1.5rem)] max-w-lg rounded-[20px] border border-zinc-200/80 bg-white p-6 dark:border-white/[0.08] dark:bg-[#121216]"
         >
           <DialogHeader>
             <DialogTitle className="text-base font-semibold tracking-tight text-zinc-950 dark:text-[#FAFAFA]">
@@ -1073,7 +1110,7 @@ export function AdminRolesView() {
           {roleTarget && (
             <div className="mt-2 space-y-4">
               {/* Target Account Card */}
-              <div className="ops-tile flex items-center justify-between gap-3 rounded-xl p-3">
+              <div className="ops-tile flex items-center justify-between gap-3 rounded-[8px] p-3">
                 <div className="min-w-0">
                   <p className="text-[10px] font-medium uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
                     {t.admin.roles.dialogTargetLabel}
@@ -1109,7 +1146,7 @@ export function AdminRolesView() {
                         data-testid={`role-option-${roleOpt}`}
                         onClick={() => setSelectedRole(roleOpt)}
                         className={cn(
-                          "flex min-h-11 w-full items-start justify-between gap-3 rounded-xl border p-3 text-left transition-colors",
+                          "flex min-h-11 w-full items-start justify-between gap-3 rounded-[8px] border p-3 text-left transition-colors",
                           checked
                             ? "border-zinc-950 bg-zinc-50 ring-1 ring-zinc-950/15 dark:border-white/35 dark:bg-white/[0.06] dark:ring-white/15"
                             : "border-zinc-200/80 bg-white hover:bg-zinc-50 dark:border-white/[0.07] dark:bg-[#18181D] dark:hover:bg-[#1F1F26]",
@@ -1143,7 +1180,7 @@ export function AdminRolesView() {
               {(isGrantingPrivilege || isDemotingStaff) && (
                 <div
                   className={cn(
-                    "flex items-start gap-2 rounded-xl border px-3.5 py-2.5 text-xs",
+                    "flex items-start gap-2 rounded-[8px] border px-3.5 py-2.5 text-xs",
                     isGrantingPrivilege
                       ? "border-orange-200/90 bg-orange-50/80 text-orange-900 dark:border-orange-500/25 dark:bg-orange-500/10 dark:text-orange-200"
                       : "border-rose-200/90 bg-rose-50/80 text-rose-800 dark:border-rose-500/25 dark:bg-rose-500/10 dark:text-rose-200",
@@ -1179,7 +1216,7 @@ export function AdminRolesView() {
                   }}
                   data-testid="role-change-note-input"
                   placeholder={t.admin.roles.dialogNotePlaceholder}
-                  className="w-full rounded-xl border border-zinc-200 bg-zinc-50 p-3 text-sm text-zinc-950 placeholder:text-zinc-400 transition-colors focus:border-zinc-900 focus:bg-white focus:outline-none dark:border-white/[0.08] dark:bg-[#18181D] dark:text-[#FAFAFA] dark:placeholder:text-zinc-500 dark:focus:border-white/25 dark:focus:bg-[#1F1F26]"
+                  className="w-full rounded-[8px] border border-zinc-200 bg-zinc-50 p-3 text-sm text-zinc-950 placeholder:text-zinc-400 transition-colors focus:border-zinc-900 focus:bg-white focus:outline-none dark:border-white/[0.08] dark:bg-[#18181D] dark:text-[#FAFAFA] dark:placeholder:text-zinc-500 dark:focus:border-white/25 dark:focus:bg-[#1F1F26]"
                 />
                 {roleNoteError && (
                   <p
@@ -1197,7 +1234,7 @@ export function AdminRolesView() {
                   type="button"
                   disabled={savingRole}
                   onClick={() => setRoleTarget(null)}
-                  className="inline-flex min-h-11 items-center justify-center rounded-xl border border-zinc-200/90 bg-white px-4 text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-100 dark:border-white/[0.09] dark:bg-[#18181D] dark:text-zinc-200 dark:hover:bg-[#1F1F26]"
+                  className="inline-flex min-h-11 items-center justify-center rounded-[8px] border border-zinc-200/90 bg-white px-4 text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-100 dark:border-white/[0.09] dark:bg-[#18181D] dark:text-zinc-200 dark:hover:bg-[#1F1F26]"
                 >
                   {t.admin.roles.dialogCancel}
                 </button>
@@ -1212,7 +1249,7 @@ export function AdminRolesView() {
                   onClick={() => {
                     void handleConfirmRoleChange();
                   }}
-                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-zinc-950 px-4 text-xs font-semibold text-white transition-colors hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-55 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
+                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-[8px] bg-zinc-950 px-4 text-xs font-semibold text-white transition-colors hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-55 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
                 >
                   {savingRole ? (
                     <>

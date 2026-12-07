@@ -18,6 +18,7 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
+import { BrandLogo } from "@/components/shared/brand-logo";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
@@ -145,7 +146,7 @@ function AdminSidebarBody({
         aria-current={isActive ? "page" : undefined}
         onClick={onNavigate}
         className={cn(
-          "flex min-h-11 items-center justify-between gap-2.5 rounded-xl border px-3 py-2 text-[13px] font-medium transition-colors",
+          "flex min-h-11 items-center justify-between gap-2.5 rounded-[10px] border px-3 py-2 text-[13px] font-medium transition-all duration-200",
           isActive
             ? "border-zinc-900 bg-zinc-950 text-white dark:border-white/[0.09] dark:bg-white/[0.08] dark:text-white dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]"
             : "border-transparent text-zinc-600 hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-white/[0.04] dark:hover:text-zinc-100",
@@ -209,9 +210,12 @@ function AdminSidebarBody({
           onClick={onNavigate}
           className="flex min-w-0 items-center gap-2.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-400"
         >
-          <span className="flex size-8.5 shrink-0 items-center justify-center rounded-lg bg-zinc-950 text-sm font-bold text-white dark:bg-white dark:text-zinc-950">
-            M<span className="text-amber-500">·</span>
-          </span>
+          <BrandLogo
+            size="sm"
+            showWordmark={false}
+            wordmark="MU Ops"
+            markClassName="size-8.5 rounded-[9px]"
+          />
           <span className="min-w-0">
             <span className="block truncate text-sm font-bold tracking-tight text-zinc-950 dark:text-[#FAFAFA]">
               MU Ops
@@ -261,7 +265,7 @@ function AdminSidebarBody({
 
       {/* Bottom Compact Utility Card */}
       <div className="border-t border-zinc-200/80 p-3.5 dark:border-white/[0.07]">
-        <div className="rounded-xl border border-zinc-200/80 bg-zinc-50 p-3 dark:border-white/[0.07] dark:bg-[#141419]">
+        <div className="rounded-[20px] border border-zinc-200/80 bg-zinc-50 p-3 dark:border-white/[0.07] dark:bg-[#141419]">
           <div className="flex items-center gap-2.5">
             <Avatar className="size-8 shrink-0 ring-1 ring-zinc-200 dark:ring-white/10">
               {avatarSrc && (
@@ -288,8 +292,11 @@ function AdminSidebarBody({
               <p className="mt-0.5 flex items-center gap-1.5 truncate text-[10px] text-zinc-500 dark:text-zinc-400">
                 <span
                   aria-hidden="true"
-                  className="size-1.5 shrink-0 rounded-full bg-emerald-500"
-                />
+                  className="relative flex size-2 shrink-0"
+                >
+                  <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400/75 opacity-75 motion-reduce:animate-none" />
+                  <span className="relative inline-flex size-2 rounded-full bg-emerald-500" />
+                </span>
                 <span className="truncate">{t.admin.localModeSubtitle}</span>
               </p>
             </div>
@@ -303,7 +310,7 @@ function AdminSidebarBody({
                 onNavigate?.();
                 onLockConsole();
               }}
-              className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 text-xs font-semibold text-zinc-800 transition-colors hover:bg-zinc-100 hover:text-zinc-950 dark:border-white/[0.09] dark:bg-[#1C1C23] dark:text-zinc-200 dark:hover:border-white/15 dark:hover:bg-[#24242D] dark:hover:text-white"
+              className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-[8px] border border-zinc-200 bg-white px-3 text-xs font-semibold text-zinc-800 transition-colors hover:bg-zinc-100 hover:text-zinc-950 dark:border-white/[0.09] dark:bg-[#1C1C23] dark:text-zinc-200 dark:hover:border-white/15 dark:hover:bg-[#24242D] dark:hover:text-white"
             >
               <Lock className="size-3.5 shrink-0" aria-hidden="true" />
               <span className="truncate">{t.admin.rbac.lockConsole}</span>
@@ -313,7 +320,7 @@ function AdminSidebarBody({
               href="/home"
               data-testid="admin-exit-to-app"
               onClick={onNavigate}
-              className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg px-3 text-xs font-medium text-zinc-600 transition-colors hover:bg-zinc-200/70 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-white/[0.05] dark:hover:text-zinc-100"
+              className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-[8px] px-3 text-xs font-medium text-zinc-600 transition-colors hover:bg-zinc-200/70 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-white/[0.05] dark:hover:text-zinc-100"
             >
               <ArrowLeft className="size-3.5 shrink-0" aria-hidden="true" />
               <span className="truncate">{t.admin.exitToApp}</span>
@@ -445,7 +452,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
               onClick={() => setMobileMenuOpen(true)}
               aria-label={t.admin.openMenuLabel}
               className={cn(
-                "inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl border transition-colors lg:hidden",
+                "inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-[10px] border transition-colors lg:hidden",
                 TOPBAR_CTRL_CLASS,
               )}
             >
@@ -466,6 +473,13 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                 className="hidden size-3.5 shrink-0 text-zinc-400 dark:text-zinc-600 sm:inline"
                 aria-hidden="true"
               />
+              <span
+                aria-hidden="true"
+                className="relative flex size-2 shrink-0"
+              >
+                <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400/75 opacity-75 motion-reduce:animate-none" />
+                <span className="relative inline-flex size-2 rounded-full bg-emerald-500" />
+              </span>
               <h1
                 data-testid="admin-topbar-title"
                 className="truncate text-sm font-semibold tracking-tight text-zinc-950 dark:text-[#FAFAFA] sm:text-[15px]"
@@ -483,7 +497,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
               aria-label={t.admin.refreshData}
               title={t.admin.refreshData}
               className={cn(
-                "hidden min-h-11 min-w-11 items-center justify-center rounded-xl border transition-colors sm:inline-flex",
+                "hidden min-h-11 min-w-11 items-center justify-center rounded-[10px] border transition-colors sm:inline-flex",
                 TOPBAR_CTRL_CLASS,
               )}
             >
@@ -499,7 +513,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             <ThemeToggle
               variant="icon"
               data-testid="admin-theme-toggle"
-              className={TOPBAR_CTRL_CLASS}
+              className={cn("rounded-[10px]", TOPBAR_CTRL_CLASS)}
             />
 
             <button
@@ -508,7 +522,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
               onClick={toggleLocale}
               aria-label={t.actions.switchLanguage}
               className={cn(
-                "inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition-colors",
+                "inline-flex min-h-11 items-center gap-1.5 rounded-[10px] border px-3 text-xs font-semibold transition-colors",
                 TOPBAR_CTRL_CLASS,
               )}
             >
@@ -523,7 +537,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
               aria-label={t.admin.rbac.lockConsole}
               title={t.admin.rbac.lockConsole}
               className={cn(
-                "inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition-colors",
+                "inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-[10px] border px-3 text-xs font-semibold transition-colors",
                 TOPBAR_CTRL_CLASS,
               )}
             >
@@ -532,7 +546,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             </button>
 
             {currentUser && (
-              <div className="hidden items-center gap-2 rounded-xl border border-zinc-200/90 bg-white py-1 pr-2.5 pl-1.5 dark:border-white/[0.08] dark:bg-[#141419] md:flex">
+              <div className="hidden items-center gap-2 rounded-[10px] border border-zinc-200/90 bg-white py-1 pr-2.5 pl-1.5 dark:border-white/[0.08] dark:bg-[#141419] md:flex">
                 <Avatar className="size-7 ring-1 ring-zinc-200 dark:ring-white/10">
                   {avatarSrc && (
                     <AvatarImage

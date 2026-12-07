@@ -266,7 +266,7 @@ export function CreateEventModal() {
     <Dialog open={isOpen} onOpenChange={handleDialogClose}>
       <DialogContent
         data-testid="create-event-modal"
-        className="flex max-h-[90dvh] w-[calc(100%-1.5rem)] max-w-2xl flex-col gap-0 overflow-hidden rounded-card border border-border-subtle bg-surface-card p-0 sm:max-w-2xl"
+        className="flex max-h-[90dvh] w-[calc(100%-1.5rem)] max-w-2xl flex-col gap-0 overflow-hidden rounded-[20px] border border-border-subtle bg-surface-card p-0 sm:max-w-2xl"
       >
         <DialogHeader className="shrink-0 border-b border-border-subtle px-5 py-4 pr-14 sm:px-6">
           <DialogTitle className="text-lg font-bold tracking-tight text-ink">
@@ -295,10 +295,10 @@ export function CreateEventModal() {
                   aria-pressed={selectedMode === "casual"}
                   onClick={() => handleModeSelect("casual")}
                   className={cn(
-                    "flex min-h-11 flex-col items-start gap-1 rounded-2xl border p-3.5 text-left transition-colors",
+                    "flex min-h-11 flex-col items-start gap-1 rounded-[12px] border p-3.5 text-left transition-colors",
                     selectedMode === "casual"
-                      ? "border-mode-casual bg-mode-casual-tint/80 text-mode-casual-text"
-                      : "border-border-subtle bg-canvas/70 text-ink hover:border-mode-casual/50",
+                      ? "border-mode-casual bg-mode-casual-tint/80 text-mode-casual-text dark:border-white/35 dark:bg-white/[0.10] dark:text-white"
+                      : "border-border-subtle bg-canvas/70 text-ink hover:border-mode-casual/50 dark:bg-[#18181B] dark:hover:border-white/20",
                   )}
                 >
                   <span className="inline-flex items-center gap-1.5 text-sm font-bold">
@@ -316,10 +316,10 @@ export function CreateEventModal() {
                   aria-pressed={selectedMode === "serious"}
                   onClick={() => handleModeSelect("serious")}
                   className={cn(
-                    "flex min-h-11 flex-col items-start gap-1 rounded-2xl border p-3.5 text-left transition-colors",
+                    "flex min-h-11 flex-col items-start gap-1 rounded-[12px] border p-3.5 text-left transition-colors",
                     selectedMode === "serious"
-                      ? "border-mode-serious bg-mode-serious-tint/80 text-mode-serious-text"
-                      : "border-border-subtle bg-canvas/70 text-ink hover:border-mode-serious/50",
+                      ? "border-mode-serious bg-mode-serious-tint/80 text-mode-serious-text dark:border-white/35 dark:bg-white/[0.10] dark:text-white"
+                      : "border-border-subtle bg-canvas/70 text-ink hover:border-mode-serious/50 dark:bg-[#18181B] dark:hover:border-white/20",
                   )}
                 >
                   <span className="inline-flex items-center gap-1.5 text-sm font-bold">
@@ -568,8 +568,8 @@ export function CreateEventModal() {
                         className={cn(
                           "inline-flex min-h-9 items-center rounded-full border px-3 text-xs font-semibold transition-colors",
                           active
-                            ? "border-brand-blue bg-brand-blue-tint text-brand-blue dark:border-[#3B82F6]/60 dark:text-[#93C5FD]"
-                            : "border-border-subtle bg-canvas text-muted-ink hover:border-brand-blue/35 hover:text-ink",
+                            ? "border-brand-blue bg-brand-blue-tint text-brand-blue dark:border-white/35 dark:bg-white dark:text-zinc-950"
+                            : "border-border-subtle bg-canvas text-muted-ink hover:border-brand-blue/35 hover:text-ink dark:bg-[#18181B] dark:hover:border-white/20",
                         )}
                       >
                         {spot}
@@ -685,7 +685,7 @@ export function CreateEventModal() {
                       type="button"
                       disabled={uploadingImage}
                       onClick={() => fileInputRef.current?.click()}
-                      className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border-subtle bg-canvas px-3.5 text-xs font-semibold text-ink transition-colors hover:border-brand-blue/40 hover:bg-brand-blue-tint hover:text-brand-blue dark:hover:text-[#93C5FD]"
+                      className="inline-flex min-h-11 items-center gap-2 rounded-[10px] border border-border-subtle bg-canvas px-3.5 text-xs font-semibold text-ink transition-colors hover:border-brand-blue/40 hover:bg-brand-blue-tint hover:text-brand-blue dark:bg-[#18181B] dark:hover:border-white/20 dark:hover:text-white"
                     >
                       <ImagePlus className="size-4" aria-hidden="true" />
                       <span>{t.createEvent.uploadImage}</span>
@@ -693,7 +693,7 @@ export function CreateEventModal() {
                     <button
                       type="button"
                       onClick={handleRemoveImage}
-                      className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-border-subtle bg-surface-card px-3.5 text-xs font-semibold text-destructive transition-colors hover:bg-red-50 dark:hover:bg-rose-500/15"
+                      className="inline-flex min-h-11 items-center gap-1.5 rounded-[10px] border border-border-subtle bg-surface-card px-3.5 text-xs font-semibold text-destructive transition-colors hover:bg-red-50 dark:hover:bg-rose-500/15"
                     >
                       <Trash2 className="size-4" aria-hidden="true" />
                       <span>{t.createEvent.removeImage}</span>
@@ -706,7 +706,7 @@ export function CreateEventModal() {
                     type="button"
                     disabled={uploadingImage}
                     onClick={() => fileInputRef.current?.click()}
-                    className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-dashed border-input bg-canvas/80 px-4 text-sm font-semibold text-ink transition-colors hover:border-brand-blue hover:bg-brand-blue-tint/50 hover:text-brand-blue dark:hover:text-[#93C5FD]"
+                    className="inline-flex min-h-11 items-center gap-2 rounded-[10px] border border-dashed border-input bg-canvas/80 px-4 text-sm font-semibold text-ink transition-colors hover:border-brand-blue hover:bg-brand-blue-tint/50 hover:text-brand-blue dark:bg-[#18181B] dark:hover:border-white/30 dark:hover:text-white"
                   >
                     {uploadingImage ? (
                       <LoaderCircle
@@ -734,7 +734,7 @@ export function CreateEventModal() {
             <button
               type="button"
               onClick={() => handleDialogClose(false)}
-              className="inline-flex min-h-11 items-center justify-center rounded-xl border border-border-subtle bg-surface-card px-4 text-sm font-semibold text-ink transition-colors hover:bg-canvas"
+              className="inline-flex min-h-11 items-center justify-center rounded-[10px] border border-border-subtle bg-surface-card px-4 text-sm font-semibold text-ink transition-colors hover:bg-canvas dark:bg-[#18181B] dark:hover:bg-[#222227]"
             >
               {t.createEvent.cancel}
             </button>
@@ -742,7 +742,7 @@ export function CreateEventModal() {
               type="submit"
               data-testid="create-event-submit"
               disabled={isSubmitting || uploadingImage}
-              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-brand-blue px-5 text-sm font-semibold text-white transition-colors hover:bg-brand-blue-hover disabled:opacity-60"
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-[10px] bg-brand-blue px-5 text-sm font-semibold text-white transition-colors hover:bg-brand-blue-hover disabled:opacity-60 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
             >
               {isSubmitting && (
                 <LoaderCircle

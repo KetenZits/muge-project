@@ -66,7 +66,7 @@ function UploadedPhotoPreview({
   return (
     <div
       data-testid="create-post-image-preview"
-      className="relative aspect-[4/3] overflow-hidden rounded-xl border border-border-subtle bg-canvas"
+      className="relative aspect-[4/3] overflow-hidden rounded-[8px] border border-border-subtle bg-canvas"
     >
       {resolved && (
         // eslint-disable-next-line @next/next/no-img-element
@@ -80,7 +80,7 @@ function UploadedPhotoPreview({
         type="button"
         onClick={onRemove}
         aria-label={t.createPost.removePhoto}
-        className="absolute top-1.5 right-1.5 inline-flex size-8 items-center justify-center rounded-lg bg-slate-900/80 text-white transition-colors hover:bg-slate-900"
+        className="absolute top-1.5 right-1.5 inline-flex size-8 items-center justify-center rounded-[6px] bg-zinc-950/85 text-white transition-colors hover:bg-zinc-950"
       >
         <X className="size-4" aria-hidden="true" />
       </button>
@@ -282,7 +282,7 @@ export function CreateCommunityPostModal() {
                 data-testid="create-post-community"
                 aria-invalid={Boolean(errors.communityId)}
                 {...register("communityId")}
-                className="min-h-11 w-full rounded-xl border border-input bg-surface-card px-3 text-sm text-ink focus:border-[var(--accent-communities)]"
+                className="min-h-11 w-full rounded-[8px] border border-input bg-surface-card px-3 text-sm text-ink focus:border-[var(--accent-communities)] dark:border-white/[0.12] dark:bg-[#18181B] dark:focus:border-white/40"
               >
                 {communities.map((comm) => (
                   <option key={comm.id} value={comm.id}>
@@ -318,7 +318,7 @@ export function CreateCommunityPostModal() {
                 placeholder={t.createPost.titlePlaceholder}
                 aria-invalid={Boolean(errors.title)}
                 {...register("title")}
-                className="min-h-11 w-full rounded-xl border border-input bg-surface-card px-3.5 text-sm text-ink placeholder:text-muted-ink focus:border-[var(--accent-communities)]"
+                className="min-h-11 w-full rounded-[8px] border border-input bg-surface-card px-3.5 text-sm text-ink placeholder:text-muted-ink focus:border-[var(--accent-communities)] dark:border-white/[0.12] dark:bg-[#18181B] dark:focus:border-white/40"
               />
               {errors.title && (
                 <p role="alert" className="text-xs font-medium text-destructive">
@@ -348,7 +348,7 @@ export function CreateCommunityPostModal() {
                 placeholder={t.createPost.contentPlaceholder}
                 aria-invalid={Boolean(errors.content)}
                 {...register("content")}
-                className="w-full rounded-xl border border-input bg-surface-card px-3.5 py-2.5 text-sm leading-relaxed text-ink placeholder:text-muted-ink focus:border-[var(--accent-communities)]"
+                className="w-full rounded-[8px] border border-input bg-surface-card px-3.5 py-2.5 text-sm leading-relaxed text-ink placeholder:text-muted-ink focus:border-[var(--accent-communities)] dark:border-white/[0.12] dark:bg-[#18181B] dark:focus:border-white/40"
               />
               {errors.content && (
                 <p role="alert" className="text-xs font-medium text-destructive">
@@ -399,7 +399,7 @@ export function CreateCommunityPostModal() {
                     type="button"
                     disabled={uploadingImage}
                     onClick={() => fileInputRef.current?.click()}
-                    className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-dashed border-input bg-canvas/80 px-4 text-sm font-semibold text-ink transition-colors hover:border-[var(--accent-communities)] hover:bg-[var(--tint-communities)]/50 hover:text-[var(--accent-communities-text)]"
+                    className="inline-flex min-h-11 items-center gap-2 rounded-[8px] border border-dashed border-input bg-canvas/80 px-4 text-sm font-semibold text-ink transition-colors hover:border-[var(--accent-communities)] hover:bg-[var(--tint-communities)]/50 hover:text-[var(--accent-communities-text)] dark:border-white/[0.15] dark:bg-[#18181B] dark:hover:border-white/30 dark:hover:bg-[#222227]"
                   >
                     {uploadingImage ? (
                       <LoaderCircle
@@ -429,7 +429,7 @@ export function CreateCommunityPostModal() {
             </div>
 
             {/* Optional Pin Toggle */}
-            <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border border-border-subtle bg-canvas/70 px-3.5 py-3">
+            <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-[8px] border border-border-subtle bg-canvas/70 px-3.5 py-3 dark:border-white/[0.08] dark:bg-[#18181B]">
               <input
                 type="checkbox"
                 data-testid="create-post-pin-checkbox"
@@ -451,11 +451,11 @@ export function CreateCommunityPostModal() {
             </label>
           </div>
 
-          <DialogFooter className="m-0 shrink-0 flex-row items-center justify-end gap-2 rounded-none border-t border-border-subtle bg-canvas/60 px-5 py-3.5 sm:px-6">
+          <DialogFooter className="m-0 shrink-0 flex-row items-center justify-end gap-2 rounded-none border-t border-border-subtle bg-canvas/60 px-5 py-3.5 dark:bg-[#0D0D10] sm:px-6">
             <button
               type="button"
               onClick={() => handleDialogClose(false)}
-              className="inline-flex min-h-11 items-center justify-center rounded-xl border border-border-subtle bg-surface-card px-4 text-sm font-semibold text-ink transition-colors hover:bg-canvas"
+              className="inline-flex min-h-11 items-center justify-center rounded-[8px] border border-border-subtle bg-surface-card px-4 text-sm font-semibold text-ink transition-colors hover:bg-canvas dark:border-white/[0.10] dark:bg-[#18181B] dark:hover:bg-[#222227]"
             >
               {t.createPost.cancel}
             </button>
@@ -463,7 +463,7 @@ export function CreateCommunityPostModal() {
               type="submit"
               data-testid="create-post-submit"
               disabled={isSubmitting || uploadingImage}
-              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[var(--accent-communities)] px-5 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-[8px] bg-[var(--accent-communities)] px-5 text-sm font-semibold text-white transition-colors hover:opacity-90 disabled:opacity-60 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 dark:hover:opacity-100"
             >
               {isSubmitting && (
                 <LoaderCircle

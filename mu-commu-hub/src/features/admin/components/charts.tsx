@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { useTheme } from "@/hooks/use-theme";
 import { cn } from "@/lib/utils";
 import type { DailyTrendPoint, Locale } from "@/types";
@@ -169,6 +169,7 @@ export function HeroSplineAreaChart({
   const active = chart.points[activeIdx];
   const strokeColor = isDark ? "#60A5FA" : "#2563EB";
   const areaColor = isDark ? "#3B82F6" : "#2563EB";
+  const seriesKey = `${data.length}-${data[0]?.date ?? ""}-${data[data.length - 1]?.date ?? ""}`;
 
   return (
     <div className="space-y-2">
@@ -234,51 +235,75 @@ export function HeroSplineAreaChart({
             strokeWidth="1"
           />
 
-          {/* Soft Gradient Area */}
+          {/* Soft Gradient Area (gentle fade-in) */}
           {chart.areaPath && (
-            <path d={chart.areaPath} fill={`url(#hero-grad-${uid})`} />
+            <path
+              key={`area-${seriesKey}`}
+              d={chart.areaPath}
+              fill={`url(#hero-grad-${uid})`}
+              className="ops-area-fade"
+            />
           )}
 
-          {/* Luminous Smooth Spline */}
+          {/* Luminous Smooth Spline (smooth stroke-dashoffset draw) */}
           {chart.linePath && (
             <path
+              key={`line-${seriesKey}`}
               d={chart.linePath}
+              pathLength={1}
               fill="none"
               stroke={strokeColor}
               strokeWidth="2.25"
               strokeLinecap="round"
               strokeLinejoin="round"
               filter={isDark ? `url(#hero-glow-${uid})` : undefined}
+              className="ops-spline-draw"
             />
           )}
 
-          {/* Interactive Crosshair & Active Halo Dot */}
+          {/* Interactive Crosshair & Breathing Active Halo Dot (smooth glide) */}
           {active && (
             <>
-              <line
-                x1={active.x}
-                x2={active.x}
-                y1={chart.padTop}
-                y2={chart.padTop + chart.plotH}
-                stroke={isDark ? "rgba(255,255,255,0.16)" : "rgba(9,9,11,0.14)"}
-                strokeDasharray="3 3"
-                strokeWidth="1"
-              />
-              <circle
-                cx={active.x}
-                cy={active.y}
-                r="8.5"
-                fill={strokeColor}
-                opacity={isDark ? "0.22" : "0.16"}
-              />
-              <circle
-                cx={active.x}
-                cy={active.y}
-                r="4"
-                fill={isDark ? "#FAFAFA" : "#FFFFFF"}
-                stroke={strokeColor}
-                strokeWidth="2.2"
-              />
+              <g
+                style={{
+                  transform: `translateX(${active.x.toFixed(1)}px)`,
+                  transition: "transform 150ms cubic-bezier(0.22, 1, 0.36, 1)",
+                }}
+              >
+                <line
+                  x1={0}
+                  x2={0}
+                  y1={chart.padTop}
+                  y2={chart.padTop + chart.plotH}
+                  stroke={
+                    isDark ? "rgba(255,255,255,0.16)" : "rgba(9,9,11,0.14)"
+                  }
+                  strokeDasharray="3 3"
+                  strokeWidth="1"
+                />
+              </g>
+              <g
+                style={{
+                  transform: `translate(${active.x.toFixed(1)}px, ${active.y.toFixed(1)}px)`,
+                  transition: "transform 150ms cubic-bezier(0.22, 1, 0.36, 1)",
+                }}
+              >
+                <circle
+                  cx={0}
+                  cy={0}
+                  r="8.5"
+                  fill={strokeColor}
+                  className="ops-halo-breathe"
+                />
+                <circle
+                  cx={0}
+                  cy={0}
+                  r="4"
+                  fill={isDark ? "#FAFAFA" : "#FFFFFF"}
+                  stroke={strokeColor}
+                  strokeWidth="2.2"
+                />
+              </g>
             </>
           )}
 
@@ -393,14 +418,17 @@ export function MiniSparkline({
         </linearGradient>
       </defs>
 
-      <path d={areaPath} fill={`url(#spark-${uid})`} />
+      <path d={areaPath} fill={`url(#spark-${uid})`} className="ops-area-fade" />
       <path
+        key={`spark-line-${values.length}`}
         d={linePath}
+        pathLength={1}
         fill="none"
         stroke={stroke}
         strokeWidth="2"
         strokeLinecap="round"
         strokeLinejoin="round"
+        className="ops-spline-draw"
       />
       {lastPt && (
         <>
@@ -409,7 +437,7 @@ export function MiniSparkline({
             cy={lastPt.y}
             r="6"
             fill={stroke}
-            opacity={isDark ? "0.25" : "0.16"}
+            className="ops-halo-breathe"
           />
           <circle
             cx={lastPt.x}
@@ -585,7 +613,7 @@ export function GlowingBarFlowChart({
       {activePoint && (
         <div
           data-testid="trend-inspector-bar"
-          className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-xl border border-zinc-200/90 bg-zinc-50/90 px-3.5 py-2.5 text-xs backdrop-blur-md dark:border-white/[0.08] dark:bg-[#18181D]/95"
+          className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-[10px] border border-zinc-200/90 bg-zinc-50/90 px-3.5 py-2.5 text-xs backdrop-blur-md transition-colors duration-200 dark:border-white/[0.08] dark:bg-[#18181D]/95"
         >
           <div className="flex items-center gap-2">
             <span
@@ -742,38 +770,46 @@ export function GlowingBarFlowChart({
             </text>
           ))}
 
-          {/* Vertical Bars */}
-          {chart.bars.map((bar) => {
-            const isActive = bar.idx === effectiveIdx;
-            const fillId = isActive
-              ? isCoral
-                ? `url(#bar-coral-${uid})`
-                : `url(#bar-blue-${uid})`
-              : `url(#bar-rest-${uid})`;
+          {/* Vertical Bars (staggered rise from baseline on window/metric change) */}
+          <g key={`bars-${selectedMetric}-${data.length}`}>
+            {chart.bars.map((bar) => {
+              const isActive = bar.idx === effectiveIdx;
+              const fillId = isActive
+                ? isCoral
+                  ? `url(#bar-coral-${uid})`
+                  : `url(#bar-blue-${uid})`
+                : `url(#bar-rest-${uid})`;
 
-            return (
-              <g key={bar.pt.date}>
-                <rect
-                  x={bar.x}
-                  y={bar.y}
-                  width={bar.barW}
-                  height={bar.barH}
-                  rx={chart.radius}
-                  fill={fillId}
-                  filter={isActive && isDark ? `url(#bar-glow-${uid})` : undefined}
-                  className="transition-opacity duration-200 motion-reduce:transition-none"
-                />
-                {isActive && (
-                  <circle
-                    cx={bar.cx}
-                    cy={Math.max(10, bar.y - 7)}
-                    r="3.2"
-                    fill={isCoral ? "#FB923C" : "#60A5FA"}
+              return (
+                <g key={bar.pt.date}>
+                  <rect
+                    x={bar.x}
+                    y={bar.y}
+                    width={bar.barW}
+                    height={bar.barH}
+                    rx={chart.radius}
+                    fill={fillId}
+                    filter={
+                      isActive && isDark ? `url(#bar-glow-${uid})` : undefined
+                    }
+                    style={{
+                      animationDelay: `${Math.min(bar.idx, 18) * 30}ms`,
+                    }}
+                    className="ops-bar-rise transition-all duration-200 ease-out motion-reduce:transition-none"
                   />
-                )}
-              </g>
-            );
-          })}
+                  {isActive && (
+                    <circle
+                      cx={bar.cx}
+                      cy={Math.max(10, bar.y - 7)}
+                      r="3.2"
+                      fill={isCoral ? "#FB923C" : "#60A5FA"}
+                      className="ops-halo-breathe"
+                    />
+                  )}
+                </g>
+              );
+            })}
+          </g>
 
           {/* Compact Value Tag Over Active Bar */}
           {activeBar && (
@@ -870,10 +906,15 @@ export function SegmentedTickBar({
             <span
               key={idx}
               aria-hidden="true"
+              style={
+                filled
+                  ? { animationDelay: `${Math.min(idx, 20) * 18}ms` }
+                  : undefined
+              }
               className={cn(
                 "h-3.5 w-[3px] rounded-full transition-colors duration-200 motion-reduce:transition-none",
                 filled
-                  ? TICK_TONE_CLASSES[tone]
+                  ? cn(TICK_TONE_CLASSES[tone], "ops-tick-pop")
                   : (remainderToneClass ?? "bg-zinc-200 dark:bg-white/[0.1]"),
               )}
             />
@@ -998,6 +1039,13 @@ export function MinimalDonutChart({
 }: MinimalDonutChartProps) {
   const { resolvedTheme } = useTheme();
   const isDark = resolvedTheme === "dark";
+  const [swept, setSwept] = useState(false);
+
+  useEffect(() => {
+    const raf = window.requestAnimationFrame(() => setSwept(true));
+    return () => window.cancelAnimationFrame(raf);
+  }, []);
+
   const total = segments.reduce((sum, s) => sum + Math.max(0, s.value), 0);
   const radius = 48;
   const circumference = 2 * Math.PI * radius;
@@ -1049,9 +1097,13 @@ export function MinimalDonutChart({
                 stroke={segment.color}
                 strokeWidth="8"
                 strokeLinecap="round"
-                strokeDasharray={`${Math.max(0, dash - 3)} ${circumference}`}
-                strokeDashoffset={offset}
-                className="transition-[stroke-dasharray,stroke-dashoffset] duration-300 motion-reduce:transition-none"
+                strokeDasharray={
+                  swept
+                    ? `${Math.max(0, dash - 3)} ${circumference}`
+                    : `0 ${circumference}`
+                }
+                strokeDashoffset={swept ? offset : 0}
+                className="transition-[stroke-dasharray,stroke-dashoffset] duration-[550ms] ease-out motion-reduce:transition-none"
               />
             ) : null,
           )}

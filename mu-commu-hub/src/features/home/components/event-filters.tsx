@@ -51,7 +51,7 @@ export function EventFilters({
     <section
       aria-label={t.events.searchPlaceholder}
       data-testid="event-filters"
-      className="rounded-card border border-border-subtle bg-surface-card p-3.5 sm:p-4"
+      className="rounded-[20px] border border-border-subtle bg-surface-card p-3.5 sm:p-4"
     >
       {/* Top Row: Mode Segmented Control + Search + Going Toggle + Clear */}
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
@@ -59,7 +59,7 @@ export function EventFilters({
         <div
           role="group"
           aria-label={t.createEvent.modeLabel}
-          className="grid shrink-0 grid-cols-3 gap-1 rounded-xl border border-border-subtle bg-canvas p-1"
+          className="grid shrink-0 grid-cols-3 gap-1 rounded-[12px] border border-border-subtle bg-canvas p-1 dark:bg-[#18181B]"
         >
           <button
             type="button"
@@ -67,9 +67,9 @@ export function EventFilters({
             aria-pressed={mode === "all"}
             onClick={() => onModeChange("all")}
             className={cn(
-              "inline-flex min-h-11 items-center justify-center rounded-lg px-2.5 text-xs font-semibold transition-colors sm:px-3.5 sm:text-sm",
+              "inline-flex min-h-11 items-center justify-center rounded-[8px] px-2.5 text-xs font-semibold transition-colors sm:px-3.5 sm:text-sm",
               mode === "all"
-                ? "bg-surface-card text-brand-blue shadow-xs dark:text-[#93C5FD]"
+                ? "bg-surface-card text-brand-blue shadow-xs dark:bg-white dark:text-zinc-950"
                 : "text-muted-ink hover:text-ink",
             )}
           >
@@ -82,9 +82,9 @@ export function EventFilters({
             aria-pressed={mode === "casual"}
             onClick={() => onModeChange("casual")}
             className={cn(
-              "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition-colors sm:px-3.5 sm:text-sm",
+              "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-[8px] px-2.5 text-xs font-semibold transition-colors sm:px-3.5 sm:text-sm",
               mode === "casual"
-                ? "bg-mode-casual-tint text-mode-casual-text shadow-xs"
+                ? "bg-mode-casual-tint text-mode-casual-text shadow-xs dark:bg-white dark:text-zinc-950"
                 : "text-muted-ink hover:text-ink",
             )}
           >
@@ -98,9 +98,9 @@ export function EventFilters({
             aria-pressed={mode === "serious"}
             onClick={() => onModeChange("serious")}
             className={cn(
-              "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition-colors sm:px-3.5 sm:text-sm",
+              "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-[8px] px-2.5 text-xs font-semibold transition-colors sm:px-3.5 sm:text-sm",
               mode === "serious"
-                ? "bg-mode-serious-tint text-mode-serious-text shadow-xs"
+                ? "bg-mode-serious-tint text-mode-serious-text shadow-xs dark:bg-white dark:text-zinc-950"
                 : "text-muted-ink hover:text-ink",
             )}
           >
@@ -123,7 +123,7 @@ export function EventFilters({
               placeholder={t.events.searchPlaceholder}
               aria-label={t.events.searchPlaceholder}
               data-testid="event-search-input"
-              className="min-h-11 w-full rounded-xl border border-border-subtle bg-canvas py-2 pr-10 pl-10 text-sm text-ink placeholder:text-muted-ink transition-colors hover:border-brand-blue/35 focus:border-brand-blue focus:bg-surface-card"
+              className="min-h-11 w-full rounded-[10px] border border-border-subtle bg-canvas py-2 pr-10 pl-10 text-sm text-ink placeholder:text-muted-ink transition-colors hover:border-brand-blue/35 focus:border-brand-blue focus:bg-surface-card dark:bg-[#18181B] dark:hover:border-white/20 dark:focus:border-white/30"
             />
             {search.length > 0 && (
               <button
@@ -143,10 +143,10 @@ export function EventFilters({
             aria-pressed={goingOnly}
             onClick={onGoingOnlyToggle}
             className={cn(
-              "inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border px-3.5 text-sm font-semibold transition-colors",
+              "inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-[10px] border px-3.5 text-sm font-semibold transition-colors",
               goingOnly
-                ? "border-brand-blue bg-brand-blue-tint text-brand-blue dark:border-[#3B82F6]/60 dark:text-[#93C5FD]"
-                : "border-border-subtle bg-surface-card text-muted-ink hover:border-brand-blue/35 hover:text-ink",
+                ? "border-brand-blue bg-brand-blue-tint text-brand-blue dark:border-white/30 dark:bg-white/[0.10] dark:text-white"
+                : "border-border-subtle bg-surface-card text-muted-ink hover:border-brand-blue/35 hover:text-ink dark:bg-[#18181B] dark:hover:border-white/20",
             )}
           >
             <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />
@@ -158,7 +158,7 @@ export function EventFilters({
               type="button"
               data-testid="clear-event-filters"
               onClick={onClearFilters}
-              className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-border-subtle bg-canvas px-3 text-xs font-semibold text-muted-ink transition-colors hover:text-ink sm:text-sm"
+              className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-[10px] border border-border-subtle bg-canvas px-3 text-xs font-semibold text-muted-ink transition-colors hover:text-ink dark:bg-[#18181B] sm:text-sm"
             >
               <RotateCcw className="size-3.5 shrink-0" aria-hidden="true" />
               <span>{t.home.clearFilters}</span>
@@ -188,8 +188,8 @@ export function EventFilters({
               className={cn(
                 "inline-flex min-h-11 shrink-0 items-center rounded-full border px-3.5 text-xs font-semibold whitespace-nowrap transition-colors sm:text-[13px]",
                 active
-                  ? "border-brand-blue bg-brand-blue text-white"
-                  : "border-border-subtle bg-canvas text-muted-ink hover:border-brand-blue/35 hover:bg-surface-card hover:text-ink",
+                  ? "border-brand-blue bg-brand-blue text-white dark:border-white dark:bg-white dark:text-zinc-950"
+                  : "border-border-subtle bg-canvas text-muted-ink hover:border-brand-blue/35 hover:bg-surface-card hover:text-ink dark:bg-[#18181B] dark:hover:border-white/20",
               )}
             >
               {label}

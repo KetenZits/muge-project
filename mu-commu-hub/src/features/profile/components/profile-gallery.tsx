@@ -31,7 +31,7 @@ function EditorialGalleryTile({
       type="button"
       data-testid={`gallery-tile-${item.id}`}
       onClick={onClick}
-      className="group relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-[#E5EBF2]/90 bg-slate-100 text-left transition-shadow hover:shadow-sm focus-visible:z-10 dark:border-[#1F2E4A] dark:bg-[#17223B]"
+      className="group relative aspect-[4/3] w-full overflow-hidden rounded-[14px] border border-[#E5EBF2]/90 bg-slate-100 text-left transition-shadow hover:shadow-sm focus-visible:z-10 dark:border-white/[0.08] dark:bg-[#18181B]"
     >
       {resolvedUrl && (
         // eslint-disable-next-line @next/next/no-img-element
@@ -45,20 +45,20 @@ function EditorialGalleryTile({
 
       {/* Subtle Resting Bottom-Left Tag Pill (fades cleanly when hover scrim opens) */}
       {item.tags[0] && (
-        <span className="pointer-events-none absolute bottom-2.5 left-2.5 z-[1] inline-flex max-w-[calc(100%-1.25rem)] items-center gap-1 rounded-full bg-slate-950/60 px-2.5 py-0.5 text-[11px] font-semibold text-white ring-1 ring-white/15 backdrop-blur-xs transition-opacity duration-200 group-hover:opacity-0 group-focus-visible:opacity-0">
+        <span className="pointer-events-none absolute bottom-2.5 left-2.5 z-[1] inline-flex max-w-[calc(100%-1.25rem)] items-center gap-1 rounded-full bg-black/65 px-2.5 py-0.5 text-[11px] font-semibold text-white ring-1 ring-white/15 backdrop-blur-xs transition-opacity duration-200 group-hover:opacity-0 group-focus-visible:opacity-0">
           <Tag className="size-3 shrink-0" aria-hidden="true" />
           <span className="truncate">{item.tags[0]}</span>
         </span>
       )}
 
       {/* Smooth Hover / Focus Dark Gradient Revealing Caption & Photo Index */}
-      <div className="pointer-events-none absolute inset-0 z-[2] flex flex-col justify-end bg-gradient-to-t from-slate-950/85 via-slate-950/25 to-transparent p-3.5 opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100 motion-reduce:transition-none">
+      <div className="pointer-events-none absolute inset-0 z-[2] flex flex-col justify-end bg-gradient-to-t from-black/85 via-black/25 to-transparent p-3.5 opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100 motion-reduce:transition-none">
         {item.caption && (
           <p className="line-clamp-2 text-xs leading-snug font-medium text-white">
             {item.caption}
           </p>
         )}
-        <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px] font-semibold text-slate-200">
+        <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px] font-semibold text-zinc-200">
           <span className="truncate">
             {item.tags.length > 0
               ? item.tags
@@ -99,7 +99,7 @@ export function ProfileGallery({
             <button
               type="button"
               onClick={onOpenAddPhoto}
-              className="inline-flex min-h-11 items-center gap-2 rounded-full bg-brand-blue px-5 text-sm font-semibold text-white hover:bg-brand-blue-hover"
+              className="inline-flex min-h-11 items-center gap-2 rounded-full bg-brand-blue px-5 text-sm font-semibold text-white hover:bg-brand-blue-hover dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
             >
               <Camera className="size-4" aria-hidden="true" />
               <span>{t.gallery.addPhotoCta}</span>

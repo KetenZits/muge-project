@@ -382,7 +382,7 @@ export function ConnectView() {
                   activeTab === "serious" ? "serious" : "casual",
               })
             }
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--accent-connect)] px-4 text-sm font-semibold text-white transition-opacity hover:opacity-90"
+            className="inline-flex min-h-11 items-center gap-2 rounded-[10px] bg-[var(--accent-connect)] px-4 text-sm font-semibold text-white transition-colors hover:opacity-90 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 dark:hover:opacity-100"
           >
             <Plus className="size-4 shrink-0" aria-hidden="true" />
             <span>{createButtonLabel}</span>
@@ -440,7 +440,7 @@ export function ConnectView() {
               setLoading(true);
               setRetryCount((c) => c + 1);
             }}
-            className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--accent-connect)] px-4 text-sm font-semibold text-white hover:opacity-90"
+            className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-[10px] bg-[var(--accent-connect)] px-4 text-sm font-semibold text-white transition-colors hover:opacity-90 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 dark:hover:opacity-100"
           >
             <RotateCcw className="size-4" aria-hidden="true" />
             <span>{t.connect.retry}</span>
@@ -457,7 +457,7 @@ export function ConnectView() {
                 <button
                   type="button"
                   onClick={handleClearFilters}
-                  className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--accent-connect)] px-4 text-sm font-semibold text-white hover:opacity-90"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-[10px] bg-[var(--accent-connect)] px-4 text-sm font-semibold text-white transition-colors hover:opacity-90 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 dark:hover:opacity-100"
                 >
                   <RotateCcw className="size-4" aria-hidden="true" />
                   <span>{t.connect.clearFilters}</span>
@@ -468,7 +468,7 @@ export function ConnectView() {
                   onClick={() =>
                     openCreateModal("listing", { defaultListingMode: activeTab })
                   }
-                  className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--accent-connect)] px-4 text-sm font-semibold text-white hover:opacity-90"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-[10px] bg-[var(--accent-connect)] px-4 text-sm font-semibold text-white transition-colors hover:opacity-90 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 dark:hover:opacity-100"
                 >
                   <Plus className="size-4" aria-hidden="true" />
                   <span>{createButtonLabel}</span>
@@ -523,7 +523,7 @@ export function ConnectView() {
                 <button
                   type="button"
                   onClick={handleClearFilters}
-                  className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--accent-connect)] px-4 text-sm font-semibold text-white hover:opacity-90"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-[10px] bg-[var(--accent-connect)] px-4 text-sm font-semibold text-white transition-colors hover:opacity-90 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 dark:hover:opacity-100"
                 >
                   <RotateCcw className="size-4" aria-hidden="true" />
                   <span>{t.connect.clearFilters}</span>
@@ -569,7 +569,7 @@ export function ConnectView() {
               <h2 className="text-base font-bold tracking-tight text-ink sm:text-lg">
                 {t.connect.myListingsHeading}
               </h2>
-              <span className="rounded-full bg-brand-blue-tint px-2.5 py-0.5 text-xs font-semibold tabular-nums text-brand-blue dark:text-[#93C5FD]">
+              <span className="rounded-full bg-brand-blue-tint px-2.5 py-0.5 text-xs font-semibold tabular-nums text-brand-blue dark:text-zinc-100">
                 {myListings.length}
               </span>
             </div>
@@ -583,7 +583,7 @@ export function ConnectView() {
                   <button
                     type="button"
                     onClick={() => openCreateModal("listing")}
-                    className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--accent-connect)] px-4 text-sm font-semibold text-white hover:opacity-90"
+                    className="inline-flex min-h-11 items-center gap-2 rounded-[10px] bg-[var(--accent-connect)] px-4 text-sm font-semibold text-white transition-colors hover:opacity-90 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 dark:hover:opacity-100"
                   >
                     <Plus className="size-4" aria-hidden="true" />
                     <span>{t.connect.postToConnect}</span>
@@ -652,7 +652,7 @@ export function ConnectView() {
                                 ? "bg-amber-100 text-amber-900 dark:bg-amber-500/20 dark:text-amber-300"
                                 : req.status === "accepted"
                                   ? "bg-emerald-100 text-emerald-900 dark:bg-emerald-500/20 dark:text-emerald-300"
-                                  : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300",
+                                  : "bg-slate-100 text-slate-600 dark:bg-white/[0.08] dark:text-zinc-300",
                             )}
                           >
                             {statusLabel}
@@ -678,7 +678,7 @@ export function ConnectView() {
                           onClick={() =>
                             setUrlState({ listing: req.listingId })
                           }
-                          className="inline-flex min-h-11 items-center rounded-xl border border-border-subtle bg-canvas px-3.5 text-xs font-semibold text-ink transition-colors hover:border-[var(--accent-connect)]/40 hover:bg-[var(--tint-connect)]/50 sm:text-sm"
+                          className="inline-flex min-h-11 items-center rounded-[8px] border border-border-subtle bg-canvas px-3.5 text-xs font-semibold text-ink transition-colors hover:border-[var(--accent-connect)]/40 hover:bg-[var(--tint-connect)]/50 dark:border-white/[0.10] dark:bg-[#18181B] dark:hover:border-white/25 dark:hover:bg-[#222227] sm:text-sm"
                         >
                           {t.connect.viewDetails}
                         </button>
@@ -691,7 +691,7 @@ export function ConnectView() {
                             onClick={() => {
                               void handleWithdrawRequest(req.id);
                             }}
-                            className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3.5 text-xs font-semibold text-amber-950 transition-colors hover:bg-amber-100 disabled:opacity-60 sm:text-sm dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-200 dark:hover:bg-amber-500/25"
+                            className="inline-flex min-h-11 items-center gap-1.5 rounded-[8px] border border-amber-300 bg-amber-50 px-3.5 text-xs font-semibold text-amber-950 transition-colors hover:bg-amber-100 disabled:opacity-60 sm:text-sm dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-200 dark:hover:bg-amber-500/25"
                           >
                             {withdrawingId === req.id && (
                               <LoaderCircle

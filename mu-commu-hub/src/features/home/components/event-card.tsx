@@ -91,7 +91,7 @@ export function EventCard({
       data-event-mode={event.mode}
       onClick={() => onOpenDetail(event.id)}
       className={cn(
-        "group flex cursor-pointer flex-col overflow-hidden rounded-card border border-border-subtle bg-surface-card transition-all duration-200 hover:border-brand-blue/35 hover:shadow-md sm:flex-row",
+        "group flex cursor-pointer flex-col overflow-hidden rounded-[20px] border border-border-subtle bg-surface-card transition-all duration-200 hover:border-brand-blue/35 hover:shadow-md dark:hover:border-white/20 sm:flex-row",
         isEnded && "opacity-80",
       )}
     >
@@ -136,9 +136,9 @@ export function EventCard({
         {/* Overlaid Date Chip */}
         <div
           aria-hidden="true"
-          className="absolute right-3 bottom-3 flex min-w-11 flex-col items-center rounded-xl bg-surface-card/95 px-2 py-1 text-center shadow-xs backdrop-blur-xs dark:border dark:border-border-subtle"
+          className="absolute right-3 bottom-3 flex min-w-11 flex-col items-center rounded-[8px] bg-surface-card/95 px-2 py-1 text-center shadow-xs backdrop-blur-xs dark:border dark:border-white/[0.10] dark:bg-[#111114]/95"
         >
-          <span className="text-[10px] font-bold uppercase leading-none text-brand-blue dark:text-[#60A5FA]">
+          <span className="text-[10px] font-bold uppercase leading-none text-brand-blue dark:text-zinc-400">
             {dateChip.month}
           </span>
           <span className="mt-0.5 text-base font-bold leading-none tabular-nums text-ink">
@@ -152,7 +152,7 @@ export function EventCard({
         <div className="space-y-2">
           {/* Date/Time + Category + Status Pills */}
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs">
-            <span className="inline-flex items-center gap-1 font-semibold tabular-nums text-brand-blue dark:text-[#60A5FA]">
+            <span className="inline-flex items-center gap-1 font-semibold tabular-nums text-brand-blue dark:text-zinc-200">
               <CalendarDays className="size-3.5 shrink-0" aria-hidden="true" />
               <span>
                 {dateChip.weekday}, {dateChip.day} {dateChip.month}
@@ -167,13 +167,13 @@ export function EventCard({
             </span>
 
             {isEnded ? (
-              <span className="rounded-full bg-slate-100 px-2.5 py-0.5 font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+              <span className="rounded-full bg-slate-100 px-2.5 py-0.5 font-semibold text-slate-600 dark:bg-[#18181B] dark:text-zinc-400">
                 {event.status === "cancelled"
                   ? t.events.statusCancelled
                   : t.events.statusEnded}
               </span>
             ) : isGoing ? (
-              <span className="inline-flex items-center gap-1 rounded-full bg-brand-blue-tint px-2.5 py-0.5 font-semibold text-brand-blue dark:text-[#93C5FD]">
+              <span className="inline-flex items-center gap-1 rounded-full bg-brand-blue-tint px-2.5 py-0.5 font-semibold text-brand-blue dark:bg-white/[0.10] dark:text-white">
                 <Check className="size-3" aria-hidden="true" />
                 {t.events.rsvpGoing}
               </span>
@@ -192,7 +192,7 @@ export function EventCard({
                 e.stopPropagation();
                 onOpenDetail(event.id);
               }}
-              className="line-clamp-2 text-left transition-colors group-hover:text-brand-blue dark:group-hover:text-[#60A5FA] focus-visible:rounded-md"
+              className="line-clamp-2 text-left transition-colors group-hover:text-brand-blue dark:group-hover:text-white focus-visible:rounded-md"
             >
               {event.title}
             </button>
@@ -215,7 +215,7 @@ export function EventCard({
                   {hostAvatarSrc && (
                     <AvatarImage src={hostAvatarSrc} alt={host.displayName} />
                   )}
-                  <AvatarFallback className="bg-brand-blue-tint text-[10px] font-semibold text-brand-blue dark:text-[#93C5FD]">
+                  <AvatarFallback className="bg-brand-blue-tint text-[10px] font-semibold text-brand-blue dark:bg-white/[0.10] dark:text-zinc-100">
                     {getInitials(host.displayName)}
                   </AvatarFallback>
                 </Avatar>
@@ -239,15 +239,15 @@ export function EventCard({
                 </span>
               </div>
               {fillPercent !== null && (
-                <div className="h-1.5 w-full overflow-hidden rounded-full bg-canvas">
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-canvas dark:bg-[#18181B]">
                   <div
                     className={cn(
                       "h-full rounded-full transition-all",
                       isFull
                         ? "bg-amber-600"
                         : event.mode === "casual"
-                          ? "bg-mode-casual"
-                          : "bg-mode-serious",
+                          ? "bg-mode-casual dark:bg-emerald-400"
+                          : "bg-mode-serious dark:bg-zinc-200",
                     )}
                     style={{ width: `${fillPercent}%` }}
                   />
@@ -263,14 +263,14 @@ export function EventCard({
             disabled={isBusy || isEnded || (isFull && !isGoing)}
             onClick={handleRsvpClick}
             className={cn(
-              "inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl px-4 text-sm font-semibold transition-colors",
+              "inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-[8px] px-4 text-sm font-semibold transition-colors",
               isEnded
                 ? "border border-border-subtle bg-canvas text-muted-ink opacity-70"
                 : isGoing
-                  ? "border border-brand-blue bg-brand-blue-tint text-brand-blue hover:bg-brand-blue hover:text-white dark:border-[#3B82F6]/60 dark:text-[#93C5FD]"
+                  ? "border border-brand-blue bg-brand-blue-tint text-brand-blue hover:bg-brand-blue hover:text-white dark:border-white/25 dark:bg-white/[0.08] dark:text-white dark:hover:bg-white dark:hover:text-zinc-950"
                   : isFull
                     ? "border border-amber-200 bg-amber-50 text-amber-900 opacity-80 dark:border-amber-500/35 dark:bg-amber-500/15 dark:text-amber-300"
-                    : "bg-brand-blue text-white hover:bg-brand-blue-hover",
+                    : "bg-brand-blue text-white hover:bg-brand-blue-hover dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200",
             )}
           >
             {isBusy ? (

@@ -18,11 +18,11 @@ export function CardSkeleton({
     <div
       aria-hidden="true"
       className={cn(
-        "overflow-hidden rounded-card border border-border-subtle bg-surface-card p-5",
+        "overflow-hidden rounded-[20px] border border-border-subtle bg-surface-card p-4",
         className,
       )}
     >
-      {hasMedia && <Skeleton className="mb-4 h-36 w-full rounded-xl" />}
+      {hasMedia && <Skeleton className="mb-4 h-36 w-full rounded-[8px]" />}
       <div className="flex items-center gap-2">
         <Skeleton className="h-5 w-24 rounded-full" />
         <Skeleton className="h-5 w-16 rounded-full" />
@@ -42,7 +42,7 @@ export function CardSkeleton({
       {hasFooter && (
         <div className="mt-5 flex items-center justify-between gap-3 border-t border-border-subtle pt-4">
           <Skeleton className="h-4 w-28 rounded-md" />
-          <Skeleton className="h-9 w-24 rounded-xl" />
+          <Skeleton className="h-9 w-24 rounded-[8px]" />
         </div>
       )}
     </div>

@@ -92,9 +92,10 @@ export function ConnectFilters({
               count: tabCounts.casual,
               icon: Sparkles,
               activeClass:
-                "bg-mode-casual-tint text-mode-casual-text",
-              badgeActiveClass: "bg-mode-casual text-white",
-              dotClass: "bg-mode-casual dark:bg-teal-400",
+                "bg-mode-casual-tint text-mode-casual-text dark:bg-white/[0.10] dark:text-white",
+              badgeActiveClass:
+                "bg-mode-casual text-white dark:bg-white dark:text-zinc-950",
+              dotClass: "bg-mode-casual dark:bg-emerald-400",
             },
             {
               key: "serious",
@@ -102,9 +103,10 @@ export function ConnectFilters({
               count: tabCounts.serious,
               icon: Target,
               activeClass:
-                "bg-mode-serious-tint text-mode-serious-text",
-              badgeActiveClass: "bg-mode-serious text-white",
-              dotClass: "bg-mode-serious dark:bg-indigo-400",
+                "bg-mode-serious-tint text-mode-serious-text dark:bg-white/[0.10] dark:text-white",
+              badgeActiveClass:
+                "bg-mode-serious text-white dark:bg-white dark:text-zinc-950",
+              dotClass: "bg-mode-serious dark:bg-zinc-300",
             },
             {
               key: "people",
@@ -112,18 +114,21 @@ export function ConnectFilters({
               count: tabCounts.people,
               icon: Users,
               activeClass:
-                "bg-[var(--tint-connect)] text-[var(--accent-connect-text)]",
-              badgeActiveClass: "bg-[var(--accent-connect)] text-white",
-              dotClass: "bg-[var(--accent-connect)] dark:bg-violet-400",
+                "bg-[var(--tint-connect)] text-[var(--accent-connect-text)] dark:bg-white/[0.10] dark:text-white",
+              badgeActiveClass:
+                "bg-[var(--accent-connect)] text-white dark:bg-white dark:text-zinc-950",
+              dotClass: "bg-[var(--accent-connect)] dark:bg-zinc-400",
             },
             {
               key: "mine",
               label: t.connect.tabMine,
               count: tabCounts.mine,
               icon: FolderKanban,
-              activeClass: "bg-brand-blue-tint text-brand-blue dark:text-[#93C5FD]",
-              badgeActiveClass: "bg-brand-blue text-white",
-              dotClass: "bg-brand-blue dark:bg-[#60A5FA]",
+              activeClass:
+                "bg-brand-blue-tint text-brand-blue dark:bg-white/[0.10] dark:text-white",
+              badgeActiveClass:
+                "bg-brand-blue text-white dark:bg-white dark:text-zinc-950",
+              dotClass: "bg-brand-blue dark:bg-white",
             },
           ] as const
         ).map((tab) => {
@@ -155,7 +160,7 @@ export function ConnectFilters({
                   "rounded-full px-2 py-0.5 text-xs font-bold tabular-nums",
                   selected
                     ? tab.badgeActiveClass
-                    : "bg-surface-card text-muted-ink",
+                    : "bg-surface-card text-muted-ink dark:bg-white/[0.08]",
                 )}
               >
                 {tab.count}
@@ -194,14 +199,14 @@ export function ConnectFilters({
                     : t.connect.searchListingsPlaceholder
                 }
                 data-testid="connect-search-input"
-                className="min-h-11 w-full rounded-xl border border-border-subtle bg-canvas py-2 pr-10 pl-10 text-sm text-ink placeholder:text-muted-ink transition-colors hover:border-[var(--accent-connect)]/40 focus:border-[var(--accent-connect)] focus:bg-surface-card"
+                className="min-h-11 w-full rounded-[8px] border border-border-subtle bg-canvas py-2 pr-10 pl-10 text-sm text-ink placeholder:text-muted-ink transition-colors hover:border-[var(--accent-connect)]/40 focus:border-[var(--accent-connect)] focus:bg-surface-card dark:border-white/[0.10] dark:bg-[#18181B] dark:hover:border-white/25 dark:focus:border-white/40 dark:focus:bg-[#18181B]"
               />
               {search.length > 0 && (
                 <button
                   type="button"
                   onClick={() => onSearchChange("")}
                   aria-label={t.connect.clearFilters}
-                  className="absolute top-1/2 right-1 inline-flex size-9 -translate-y-1/2 items-center justify-center rounded-lg text-muted-ink hover:bg-surface-card hover:text-ink"
+                  className="absolute top-1/2 right-1 inline-flex size-9 -translate-y-1/2 items-center justify-center rounded-[6px] text-muted-ink hover:bg-surface-card hover:text-ink dark:hover:bg-white/[0.08]"
                 >
                   <X className="size-4" aria-hidden="true" />
                 </button>
@@ -215,7 +220,7 @@ export function ConnectFilters({
                   onChange={(e) => onFacultyChange(e.target.value)}
                   aria-label={t.connect.facultyAll}
                   data-testid="people-faculty-select"
-                  className="min-h-11 max-w-full rounded-xl border border-border-subtle bg-canvas px-3 text-sm font-medium text-ink focus:border-[var(--accent-connect)] sm:max-w-[260px]"
+                  className="min-h-11 max-w-full rounded-[8px] border border-border-subtle bg-canvas px-3 text-sm font-medium text-ink focus:border-[var(--accent-connect)] dark:border-white/[0.10] dark:bg-[#18181B] dark:focus:border-white/40 sm:max-w-[260px]"
                 >
                   <option value="all">{t.connect.facultyAll}</option>
                   {faculties.map((fac) => (
@@ -230,7 +235,7 @@ export function ConnectFilters({
                     type="button"
                     data-testid="connect-clear-filters"
                     onClick={onClearFilters}
-                    className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-border-subtle bg-canvas px-3 text-xs font-semibold text-muted-ink hover:text-ink sm:text-sm"
+                    className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-[8px] border border-border-subtle bg-canvas px-3 text-xs font-semibold text-muted-ink hover:text-ink dark:border-white/[0.10] dark:bg-[#18181B] dark:hover:bg-[#222227] sm:text-sm"
                   >
                     <RotateCcw className="size-3.5" aria-hidden="true" />
                     <span>{t.connect.clearFilters}</span>
@@ -246,7 +251,7 @@ export function ConnectFilters({
                   }
                   aria-label={t.connect.workModeLabel}
                   data-testid="connect-workmode-select"
-                  className="min-h-11 rounded-xl border border-border-subtle bg-canvas px-3 text-sm font-medium text-ink focus:border-[var(--accent-connect)]"
+                  className="min-h-11 rounded-[8px] border border-border-subtle bg-canvas px-3 text-sm font-medium text-ink focus:border-[var(--accent-connect)] dark:border-white/[0.10] dark:bg-[#18181B] dark:focus:border-white/40"
                 >
                   <option value="all">{t.connect.workModeAll}</option>
                   {WORK_MODES.map((wm) => (
@@ -261,7 +266,7 @@ export function ConnectFilters({
                   onChange={(e) => onSkillChange(e.target.value)}
                   aria-label={t.connect.skillAll}
                   data-testid="connect-skill-select"
-                  className="min-h-11 max-w-[190px] rounded-xl border border-border-subtle bg-canvas px-3 text-sm font-medium text-ink focus:border-[var(--accent-connect)]"
+                  className="min-h-11 max-w-[190px] rounded-[8px] border border-border-subtle bg-canvas px-3 text-sm font-medium text-ink focus:border-[var(--accent-connect)] dark:border-white/[0.10] dark:bg-[#18181B] dark:focus:border-white/40"
                 >
                   <option value="all">{t.connect.skillAll}</option>
                   {availableSkills.map((sk) => (
@@ -277,10 +282,10 @@ export function ConnectFilters({
                   aria-pressed={openOnly}
                   onClick={onOpenOnlyToggle}
                   className={cn(
-                    "inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition-colors sm:text-sm",
+                    "inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-[8px] border px-3 text-xs font-semibold transition-colors sm:text-sm",
                     openOnly
-                      ? "border-[var(--accent-connect)] bg-[var(--tint-connect)] text-[var(--accent-connect-text)]"
-                      : "border-border-subtle bg-surface-card text-muted-ink hover:border-[var(--accent-connect)]/40 hover:text-ink",
+                      ? "border-[var(--accent-connect)] bg-[var(--tint-connect)] text-[var(--accent-connect-text)] dark:border-white/30 dark:bg-white/[0.10] dark:text-white"
+                      : "border-border-subtle bg-surface-card text-muted-ink hover:border-[var(--accent-connect)]/40 hover:text-ink dark:border-white/[0.10] dark:bg-[#18181B] dark:hover:border-white/25 dark:hover:bg-[#222227]",
                   )}
                 >
                   <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />
@@ -292,7 +297,7 @@ export function ConnectFilters({
                     type="button"
                     data-testid="connect-clear-filters"
                     onClick={onClearFilters}
-                    className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-border-subtle bg-canvas px-3 text-xs font-semibold text-muted-ink hover:text-ink sm:text-sm"
+                    className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-[8px] border border-border-subtle bg-canvas px-3 text-xs font-semibold text-muted-ink hover:text-ink dark:border-white/[0.10] dark:bg-[#18181B] dark:hover:bg-[#222227] sm:text-sm"
                   >
                     <RotateCcw className="size-3.5" aria-hidden="true" />
                     <span>{t.connect.clearFilters}</span>
@@ -317,8 +322,8 @@ export function ConnectFilters({
                   className={cn(
                     "inline-flex min-h-11 shrink-0 items-center rounded-full border px-3.5 text-xs font-semibold whitespace-nowrap transition-colors",
                     skill === "all"
-                      ? "border-[var(--accent-connect)] bg-[var(--accent-connect)] text-white"
-                      : "border-border-subtle bg-canvas text-muted-ink hover:border-[var(--accent-connect)]/40 hover:text-ink",
+                      ? "border-[var(--accent-connect)] bg-[var(--accent-connect)] text-white dark:border-white dark:bg-white dark:text-zinc-950"
+                      : "border-border-subtle bg-canvas text-muted-ink hover:border-[var(--accent-connect)]/40 hover:text-ink dark:border-white/[0.08] dark:bg-[#18181B] dark:hover:border-white/25",
                   )}
                 >
                   {t.connect.skillAll}
@@ -334,8 +339,8 @@ export function ConnectFilters({
                       className={cn(
                         "inline-flex min-h-11 shrink-0 items-center rounded-full border px-3.5 text-xs font-semibold whitespace-nowrap transition-colors",
                         active
-                          ? "border-[var(--accent-connect)] bg-[var(--accent-connect)] text-white"
-                          : "border-border-subtle bg-canvas text-muted-ink hover:border-[var(--accent-connect)]/40 hover:text-ink",
+                          ? "border-[var(--accent-connect)] bg-[var(--accent-connect)] text-white dark:border-white dark:bg-white dark:text-zinc-950"
+                          : "border-border-subtle bg-canvas text-muted-ink hover:border-[var(--accent-connect)]/40 hover:text-ink dark:border-white/[0.08] dark:bg-[#18181B] dark:hover:border-white/25",
                       )}
                     >
                       {tag}
@@ -367,9 +372,9 @@ export function ConnectFilters({
                       "inline-flex min-h-11 shrink-0 items-center rounded-full border px-3.5 text-xs font-semibold whitespace-nowrap transition-colors sm:text-[13px]",
                       active
                         ? activeTab === "serious"
-                          ? "border-mode-serious bg-mode-serious text-white"
-                          : "border-mode-casual bg-mode-casual text-white"
-                        : "border-border-subtle bg-canvas text-muted-ink hover:border-[var(--accent-connect)]/40 hover:bg-surface-card hover:text-ink",
+                          ? "border-mode-serious bg-mode-serious text-white dark:border-white dark:bg-white dark:text-zinc-950"
+                          : "border-mode-casual bg-mode-casual text-white dark:border-white dark:bg-white dark:text-zinc-950"
+                        : "border-border-subtle bg-canvas text-muted-ink hover:border-[var(--accent-connect)]/40 hover:bg-surface-card hover:text-ink dark:border-white/[0.08] dark:bg-[#18181B] dark:hover:border-white/25 dark:hover:bg-[#222227]",
                     )}
                   >
                     {label}

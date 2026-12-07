@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
+import { BrandLogo } from "@/components/shared/brand-logo";
 import { useTranslation } from "@/hooks/use-translation";
 
 const MARQUEE_IMAGES_TOP = [
@@ -54,14 +55,14 @@ function MarqueeHalfTrack({
       {repeated.map((item, idx) => (
         <div
           key={`${rowKey}-${copyKey}-${idx}-${item.label}`}
-          className="mr-4 flex shrink-0 items-center gap-3 rounded-2xl border border-white/15 bg-white/8 px-4 py-2.5 backdrop-blur-xs"
+          className="mr-4 flex shrink-0 items-center gap-3 rounded-[16px] border border-white/15 bg-white/8 px-3 py-2 backdrop-blur-xs dark:border-white/[0.08] dark:bg-[#141418]"
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={item.image}
             alt={ariaHidden ? "" : item.label}
             loading="lazy"
-            className="size-10 shrink-0 rounded-xl object-cover"
+            className="size-10 shrink-0 rounded-[8px] object-cover"
           />
           <span className="whitespace-nowrap pr-2 text-sm font-bold tracking-wide text-white">
             {item.label}
@@ -79,19 +80,22 @@ export function ShowcaseMarqueeSection() {
     {
       key: "badminton",
       image: "/images/welcome/photo-students.webp",
-      tagClass: "bg-mode-casual text-white",
+      tagClass:
+        "bg-mode-casual text-white dark:bg-[#18181B]/90 dark:text-zinc-100 dark:ring-1 dark:ring-white/15",
       data: t.welcome.showcase.spotlights.badminton,
     },
     {
       key: "artJam",
       image: "/images/welcome/photo-design.webp",
-      tagClass: "bg-brand-yellow text-[#0B1F3A]",
+      tagClass:
+        "bg-brand-yellow text-[#0B1F3A] dark:bg-white dark:text-zinc-950",
       data: t.welcome.showcase.spotlights.artJam,
     },
     {
       key: "hackathon",
       image: "/images/welcome/photo-collaboration.webp",
-      tagClass: "bg-mode-serious text-white",
+      tagClass:
+        "bg-mode-serious text-white dark:bg-[#18181B]/90 dark:text-zinc-100 dark:ring-1 dark:ring-white/15",
       data: t.welcome.showcase.spotlights.hackathon,
     },
   ];
@@ -117,18 +121,20 @@ export function ShowcaseMarqueeSection() {
     >
       {/* Centered Brand Lockup Transition on Grid Canvas */}
       <div className="mx-auto flex max-w-4xl flex-col items-center px-4 py-16 text-center sm:px-6 sm:py-20">
-        <div className="flex size-16 items-center justify-center rounded-2xl bg-brand-blue text-2xl font-bold tracking-tight text-white shadow-[0_16px_36px_-14px_rgba(23,70,140,0.65)]">
-          M<span className="text-brand-yellow">·</span>
-        </div>
-        <h2 className="mt-5 text-3xl font-bold tracking-[-0.03em] text-brand-blue dark:text-[#60A5FA] sm:text-5xl">
-          MU <span className="text-[#0B1F3A] dark:text-slate-100">Connect</span>
+        <BrandLogo
+          size="lg"
+          showWordmark={false}
+          markClassName="size-16 rounded-2xl shadow-[0_16px_36px_-14px_rgba(23,70,140,0.65)] dark:shadow-[0_16px_36px_-14px_rgba(0,0,0,0.85)]"
+        />
+        <h2 className="mt-5 text-3xl font-bold tracking-[-0.03em] text-brand-blue dark:text-[#FAFAFA] sm:text-5xl">
+          MU <span className="text-[#0B1F3A] dark:text-zinc-400">Connect</span>
         </h2>
-        <p className="mt-3 max-w-xl text-sm leading-relaxed text-slate-600 dark:text-slate-400 sm:text-base">
+        <p className="mt-3 max-w-xl text-sm leading-relaxed text-slate-600 dark:text-zinc-400 sm:text-base">
           {t.welcome.showcase.lockupSubtitle}
         </p>
       </div>
 
-      {/* Deep Navy Showcase Stage: 3 Spotlights + Full-Bleed Dual-Row Seamless Marquee */}
+      {/* Deep Navy / Obsidian Showcase Stage: 3 Spotlights + Full-Bleed Dual-Row Seamless Marquee */}
       <div className="welcome-navy-grid w-full rounded-t-[32px] pt-16 pb-16 text-white sm:rounded-t-[48px] sm:pt-20 sm:pb-20">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
           <h3 className="text-center text-xl font-bold tracking-tight text-white sm:text-2xl">
@@ -141,7 +147,7 @@ export function ShowcaseMarqueeSection() {
               <article
                 key={item.key}
                 data-testid={`showcase-spotlight-${item.key}`}
-                className="group relative overflow-hidden rounded-2xl border border-white/15 bg-slate-900"
+                className="group relative overflow-hidden rounded-[20px] border border-white/15 bg-slate-900 dark:border-white/[0.09] dark:bg-[#121216]"
               >
                 <div className="aspect-[16/10] w-full overflow-hidden">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -152,7 +158,7 @@ export function ShowcaseMarqueeSection() {
                     className="size-full object-cover transition-transform duration-500 group-hover:scale-105"
                   />
                 </div>
-                <div className="absolute inset-0 flex flex-col justify-between bg-gradient-to-t from-[#0B1F3A]/95 via-[#0B1F3A]/45 to-transparent p-5">
+                <div className="absolute inset-0 flex flex-col justify-between bg-gradient-to-t from-[#0B1F3A]/95 via-[#0B1F3A]/45 to-transparent p-5 dark:from-black/95 dark:via-black/50">
                   <div>
                     <span
                       className={`inline-flex rounded-full px-3 py-1 text-[11px] font-bold ${item.tagClass}`}
@@ -164,7 +170,7 @@ export function ShowcaseMarqueeSection() {
                     <p className="text-lg font-bold tracking-tight text-white">
                       {item.data.label}
                     </p>
-                    <p className="mt-1 text-xs leading-relaxed text-slate-200">
+                    <p className="mt-1 text-xs leading-relaxed text-slate-200 dark:text-zinc-300">
                       {item.data.subtitle}
                     </p>
                   </div>
@@ -179,14 +185,14 @@ export function ShowcaseMarqueeSection() {
           data-testid="showcase-marquee-rows"
           className="welcome-marquee-wrapper relative mt-12 w-full space-y-4 overflow-hidden py-1"
         >
-          {/* Left & Right Deep Navy Edge-Fade Masks */}
+          {/* Left & Right Edge-Fade Masks */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 left-0 z-10 w-12 bg-gradient-to-r from-[#0B1F3A] to-transparent dark:from-[#0B1529] sm:w-24 lg:w-32"
+            className="pointer-events-none absolute inset-y-0 left-0 z-10 w-12 bg-gradient-to-r from-[#0B1F3A] to-transparent dark:from-[#0D0D10] sm:w-24 lg:w-32"
           />
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 right-0 z-10 w-12 bg-gradient-to-l from-[#0B1F3A] to-transparent dark:from-[#0B1529] sm:w-24 lg:w-32"
+            className="pointer-events-none absolute inset-y-0 right-0 z-10 w-12 bg-gradient-to-l from-[#0B1F3A] to-transparent dark:from-[#0D0D10] sm:w-24 lg:w-32"
           />
 
           {/* Row 1: Continuous Leftward Strip */}
@@ -239,7 +245,7 @@ export function ShowcaseMarqueeSection() {
           <Link
             href="/login"
             data-testid="showcase-cta-explore"
-            className="inline-flex min-h-12 items-center gap-2 rounded-full bg-brand-yellow px-7 text-sm font-bold text-[#0B1F3A] shadow-lg transition-colors hover:bg-[#fbcc4d] sm:text-base"
+            className="inline-flex min-h-12 items-center gap-2 rounded-full bg-brand-yellow px-7 text-sm font-bold text-[#0B1F3A] shadow-lg transition-colors hover:bg-[#fbcc4d] dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 sm:text-base"
           >
             <span>{t.welcome.showcase.ctaButton}</span>
             <ArrowRight className="size-4 shrink-0" aria-hidden="true" />

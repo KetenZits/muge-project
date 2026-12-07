@@ -105,7 +105,7 @@ export function ConnectListingCard({
 
           <div className="flex flex-wrap items-center gap-1.5">
             {isOwnListing && (
-              <span className="rounded-full bg-brand-blue-tint px-2.5 py-0.5 text-xs font-semibold text-brand-blue dark:text-[#93C5FD]">
+              <span className="rounded-full bg-brand-blue-tint px-2.5 py-0.5 text-xs font-semibold text-brand-blue dark:text-zinc-100">
                 {t.connect.badgeYourPost}
               </span>
             )}
@@ -122,7 +122,7 @@ export function ConnectListingCard({
               </span>
             )}
             {isClosed ? (
-              <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+              <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-600 dark:bg-white/[0.08] dark:text-zinc-300">
                 {t.connect.statusClosed}
               </span>
             ) : isFull ? (
@@ -161,7 +161,7 @@ export function ConnectListingCard({
 
         {/* Mode-Specific Highlights */}
         {listing.mode === "serious" ? (
-          <div className="space-y-2 rounded-xl bg-canvas/75 p-3">
+          <div className="space-y-2 rounded-[10px] bg-canvas/75 p-3 dark:border dark:border-white/[0.06] dark:bg-[#18181B]">
             {listing.rolesNeeded && listing.rolesNeeded.length > 0 && (
               <div className="space-y-1">
                 <p className="flex items-center gap-1.5 text-[11px] font-semibold text-mode-serious-text">
@@ -188,7 +188,7 @@ export function ConnectListingCard({
               </span>
               {listing.deadlineAt && (
                 <span className="inline-flex items-center gap-1 font-semibold tabular-nums text-ink">
-                  <CalendarClock className="size-3.5 shrink-0 text-mode-serious dark:text-indigo-400" aria-hidden="true" />
+                  <CalendarClock className="size-3.5 shrink-0 text-mode-serious dark:text-zinc-300" aria-hidden="true" />
                   {t.connect.deadlineLabel}:{" "}
                   {formatDeadline(listing.deadlineAt, locale)}
                 </span>
@@ -197,8 +197,8 @@ export function ConnectListingCard({
           </div>
         ) : (
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-muted-ink">
-            <span className="inline-flex items-center gap-1 rounded-full bg-canvas px-2.5 py-1 font-medium text-ink">
-              <Globe className="size-3.5 shrink-0 text-mode-casual dark:text-teal-400" aria-hidden="true" />
+            <span className="inline-flex items-center gap-1 rounded-full bg-canvas px-2.5 py-1 font-medium text-ink dark:bg-[#18181B]">
+              <Globe className="size-3.5 shrink-0 text-mode-casual dark:text-emerald-400" aria-hidden="true" />
               {t.connect.workModes[listing.workMode]}
             </span>
             {listing.location && (
@@ -288,12 +288,12 @@ export function ConnectListingCard({
               onOpenDetail(listing.id);
             }}
             className={cn(
-              "inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl px-4 text-xs font-semibold transition-colors sm:text-sm",
+              "inline-flex min-h-11 shrink-0 items-center justify-center rounded-[8px] px-4 text-xs font-semibold transition-colors sm:text-sm",
               isOwnListing || myRequestStatus || isUnavailable
-                ? "border border-border-subtle bg-canvas text-ink hover:border-[var(--accent-connect)]/40 hover:bg-[var(--tint-connect)]/50"
+                ? "border border-border-subtle bg-canvas text-ink hover:border-[var(--accent-connect)]/40 hover:bg-[var(--tint-connect)]/50 dark:border-white/[0.10] dark:bg-[#18181B] dark:hover:border-white/25 dark:hover:bg-[#222227]"
                 : listing.mode === "casual"
-                  ? "bg-mode-casual text-white hover:opacity-90"
-                  : "bg-mode-serious text-white hover:opacity-90",
+                  ? "bg-mode-casual text-white hover:opacity-90 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 dark:hover:opacity-100"
+                  : "bg-mode-serious text-white hover:opacity-90 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 dark:hover:opacity-100",
             )}
           >
             {ctaLabel}

@@ -215,10 +215,10 @@ function CreateConnectListingForm({
               aria-pressed={selectedMode === "casual"}
               onClick={() => handleModeSwitch("casual")}
               className={cn(
-                "flex min-h-11 flex-col items-start gap-1 rounded-2xl border p-3.5 text-left transition-colors",
+                "flex min-h-11 flex-col items-start gap-1 rounded-[12px] border p-3.5 text-left transition-colors",
                 selectedMode === "casual"
                   ? "border-mode-casual bg-mode-casual-tint/80 text-mode-casual-text"
-                  : "border-border-subtle bg-canvas/70 text-ink hover:border-mode-casual/50",
+                  : "border-border-subtle bg-canvas/70 text-ink hover:border-mode-casual/50 dark:border-white/[0.10] dark:bg-[#18181B] dark:hover:border-white/25",
               )}
             >
               <span className="inline-flex items-center gap-1.5 text-sm font-bold">
@@ -236,10 +236,10 @@ function CreateConnectListingForm({
               aria-pressed={selectedMode === "serious"}
               onClick={() => handleModeSwitch("serious")}
               className={cn(
-                "flex min-h-11 flex-col items-start gap-1 rounded-2xl border p-3.5 text-left transition-colors",
+                "flex min-h-11 flex-col items-start gap-1 rounded-[12px] border p-3.5 text-left transition-colors",
                 selectedMode === "serious"
                   ? "border-mode-serious bg-mode-serious-tint/80 text-mode-serious-text"
-                  : "border-border-subtle bg-canvas/70 text-ink hover:border-mode-serious/50",
+                  : "border-border-subtle bg-canvas/70 text-ink hover:border-mode-serious/50 dark:border-white/[0.10] dark:bg-[#18181B] dark:hover:border-white/25",
               )}
             >
               <span className="inline-flex items-center gap-1.5 text-sm font-bold">
@@ -272,7 +272,7 @@ function CreateConnectListingForm({
             }
             aria-invalid={Boolean(errors.title)}
             {...register("title")}
-            className="min-h-11 w-full rounded-xl border border-input bg-surface-card px-3.5 text-sm text-ink placeholder:text-muted-ink focus:border-[var(--accent-connect)]"
+            className="min-h-11 w-full rounded-[8px] border border-input bg-surface-card px-3.5 text-sm text-ink placeholder:text-muted-ink focus:border-[var(--accent-connect)] dark:border-white/[0.12] dark:bg-[#18181B] dark:focus:border-white/40"
           />
           {errors.title && (
             <p role="alert" className="text-xs font-medium text-destructive">
@@ -294,7 +294,7 @@ function CreateConnectListingForm({
               id="create-listing-category"
               data-testid="create-listing-category"
               {...register("category")}
-              className="min-h-11 w-full rounded-xl border border-input bg-surface-card px-3 text-sm text-ink focus:border-[var(--accent-connect)]"
+              className="min-h-11 w-full rounded-[8px] border border-input bg-surface-card px-3 text-sm text-ink focus:border-[var(--accent-connect)] dark:border-white/[0.12] dark:bg-[#18181B] dark:focus:border-white/40"
             >
               {availableCategories.map((cat) => (
                 <option key={cat} value={cat}>
@@ -315,7 +315,7 @@ function CreateConnectListingForm({
               id="create-listing-workmode"
               data-testid="create-listing-workmode"
               {...register("workMode")}
-              className="min-h-11 w-full rounded-xl border border-input bg-surface-card px-3 text-sm text-ink focus:border-[var(--accent-connect)]"
+              className="min-h-11 w-full rounded-[8px] border border-input bg-surface-card px-3 text-sm text-ink focus:border-[var(--accent-connect)] dark:border-white/[0.12] dark:bg-[#18181B] dark:focus:border-white/40"
             >
               {WORK_MODES.map((wm) => (
                 <option key={wm} value={wm}>
@@ -348,7 +348,7 @@ function CreateConnectListingForm({
                     const parsed = Number(e.target.value);
                     field.onChange(Number.isNaN(parsed) ? 2 : parsed);
                   }}
-                  className="min-h-11 w-full rounded-xl border border-input bg-surface-card px-3 text-sm tabular-nums text-ink focus:border-[var(--accent-connect)]"
+                  className="min-h-11 w-full rounded-[8px] border border-input bg-surface-card px-3 text-sm tabular-nums text-ink focus:border-[var(--accent-connect)] dark:border-white/[0.12] dark:bg-[#18181B] dark:focus:border-white/40"
                 />
               )}
             />
@@ -380,7 +380,7 @@ function CreateConnectListingForm({
               placeholder={t.createListing.locationPlaceholder}
               aria-invalid={Boolean(errors.location)}
               {...register("location")}
-              className="min-h-11 w-full rounded-xl border border-input bg-surface-card py-2 pr-3.5 pl-10 text-sm text-ink placeholder:text-muted-ink focus:border-[var(--accent-connect)]"
+              className="min-h-11 w-full rounded-[8px] border border-input bg-surface-card py-2 pr-3.5 pl-10 text-sm text-ink placeholder:text-muted-ink focus:border-[var(--accent-connect)] dark:border-white/[0.12] dark:bg-[#18181B] dark:focus:border-white/40"
             />
           </div>
           {errors.location && (
@@ -416,7 +416,7 @@ function CreateConnectListingForm({
         {selectedMode === "serious" && (
           <div
             data-testid="serious-mode-fields"
-            className="space-y-4 rounded-2xl border border-mode-serious-border bg-mode-serious-tint/30 p-4"
+            className="space-y-4 rounded-[14px] border border-mode-serious-border bg-mode-serious-tint/30 p-4 dark:border-white/[0.10] dark:bg-white/[0.04]"
           >
             <div className="space-y-1.5">
               <label
@@ -438,7 +438,7 @@ function CreateConnectListingForm({
                 }}
                 placeholder={t.createListing.rolesPlaceholder}
                 aria-invalid={Boolean(errors.rolesNeeded)}
-                className="min-h-11 w-full rounded-xl border border-input bg-surface-card px-3.5 text-sm text-ink placeholder:text-muted-ink focus:border-mode-serious"
+                className="min-h-11 w-full rounded-[8px] border border-input bg-surface-card px-3.5 text-sm text-ink placeholder:text-muted-ink focus:border-mode-serious dark:border-white/[0.12] dark:bg-[#18181B] dark:focus:border-white/40"
               />
               <p className="text-xs text-muted-ink">
                 {t.createListing.rolesHint}
@@ -484,7 +484,7 @@ function CreateConnectListingForm({
                         const iso = fromDateTimeLocalValue(e.target.value);
                         field.onChange(iso || undefined);
                       }}
-                      className="min-h-11 w-full rounded-xl border border-input bg-surface-card px-3 text-sm tabular-nums text-ink focus:border-mode-serious"
+                      className="min-h-11 w-full rounded-[8px] border border-input bg-surface-card px-3 text-sm tabular-nums text-ink focus:border-mode-serious dark:border-white/[0.12] dark:bg-[#18181B] dark:focus:border-white/40"
                     />
                   )}
                 />
@@ -522,7 +522,7 @@ function CreateConnectListingForm({
                           e.target.value === "all" ? undefined : e.target.value,
                         )
                       }
-                      className="min-h-11 w-full rounded-xl border border-input bg-surface-card px-3 text-sm text-ink focus:border-mode-serious"
+                      className="min-h-11 w-full rounded-[8px] border border-input bg-surface-card px-3 text-sm text-ink focus:border-mode-serious dark:border-white/[0.12] dark:bg-[#18181B] dark:focus:border-white/40"
                     >
                       {MAHIDOL_FACULTIES.map((fac) => (
                         <option key={fac} value={fac}>
@@ -557,7 +557,7 @@ function CreateConnectListingForm({
               });
             }}
             placeholder={t.createListing.skillsPlaceholder}
-            className="min-h-11 w-full rounded-xl border border-input bg-surface-card px-3.5 text-sm text-ink placeholder:text-muted-ink focus:border-[var(--accent-connect)]"
+            className="min-h-11 w-full rounded-[8px] border border-input bg-surface-card px-3.5 text-sm text-ink placeholder:text-muted-ink focus:border-[var(--accent-connect)] dark:border-white/[0.12] dark:bg-[#18181B] dark:focus:border-white/40"
           />
           <p className="text-xs text-muted-ink">{t.createListing.skillsHint}</p>
         </div>
@@ -577,7 +577,7 @@ function CreateConnectListingForm({
             placeholder={t.createListing.descriptionPlaceholder}
             aria-invalid={Boolean(errors.description)}
             {...register("description")}
-            className="w-full rounded-xl border border-input bg-surface-card px-3.5 py-2.5 text-sm leading-relaxed text-ink placeholder:text-muted-ink focus:border-[var(--accent-connect)]"
+            className="w-full rounded-[8px] border border-input bg-surface-card px-3.5 py-2.5 text-sm leading-relaxed text-ink placeholder:text-muted-ink focus:border-[var(--accent-connect)] dark:border-white/[0.12] dark:bg-[#18181B] dark:focus:border-white/40"
           />
           {errors.description && (
             <p role="alert" className="text-xs font-medium text-destructive">
@@ -591,11 +591,11 @@ function CreateConnectListingForm({
         </div>
       </div>
 
-      <DialogFooter className="m-0 shrink-0 flex-row items-center justify-end gap-2 rounded-none border-t border-border-subtle bg-canvas/60 px-5 py-3.5 sm:px-6">
+      <DialogFooter className="m-0 shrink-0 flex-row items-center justify-end gap-2 rounded-none border-t border-border-subtle bg-canvas/60 px-5 py-3.5 dark:bg-[#0D0D10] sm:px-6">
         <button
           type="button"
           onClick={onClose}
-          className="inline-flex min-h-11 items-center justify-center rounded-xl border border-border-subtle bg-surface-card px-4 text-sm font-semibold text-ink hover:bg-canvas"
+          className="inline-flex min-h-11 items-center justify-center rounded-[8px] border border-border-subtle bg-surface-card px-4 text-sm font-semibold text-ink hover:bg-canvas dark:border-white/[0.10] dark:bg-[#18181B] dark:hover:bg-[#222227]"
         >
           {t.createListing.cancel}
         </button>
@@ -603,7 +603,7 @@ function CreateConnectListingForm({
           type="submit"
           data-testid="create-listing-submit"
           disabled={isSubmitting}
-          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[var(--accent-connect)] px-5 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
+          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-[8px] bg-[var(--accent-connect)] px-5 text-sm font-semibold text-white transition-colors hover:opacity-90 disabled:opacity-60 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 dark:hover:opacity-100"
         >
           {isSubmitting && (
             <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />

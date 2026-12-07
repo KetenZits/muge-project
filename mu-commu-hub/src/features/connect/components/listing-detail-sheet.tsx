@@ -264,7 +264,7 @@ export function ListingDetailSheet({
             <button
               type="button"
               onClick={onClose}
-              className="inline-flex min-h-11 items-center rounded-xl bg-brand-blue px-4 text-sm font-semibold text-white hover:bg-brand-blue-hover"
+              className="inline-flex min-h-11 items-center rounded-[10px] bg-brand-blue px-4 text-sm font-semibold text-white hover:bg-brand-blue-hover dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
             >
               {t.actions.close}
             </button>
@@ -282,7 +282,7 @@ export function ListingDetailSheet({
                   className={cn(
                     "rounded-full px-2.5 py-0.5 text-xs font-semibold",
                     isClosed
-                      ? "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"
+                      ? "bg-slate-100 text-slate-600 dark:bg-white/[0.08] dark:text-zinc-300"
                       : isFull
                         ? "bg-amber-100 text-amber-900 dark:bg-amber-500/20 dark:text-amber-300"
                         : "bg-emerald-50 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300",
@@ -442,7 +442,7 @@ export function ListingDetailSheet({
                 <div className="space-y-2">
                   <h3 className="flex items-center gap-1.5 text-sm font-bold text-ink">
                     <Briefcase
-                      className="size-4 text-mode-serious dark:text-indigo-400"
+                      className="size-4 text-mode-serious dark:text-zinc-300"
                       aria-hidden="true"
                     />
                     {t.connect.openRolesLabel}
@@ -484,7 +484,7 @@ export function ListingDetailSheet({
                   <p className="text-xs font-semibold text-muted-ink">
                     {t.connect.detailPostedBy}
                   </p>
-                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-canvas/80 p-3">
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] bg-canvas/80 p-3 dark:border dark:border-white/[0.06] dark:bg-[#18181B]">
                     <Link
                       href={`/profile/${author.username}`}
                       className="flex min-w-0 flex-1 items-center gap-3"
@@ -519,7 +519,7 @@ export function ListingDetailSheet({
                         onClick={() => {
                           void handleMessageHost();
                         }}
-                        className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-border-subtle bg-surface-card px-3.5 text-xs font-semibold text-ink transition-colors hover:border-brand-blue/40 hover:bg-brand-blue-tint hover:text-brand-blue dark:hover:text-[#93C5FD]"
+                        className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-[8px] border border-border-subtle bg-surface-card px-3.5 text-xs font-semibold text-ink transition-colors hover:border-brand-blue/40 hover:bg-brand-blue-tint hover:text-brand-blue dark:border-white/[0.10] dark:bg-[#111114] dark:hover:border-white/25 dark:hover:bg-[#222227] dark:hover:text-white"
                       >
                         {messagingHost ? (
                           <LoaderCircle
@@ -544,14 +544,14 @@ export function ListingDetailSheet({
                 {isOwnListing ? (
                   <div
                     data-testid="detail-own-listing-banner"
-                    className="flex items-start gap-3 rounded-2xl border border-brand-blue/25 bg-brand-blue-tint/65 p-4 dark:border-[#3B82F6]/35"
+                    className="flex items-start gap-3 rounded-[16px] border border-brand-blue/25 bg-brand-blue-tint/65 p-4 dark:border-white/[0.12] dark:bg-white/[0.05]"
                   >
                     <UserCheck
-                      className="mt-0.5 size-5 shrink-0 text-brand-blue dark:text-[#60A5FA]"
+                      className="mt-0.5 size-5 shrink-0 text-brand-blue dark:text-zinc-200"
                       aria-hidden="true"
                     />
                     <div className="space-y-1">
-                      <p className="text-sm font-bold text-brand-blue dark:text-[#93C5FD]">
+                      <p className="text-sm font-bold text-brand-blue dark:text-white">
                         {t.connect.ownListingBannerTitle}
                       </p>
                       <p className="text-xs leading-relaxed text-ink/80">
@@ -592,7 +592,7 @@ export function ListingDetailSheet({
                       onClick={() => {
                         void handleWithdraw();
                       }}
-                      className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-amber-300 bg-surface-card px-4 text-sm font-semibold text-amber-950 transition-colors hover:bg-amber-100 disabled:opacity-60 dark:border-amber-500/40 dark:bg-[#0F172A] dark:text-amber-200 dark:hover:bg-amber-500/20"
+                      className="inline-flex min-h-11 items-center justify-center gap-2 rounded-[8px] border border-amber-300 bg-surface-card px-4 text-sm font-semibold text-amber-950 transition-colors hover:bg-amber-100 disabled:opacity-60 dark:border-amber-500/40 dark:bg-[#18181B] dark:text-amber-200 dark:hover:bg-amber-500/20"
                     >
                       {withdrawing && (
                         <LoaderCircle
@@ -665,7 +665,7 @@ export function ListingDetailSheet({
                       void handleSendRequest(e);
                     }}
                     data-testid="detail-request-form"
-                    className="space-y-3.5 rounded-2xl border border-border-subtle bg-canvas/70 p-4"
+                    className="space-y-3.5 rounded-[16px] border border-border-subtle bg-canvas/70 p-4 dark:border-white/[0.08] dark:bg-[#18181B]/70"
                   >
                     <h3 className="text-sm font-bold text-ink">
                       {t.connect.requestFormHeading}
@@ -684,7 +684,7 @@ export function ListingDetailSheet({
                           data-testid="detail-request-role"
                           value={roleApplied}
                           onChange={(e) => setRoleApplied(e.target.value)}
-                          className="min-h-11 w-full rounded-xl border border-input bg-surface-card px-3 text-sm text-ink focus:border-[var(--accent-connect)]"
+                          className="min-h-11 w-full rounded-[8px] border border-input bg-surface-card px-3 text-sm text-ink focus:border-[var(--accent-connect)] dark:border-white/[0.12] dark:bg-[#111114] dark:focus:border-white/40"
                         >
                           {listing.rolesNeeded.map((r) => (
                             <option key={r} value={r}>
@@ -714,7 +714,7 @@ export function ListingDetailSheet({
                           if (formError) setFormError(null);
                         }}
                         placeholder={t.connect.introMessagePlaceholder}
-                        className="w-full rounded-xl border border-input bg-surface-card px-3.5 py-2.5 text-sm leading-relaxed text-ink placeholder:text-muted-ink focus:border-[var(--accent-connect)]"
+                        className="w-full rounded-[8px] border border-input bg-surface-card px-3.5 py-2.5 text-sm leading-relaxed text-ink placeholder:text-muted-ink focus:border-[var(--accent-connect)] dark:border-white/[0.12] dark:bg-[#111114] dark:focus:border-white/40"
                       />
                       {formError && (
                         <p
@@ -730,7 +730,7 @@ export function ListingDetailSheet({
                       type="submit"
                       data-testid="detail-send-request-btn"
                       disabled={submitting}
-                      className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand-blue px-4 text-sm font-semibold text-white transition-colors hover:bg-brand-blue-hover disabled:opacity-60"
+                      className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-[8px] bg-brand-blue px-4 text-sm font-semibold text-white transition-colors hover:bg-brand-blue-hover disabled:opacity-60 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
                     >
                       {submitting ? (
                         <LoaderCircle

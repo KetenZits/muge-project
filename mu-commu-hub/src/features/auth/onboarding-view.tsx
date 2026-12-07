@@ -14,6 +14,7 @@ import {
   User,
 } from "lucide-react";
 import { toast } from "sonner";
+import { BrandLogo } from "@/components/shared/brand-logo";
 import { PageSkeleton } from "@/components/shared/loading-skeleton";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { useTranslation } from "@/hooks/use-translation";
@@ -39,7 +40,7 @@ import {
 import { markUserOnboarded } from "./onboarding-storage";
 
 const INPUT_CLASS =
-  "h-12 w-full rounded-[12px] border border-[#D8E1EC] bg-[#F8FAFC]/60 text-sm text-ink transition-colors hover:border-[#B6C5D8] focus:border-brand-blue focus:bg-white dark:border-[#2A3B5C] dark:bg-[#17223B] dark:hover:border-[#3B527A] dark:focus:border-[#60A5FA] dark:focus:bg-[#131D33] motion-reduce:transition-none";
+  "h-12 w-full rounded-[10px] border border-[#D8E1EC] bg-[#F8FAFC]/60 text-sm text-ink transition-colors hover:border-[#B6C5D8] focus:border-brand-blue focus:bg-white dark:border-white/[0.10] dark:bg-[#18181B] dark:hover:border-white/20 dark:focus:border-white/35 dark:focus:bg-[#1F1F24] motion-reduce:transition-none";
 
 function OnboardingWizard({ user }: { user: UserProfile }) {
   const router = useRouter();
@@ -292,14 +293,9 @@ function OnboardingWizard({ user }: { user: UserProfile }) {
         <header className="flex items-center justify-between gap-2 sm:gap-4">
           <Link
             href="/"
-            className="inline-flex min-h-11 shrink-0 items-center gap-2.5 rounded-xl pr-1"
+            className="inline-flex min-h-11 shrink-0 items-center rounded-xl pr-1"
           >
-            <span className="flex size-9 items-center justify-center rounded-xl bg-brand-blue text-base font-bold text-white shadow-2xs">
-              M<span className="text-brand-yellow">·</span>
-            </span>
-            <span className="text-base font-bold tracking-tight text-brand-blue dark:text-[#60A5FA]">
-              MU <span className="font-semibold text-ink">Connect</span>
-            </span>
+            <BrandLogo size="md" />
           </Link>
 
           {/* Desktop Centered 2-Step Interactive Stepper */}
@@ -314,7 +310,7 @@ function OnboardingWizard({ user }: { user: UserProfile }) {
             <ThemeToggle
               variant="icon"
               data-testid="onboarding-theme-toggle"
-              className="rounded-full border-[#D8E1EC] dark:border-[#1F2E4A]"
+              className="rounded-full border-[#D8E1EC] dark:border-white/[0.09]"
             />
 
             <button
@@ -322,7 +318,7 @@ function OnboardingWizard({ user }: { user: UserProfile }) {
               data-testid="onboarding-locale-toggle"
               onClick={toggleLocale}
               aria-label={t.actions.switchLanguage}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[#D8E1EC] bg-white px-3.5 text-xs font-semibold text-ink transition-colors hover:border-brand-blue/40 hover:bg-brand-blue-tint hover:text-brand-blue dark:border-[#1F2E4A] dark:bg-[#0F172A] dark:hover:text-[#93C5FD] motion-reduce:transition-none"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[#D8E1EC] bg-white px-3.5 text-xs font-semibold text-ink transition-colors hover:border-brand-blue/40 hover:bg-brand-blue-tint hover:text-brand-blue dark:border-white/[0.09] dark:bg-[#141418] dark:text-zinc-200 dark:hover:border-white/20 dark:hover:bg-[#1E1E24] dark:hover:text-white motion-reduce:transition-none"
             >
               <Globe className="size-3.5 shrink-0" aria-hidden="true" />
               <span>{locale.toUpperCase()}</span>
@@ -332,7 +328,7 @@ function OnboardingWizard({ user }: { user: UserProfile }) {
               type="button"
               data-testid="onboarding-skip-btn"
               onClick={handleSkip}
-              className="inline-flex min-h-11 items-center rounded-xl px-2.5 text-xs font-semibold text-muted-ink transition-colors hover:bg-white hover:text-ink dark:hover:bg-[#17223B] sm:px-3 motion-reduce:transition-none"
+              className="inline-flex min-h-11 items-center rounded-xl px-2.5 text-xs font-semibold text-muted-ink transition-colors hover:bg-white hover:text-ink dark:hover:bg-white/[0.06] sm:px-3 motion-reduce:transition-none"
             >
               {t.onboarding.skipForNow}
             </button>
@@ -340,14 +336,14 @@ function OnboardingWizard({ user }: { user: UserProfile }) {
         </header>
 
         {/* Mobile Stepper Strip (< 768px) */}
-        <div className="rounded-2xl border border-[#E5EBF2] bg-white/95 px-2 py-1 shadow-2xs dark:border-[#1F2E4A] dark:bg-[#0F172A]/95 md:hidden">
+        <div className="rounded-[20px] border border-[#E5EBF2] bg-white/95 px-2 py-1 shadow-2xs dark:border-white/[0.08] dark:bg-[#111114]/95 md:hidden">
           <OnboardingStepper step={step} onSelectStep={handleSelectStep} />
         </div>
 
         {/* Balanced Desktop 2-Column Split Layout */}
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start lg:gap-8">
           {/* Left / Primary Form Card */}
-          <main className="rounded-2xl border border-[#E5EBF2] bg-white p-6 shadow-[0_12px_40px_-16px_rgba(15,23,42,0.08)] dark:border-[#1F2E4A] dark:bg-[#0F172A] dark:shadow-none sm:p-8 lg:col-span-8">
+          <main className="rounded-[24px] border border-[#E5EBF2] bg-white p-6 shadow-[0_12px_40px_-16px_rgba(15,23,42,0.08)] dark:border-white/[0.08] dark:bg-[#111114] dark:shadow-none sm:p-8 lg:col-span-8">
             {step === 1 ? (
               <div data-testid="onboarding-step-1" className="space-y-6">
                 <div>
@@ -477,10 +473,10 @@ function OnboardingWizard({ user }: { user: UserProfile }) {
                           onClick={() => setYear(yr)}
                           onKeyDown={(e) => handleYearKeyDown(e, idx)}
                           className={cn(
-                            "inline-flex min-h-11 items-center justify-center gap-1 rounded-[12px] border px-2 text-sm font-semibold tabular-nums transition-all motion-reduce:transition-none",
+                            "inline-flex min-h-11 items-center justify-center gap-1 rounded-[10px] border px-2 text-sm font-semibold tabular-nums transition-all motion-reduce:transition-none",
                             selected
-                              ? "border-brand-blue bg-brand-blue text-white shadow-xs ring-2 ring-brand-blue/20"
-                              : "border-[#E5EBF2] bg-white text-ink hover:border-brand-blue/40 hover:bg-brand-blue-tint/60 hover:text-brand-blue dark:border-[#1F2E4A] dark:bg-[#17223B] dark:hover:border-[#3B82F6]/50 dark:hover:text-[#93C5FD]",
+                              ? "border-brand-blue bg-brand-blue text-white shadow-xs ring-2 ring-brand-blue/20 dark:border-white dark:bg-white dark:text-zinc-950 dark:ring-white/20"
+                              : "border-[#E5EBF2] bg-white text-ink hover:border-brand-blue/40 hover:bg-brand-blue-tint/60 hover:text-brand-blue dark:border-white/[0.08] dark:bg-[#18181B] dark:text-zinc-300 dark:hover:border-white/20 dark:hover:bg-[#222227] dark:hover:text-white",
                           )}
                         >
                           {selected && (
@@ -499,7 +495,7 @@ function OnboardingWizard({ user }: { user: UserProfile }) {
                 </div>
 
                 {/* Dual-Mode Grouped Vibe Picker With Unique Icons */}
-                <div className="space-y-4 border-t border-[#E5EBF2] pt-5 dark:border-[#1F2E4A]">
+                <div className="space-y-4 border-t border-[#E5EBF2] pt-5 dark:border-white/[0.08]">
                   <div>
                     <p className="text-sm font-semibold text-ink">
                       {t.onboarding.openToHeading}
@@ -509,7 +505,7 @@ function OnboardingWizard({ user }: { user: UserProfile }) {
                     </p>
                   </div>
 
-                  {/* Group A — Casual & Fun (Teal #0D9488) */}
+                  {/* Group A — Casual & Fun */}
                   <div
                     data-testid="onboarding-vibe-group-casual"
                     className="space-y-2"
@@ -517,9 +513,9 @@ function OnboardingWizard({ user }: { user: UserProfile }) {
                     <div className="flex items-center gap-2">
                       <span
                         aria-hidden="true"
-                        className="size-2 shrink-0 rounded-full bg-[#0D9488] dark:bg-[#2DD4BF]"
+                        className="size-2 shrink-0 rounded-full bg-[#0D9488] dark:bg-emerald-400"
                       />
-                      <span className="text-xs font-semibold text-[#115E59] dark:text-teal-300">
+                      <span className="text-xs font-semibold text-[#115E59] dark:text-zinc-300">
                         {t.onboarding.vibeGroupCasual}
                       </span>
                     </div>
@@ -538,8 +534,8 @@ function OnboardingWizard({ user }: { user: UserProfile }) {
                             className={cn(
                               "inline-flex min-h-11 items-center gap-2 rounded-full border px-3.5 text-xs font-semibold transition-all motion-reduce:transform-none motion-reduce:transition-none",
                               selected
-                                ? "-translate-y-px border-[#0D9488] bg-[#CCFBF1]/70 text-[#115E59] shadow-2xs dark:border-teal-400/55 dark:bg-teal-950/70 dark:text-teal-200"
-                                : "border-[#E2E8F0] bg-white text-[#334155] hover:border-[#0D9488]/50 hover:bg-[#CCFBF1]/25 hover:text-[#115E59] dark:border-[#1F2E4A] dark:bg-[#17223B] dark:text-slate-300 dark:hover:border-teal-400/45 dark:hover:bg-teal-950/40 dark:hover:text-teal-200",
+                                ? "-translate-y-px border-[#0D9488] bg-[#CCFBF1]/70 text-[#115E59] shadow-2xs dark:border-white/35 dark:bg-white/[0.12] dark:text-white"
+                                : "border-[#E2E8F0] bg-white text-[#334155] hover:border-[#0D9488]/50 hover:bg-[#CCFBF1]/25 hover:text-[#115E59] dark:border-white/[0.08] dark:bg-[#18181B] dark:text-zinc-300 dark:hover:border-white/20 dark:hover:bg-[#222227] dark:hover:text-white",
                             )}
                           >
                             <Icon
@@ -549,7 +545,7 @@ function OnboardingWizard({ user }: { user: UserProfile }) {
                             <span>{t.connect.openToOptions[opt]}</span>
                             {selected && (
                               <Check
-                                className="size-3.5 shrink-0 stroke-[2.5] text-[#0D9488] dark:text-teal-300"
+                                className="size-3.5 shrink-0 stroke-[2.5] text-[#0D9488] dark:text-emerald-400"
                                 aria-hidden="true"
                               />
                             )}
@@ -559,7 +555,7 @@ function OnboardingWizard({ user }: { user: UserProfile }) {
                     </div>
                   </div>
 
-                  {/* Group B — Teams & Projects (Indigo #4338CA) */}
+                  {/* Group B — Teams & Projects */}
                   <div
                     data-testid="onboarding-vibe-group-serious"
                     className="space-y-2"
@@ -567,9 +563,9 @@ function OnboardingWizard({ user }: { user: UserProfile }) {
                     <div className="flex items-center gap-2">
                       <span
                         aria-hidden="true"
-                        className="size-2 shrink-0 rounded-full bg-[#4338CA] dark:bg-[#818CF8]"
+                        className="size-2 shrink-0 rounded-full bg-[#4338CA] dark:bg-zinc-200"
                       />
-                      <span className="text-xs font-semibold text-[#312E81] dark:text-indigo-300">
+                      <span className="text-xs font-semibold text-[#312E81] dark:text-zinc-300">
                         {t.onboarding.vibeGroupSerious}
                       </span>
                     </div>
@@ -588,8 +584,8 @@ function OnboardingWizard({ user }: { user: UserProfile }) {
                             className={cn(
                               "inline-flex min-h-11 items-center gap-2 rounded-full border px-3.5 text-xs font-semibold transition-all motion-reduce:transform-none motion-reduce:transition-none",
                               selected
-                                ? "-translate-y-px border-[#4338CA] bg-[#E0E7FF]/75 text-[#312E81] shadow-2xs dark:border-indigo-400/55 dark:bg-indigo-950/70 dark:text-indigo-200"
-                                : "border-[#E2E8F0] bg-white text-[#334155] hover:border-[#4338CA]/50 hover:bg-[#E0E7FF]/30 hover:text-[#312E81] dark:border-[#1F2E4A] dark:bg-[#17223B] dark:text-slate-300 dark:hover:border-indigo-400/45 dark:hover:bg-indigo-950/40 dark:hover:text-indigo-200",
+                                ? "-translate-y-px border-[#4338CA] bg-[#E0E7FF]/75 text-[#312E81] shadow-2xs dark:border-white/35 dark:bg-white/[0.12] dark:text-white"
+                                : "border-[#E2E8F0] bg-white text-[#334155] hover:border-[#4338CA]/50 hover:bg-[#E0E7FF]/30 hover:text-[#312E81] dark:border-white/[0.08] dark:bg-[#18181B] dark:text-zinc-300 dark:hover:border-white/20 dark:hover:bg-[#222227] dark:hover:text-white",
                             )}
                           >
                             <Icon
@@ -599,7 +595,7 @@ function OnboardingWizard({ user }: { user: UserProfile }) {
                             <span>{t.connect.openToOptions[opt]}</span>
                             {selected && (
                               <Check
-                                className="size-3.5 shrink-0 stroke-[2.5] text-[#4338CA] dark:text-indigo-300"
+                                className="size-3.5 shrink-0 stroke-[2.5] text-[#4338CA] dark:text-white"
                                 aria-hidden="true"
                               />
                             )}
@@ -613,20 +609,20 @@ function OnboardingWizard({ user }: { user: UserProfile }) {
                 {stepError && (
                   <p
                     role="alert"
-                    className="rounded-xl border border-destructive/25 bg-destructive/5 px-3.5 py-2.5 text-xs font-semibold text-destructive"
+                    className="rounded-[10px] border border-destructive/25 bg-destructive/5 px-3.5 py-2.5 text-xs font-semibold text-destructive"
                   >
                     {stepError}
                   </p>
                 )}
 
                 {/* Balanced Step 1 Card Footer */}
-                <div className="mt-6 flex flex-col-reverse gap-3 border-t border-[#E5EBF2] pt-5 dark:border-[#1F2E4A] sm:flex-row sm:items-center sm:justify-between">
+                <div className="mt-6 flex flex-col-reverse gap-3 border-t border-[#E5EBF2] pt-5 dark:border-white/[0.08] sm:flex-row sm:items-center sm:justify-between">
                   <p className="text-xs text-muted-ink">
                     <span className="font-semibold tabular-nums text-ink">
                       {openTo.length}
                     </span>{" "}
                     {t.onboarding.vibesSelectedSuffix}
-                    <span className="mx-1.5 text-slate-300 dark:text-slate-600">·</span>
+                    <span className="mx-1.5 text-slate-300 dark:text-zinc-700">·</span>
                     <span>{t.onboarding.editableAnytime}</span>
                   </p>
 
@@ -634,7 +630,7 @@ function OnboardingWizard({ user }: { user: UserProfile }) {
                     type="button"
                     data-testid="onboarding-next-btn"
                     onClick={handleNextStep}
-                    className="inline-flex min-h-11 items-center justify-center gap-2 rounded-[12px] bg-brand-blue px-6 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-brand-blue-hover motion-reduce:transition-none"
+                    className="inline-flex min-h-11 items-center justify-center gap-2 rounded-[10px] bg-brand-blue px-6 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-brand-blue-hover dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 motion-reduce:transition-none"
                   >
                     <span>{t.onboarding.nextStep}</span>
                     <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
@@ -663,8 +659,8 @@ function OnboardingWizard({ user }: { user: UserProfile }) {
                       className={cn(
                         "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold tabular-nums transition-colors motion-reduce:transition-none",
                         interestsMet
-                          ? "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-500/35 dark:bg-emerald-950/60 dark:text-emerald-300"
-                          : "border-[#E5EBF2] bg-[#F8FAFC] text-muted-ink dark:border-[#1F2E4A] dark:bg-[#17223B]",
+                          ? "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-500/25 dark:bg-emerald-500/10 dark:text-emerald-300"
+                          : "border-[#E5EBF2] bg-[#F8FAFC] text-muted-ink dark:border-white/[0.08] dark:bg-[#18181B]",
                       )}
                     >
                       {interestsMet && (
@@ -696,8 +692,8 @@ function OnboardingWizard({ user }: { user: UserProfile }) {
                           className={cn(
                             "inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition-all motion-reduce:transform-none motion-reduce:transition-none",
                             active
-                              ? "-translate-y-px border-[#A5812D]/60 bg-[#FBF3DA] text-[#735714] ring-1 ring-[#FAC334]/45 dark:border-amber-400/45 dark:bg-amber-500/18 dark:text-amber-300 dark:ring-amber-400/25"
-                              : "border-[#E2E8F0] bg-white text-[#334155] hover:border-[#A5812D]/45 hover:bg-[#FBF3DA]/40 hover:text-[#735714] dark:border-[#1F2E4A] dark:bg-[#17223B] dark:text-slate-300 dark:hover:border-amber-400/40 dark:hover:bg-amber-500/12 dark:hover:text-amber-300",
+                              ? "-translate-y-px border-[#A5812D]/60 bg-[#FBF3DA] text-[#735714] ring-1 ring-[#FAC334]/45 dark:border-white/35 dark:bg-white dark:text-zinc-950 dark:ring-white/20"
+                              : "border-[#E2E8F0] bg-white text-[#334155] hover:border-[#A5812D]/45 hover:bg-[#FBF3DA]/40 hover:text-[#735714] dark:border-white/[0.08] dark:bg-[#18181B] dark:text-zinc-300 dark:hover:border-white/20 dark:hover:bg-[#222227] dark:hover:text-white",
                           )}
                         >
                           {active && (
@@ -728,7 +724,7 @@ function OnboardingWizard({ user }: { user: UserProfile }) {
                           handleAddCustomInterest();
                         }
                       }}
-                      className="h-11 min-w-0 flex-1 rounded-[12px] border border-[#D8E1EC] bg-[#F8FAFC]/60 px-3.5 text-xs text-ink transition-colors hover:border-[#B6C5D8] focus:border-brand-blue focus:bg-white dark:border-[#2A3B5C] dark:bg-[#17223B] dark:hover:border-[#3B527A] dark:focus:border-[#60A5FA] dark:focus:bg-[#131D33] sm:text-sm motion-reduce:transition-none"
+                      className="h-11 min-w-0 flex-1 rounded-[10px] border border-[#D8E1EC] bg-[#F8FAFC]/60 px-3.5 text-xs text-ink transition-colors hover:border-[#B6C5D8] focus:border-brand-blue focus:bg-white dark:border-white/[0.10] dark:bg-[#18181B] dark:hover:border-white/20 dark:focus:border-white/35 dark:focus:bg-[#1F1F24] sm:text-sm motion-reduce:transition-none"
                     />
                     <button
                       type="button"
@@ -737,7 +733,7 @@ function OnboardingWizard({ user }: { user: UserProfile }) {
                         !customInterestDraft.trim() || interests.length >= 15
                       }
                       onClick={handleAddCustomInterest}
-                      className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-[12px] border border-[#D8E1EC] bg-white px-3.5 text-xs font-semibold text-ink transition-colors hover:border-brand-blue/40 hover:bg-brand-blue-tint hover:text-brand-blue disabled:opacity-45 dark:border-[#2A3B5C] dark:bg-[#17223B] dark:hover:text-[#93C5FD] motion-reduce:transition-none"
+                      className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-[10px] border border-[#D8E1EC] bg-white px-3.5 text-xs font-semibold text-ink transition-colors hover:border-brand-blue/40 hover:bg-brand-blue-tint hover:text-brand-blue disabled:opacity-45 dark:border-white/[0.10] dark:bg-[#18181B] dark:text-zinc-200 dark:hover:border-white/25 dark:hover:bg-[#222227] dark:hover:text-white motion-reduce:transition-none"
                     >
                       <Plus className="size-3.5 shrink-0" aria-hidden="true" />
                       <span>{t.onboarding.addCustomTag}</span>
@@ -746,7 +742,7 @@ function OnboardingWizard({ user }: { user: UserProfile }) {
                 </div>
 
                 {/* Skills Section */}
-                <div className="space-y-3 border-t border-[#E5EBF2] pt-5 dark:border-[#1F2E4A]">
+                <div className="space-y-3 border-t border-[#E5EBF2] pt-5 dark:border-white/[0.08]">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="text-sm font-semibold text-ink">
                       {t.onboarding.skillsHeading}
@@ -756,8 +752,8 @@ function OnboardingWizard({ user }: { user: UserProfile }) {
                       className={cn(
                         "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold tabular-nums transition-colors motion-reduce:transition-none",
                         skillsMet
-                          ? "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-500/35 dark:bg-emerald-950/60 dark:text-emerald-300"
-                          : "border-[#E5EBF2] bg-[#F8FAFC] text-muted-ink dark:border-[#1F2E4A] dark:bg-[#17223B]",
+                          ? "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-500/25 dark:bg-emerald-500/10 dark:text-emerald-300"
+                          : "border-[#E5EBF2] bg-[#F8FAFC] text-muted-ink dark:border-white/[0.08] dark:bg-[#18181B]",
                       )}
                     >
                       {skillsMet && (
@@ -789,8 +785,8 @@ function OnboardingWizard({ user }: { user: UserProfile }) {
                           className={cn(
                             "inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition-all motion-reduce:transform-none motion-reduce:transition-none",
                             active
-                              ? "-translate-y-px border-brand-blue/50 bg-brand-blue-tint text-brand-blue ring-1 ring-brand-blue/15 dark:border-[#3B82F6]/45 dark:text-[#93C5FD] dark:ring-[#3B82F6]/25"
-                              : "border-[#E2E8F0] bg-white text-[#334155] hover:border-brand-blue/40 hover:bg-brand-blue-tint/40 hover:text-brand-blue dark:border-[#1F2E4A] dark:bg-[#17223B] dark:text-slate-300 dark:hover:border-[#3B82F6]/40 dark:hover:text-[#93C5FD]",
+                              ? "-translate-y-px border-brand-blue/50 bg-brand-blue-tint text-brand-blue ring-1 ring-brand-blue/15 dark:border-white/35 dark:bg-white dark:text-zinc-950 dark:ring-white/20"
+                              : "border-[#E2E8F0] bg-white text-[#334155] hover:border-brand-blue/40 hover:bg-brand-blue-tint/40 hover:text-brand-blue dark:border-white/[0.08] dark:bg-[#18181B] dark:text-zinc-300 dark:hover:border-white/20 dark:hover:bg-[#222227] dark:hover:text-white",
                           )}
                         >
                           {active && (
@@ -821,7 +817,7 @@ function OnboardingWizard({ user }: { user: UserProfile }) {
                           handleAddCustomSkill();
                         }
                       }}
-                      className="h-11 min-w-0 flex-1 rounded-[12px] border border-[#D8E1EC] bg-[#F8FAFC]/60 px-3.5 text-xs text-ink transition-colors hover:border-[#B6C5D8] focus:border-brand-blue focus:bg-white dark:border-[#2A3B5C] dark:bg-[#17223B] dark:hover:border-[#3B527A] dark:focus:border-[#60A5FA] dark:focus:bg-[#131D33] sm:text-sm motion-reduce:transition-none"
+                      className="h-11 min-w-0 flex-1 rounded-[10px] border border-[#D8E1EC] bg-[#F8FAFC]/60 px-3.5 text-xs text-ink transition-colors hover:border-[#B6C5D8] focus:border-brand-blue focus:bg-white dark:border-white/[0.10] dark:bg-[#18181B] dark:hover:border-white/20 dark:focus:border-white/35 dark:focus:bg-[#1F1F24] sm:text-sm motion-reduce:transition-none"
                     />
                     <button
                       type="button"
@@ -830,7 +826,7 @@ function OnboardingWizard({ user }: { user: UserProfile }) {
                         !customSkillDraft.trim() || skills.length >= 20
                       }
                       onClick={handleAddCustomSkill}
-                      className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-[12px] border border-[#D8E1EC] bg-white px-3.5 text-xs font-semibold text-ink transition-colors hover:border-brand-blue/40 hover:bg-brand-blue-tint hover:text-brand-blue disabled:opacity-45 dark:border-[#2A3B5C] dark:bg-[#17223B] dark:hover:text-[#93C5FD] motion-reduce:transition-none"
+                      className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-[10px] border border-[#D8E1EC] bg-white px-3.5 text-xs font-semibold text-ink transition-colors hover:border-brand-blue/40 hover:bg-brand-blue-tint hover:text-brand-blue disabled:opacity-45 dark:border-white/[0.10] dark:bg-[#18181B] dark:text-zinc-200 dark:hover:border-white/25 dark:hover:bg-[#222227] dark:hover:text-white motion-reduce:transition-none"
                     >
                       <Plus className="size-3.5 shrink-0" aria-hidden="true" />
                       <span>{t.onboarding.addCustomTag}</span>
@@ -841,14 +837,14 @@ function OnboardingWizard({ user }: { user: UserProfile }) {
                 {stepError && (
                   <p
                     role="alert"
-                    className="rounded-xl border border-destructive/25 bg-destructive/5 px-3.5 py-2.5 text-xs font-semibold text-destructive"
+                    className="rounded-[10px] border border-destructive/25 bg-destructive/5 px-3.5 py-2.5 text-xs font-semibold text-destructive"
                   >
                     {stepError}
                   </p>
                 )}
 
                 {/* Balanced Step 2 Card Footer */}
-                <div className="mt-6 flex flex-col-reverse gap-3 border-t border-[#E5EBF2] pt-5 dark:border-[#1F2E4A] sm:flex-row sm:items-center sm:justify-between">
+                <div className="mt-6 flex flex-col-reverse gap-3 border-t border-[#E5EBF2] pt-5 dark:border-white/[0.08] sm:flex-row sm:items-center sm:justify-between">
                   <button
                     type="button"
                     data-testid="onboarding-back-btn"
@@ -856,7 +852,7 @@ function OnboardingWizard({ user }: { user: UserProfile }) {
                       setStepError(null);
                       setStep(1);
                     }}
-                    className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-[12px] border border-[#D8E1EC] bg-white px-4 text-sm font-semibold text-ink transition-colors hover:bg-[#F8FAFC] dark:border-[#2A3B5C] dark:bg-[#17223B] dark:hover:bg-[#1E2D4D] motion-reduce:transition-none"
+                    className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-[10px] border border-[#D8E1EC] bg-white px-4 text-sm font-semibold text-ink transition-colors hover:bg-[#F8FAFC] dark:border-white/[0.10] dark:bg-[#18181B] dark:text-zinc-200 dark:hover:bg-[#222227] motion-reduce:transition-none"
                   >
                     <ArrowLeft className="size-4 shrink-0" aria-hidden="true" />
                     <span>{t.onboarding.back}</span>
@@ -869,7 +865,7 @@ function OnboardingWizard({ user }: { user: UserProfile }) {
                     onClick={() => {
                       void handleFinish();
                     }}
-                    className="inline-flex min-h-11 items-center justify-center gap-2 rounded-[12px] bg-brand-blue px-6 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-brand-blue-hover disabled:opacity-60 motion-reduce:transition-none"
+                    className="inline-flex min-h-11 items-center justify-center gap-2 rounded-[10px] bg-brand-blue px-6 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-brand-blue-hover disabled:opacity-60 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 motion-reduce:transition-none"
                   >
                     <span>
                       {saving ? t.onboarding.saving : t.onboarding.finishCta}
