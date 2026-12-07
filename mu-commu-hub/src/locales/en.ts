@@ -1142,6 +1142,9 @@ export const en: TranslationDictionary = {
   },
   admin: {
     brandSubtitle: "Operations Console",
+    breadcrumbRoot: "Operations",
+    consoleGroupLabel: "Console",
+    governanceGroupLabel: "Governance",
     directLinkBadge: "Direct-link console",
     localModeTitle: "Local Telemetry Mode",
     localModeSubtitle: "Ready for Phase 6 Backend Auth & RBAC",
@@ -1218,6 +1221,12 @@ export const en: TranslationDictionary = {
       activityTrendTitle: "Platform Activity Trend",
       activityTrendSubtitle:
         "Daily live telemetry across page views, events, RSVPs, posts, messages, listings, and reports.",
+      campusModulesTitle: "Campus Modules",
+      campusModulesSubtitle:
+        "Live footprint across communities, connect hub, messaging, and local storage.",
+      activityFlowTitle: "Activity Flow",
+      activityFlowSubtitle:
+        "Daily operational cadence across all monitored student interactions.",
       dualModeTitle: "Dual-Mode Balance & Funnels",
       dualModeSubtitle:
         "Casual vs Serious participation across Events and Connect, plus lifecycle breakdowns.",
@@ -1297,6 +1306,8 @@ export const en: TranslationDictionary = {
       warnedStanding: "Warned",
       suspendedStanding: "Suspended",
       lastUpdatedPrefix: "Updated",
+      allFilterPill: "All",
+      telemetrySpotlightSubtitle: "Real-time telemetry across every campus module",
     },
     auditCategories: {
       auth: "Auth",

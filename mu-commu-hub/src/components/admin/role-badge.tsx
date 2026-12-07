@@ -1,20 +1,22 @@
 "use client";
 
-import { ShieldCheck, User as UserIcon, UserCog } from "lucide-react";
 import { useTranslation } from "@/hooks/use-translation";
 import { cn } from "@/lib/utils";
 import type { UserRole } from "@/types";
 
 export interface RoleBadgeProps {
   role: UserRole;
-  /** `"light"` for white cards/tables; `"dark"` for Deep Navy sidebar/vault headers. */
+  /** `"light"` adapts to active theme; `"dark"` is tuned for permanent dark surfaces. */
   surface?: "light" | "dark";
   size?: "sm" | "md";
   className?: string;
   "data-testid"?: string;
 }
 
-/** Consistent visual badge for MU Connect's 3-tier RBAC roles (`admin`, `personnel`, `user`). */
+/**
+ * Refined dot-prefixed monochrome role badge for MU Connect's 3-tier RBAC
+ * (`admin`, `personnel`, `user`) styled for the Obsidian Carbon Operations Console.
+ */
 export function RoleBadge({
   role,
   surface = "light",
@@ -24,39 +26,41 @@ export function RoleBadge({
 }: RoleBadgeProps) {
   const { t } = useTranslation();
 
-  const Icon =
-    role === "admin" ? ShieldCheck : role === "personnel" ? UserCog : UserIcon;
+  const dotClass =
+    role === "admin"
+      ? "bg-amber-500 dark:bg-amber-400"
+      : role === "personnel"
+        ? "bg-blue-600 dark:bg-blue-400"
+        : "bg-zinc-400 dark:bg-zinc-500";
 
-  const toneClass =
+  const surfaceClass =
     surface === "dark"
-      ? role === "admin"
-        ? "border-[#F5BA18]/40 bg-[#F5BA18]/18 text-[#FCD34D]"
-        : role === "personnel"
-          ? "border-sky-300/35 bg-sky-400/18 text-sky-200"
-          : "border-white/15 bg-white/10 text-slate-300"
-      : role === "admin"
-        ? "border-indigo-200 bg-indigo-50 text-indigo-800 dark:border-amber-400/35 dark:bg-amber-500/15 dark:text-amber-300"
-        : role === "personnel"
-          ? "border-sky-200 bg-[#EEF4FC] text-[#17468C] dark:border-sky-400/35 dark:bg-sky-500/15 dark:text-sky-300"
-          : "border-slate-200 bg-slate-100 text-slate-600 dark:border-[#2A3B5C] dark:bg-[#17223B] dark:text-slate-300";
+      ? "border-white/[0.1] bg-white/[0.06] text-zinc-100"
+      : "border-zinc-200/90 bg-zinc-100/90 text-zinc-800 dark:border-white/[0.09] dark:bg-white/[0.06] dark:text-zinc-200";
 
   return (
     <span
       data-testid={testId}
       data-role={role}
       className={cn(
-        "inline-flex shrink-0 items-center gap-1 rounded-full border font-bold tracking-tight",
-        size === "md" ? "px-2.5 py-1 text-xs" : "px-2 py-0.5 text-[10px]",
-        toneClass,
+        "inline-flex shrink-0 items-center gap-1.5 rounded-full border font-semibold tracking-tight",
+        size === "md" ? "px-2.5 py-1 text-xs" : "px-2 py-0.5 text-[11px]",
+        surfaceClass,
         className,
       )}
     >
-      <Icon
-        className={cn(
-          size === "md" ? "size-3.5" : "size-3",
-          surface === "light" && role === "admin" && "text-amber-600 dark:text-amber-300",
-        )}
+      <span
         aria-hidden="true"
+        className={cn(
+          "size-1.5 shrink-0 rounded-full",
+          surface === "dark"
+            ? role === "admin"
+              ? "bg-amber-400"
+              : role === "personnel"
+                ? "bg-blue-400"
+                : "bg-zinc-400"
+            : dotClass,
+        )}
       />
       <span>{t.admin.rbac.roleNames[role]}</span>
     </span>

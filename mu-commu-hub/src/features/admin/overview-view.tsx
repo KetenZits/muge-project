@@ -1,22 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
-  Activity,
   AlertTriangle,
   ArrowRight,
-  CalendarDays,
-  Compass,
+  ArrowUpRight,
   Download,
   FileSpreadsheet,
-  HardDrive,
   LoaderCircle,
-  MessageCircle,
   Search,
-  ShieldAlert,
-  Users,
-  UsersRound,
 } from "lucide-react";
 import { toast } from "sonner";
 import { ADMIN_BASE_PATH } from "@/components/admin/admin-shell";
@@ -33,22 +26,33 @@ import type {
   AdminOverviewStats,
   AuditCategory,
   AuditLogEntry,
+  AuditSeverity,
   CommunityCategory,
   EventCategory,
   Locale,
   ReportPriority,
-  ReportReason,
-  ReportTargetType,
   TopActiveUserStat,
 } from "@/types";
 import {
-  DonutBreakdownChart,
-  HorizontalBarBreakdown,
-  MultiSeriesTrendChart,
+  GlowingBarFlowChart,
+  HeroSplineAreaChart,
+  MinimalDonutChart,
+  MiniSparkline,
+  SegmentedTickBar,
+  SegmentedTickList,
 } from "./components/charts";
+import { getInitials, triggerFileDownload } from "./utils";
 
 const URL_DEFAULTS = { range: "14" };
 const RANGE_OPTIONS: readonly (7 | 14 | 30)[] = [7, 14, 30];
+const QUICK_AUDIT_CATEGORIES: readonly ("all" | AuditCategory)[] = [
+  "all",
+  "event",
+  "chat",
+  "report",
+  "admin",
+  "system",
+];
 
 function parseRangeDays(raw: string): 7 | 14 | 30 {
   if (raw === "7") return 7;
@@ -77,28 +81,20 @@ function formatLogTimestamp(iso: string, locale: Locale): string {
   }).format(d);
 }
 
-function getInitials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  return parts
-    .slice(0, 2)
-    .map((p) => p[0]?.toUpperCase() ?? "")
-    .join("");
+function severityDotClass(severity: AuditSeverity): string {
+  if (severity === "critical") return "bg-rose-500";
+  if (severity === "warn") return "bg-orange-400";
+  return "bg-emerald-500";
 }
 
-function triggerFileDownload(
-  content: string,
-  filename: string,
-  mimeType: string,
-): void {
-  const blob = new Blob([content], { type: mimeType });
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = filename;
-  document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+function severityPillClass(severity: AuditSeverity): string {
+  if (severity === "critical") {
+    return "border-rose-200/80 bg-rose-50 text-rose-700 dark:border-rose-500/25 dark:bg-rose-500/10 dark:text-rose-300";
+  }
+  if (severity === "warn") {
+    return "border-orange-200/80 bg-orange-50 text-orange-800 dark:border-orange-500/25 dark:bg-orange-500/10 dark:text-orange-300";
+  }
+  return "border-zinc-200/90 bg-zinc-100 text-zinc-700 dark:border-white/[0.08] dark:bg-white/[0.05] dark:text-zinc-300";
 }
 
 function LeaderboardUserRow({
@@ -114,14 +110,14 @@ function LeaderboardUserRow({
   const { t } = useTranslation();
 
   return (
-    <li className="flex items-center justify-between gap-3 rounded-xl px-2 py-2 transition-colors hover:bg-[#F8FAFC] dark:hover:bg-[#17223B]">
+    <li className="flex items-center justify-between gap-2.5 rounded-xl px-2 py-2 transition-colors hover:bg-zinc-100/80 dark:hover:bg-white/[0.04]">
       <div className="flex min-w-0 items-center gap-2.5">
-        <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-[#EEF4FC] text-[11px] font-bold tabular-nums text-[#17468C] dark:bg-[#17468C]/35 dark:text-[#93C5FD]">
+        <span className="w-4 shrink-0 text-center font-mono text-[11px] font-semibold tabular-nums text-zinc-400 dark:text-zinc-500">
           {rank}
         </span>
-        <Avatar className="size-8 shrink-0 ring-1 ring-slate-200 dark:ring-[#2A3B5C]">
+        <Avatar className="size-7 shrink-0 ring-1 ring-zinc-200 dark:ring-white/10">
           {avatarSrc && <AvatarImage src={avatarSrc} alt={user.displayName} />}
-          <AvatarFallback className="bg-[#EEF4FC] text-[11px] font-bold text-[#17468C] dark:bg-[#17468C]/40 dark:text-[#93C5FD]">
+          <AvatarFallback className="bg-zinc-200 text-[10px] font-bold text-zinc-800 dark:bg-white/10 dark:text-zinc-200">
             {getInitials(user.displayName)}
           </AvatarFallback>
         </Avatar>
@@ -129,34 +125,43 @@ function LeaderboardUserRow({
           <div className="flex items-center gap-1.5">
             <Link
               href={`/profile/${encodeURIComponent(user.username)}`}
-              className="truncate text-xs font-semibold text-slate-900 hover:text-[#17468C] hover:underline dark:text-slate-100 dark:hover:text-[#60A5FA]"
+              className="truncate text-xs font-semibold text-zinc-900 hover:underline dark:text-zinc-100"
             >
               {user.displayName}
             </Link>
             {user.moderationStatus !== "active" && (
               <span
                 className={cn(
-                  "shrink-0 rounded-full px-1.5 py-0.2 text-[10px] font-bold",
+                  "inline-flex shrink-0 items-center gap-1 rounded-full border px-1.5 py-0.2 text-[10px] font-semibold",
                   user.moderationStatus === "suspended"
-                    ? "bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300"
-                    : "bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300",
+                    ? "border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-500/25 dark:bg-rose-500/10 dark:text-rose-300"
+                    : "border-orange-200 bg-orange-50 text-orange-800 dark:border-orange-500/25 dark:bg-orange-500/10 dark:text-orange-300",
                 )}
               >
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "size-1 rounded-full",
+                    user.moderationStatus === "suspended"
+                      ? "bg-rose-500"
+                      : "bg-orange-400",
+                  )}
+                />
                 {user.moderationStatus === "suspended"
                   ? t.admin.labels.suspendedStanding
                   : t.admin.labels.warnedStanding}
               </span>
             )}
           </div>
-          <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+          <p className="truncate text-[11px] text-zinc-500 dark:text-zinc-400">
             {user.faculty} · {t.common.yearPrefix} {user.year}
           </p>
         </div>
       </div>
 
-      <span className="shrink-0 rounded-full bg-[#F1F5F9] px-2.5 py-1 text-xs font-bold tabular-nums text-slate-800 dark:bg-[#17223B] dark:text-slate-200">
+      <span className="shrink-0 rounded-lg border border-zinc-200/80 bg-zinc-100 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-zinc-800 dark:border-white/[0.07] dark:bg-[#18181D] dark:text-zinc-200">
         {user.actionCount}{" "}
-        <span className="font-normal text-slate-500 dark:text-slate-400">
+        <span className="font-normal text-zinc-500 dark:text-zinc-400">
           {actionsUnit}
         </span>
       </span>
@@ -175,6 +180,7 @@ export function AdminOverviewView() {
 
   const [stats, setStats] = useState<AdminOverviewStats | null>(null);
   const [recentLogs, setRecentLogs] = useState<AuditLogEntry[]>([]);
+  const [auditFilter, setAuditFilter] = useState<"all" | AuditCategory>("all");
   const [loading, setLoading] = useState(true);
   const [exportingKind, setExportingKind] = useState<"json" | "csv" | null>(
     null,
@@ -187,7 +193,7 @@ export function AdminOverviewView() {
     void (async () => {
       const [statsRes, logsRes] = await Promise.all([
         adminService.getOverviewStats(rangeDays),
-        adminService.listLogs({ page: 1, pageSize: 10 }),
+        adminService.listLogs({ page: 1, pageSize: 20 }),
       ]);
       if (cancelled) return;
 
@@ -204,6 +210,14 @@ export function AdminOverviewView() {
       cancelled = true;
     };
   }, [isInitialized, rangeDays, dataRevision]);
+
+  const filteredRecentLogs = useMemo(() => {
+    const list =
+      auditFilter === "all"
+        ? recentLogs
+        : recentLogs.filter((l) => l.category === auditFilter);
+    return list.slice(0, 10);
+  }, [recentLogs, auditFilter]);
 
   const handleExport = async (format: "json" | "csv") => {
     if (exportingKind) return;
@@ -243,7 +257,7 @@ export function AdminOverviewView() {
 
   if (!stats) {
     return (
-      <div className="rounded-2xl border border-[#E2E8F0] bg-white p-8 text-center text-sm text-slate-600 dark:border-[#1F2E4A] dark:bg-[#0F172A] dark:text-slate-300">
+      <div className="ops-card rounded-2xl p-8 text-center text-sm text-zinc-500 dark:text-zinc-400">
         {t.admin.labels.noDataYet}
       </div>
     );
@@ -262,49 +276,25 @@ export function AdminOverviewView() {
 
   const totalCasualAll = stats.events.casual + stats.connect.casual;
   const totalSeriousAll = stats.events.serious + stats.connect.serious;
-  const casualEventPct =
-    stats.events.total > 0
-      ? Math.round((stats.events.casual / stats.events.total) * 100)
-      : 0;
-  const casualConnectPct =
+  const dualModeTotal = Math.max(1, totalCasualAll + totalSeriousAll);
+  const casualEventRatio =
+    stats.events.total > 0 ? stats.events.casual / stats.events.total : 0;
+  const casualConnectRatio =
     stats.connect.totalListings > 0
-      ? Math.round((stats.connect.casual / stats.connect.totalListings) * 100)
+      ? stats.connect.casual / stats.connect.totalListings
       : 0;
 
-  const eventCategoryItems = stats.events.byCategory.map((item) => {
-    const label =
-      t.events.categories[item.key as EventCategory] ?? item.key;
-    return { key: item.key, label, count: item.count };
-  });
-
-  const logsByCategoryItems = (
-    Object.entries(stats.logs.byCategory) as [AuditCategory, number][]
-  )
-    .filter(([, count]) => count > 0)
-    .sort((a, b) => b[1] - a[1])
-    .map(([cat, count]) => ({
-      key: cat,
-      label: t.admin.auditCategories[cat] ?? cat,
-      count,
-    }));
+  const eventCategoryItems = stats.events.byCategory.map((item) => ({
+    key: item.key,
+    label: t.events.categories[item.key as EventCategory] ?? item.key,
+    count: item.count,
+  }));
 
   const yearBars = [1, 2, 3, 4, 5, 6].map((yr) => {
     const match = stats.users.byYear.find((y) => y.key === `Year ${yr}`);
     return { year: yr, count: match?.count ?? 0 };
   });
   const maxYearCount = Math.max(1, ...yearBars.map((y) => y.count));
-
-  const reportReasonEntries = (
-    Object.entries(stats.reports.byReason) as [ReportReason, number][]
-  )
-    .filter(([, count]) => count > 0)
-    .sort((a, b) => b[1] - a[1]);
-
-  const reportTargetEntries = (
-    Object.entries(stats.reports.byTargetType) as [ReportTargetType, number][]
-  )
-    .filter(([, count]) => count > 0)
-    .sort((a, b) => b[1] - a[1]);
 
   const reportPriorityOrder: readonly ReportPriority[] = [
     "critical",
@@ -313,18 +303,42 @@ export function AdminOverviewView() {
     "low",
   ];
 
+  // Sparkline series derived strictly from live dailyTrends
+  const viewsSpark = stats.dailyTrends.map((d) => d.pageViews);
+  const eventsSpark = stats.dailyTrends.map((d) => d.eventsCreated + d.rsvps);
+  const reportsSpark = stats.dailyTrends.map((d) => d.reports);
+
   return (
-    <div data-testid="admin-overview-dashboard" className="space-y-6">
+    <div data-testid="admin-overview-dashboard" className="space-y-5">
       {/* ====================================================================
-          TOP COMMAND BAR: Range Switcher (?range=7|14|30) + Export JSON / CSV
+          TOP HEADER & COMMAND STRIP
          ==================================================================== */}
-      <div className="flex flex-col gap-3 rounded-2xl border border-[#E2E8F0] bg-white p-4 dark:border-[#1F2E4A] dark:bg-[#0F172A] sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0">
+          <h2 className="text-xl font-bold tracking-[-0.025em] text-zinc-950 dark:text-[#FAFAFA] sm:text-2xl">
+            {t.admin.nav.overview}
+          </h2>
+          <p className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs text-zinc-500 dark:text-zinc-400">
+            <span>{t.admin.labels.telemetrySpotlightSubtitle}</span>
+            <span aria-hidden="true" className="text-zinc-300 dark:text-zinc-700">
+              ·
+            </span>
+            <span className="tabular-nums">
+              {t.admin.labels.lastUpdatedPrefix}:{" "}
+              <strong className="font-semibold text-zinc-700 dark:text-zinc-300">
+                {formatLogTimestamp(stats.generatedAt, locale)}
+              </strong>
+            </span>
+          </p>
+        </div>
+
         <div className="flex flex-wrap items-center gap-2">
+          {/* Segmented Range Pill (?range=7|14|30) */}
           <div
             role="group"
             aria-label={t.admin.range.label}
             data-testid="admin-range-switcher"
-            className="inline-flex rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-1 dark:border-[#1F2E4A] dark:bg-[#17223B]"
+            className="inline-flex rounded-xl border border-zinc-200/90 bg-zinc-100/90 p-1 dark:border-white/[0.08] dark:bg-[#141419]"
           >
             {RANGE_OPTIONS.map((days) => {
               const active = rangeDays === days;
@@ -342,10 +356,10 @@ export function AdminOverviewView() {
                   aria-pressed={active}
                   onClick={() => setUrlState({ range: String(days) })}
                   className={cn(
-                    "inline-flex min-h-9 items-center justify-center rounded-lg px-3.5 text-xs font-semibold transition-colors",
+                    "inline-flex min-h-9 items-center justify-center rounded-lg px-3 text-xs font-semibold tabular-nums transition-colors",
                     active
-                      ? "bg-[#17468C] text-white shadow-2xs dark:bg-[#2563EB]"
-                      : "text-slate-600 hover:bg-white hover:text-slate-900 dark:text-slate-300 dark:hover:bg-[#1E2D4D] dark:hover:text-slate-100",
+                      ? "bg-zinc-950 text-white dark:bg-white dark:text-zinc-950"
+                      : "text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-zinc-100",
                   )}
                 >
                   {shortLabel}
@@ -354,15 +368,6 @@ export function AdminOverviewView() {
             })}
           </div>
 
-          <span className="text-xs text-slate-500 dark:text-slate-400">
-            {t.admin.labels.lastUpdatedPrefix}:{" "}
-            <strong className="font-semibold tabular-nums text-slate-700 dark:text-slate-200">
-              {formatLogTimestamp(stats.generatedAt, locale)}
-            </strong>
-          </span>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             data-testid="admin-export-json-btn"
@@ -370,12 +375,12 @@ export function AdminOverviewView() {
             onClick={() => {
               void handleExport("json");
             }}
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#D8E1EC] bg-white px-3.5 text-xs font-semibold text-slate-700 transition-colors hover:border-[#17468C]/40 hover:bg-[#EEF4FC] hover:text-[#17468C] disabled:opacity-60 dark:border-[#2A3B5C] dark:bg-[#17223B] dark:text-slate-200 dark:hover:border-[#60A5FA]/50 dark:hover:bg-[#17468C]/35 dark:hover:text-[#93C5FD]"
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-zinc-200/90 bg-white px-3.5 text-xs font-semibold text-zinc-800 transition-colors hover:border-zinc-300 hover:bg-zinc-100 disabled:opacity-55 dark:border-white/[0.09] dark:bg-[#141419] dark:text-zinc-200 dark:hover:border-white/15 dark:hover:bg-[#1C1C23]"
           >
             {exportingKind === "json" ? (
-              <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+              <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
             ) : (
-              <Download className="size-4 shrink-0" aria-hidden="true" />
+              <Download className="size-3.5 shrink-0" aria-hidden="true" />
             )}
             <span>
               {exportingKind === "json"
@@ -391,12 +396,12 @@ export function AdminOverviewView() {
             onClick={() => {
               void handleExport("csv");
             }}
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#17468C] px-4 text-xs font-semibold text-white shadow-2xs transition-colors hover:bg-[#0F3672] disabled:opacity-60 dark:bg-[#2563EB] dark:hover:bg-[#1D4ED8]"
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-zinc-950 px-4 text-xs font-semibold text-white transition-colors hover:bg-zinc-800 disabled:opacity-55 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
           >
             {exportingKind === "csv" ? (
-              <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+              <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
             ) : (
-              <FileSpreadsheet className="size-4 shrink-0" aria-hidden="true" />
+              <FileSpreadsheet className="size-3.5 shrink-0" aria-hidden="true" />
             )}
             <span>
               {exportingKind === "csv"
@@ -408,27 +413,31 @@ export function AdminOverviewView() {
       </div>
 
       {/* ====================================================================
-          CONDITIONAL URGENT MODERATION ALERT BANNER
+          CONDITIONAL SLEEK URGENT MODERATION BANNER
          ==================================================================== */}
       {stats.reports.highOrCriticalOpen > 0 && (
         <div
           data-testid="admin-urgent-reports-banner"
           role="status"
-          className="flex flex-col gap-3 rounded-2xl border border-rose-200 bg-rose-50/90 px-5 py-4 dark:border-rose-500/35 dark:bg-rose-500/15 sm:flex-row sm:items-center sm:justify-between"
+          className="ops-card relative flex flex-col gap-3 overflow-hidden rounded-2xl border-rose-200/90 px-5 py-3.5 dark:border-rose-500/25 sm:flex-row sm:items-center sm:justify-between"
         >
-          <div className="flex items-start gap-3">
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-rose-600 text-white">
-              <AlertTriangle className="size-5" aria-hidden="true" />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 left-0 w-40 bg-gradient-to-r from-rose-500/[0.08] to-transparent dark:from-rose-500/[0.12]"
+          />
+          <div className="relative flex items-start gap-3">
+            <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg border border-rose-200 bg-rose-50 text-rose-600 dark:border-rose-500/30 dark:bg-rose-500/15 dark:text-rose-400">
+              <AlertTriangle className="size-4" aria-hidden="true" />
             </span>
             <div className="min-w-0">
-              <p className="text-sm font-bold text-rose-950 dark:text-rose-200">
+              <p className="text-sm font-semibold text-zinc-950 dark:text-[#FAFAFA]">
                 {t.admin.alertBanner.urgentPrefix}{" "}
-                <span className="tabular-nums">
+                <span className="font-bold tabular-nums text-rose-600 dark:text-rose-400">
                   {stats.reports.highOrCriticalOpen}
                 </span>{" "}
                 {t.admin.alertBanner.urgentSuffix}
               </p>
-              <p className="mt-0.5 text-xs text-rose-900/80 dark:text-rose-200/80">
+              <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
                 {t.admin.alertBanner.description}
               </p>
             </div>
@@ -436,789 +445,563 @@ export function AdminOverviewView() {
 
           <Link
             href={`${ADMIN_BASE_PATH}/reports`}
-            className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-rose-600 px-4 text-xs font-semibold text-white transition-colors hover:bg-rose-700"
+            className="relative inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-zinc-950 px-4 text-xs font-semibold text-white transition-colors hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
           >
             <span>{t.admin.alertBanner.reviewCta}</span>
-            <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
+            <ArrowRight className="size-3.5 shrink-0" aria-hidden="true" />
           </Link>
         </div>
       )}
 
       {/* ====================================================================
-          SECTION 1: 8-CARD EXECUTIVE KPI GRID
+          ROWS 1 & 2 — ASYMMETRIC BENTO METRICS & FLOW (data-testid="admin-kpi-grid")
          ==================================================================== */}
-      <section
-        aria-label={t.admin.nav.overview}
+      <div
         data-testid="admin-kpi-grid"
-        className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
+        aria-label={t.admin.nav.overview}
+        className="space-y-4"
       >
-        {/* 1. Students / Users */}
-        <article
-          data-testid="kpi-students"
-          className="rounded-2xl border border-[#E2E8F0] bg-white p-5 dark:border-[#1F2E4A] dark:bg-[#0F172A]"
-        >
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-              {t.admin.kpis.students}
-            </p>
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#EEF4FC] text-[#17468C] dark:bg-[#17468C]/35 dark:text-[#93C5FD]">
-              <Users className="size-4.5" aria-hidden="true" />
-            </span>
-          </div>
-          <p className="mt-3 text-3xl font-bold tracking-tight tabular-nums text-slate-900 dark:text-slate-100">
-            {stats.users.total}
-          </p>
-          <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
-            <span className="font-semibold tabular-nums text-slate-700 dark:text-slate-200">
-              {stats.users.byFaculty.length}
-            </span>{" "}
-            {t.admin.kpis.facultiesUnit} ·{" "}
-            <span
-              className={cn(
-                "font-semibold tabular-nums",
-                flaggedUsers > 0
-                  ? "text-amber-700 dark:text-amber-300"
-                  : "text-emerald-700 dark:text-emerald-300",
-              )}
-            >
-              {flaggedUsers > 0
-                ? `${flaggedUsers} ${t.admin.kpis.warnedSuspendedUnit}`
-                : t.admin.kpis.allClear}
-            </span>
-          </p>
-          <p
-            data-testid="kpi-students-staff-breakdown"
-            className="mt-1 text-[11px] font-medium tabular-nums text-slate-500 dark:text-slate-400"
+        {/* ROW 1: Hero Spotlight Spline Card (5 cols) + 3 Sparkline Cards (7 cols) */}
+        <section className="grid grid-cols-1 gap-4 xl:grid-cols-12">
+          {/* Left: Hero Platform Telemetry Card (CryptoLink My Balance) */}
+          <article
+            data-testid="kpi-telemetry"
+            className="ops-card flex flex-col justify-between gap-4 rounded-2xl p-5 sm:p-6 xl:col-span-5"
           >
-            {t.admin.rbac.staffBreakdownPrefix}:{" "}
-            <span className="font-semibold text-indigo-700 dark:text-indigo-300">
-              {stats.users.roleBreakdown.admin} {t.admin.rbac.adminShort}
-            </span>{" "}
-            ·{" "}
-            <span className="font-semibold text-[#17468C] dark:text-[#60A5FA]">
-              {stats.users.roleBreakdown.personnel} {t.admin.rbac.personnelShort}
-            </span>
-          </p>
-        </article>
-
-        {/* 2. Events & RSVPs */}
-        <article
-          data-testid="kpi-events"
-          className="rounded-2xl border border-[#E2E8F0] bg-white p-5 dark:border-[#1F2E4A] dark:bg-[#0F172A]"
-        >
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-              {t.admin.kpis.eventsRsvps}
-            </p>
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-teal-700 dark:bg-teal-500/15 dark:text-teal-300">
-              <CalendarDays className="size-4.5" aria-hidden="true" />
-            </span>
-          </div>
-          <p className="mt-3 text-3xl font-bold tracking-tight tabular-nums text-slate-900 dark:text-slate-100">
-            {stats.events.total}
-          </p>
-          <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
-            <span
-              data-testid="kpi-events-rsvps"
-              className="font-semibold tabular-nums text-slate-700 dark:text-slate-200"
-            >
-              {stats.events.totalRsvps}
-            </span>{" "}
-            {t.admin.kpis.goingUnit} ·{" "}
-            <span className="font-semibold tabular-nums text-teal-700 dark:text-teal-300">
-              {stats.events.avgFillRate}%
-            </span>{" "}
-            {t.admin.kpis.avgFillLabel}
-          </p>
-        </article>
-
-        {/* 3. Communities & Posts */}
-        <article
-          data-testid="kpi-communities"
-          className="rounded-2xl border border-[#E2E8F0] bg-white p-5 dark:border-[#1F2E4A] dark:bg-[#0F172A]"
-        >
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-              {t.admin.kpis.communitiesPosts}
-            </p>
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
-              <UsersRound className="size-4.5" aria-hidden="true" />
-            </span>
-          </div>
-          <p className="mt-3 text-3xl font-bold tracking-tight tabular-nums text-slate-900 dark:text-slate-100">
-            {stats.communities.total}
-          </p>
-          <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
-            <span className="font-semibold tabular-nums text-slate-700 dark:text-slate-200">
-              {stats.communities.totalMemberships}
-            </span>{" "}
-            {t.admin.kpis.membershipsUnit} ·{" "}
-            <span className="font-semibold tabular-nums text-slate-700 dark:text-slate-200">
-              {stats.communities.totalPosts}
-            </span>{" "}
-            {t.admin.kpis.postsUnit} ({stats.communities.pinnedPosts}{" "}
-            {t.admin.kpis.pinnedUnit})
-          </p>
-        </article>
-
-        {/* 4. Connect & Requests */}
-        <article
-          data-testid="kpi-connect"
-          className="rounded-2xl border border-[#E2E8F0] bg-white p-5 dark:border-[#1F2E4A] dark:bg-[#0F172A]"
-        >
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-              {t.admin.kpis.connectRequests}
-            </p>
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300">
-              <Compass className="size-4.5" aria-hidden="true" />
-            </span>
-          </div>
-          <p className="mt-3 text-3xl font-bold tracking-tight tabular-nums text-slate-900 dark:text-slate-100">
-            {stats.connect.totalListings}
-          </p>
-          <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
-            <span className="font-semibold tabular-nums text-slate-700 dark:text-slate-200">
-              {stats.connect.open}/{stats.connect.full}/{stats.connect.closed}
-            </span>{" "}
-            ·{" "}
-            <span className="font-semibold tabular-nums text-indigo-700 dark:text-indigo-300">
-              {stats.connect.totalRequests}
-            </span>{" "}
-            {t.admin.kpis.requestsUnit} ({stats.connect.acceptedRequests}{" "}
-            {t.admin.kpis.acceptedUnit})
-          </p>
-        </article>
-
-        {/* 5. Messages & Threads */}
-        <article
-          data-testid="kpi-messages"
-          className="rounded-2xl border border-[#E2E8F0] bg-white p-5 dark:border-[#1F2E4A] dark:bg-[#0F172A]"
-        >
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-              {t.admin.kpis.messagesThreads}
-            </p>
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300">
-              <MessageCircle className="size-4.5" aria-hidden="true" />
-            </span>
-          </div>
-          <p className="mt-3 text-3xl font-bold tracking-tight tabular-nums text-slate-900 dark:text-slate-100">
-            {stats.chat.totalMessages}
-          </p>
-          <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
-            <span className="font-semibold tabular-nums text-slate-700 dark:text-slate-200">
-              {stats.chat.totalConversations}
-            </span>{" "}
-            {t.admin.kpis.conversationsUnit} ({stats.chat.directConversations}{" "}
-            {t.admin.kpis.directUnit} / {totalGroupChats}{" "}
-            {t.admin.kpis.groupUnit}) · {stats.chat.photoMessages}{" "}
-            {t.admin.kpis.photosUnit}
-          </p>
-        </article>
-
-        {/* 6. Reports Queue */}
-        <article
-          data-testid="kpi-reports"
-          className={cn(
-            "rounded-2xl border bg-white p-5 dark:bg-[#0F172A]",
-            openAndInvestigating > 0
-              ? "border-rose-200 bg-rose-50/30 dark:border-rose-500/35 dark:bg-rose-500/[0.08]"
-              : "border-[#E2E8F0] dark:border-[#1F2E4A]",
-          )}
-        >
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-              {t.admin.kpis.reportsQueue}
-            </p>
-            <span
-              className={cn(
-                "flex size-9 shrink-0 items-center justify-center rounded-xl",
-                openAndInvestigating > 0
-                  ? "bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300"
-                  : "bg-slate-100 text-slate-600 dark:bg-[#17223B] dark:text-slate-400",
-              )}
-            >
-              <ShieldAlert className="size-4.5" aria-hidden="true" />
-            </span>
-          </div>
-          <p
-            className={cn(
-              "mt-3 text-3xl font-bold tracking-tight tabular-nums",
-              openAndInvestigating > 0
-                ? "text-rose-700 dark:text-rose-300"
-                : "text-slate-900 dark:text-slate-100",
-            )}
-          >
-            {openAndInvestigating}
-          </p>
-          <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
-            {t.admin.kpis.openInvestigating} ·{" "}
-            <span className="font-semibold tabular-nums text-slate-700 dark:text-slate-200">
-              {stats.reports.resolved + stats.reports.dismissed}
-            </span>{" "}
-            {t.admin.kpis.resolvedDismissed}
-          </p>
-        </article>
-
-        {/* 7. Audit Telemetry */}
-        <article
-          data-testid="kpi-telemetry"
-          className="rounded-2xl border border-[#E2E8F0] bg-white p-5 dark:border-[#1F2E4A] dark:bg-[#0F172A]"
-        >
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-              {t.admin.kpis.auditTelemetry}
-            </p>
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300">
-              <Activity className="size-4.5" aria-hidden="true" />
-            </span>
-          </div>
-          <p className="mt-3 text-3xl font-bold tracking-tight tabular-nums text-slate-900 dark:text-slate-100">
-            {stats.logs.total}
-          </p>
-          <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
-            <span className="font-semibold tabular-nums text-slate-700 dark:text-slate-200">
-              {stats.logs.last24h}
-            </span>{" "}
-            {t.admin.kpis.last24hUnit} ·{" "}
-            <span className="font-semibold tabular-nums text-amber-700 dark:text-amber-300">
-              {warnAndCriticalLogs}
-            </span>{" "}
-            {t.admin.kpis.warnCriticalUnit}
-          </p>
-        </article>
-
-        {/* 8. Media & Storage */}
-        <article
-          data-testid="kpi-media"
-          className="rounded-2xl border border-[#E2E8F0] bg-white p-5 dark:border-[#1F2E4A] dark:bg-[#0F172A]"
-        >
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-              {t.admin.kpis.mediaStorage}
-            </p>
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700 dark:bg-[#17223B] dark:text-slate-300">
-              <HardDrive className="size-4.5" aria-hidden="true" />
-            </span>
-          </div>
-          <p className="mt-3 text-3xl font-bold tracking-tight tabular-nums text-slate-900 dark:text-slate-100">
-            {formatBytes(stats.media.estimatedStorageBytes)}
-          </p>
-          <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
-            <span className="font-semibold tabular-nums text-slate-700 dark:text-slate-200">
-              {stats.media.totalGalleryItems}
-            </span>{" "}
-            {t.admin.kpis.galleryItemsUnit} ·{" "}
-            <span className="font-semibold tabular-nums text-slate-700 dark:text-slate-200">
-              {stats.media.totalMediaBlobs}
-            </span>{" "}
-            {t.admin.kpis.blobsStoredUnit}
-          </p>
-        </article>
-      </section>
-
-      {/* ====================================================================
-          SECTION 2: PLATFORM ACTIVITY TREND (MultiSeriesTrendChart)
-         ==================================================================== */}
-      <section className="rounded-2xl border border-[#E2E8F0] bg-white p-5 dark:border-[#1F2E4A] dark:bg-[#0F172A] sm:p-6">
-        <div className="mb-4">
-          <h2 className="text-base font-bold tracking-tight text-slate-900 dark:text-slate-100">
-            {t.admin.sections.activityTrendTitle}
-          </h2>
-          <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-            {t.admin.sections.activityTrendSubtitle}
-          </p>
-        </div>
-
-        <MultiSeriesTrendChart
-          data={stats.dailyTrends}
-          locale={locale}
-          seriesLabels={t.admin.trendSeries}
-          totalWindowLabel={t.admin.labels.totalWindowActions}
-          noDataLabel={t.admin.labels.noDataYet}
-        />
-      </section>
-
-      {/* ====================================================================
-          SECTION 3: DUAL-MODE & CROSS-FACULTY INTELLIGENCE
-         ==================================================================== */}
-      <section className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        {/* Left: Dual-Mode Balance + Event Status + Connect Funnel */}
-        <div
-          data-testid="admin-dual-mode-card"
-          className="space-y-5 rounded-2xl border border-[#E2E8F0] bg-white p-5 dark:border-[#1F2E4A] dark:bg-[#0F172A] sm:p-6 lg:col-span-5"
-        >
-          <div>
-            <h2 className="text-base font-bold tracking-tight text-slate-900 dark:text-slate-100">
-              {t.admin.sections.dualModeTitle}
-            </h2>
-            <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-              {t.admin.sections.dualModeSubtitle}
-            </p>
-          </div>
-
-          <DonutBreakdownChart
-            segments={[
-              {
-                key: "casual",
-                label: t.admin.labels.casualMode,
-                value: totalCasualAll,
-                color: "#0D9488",
-              },
-              {
-                key: "serious",
-                label: t.admin.labels.seriousMode,
-                value: totalSeriousAll,
-                color: "#4338CA",
-              },
-            ]}
-            centerValue={`${totalCasualAll + totalSeriousAll}`}
-            centerLabel={`${t.admin.labels.eventsLabel} + ${t.admin.labels.connectLabel}`}
-            emptyLabel={t.admin.labels.noDataYet}
-          />
-
-          {/* Per-domain Casual vs Serious split bars */}
-          <div className="space-y-3 border-t border-[#E2E8F0] pt-4 dark:border-[#1F2E4A]">
-            <div className="space-y-1">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-semibold text-slate-700 dark:text-slate-200">
-                  {t.admin.labels.eventsLabel}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-2 text-xs font-medium text-zinc-500 dark:text-zinc-400">
+                  <span
+                    aria-hidden="true"
+                    className="size-1.5 rounded-full bg-blue-500"
+                  />
+                  {t.admin.kpis.auditTelemetry}
                 </span>
-                <span className="tabular-nums text-slate-500 dark:text-slate-400">
-                  <strong className="text-teal-700 dark:text-teal-300">
-                    {stats.events.casual}
-                  </strong>{" "}
-                  /{" "}
-                  <strong className="text-indigo-700 dark:text-indigo-300">
-                    {stats.events.serious}
-                  </strong>
+                <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200/80 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold tabular-nums text-emerald-700 dark:border-emerald-500/25 dark:bg-emerald-500/10 dark:text-emerald-300">
+                  +{stats.logs.last24h} {t.admin.kpis.last24hUnit}
                 </span>
               </div>
-              <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-indigo-100 dark:bg-indigo-950">
-                <div
-                  className="h-full bg-[#0D9488] transition-[width] duration-300 dark:bg-teal-400 motion-reduce:transition-none"
-                  style={{ width: `${casualEventPct}%` }}
-                />
-                <div
-                  className="h-full bg-[#4338CA] transition-[width] duration-300 dark:bg-indigo-400 motion-reduce:transition-none"
-                  style={{ width: `${100 - casualEventPct}%` }}
-                />
-              </div>
-            </div>
 
-            <div className="space-y-1">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-semibold text-slate-700 dark:text-slate-200">
-                  {t.admin.labels.connectLabel}
-                </span>
-                <span className="tabular-nums text-slate-500 dark:text-slate-400">
-                  <strong className="text-teal-700 dark:text-teal-300">
-                    {stats.connect.casual}
-                  </strong>{" "}
-                  /{" "}
-                  <strong className="text-indigo-700 dark:text-indigo-300">
-                    {stats.connect.serious}
-                  </strong>
+              <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                <p className="text-4xl font-bold tracking-[-0.035em] tabular-nums text-zinc-950 dark:text-[#FAFAFA]">
+                  {stats.logs.total}
+                </p>
+                <span className="inline-flex items-center gap-1.5 text-xs font-medium tabular-nums text-zinc-500 dark:text-zinc-400">
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      "size-1.5 rounded-full",
+                      warnAndCriticalLogs > 0 ? "bg-orange-400" : "bg-emerald-500",
+                    )}
+                  />
+                  {warnAndCriticalLogs} {t.admin.kpis.warnCriticalUnit}
                 </span>
               </div>
-              <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-indigo-100 dark:bg-indigo-950">
-                <div
-                  className="h-full bg-[#0D9488] transition-[width] duration-300 dark:bg-teal-400 motion-reduce:transition-none"
-                  style={{ width: `${casualConnectPct}%` }}
-                />
-                <div
-                  className="h-full bg-[#4338CA] transition-[width] duration-300 dark:bg-indigo-400 motion-reduce:transition-none"
-                  style={{ width: `${100 - casualConnectPct}%` }}
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* Event Status Distribution */}
-          <div className="space-y-2 border-t border-[#E2E8F0] pt-4 dark:border-[#1F2E4A]">
-            <h3 className="text-xs font-bold text-slate-900 dark:text-slate-100">
-              {t.admin.labels.eventStatusHeading}
-            </h3>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-              {[
-                {
-                  key: "upcoming",
-                  label: t.admin.labels.upcoming,
-                  value: stats.events.upcoming,
-                  tone: "bg-blue-50 text-[#17468C] dark:bg-[#17468C]/30 dark:text-[#93C5FD]",
-                },
-                {
-                  key: "ongoing",
-                  label: t.admin.labels.ongoing,
-                  value: stats.events.ongoing,
-                  tone: "bg-emerald-50 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300",
-                },
-                {
-                  key: "ended",
-                  label: t.admin.labels.ended,
-                  value: stats.events.ended,
-                  tone: "bg-slate-100 text-slate-700 dark:bg-[#17223B] dark:text-slate-300",
-                },
-                {
-                  key: "cancelled",
-                  label: t.admin.labels.cancelled,
-                  value: stats.events.cancelled,
-                  tone: "bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300",
-                },
-              ].map((st) => (
-                <div
-                  key={st.key}
-                  className={cn("rounded-xl px-2.5 py-2 text-center", st.tone)}
-                >
-                  <p className="text-base font-bold tabular-nums">{st.value}</p>
-                  <p className="truncate text-[11px] font-medium opacity-85">
-                    {st.label}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Connect Request Funnel */}
-          <div className="space-y-2 border-t border-[#E2E8F0] pt-4 dark:border-[#1F2E4A]">
-            <h3 className="text-xs font-bold text-slate-900 dark:text-slate-100">
-              {t.admin.labels.connectFunnelHeading}
-            </h3>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-              {[
-                {
-                  key: "pending",
-                  label: t.admin.labels.pending,
-                  value: stats.connect.pendingRequests,
-                  tone: "bg-amber-50 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300",
-                },
-                {
-                  key: "accepted",
-                  label: t.admin.labels.accepted,
-                  value: stats.connect.acceptedRequests,
-                  tone: "bg-emerald-50 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300",
-                },
-                {
-                  key: "rejected",
-                  label: t.admin.labels.rejected,
-                  value: stats.connect.rejectedRequests,
-                  tone: "bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300",
-                },
-                {
-                  key: "withdrawn",
-                  label: t.admin.labels.withdrawn,
-                  value: stats.connect.withdrawnRequests,
-                  tone: "bg-slate-100 text-slate-700 dark:bg-[#17223B] dark:text-slate-300",
-                },
-              ].map((st) => (
-                <div
-                  key={st.key}
-                  className={cn("rounded-xl px-2.5 py-2 text-center", st.tone)}
-                >
-                  <p className="text-base font-bold tabular-nums">{st.value}</p>
-                  <p className="truncate text-[11px] font-medium opacity-85">
-                    {st.label}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        {/* Right: Cross-Faculty Reach + Faculty & Year Demographics */}
-        <div
-          data-testid="admin-cross-faculty-card"
-          className="space-y-5 rounded-2xl border border-[#E2E8F0] bg-white p-5 dark:border-[#1F2E4A] dark:bg-[#0F172A] sm:p-6 lg:col-span-7"
-        >
-          <div>
-            <h2 className="text-base font-bold tracking-tight text-slate-900 dark:text-slate-100">
-              {t.admin.sections.crossFacultyTitle}
-            </h2>
-            <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-              {t.admin.sections.crossFacultySubtitle}
-            </p>
-          </div>
-
-          {/* 3 Cross-Faculty Highlight Tiles */}
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 dark:border-[#1F2E4A] dark:bg-[#17223B]">
-              <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                {t.admin.labels.crossFacultyEventRate}
-              </p>
-              <p className="mt-1 text-2xl font-bold tabular-nums text-[#17468C] dark:text-[#60A5FA]">
-                {stats.crossFacultyMetrics.crossFacultyEventParticipationRate}%
-              </p>
-              <p className="mt-0.5 text-[11px] tabular-nums text-slate-500 dark:text-slate-400">
-                {stats.crossFacultyMetrics.crossFacultyEventsCount} /{" "}
-                {stats.events.total} {t.admin.labels.eventsLabel}
-              </p>
             </div>
 
-            <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 dark:border-[#1F2E4A] dark:bg-[#17223B]">
-              <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                {t.admin.labels.multiFacultyCommunities}
-              </p>
-              <p className="mt-1 text-2xl font-bold tabular-nums text-teal-700 dark:text-teal-300">
-                {stats.crossFacultyMetrics.multiFacultyCommunitiesCount}
-              </p>
-              <p className="mt-0.5 text-[11px] tabular-nums text-slate-500 dark:text-slate-400">
-                / {stats.communities.total} {t.nav.communities}
-              </p>
-            </div>
-
-            <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 dark:border-[#1F2E4A] dark:bg-[#17223B]">
-              <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                {t.admin.labels.facultiesRepresented}
-              </p>
-              <p className="mt-1 text-2xl font-bold tabular-nums text-[#A5812D] dark:text-[#FAC334]">
-                {stats.crossFacultyMetrics.uniqueFacultiesRepresented}
-              </p>
-              <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
-                {t.admin.kpis.facultiesUnit}
-              </p>
-            </div>
-          </div>
-
-          {/* Students by Faculty */}
-          <div className="space-y-2.5">
-            <h3 className="text-xs font-bold text-slate-900 dark:text-slate-100">
-              {t.admin.labels.usersByFaculty}
-            </h3>
-            <HorizontalBarBreakdown
-              items={stats.users.byFaculty.map((f) => ({
-                key: f.key,
-                label: f.key,
-                count: f.count,
-              }))}
-              total={stats.users.total}
-              maxItems={7}
-              emptyLabel={t.admin.labels.noDataYet}
-              barColorClass="bg-[#17468C] dark:bg-[#3B82F6]"
+            <HeroSplineAreaChart
+              data={stats.dailyTrends}
+              locale={locale}
+              unitLabel={t.admin.labels.actionsUnit}
             />
+          </article>
+
+          {/* Right: 3 Side-by-Side Sparkline Cards (CryptoLink My Top Coins) */}
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 xl:col-span-7">
+            {/* Sparkline Card 1: Students & Reach */}
+            <article
+              data-testid="kpi-students"
+              className="ops-card flex flex-col justify-between gap-3 rounded-2xl p-5"
+            >
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
+                    {t.admin.kpis.students}
+                  </p>
+                  <span className="inline-flex items-center gap-1 rounded-full border border-zinc-200 bg-zinc-100 px-2 py-0.5 text-[10px] font-semibold tabular-nums text-zinc-700 dark:border-white/[0.08] dark:bg-white/[0.06] dark:text-zinc-300">
+                    <span className="size-1.5 rounded-full bg-blue-500" aria-hidden="true" />
+                    {stats.crossFacultyMetrics.crossFacultyEventParticipationRate}%
+                  </span>
+                </div>
+
+                <p className="text-3xl font-bold tracking-[-0.03em] tabular-nums text-zinc-950 dark:text-[#FAFAFA]">
+                  {stats.users.total}
+                </p>
+
+                <div className="space-y-1 text-[11px] text-zinc-500 dark:text-zinc-400">
+                  <p className="tabular-nums">
+                    <strong className="font-semibold text-zinc-800 dark:text-zinc-200">
+                      {stats.users.byFaculty.length}
+                    </strong>{" "}
+                    {t.admin.kpis.facultiesUnit} ·{" "}
+                    <span
+                      className={cn(
+                        "font-semibold",
+                        flaggedUsers > 0
+                          ? "text-orange-600 dark:text-orange-400"
+                          : "text-emerald-600 dark:text-emerald-400",
+                      )}
+                    >
+                      {flaggedUsers > 0
+                        ? `${flaggedUsers} ${t.admin.kpis.warnedSuspendedUnit}`
+                        : t.admin.kpis.allClear}
+                    </span>
+                  </p>
+                  <p
+                    data-testid="kpi-students-staff-breakdown"
+                    className="tabular-nums"
+                  >
+                    {t.admin.rbac.staffBreakdownPrefix}:{" "}
+                    <strong className="font-semibold text-zinc-800 dark:text-zinc-200">
+                      {stats.users.roleBreakdown.admin} {t.admin.rbac.adminShort}
+                    </strong>{" "}
+                    ·{" "}
+                    <strong className="font-semibold text-zinc-800 dark:text-zinc-200">
+                      {stats.users.roleBreakdown.personnel}{" "}
+                      {t.admin.rbac.personnelShort}
+                    </strong>
+                  </p>
+                </div>
+              </div>
+
+              <MiniSparkline
+                values={viewsSpark}
+                accent="blue"
+                label={t.admin.kpis.students}
+              />
+            </article>
+
+            {/* Sparkline Card 2: Events & RSVPs */}
+            <article
+              data-testid="kpi-events"
+              className="ops-card flex flex-col justify-between gap-3 rounded-2xl p-5"
+            >
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
+                    {t.admin.kpis.eventsRsvps}
+                  </p>
+                  <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200/80 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold tabular-nums text-emerald-700 dark:border-emerald-500/25 dark:bg-emerald-500/10 dark:text-emerald-300">
+                    <span className="size-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
+                    {stats.events.avgFillRate}%
+                  </span>
+                </div>
+
+                <p className="text-3xl font-bold tracking-[-0.03em] tabular-nums text-zinc-950 dark:text-[#FAFAFA]">
+                  {stats.events.total}
+                </p>
+
+                <div className="space-y-1 text-[11px] text-zinc-500 dark:text-zinc-400">
+                  <p className="tabular-nums">
+                    <strong
+                      data-testid="kpi-events-rsvps"
+                      className="font-semibold text-zinc-800 dark:text-zinc-200"
+                    >
+                      {stats.events.totalRsvps}
+                    </strong>{" "}
+                    {t.admin.kpis.goingUnit}
+                  </p>
+                  <p className="tabular-nums">
+                    {stats.events.upcoming} {t.admin.labels.upcoming} ·{" "}
+                    {stats.events.avgFillRate}% {t.admin.kpis.avgFillLabel}
+                  </p>
+                </div>
+              </div>
+
+              <MiniSparkline
+                values={eventsSpark}
+                accent="emerald"
+                label={t.admin.kpis.eventsRsvps}
+              />
+            </article>
+
+            {/* Sparkline Card 3: Reports & Moderation (Clickable to Queue) */}
+            <Link
+              href={`${ADMIN_BASE_PATH}/reports`}
+              data-testid="kpi-reports"
+              className="ops-card group flex flex-col justify-between gap-3 rounded-2xl p-5 transition-colors hover:border-zinc-300 dark:hover:border-white/15"
+            >
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
+                    {t.admin.kpis.reportsQueue}
+                  </p>
+                  <span
+                    className={cn(
+                      "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold tabular-nums",
+                      stats.reports.highOrCriticalOpen > 0
+                        ? "border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-500/25 dark:bg-rose-500/10 dark:text-rose-300"
+                        : "border-zinc-200 bg-zinc-100 text-zinc-600 dark:border-white/[0.08] dark:bg-white/[0.06] dark:text-zinc-300",
+                    )}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        "size-1.5 rounded-full",
+                        stats.reports.highOrCriticalOpen > 0
+                          ? "bg-rose-500"
+                          : "bg-emerald-500",
+                      )}
+                    />
+                    {stats.reports.highOrCriticalOpen > 0
+                      ? `${stats.reports.highOrCriticalOpen} ${t.reports.priorities.high}`
+                      : t.admin.kpis.allClear}
+                  </span>
+                </div>
+
+                <div className="flex items-baseline justify-between gap-2">
+                  <p
+                    className={cn(
+                      "text-3xl font-bold tracking-[-0.03em] tabular-nums",
+                      openAndInvestigating > 0
+                        ? "text-rose-600 dark:text-rose-400"
+                        : "text-zinc-950 dark:text-[#FAFAFA]",
+                    )}
+                  >
+                    {openAndInvestigating}
+                  </p>
+                  <ArrowUpRight
+                    className="size-4 text-zinc-400 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-zinc-900 dark:text-zinc-500 dark:group-hover:text-zinc-100 motion-reduce:transition-none"
+                    aria-hidden="true"
+                  />
+                </div>
+
+                <div className="space-y-1 text-[11px] text-zinc-500 dark:text-zinc-400">
+                  <p className="truncate">{t.admin.kpis.openInvestigating}</p>
+                  <p className="tabular-nums">
+                    <strong className="font-semibold text-zinc-800 dark:text-zinc-200">
+                      {stats.reports.resolved + stats.reports.dismissed}
+                    </strong>{" "}
+                    {t.admin.kpis.resolvedDismissed}
+                  </p>
+                </div>
+              </div>
+
+              <MiniSparkline
+                values={reportsSpark}
+                accent="rose"
+                label={t.admin.kpis.reportsQueue}
+              />
+            </Link>
+          </div>
+        </section>
+
+        {/* ROW 2: 2x2 Campus Modules Wallet Grid (5 cols) + Glowing Activity Flow Chart (7 cols) */}
+        <section className="grid grid-cols-1 gap-4 xl:grid-cols-12">
+          {/* Left: "Campus Modules" 2x2 Nested Tile Grid + Dual-Mode SegmentedTickBar */}
+          <article
+            data-testid="admin-dual-mode-card"
+            className="ops-card flex flex-col justify-between gap-5 rounded-2xl p-5 sm:p-6 xl:col-span-5"
+          >
+            <div className="space-y-4">
+              <div>
+                <h3 className="text-sm font-semibold tracking-tight text-zinc-950 dark:text-[#FAFAFA]">
+                  {t.admin.sections.campusModulesTitle}
+                </h3>
+                <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
+                  {t.admin.sections.campusModulesSubtitle}
+                </p>
+              </div>
+
+              {/* 2x2 Nested Matte Tiles (Fintrixity My Wallet) */}
+              <div className="grid grid-cols-2 gap-3">
+                {/* Tile 1: Communities */}
+                <div
+                  data-testid="kpi-communities"
+                  className="ops-tile flex flex-col justify-between gap-2 rounded-xl p-3.5"
+                >
+                  <div className="flex items-center justify-between gap-1.5">
+                    <span className="truncate text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
+                      {t.admin.kpis.communitiesPosts}
+                    </span>
+                    <span className="inline-flex shrink-0 items-center gap-1 text-[10px] font-medium text-emerald-600 dark:text-emerald-400">
+                      <span className="size-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
+                      {t.admin.labels.activeStanding}
+                    </span>
+                  </div>
+                  <p className="text-2xl font-bold tracking-tight tabular-nums text-zinc-950 dark:text-[#FAFAFA]">
+                    {stats.communities.total}
+                  </p>
+                  <p className="text-[11px] leading-snug tabular-nums text-zinc-500 dark:text-zinc-400">
+                    <strong className="font-semibold text-zinc-800 dark:text-zinc-200">
+                      {stats.communities.totalMemberships}
+                    </strong>{" "}
+                    {t.admin.kpis.membershipsUnit} · {stats.communities.totalPosts}{" "}
+                    {t.admin.kpis.postsUnit} ({stats.communities.pinnedPosts}{" "}
+                    {t.admin.kpis.pinnedUnit})
+                  </p>
+                </div>
+
+                {/* Tile 2: Connect Hub */}
+                <div
+                  data-testid="kpi-connect"
+                  className="ops-tile flex flex-col justify-between gap-2 rounded-xl p-3.5"
+                >
+                  <div className="flex items-center justify-between gap-1.5">
+                    <span className="truncate text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
+                      {t.admin.kpis.connectRequests}
+                    </span>
+                    <span className="shrink-0 font-mono text-[10px] tabular-nums text-zinc-500 dark:text-zinc-400">
+                      {stats.connect.open}/{stats.connect.full}/{stats.connect.closed}
+                    </span>
+                  </div>
+                  <p className="text-2xl font-bold tracking-tight tabular-nums text-zinc-950 dark:text-[#FAFAFA]">
+                    {stats.connect.totalListings}
+                  </p>
+                  <p className="text-[11px] leading-snug tabular-nums text-zinc-500 dark:text-zinc-400">
+                    <strong className="font-semibold text-zinc-800 dark:text-zinc-200">
+                      {stats.connect.totalRequests}
+                    </strong>{" "}
+                    {t.admin.kpis.requestsUnit} ({stats.connect.acceptedRequests}{" "}
+                    {t.admin.kpis.acceptedUnit} · {stats.connect.pendingRequests}{" "}
+                    {t.admin.labels.pending})
+                  </p>
+                </div>
+
+                {/* Tile 3: Messages */}
+                <div
+                  data-testid="kpi-messages"
+                  className="ops-tile flex flex-col justify-between gap-2 rounded-xl p-3.5"
+                >
+                  <div className="flex items-center justify-between gap-1.5">
+                    <span className="truncate text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
+                      {t.admin.kpis.messagesThreads}
+                    </span>
+                    <span className="shrink-0 text-[10px] font-medium tabular-nums text-zinc-500 dark:text-zinc-400">
+                      {photoSharePct}% img
+                    </span>
+                  </div>
+                  <p className="text-2xl font-bold tracking-tight tabular-nums text-zinc-950 dark:text-[#FAFAFA]">
+                    {stats.chat.totalMessages}
+                  </p>
+                  <p className="text-[11px] leading-snug tabular-nums text-zinc-500 dark:text-zinc-400">
+                    <strong className="font-semibold text-zinc-800 dark:text-zinc-200">
+                      {stats.chat.totalConversations}
+                    </strong>{" "}
+                    {t.admin.kpis.conversationsUnit} ({stats.chat.directConversations}{" "}
+                    {t.admin.kpis.directUnit} / {totalGroupChats}{" "}
+                    {t.admin.kpis.groupUnit})
+                  </p>
+                </div>
+
+                {/* Tile 4: Media & Storage */}
+                <div
+                  data-testid="kpi-media"
+                  className="ops-tile flex flex-col justify-between gap-2 rounded-xl p-3.5"
+                >
+                  <div className="flex items-center justify-between gap-1.5">
+                    <span className="truncate text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
+                      {t.admin.kpis.mediaStorage}
+                    </span>
+                    <span className="shrink-0 font-mono text-[10px] tabular-nums text-zinc-500 dark:text-zinc-400">
+                      {stats.media.totalMediaBlobs} blobs
+                    </span>
+                  </div>
+                  <p className="text-2xl font-bold tracking-tight tabular-nums text-zinc-950 dark:text-[#FAFAFA]">
+                    {formatBytes(stats.media.estimatedStorageBytes)}
+                  </p>
+                  <p className="text-[11px] leading-snug tabular-nums text-zinc-500 dark:text-zinc-400">
+                    <strong className="font-semibold text-zinc-800 dark:text-zinc-200">
+                      {stats.media.totalGalleryItems}
+                    </strong>{" "}
+                    {t.admin.kpis.galleryItemsUnit} · {stats.chat.photoMessages}{" "}
+                    {t.admin.kpis.photosUnit}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Dual-Mode Balance using Taskplus SegmentedTickBar */}
+            <div className="space-y-3 border-t border-zinc-200/80 pt-4 dark:border-white/[0.07]">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
+                  {t.admin.sections.dualModeTitle}
+                </span>
+                <span className="text-[11px] tabular-nums text-zinc-500 dark:text-zinc-400">
+                  {Math.round((totalCasualAll / dualModeTotal) * 100)}%{" "}
+                  {t.admin.labels.casualMode}
+                </span>
+              </div>
+
+              <div className="space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs text-zinc-600 dark:text-zinc-400">
+                    {t.admin.labels.eventsLabel}
+                  </span>
+                  <SegmentedTickBar
+                    ratio={casualEventRatio}
+                    segments={18}
+                    tone="emerald"
+                    remainderToneClass="bg-blue-500/35 dark:bg-blue-400/35"
+                    label={t.admin.labels.eventsLabel}
+                    valueText={`${stats.events.casual} / ${stats.events.serious}`}
+                  />
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs text-zinc-600 dark:text-zinc-400">
+                    {t.admin.labels.connectLabel}
+                  </span>
+                  <SegmentedTickBar
+                    ratio={casualConnectRatio}
+                    segments={18}
+                    tone="emerald"
+                    remainderToneClass="bg-blue-500/35 dark:bg-blue-400/35"
+                    label={t.admin.labels.connectLabel}
+                    valueText={`${stats.connect.casual} / ${stats.connect.serious}`}
+                  />
+                </div>
+              </div>
+            </div>
+          </article>
+
+          {/* Right: "Activity Flow" Card (Fintrixity Cash Flow Glowing Bar Chart) */}
+          <article className="ops-card flex flex-col justify-between gap-4 rounded-2xl p-5 sm:p-6 xl:col-span-7">
+            <div>
+              <h3 className="text-sm font-semibold tracking-tight text-zinc-950 dark:text-[#FAFAFA]">
+                {t.admin.sections.activityFlowTitle}
+              </h3>
+              <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
+                {t.admin.sections.activityFlowSubtitle}
+              </p>
+            </div>
+
+            <GlowingBarFlowChart
+              data={stats.dailyTrends}
+              locale={locale}
+              seriesLabels={t.admin.trendSeries}
+              totalWindowLabel={t.admin.labels.totalWindowActions}
+              noDataLabel={t.admin.labels.noDataYet}
+            />
+          </article>
+        </section>
+      </div>
+
+      {/* ====================================================================
+          ROW 3 — DEEP TELEMETRY, CROSS-FACULTY & SEARCH INTELLIGENCE (3 COLS)
+         ==================================================================== */}
+      <section className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        {/* Card A: Cross-Faculty & Demographics */}
+        <article
+          data-testid="admin-cross-faculty-card"
+          className="ops-card flex flex-col justify-between gap-5 rounded-2xl p-5"
+        >
+          <div className="space-y-4">
+            <div>
+              <h3 className="text-sm font-semibold tracking-tight text-zinc-950 dark:text-[#FAFAFA]">
+                {t.admin.sections.crossFacultyTitle}
+              </h3>
+              <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
+                {t.admin.sections.crossFacultySubtitle}
+              </p>
+            </div>
+
+            {/* 3 Crisp Monochrome Stat Tiles */}
+            <div className="grid grid-cols-3 gap-2">
+              <div className="ops-tile rounded-xl p-2.5">
+                <p className="truncate text-[10px] font-medium text-zinc-500 dark:text-zinc-400">
+                  {t.admin.labels.crossFacultyEventRate}
+                </p>
+                <p className="mt-1 text-lg font-bold tabular-nums text-zinc-950 dark:text-[#FAFAFA]">
+                  {stats.crossFacultyMetrics.crossFacultyEventParticipationRate}%
+                </p>
+              </div>
+              <div className="ops-tile rounded-xl p-2.5">
+                <p className="truncate text-[10px] font-medium text-zinc-500 dark:text-zinc-400">
+                  {t.admin.labels.multiFacultyCommunities}
+                </p>
+                <p className="mt-1 text-lg font-bold tabular-nums text-zinc-950 dark:text-[#FAFAFA]">
+                  {stats.crossFacultyMetrics.multiFacultyCommunitiesCount}
+                  <span className="text-xs font-normal text-zinc-500">
+                    /{stats.communities.total}
+                  </span>
+                </p>
+              </div>
+              <div className="ops-tile rounded-xl p-2.5">
+                <p className="truncate text-[10px] font-medium text-zinc-500 dark:text-zinc-400">
+                  {t.admin.labels.facultiesRepresented}
+                </p>
+                <p className="mt-1 text-lg font-bold tabular-nums text-zinc-950 dark:text-[#FAFAFA]">
+                  {stats.crossFacultyMetrics.uniqueFacultiesRepresented}
+                </p>
+              </div>
+            </div>
+
+            {/* Faculty Distribution with SegmentedTickBar */}
+            <div className="space-y-2.5">
+              <h4 className="text-xs font-semibold text-zinc-900 dark:text-zinc-200">
+                {t.admin.labels.usersByFaculty}
+              </h4>
+              <SegmentedTickList
+                items={stats.users.byFaculty.map((f) => ({
+                  key: f.key,
+                  label: f.key,
+                  count: f.count,
+                }))}
+                total={stats.users.total}
+                maxItems={6}
+                segments={12}
+                tone="blue"
+                emptyLabel={t.admin.labels.noDataYet}
+              />
+            </div>
           </div>
 
-          {/* Compact Students by Academic Year (1–6) Mini-Bars */}
-          <div className="space-y-2.5 border-t border-[#E2E8F0] pt-4 dark:border-[#1F2E4A]">
-            <h3 className="text-xs font-bold text-slate-900 dark:text-slate-100">
+          {/* Academic Year 1–6 Mini Vertical Bars */}
+          <div className="space-y-2 border-t border-zinc-200/80 pt-4 dark:border-white/[0.07]">
+            <h4 className="text-xs font-semibold text-zinc-900 dark:text-zinc-200">
               {t.admin.labels.usersByYear}
-            </h3>
-            <div className="grid grid-cols-6 gap-2">
+            </h4>
+            <div className="grid grid-cols-6 gap-1.5">
               {yearBars.map((yb) => {
                 const heightPct = Math.max(
-                  10,
+                  12,
                   Math.round((yb.count / maxYearCount) * 100),
                 );
                 return (
                   <div
                     key={yb.year}
-                    className="flex flex-col items-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-2 py-2.5 dark:border-[#1F2E4A] dark:bg-[#17223B]"
+                    className="ops-tile flex flex-col items-center gap-1 rounded-lg px-1.5 py-2"
                   >
-                    <span className="text-xs font-bold tabular-nums text-slate-900 dark:text-slate-100">
+                    <span className="text-[11px] font-semibold tabular-nums text-zinc-900 dark:text-zinc-100">
                       {yb.count}
                     </span>
-                    <div className="flex h-12 w-full items-end justify-center">
+                    <div className="flex h-10 w-full items-end justify-center">
                       <div
-                        className="w-5 rounded-t-md bg-[#17468C]/85 transition-[height] duration-300 dark:bg-[#3B82F6] motion-reduce:transition-none"
+                        className="w-3.5 rounded-t bg-zinc-900 transition-[height] duration-300 dark:bg-zinc-200 motion-reduce:transition-none"
                         style={{ height: `${heightPct}%` }}
                       />
                     </div>
-                    <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                      {t.common.yearPrefix} {yb.year}
+                    <span className="text-[10px] font-medium text-zinc-500 dark:text-zinc-400">
+                      Y{yb.year}
                     </span>
                   </div>
                 );
               })}
             </div>
           </div>
-        </div>
-      </section>
-
-      {/* ====================================================================
-          SECTION 4: DOMAIN BREAKDOWNS (3 COLUMNS)
-         ==================================================================== */}
-      <section className="grid grid-cols-1 gap-5 lg:grid-cols-3">
-        {/* Events by Category */}
-        <article className="rounded-2xl border border-[#E2E8F0] bg-white p-5 dark:border-[#1F2E4A] dark:bg-[#0F172A]">
-          <h2 className="mb-4 text-base font-bold tracking-tight text-slate-900 dark:text-slate-100">
-            {t.admin.sections.eventsByCategoryTitle}
-          </h2>
-          <HorizontalBarBreakdown
-            items={eventCategoryItems}
-            total={stats.events.total}
-            maxItems={7}
-            emptyLabel={t.admin.labels.noDataYet}
-            barColorClass="bg-teal-600 dark:bg-teal-400"
-          />
         </article>
 
-        {/* Top Communities */}
-        <article
-          data-testid="admin-top-communities"
-          className="rounded-2xl border border-[#E2E8F0] bg-white p-5 dark:border-[#1F2E4A] dark:bg-[#0F172A]"
-        >
-          <h2 className="mb-4 text-base font-bold tracking-tight text-slate-900 dark:text-slate-100">
-            {t.admin.sections.topCommunitiesTitle}
-          </h2>
-          {stats.topCommunities.length === 0 ? (
-            <p className="py-6 text-center text-xs text-slate-500 dark:text-slate-400">
-              {t.admin.labels.noDataYet}
-            </p>
-          ) : (
-            <ul className="divide-y divide-[#EEF2F7] dark:divide-[#1F2E4A]">
-              {stats.topCommunities.slice(0, 6).map((comm, idx) => (
-                <li
-                  key={comm.id}
-                  className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0"
-                >
-                  <div className="flex min-w-0 items-center gap-2.5">
-                    <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-[11px] font-bold tabular-nums text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
-                      {idx + 1}
-                    </span>
-                    <div className="min-w-0">
-                      <Link
-                        href={`/communities/${encodeURIComponent(comm.slug)}`}
-                        className="block truncate text-xs font-semibold text-slate-900 hover:text-[#17468C] hover:underline dark:text-slate-100 dark:hover:text-[#60A5FA]"
-                      >
-                        {comm.name}
-                      </Link>
-                      <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
-                        {t.communities.categories[
-                          comm.category as CommunityCategory
-                        ] ?? comm.category}{" "}
-                        · {comm.facultyCount} {t.admin.labels.facultiesShort}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="shrink-0 text-right">
-                    <p className="text-xs font-bold tabular-nums text-slate-900 dark:text-slate-100">
-                      {comm.memberCount}{" "}
-                      <span className="font-normal text-slate-500 dark:text-slate-400">
-                        {t.admin.labels.membersUnit}
-                      </span>
-                    </p>
-                    <p className="text-[11px] tabular-nums text-slate-500 dark:text-slate-400">
-                      {comm.postCount} {t.admin.labels.postsShort}
-                    </p>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </article>
-
-        {/* Messaging & Media Breakdown */}
-        <article className="space-y-4 rounded-2xl border border-[#E2E8F0] bg-white p-5 dark:border-[#1F2E4A] dark:bg-[#0F172A]">
-          <h2 className="text-base font-bold tracking-tight text-slate-900 dark:text-slate-100">
-            {t.admin.sections.messagingMediaTitle}
-          </h2>
-
-          <DonutBreakdownChart
-            segments={[
-              {
-                key: "direct",
-                label: t.admin.labels.directChats,
-                value: stats.chat.directConversations,
-                color: "#17468C",
-              },
-              {
-                key: "event_group",
-                label: t.admin.labels.eventGroupChats,
-                value: stats.chat.eventGroupConversations,
-                color: "#0D9488",
-              },
-              {
-                key: "team_group",
-                label: t.admin.labels.teamGroupChats,
-                value: stats.chat.teamGroupConversations,
-                color: "#4338CA",
-              },
-            ]}
-            centerValue={String(stats.chat.totalConversations)}
-            centerLabel={t.admin.kpis.conversationsUnit}
-            emptyLabel={t.admin.labels.noDataYet}
-          />
-
-          <div className="space-y-2.5 border-t border-[#E2E8F0] pt-4 text-xs dark:border-[#1F2E4A]">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-slate-600 dark:text-slate-400">
-                {t.admin.labels.photoMessageShare}
-              </span>
-              <span className="font-bold tabular-nums text-slate-900 dark:text-slate-100">
-                {stats.chat.photoMessages} / {stats.chat.totalMessages} (
-                {photoSharePct}%)
-              </span>
-            </div>
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-slate-600 dark:text-slate-400">
-                {t.admin.labels.storageFootprint}
-              </span>
-              <span className="font-bold tabular-nums text-slate-900 dark:text-slate-100">
-                {formatBytes(stats.media.estimatedStorageBytes)} (
-                {stats.media.totalMediaBlobs} {t.admin.kpis.blobsStoredUnit})
-              </span>
-            </div>
-          </div>
-        </article>
-      </section>
-
-      {/* ====================================================================
-          SECTION 5: TELEMETRY, BEHAVIOR & SEARCH INTELLIGENCE
-         ==================================================================== */}
-      <section className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        {/* Left: Logs by Category + Severity Mix + Locale Split */}
-        <div className="space-y-5 rounded-2xl border border-[#E2E8F0] bg-white p-5 dark:border-[#1F2E4A] dark:bg-[#0F172A] sm:p-6 lg:col-span-5">
+        {/* Card B: Behavior, Locale, Routes, Search & Event Categories */}
+        <article className="ops-card flex flex-col justify-between gap-5 rounded-2xl p-5">
+          {/* Locale Split MinimalDonutChart */}
           <div className="space-y-3">
-            <h2 className="text-base font-bold tracking-tight text-slate-900 dark:text-slate-100">
-              {t.admin.sections.logsBreakdownTitle}
-            </h2>
-            <HorizontalBarBreakdown
-              items={logsByCategoryItems}
-              total={stats.logs.total}
-              maxItems={8}
-              emptyLabel={t.admin.labels.noDataYet}
-              barColorClass="bg-slate-800 dark:bg-sky-400"
-            />
-          </div>
-
-          <div className="space-y-2 border-t border-[#E2E8F0] pt-4 dark:border-[#1F2E4A]">
-            <h3 className="text-xs font-bold text-slate-900 dark:text-slate-100">
-              {t.admin.labels.severityHeading}
-            </h3>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold tabular-nums text-slate-700 dark:bg-[#17223B] dark:text-slate-200">
-                <span className="size-2 rounded-full bg-slate-500 dark:bg-slate-400" />
-                {t.admin.auditSeverities.info}: {stats.logs.bySeverity.info}
-              </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold tabular-nums text-amber-800 dark:bg-amber-500/15 dark:text-amber-300">
-                <span className="size-2 rounded-full bg-amber-500" />
-                {t.admin.auditSeverities.warn}: {stats.logs.bySeverity.warn}
-              </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-3 py-1 text-xs font-semibold tabular-nums text-rose-700 dark:bg-rose-500/15 dark:text-rose-300">
-                <span className="size-2 rounded-full bg-rose-600 dark:bg-rose-400" />
-                {t.admin.auditSeverities.critical}:{" "}
-                {stats.logs.bySeverity.critical}
-              </span>
-            </div>
-          </div>
-
-          <div className="space-y-3 border-t border-[#E2E8F0] pt-4 dark:border-[#1F2E4A]">
-            <h3 className="text-xs font-bold text-slate-900 dark:text-slate-100">
+            <h3 className="text-sm font-semibold tracking-tight text-zinc-950 dark:text-[#FAFAFA]">
               {t.admin.sections.localeSplitTitle}
             </h3>
-            <DonutBreakdownChart
+            <MinimalDonutChart
               segments={[
                 {
                   key: "th",
                   label: t.admin.labels.thaiLocale,
                   value: stats.logs.localeSplit.th,
-                  color: "#17468C",
+                  color: "#3B82F6",
                 },
                 {
                   key: "en",
                   label: t.admin.labels.englishLocale,
                   value: stats.logs.localeSplit.en,
-                  color: "#B88A1E",
+                  color: "#F97316",
                 },
               ]}
               centerValue={
@@ -1230,247 +1013,150 @@ export function AdminOverviewView() {
               emptyLabel={t.admin.labels.noDataYet}
             />
           </div>
-        </div>
 
-        {/* Right: Top Visited Routes + Top Search Queries */}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:col-span-7">
-          {/* Top Visited Routes */}
-          <article
-            data-testid="admin-top-routes"
-            className="flex flex-col rounded-2xl border border-[#E2E8F0] bg-white p-5 dark:border-[#1F2E4A] dark:bg-[#0F172A]"
-          >
-            <h2 className="mb-3 text-base font-bold tracking-tight text-slate-900 dark:text-slate-100">
-              {t.admin.sections.topRoutesTitle}
-            </h2>
-            {stats.logs.topRoutes.length === 0 ? (
-              <p className="py-8 text-center text-xs text-slate-500 dark:text-slate-400">
-                {t.admin.labels.noDataYet}
-              </p>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead>
-                    <tr className="border-b border-[#E2E8F0] text-[11px] font-semibold text-slate-500 dark:border-[#1F2E4A] dark:text-slate-400">
-                      <th className="pb-2">{t.admin.labels.routeColumn}</th>
-                      <th className="pb-2 text-right">
-                        {t.admin.labels.visitsColumn}
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#EEF2F7] dark:divide-[#1F2E4A]">
-                    {stats.logs.topRoutes.map((r) => (
-                      <tr key={r.key}>
-                        <td className="max-w-[180px] truncate py-2.5 pr-2 font-mono text-[11px] font-medium text-slate-800 dark:text-slate-200">
-                          {r.key}
-                        </td>
-                        <td className="py-2.5 text-right font-bold tabular-nums text-[#17468C] dark:text-[#60A5FA]">
-                          {r.count}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </article>
-
-          {/* Top Search Queries */}
-          <article
-            data-testid="admin-top-searches"
-            className="flex flex-col rounded-2xl border border-[#E2E8F0] bg-white p-5 dark:border-[#1F2E4A] dark:bg-[#0F172A]"
-          >
-            <h2 className="mb-3 text-base font-bold tracking-tight text-slate-900 dark:text-slate-100">
-              {t.admin.sections.topSearchesTitle}
-            </h2>
-            {stats.logs.topSearchQueries.length === 0 ? (
-              <div className="flex flex-1 flex-col items-center justify-center py-8 text-center">
-                <Search
-                  className="mb-2 size-6 text-slate-300 dark:text-slate-600"
-                  aria-hidden="true"
-                />
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  {t.admin.labels.noSearchesYet}
+          {/* Ranked Top Visited Routes & Top Search Queries */}
+          <div className="grid grid-cols-1 gap-4 border-t border-zinc-200/80 pt-4 dark:border-white/[0.07] sm:grid-cols-2">
+            <div data-testid="admin-top-routes" className="space-y-2">
+              <h4 className="text-xs font-semibold text-zinc-900 dark:text-zinc-200">
+                {t.admin.sections.topRoutesTitle}
+              </h4>
+              {stats.logs.topRoutes.length === 0 ? (
+                <p className="py-4 text-xs text-zinc-500 dark:text-zinc-400">
+                  {t.admin.labels.noDataYet}
                 </p>
-              </div>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead>
-                    <tr className="border-b border-[#E2E8F0] text-[11px] font-semibold text-slate-500 dark:border-[#1F2E4A] dark:text-slate-400">
-                      <th className="pb-2">{t.admin.labels.queryColumn}</th>
-                      <th className="pb-2 text-right">
-                        {t.admin.labels.hitsColumn}
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#EEF2F7] dark:divide-[#1F2E4A]">
-                    {stats.logs.topSearchQueries.map((q) => (
-                      <tr key={q.key}>
-                        <td className="max-w-[170px] truncate py-2.5 pr-2 font-medium text-slate-800 dark:text-slate-200">
-                          “{q.key}”
-                        </td>
-                        <td className="py-2.5 text-right font-bold tabular-nums text-teal-700 dark:text-teal-300">
-                          {q.count}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </article>
-        </div>
-      </section>
-
-      {/* ====================================================================
-          SECTION 6: MODERATION SUMMARY, TOP STUDENTS & LIVE RECENT AUDIT TRAIL
-         ==================================================================== */}
-      <section className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        {/* Left Column: Reports Summary + Top Active Students */}
-        <div className="space-y-5 lg:col-span-5">
-          {/* Reports Summary Card */}
-          <article
-            data-testid="admin-reports-summary"
-            className="space-y-4 rounded-2xl border border-[#E2E8F0] bg-white p-5 dark:border-[#1F2E4A] dark:bg-[#0F172A]"
-          >
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="text-base font-bold tracking-tight text-slate-900 dark:text-slate-100">
-                {t.admin.sections.reportsSummaryTitle}
-              </h2>
-              <Link
-                href={`${ADMIN_BASE_PATH}/reports`}
-                className="inline-flex items-center gap-1 text-xs font-semibold text-[#17468C] hover:underline dark:text-[#60A5FA]"
-              >
-                <span>{t.admin.labels.openReportsQueue}</span>
-                <ArrowRight className="size-3.5" aria-hidden="true" />
-              </Link>
+              ) : (
+                <ul className="divide-y divide-zinc-200/70 dark:divide-white/[0.05]">
+                  {stats.logs.topRoutes.slice(0, 5).map((r) => (
+                    <li
+                      key={r.key}
+                      className="flex items-center justify-between gap-2 py-1.5 text-xs"
+                    >
+                      <span className="truncate font-mono text-[11px] text-zinc-700 dark:text-zinc-300">
+                        {r.key}
+                      </span>
+                      <span className="shrink-0 font-semibold tabular-nums text-zinc-950 dark:text-[#FAFAFA]">
+                        {r.count}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
 
-            {/* By Status */}
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-              {[
-                {
-                  key: "open",
-                  label: t.reports.statuses.open,
-                  value: stats.reports.open,
-                  tone: "bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300",
-                },
-                {
-                  key: "investigating",
-                  label: t.reports.statuses.investigating,
-                  value: stats.reports.investigating,
-                  tone: "bg-amber-50 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300",
-                },
-                {
-                  key: "resolved",
-                  label: t.reports.statuses.resolved,
-                  value: stats.reports.resolved,
-                  tone: "bg-emerald-50 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300",
-                },
-                {
-                  key: "dismissed",
-                  label: t.reports.statuses.dismissed,
-                  value: stats.reports.dismissed,
-                  tone: "bg-slate-100 text-slate-700 dark:bg-[#17223B] dark:text-slate-300",
-                },
-              ].map((st) => (
-                <div
-                  key={st.key}
-                  className={cn("rounded-xl px-2 py-2 text-center", st.tone)}
-                >
-                  <p className="text-base font-bold tabular-nums">{st.value}</p>
-                  <p className="truncate text-[11px] font-medium">{st.label}</p>
+            <div data-testid="admin-top-searches" className="space-y-2">
+              <h4 className="text-xs font-semibold text-zinc-900 dark:text-zinc-200">
+                {t.admin.sections.topSearchesTitle}
+              </h4>
+              {stats.logs.topSearchQueries.length === 0 ? (
+                <div className="flex items-center gap-2 py-4 text-xs text-zinc-500 dark:text-zinc-400">
+                  <Search className="size-3.5 shrink-0" aria-hidden="true" />
+                  <span>{t.admin.labels.noSearchesYet}</span>
                 </div>
-              ))}
-            </div>
-
-            {/* By Priority */}
-            <div className="space-y-1.5 border-t border-[#E2E8F0] pt-3 dark:border-[#1F2E4A]">
-              <p className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
-                {t.admin.labels.byPriority}
-              </p>
-              <div className="flex flex-wrap gap-1.5">
-                {reportPriorityOrder.map((p) => (
-                  <span
-                    key={p}
-                    className={cn(
-                      "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold tabular-nums",
-                      p === "critical"
-                        ? "bg-rose-100 text-rose-800 dark:bg-rose-500/20 dark:text-rose-300"
-                        : p === "high"
-                          ? "bg-orange-100 text-orange-800 dark:bg-orange-500/20 dark:text-orange-300"
-                          : p === "medium"
-                            ? "bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300"
-                            : "bg-slate-100 text-slate-700 dark:bg-[#17223B] dark:text-slate-300",
-                    )}
-                  >
-                    {t.reports.priorities[p]}: {stats.reports.byPriority[p]}
-                  </span>
-                ))}
-              </div>
-            </div>
-
-            {/* By Reason & Target Type */}
-            <div className="grid grid-cols-1 gap-3 border-t border-[#E2E8F0] pt-3 dark:border-[#1F2E4A] sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <p className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
-                  {t.admin.labels.byReason}
-                </p>
-                <ul className="space-y-1 text-xs">
-                  {reportReasonEntries.slice(0, 4).map(([reason, count]) => (
+              ) : (
+                <ul className="divide-y divide-zinc-200/70 dark:divide-white/[0.05]">
+                  {stats.logs.topSearchQueries.slice(0, 5).map((q) => (
                     <li
-                      key={reason}
-                      className="flex items-center justify-between gap-2"
+                      key={q.key}
+                      className="flex items-center justify-between gap-2 py-1.5 text-xs"
                     >
-                      <span className="truncate text-slate-600 dark:text-slate-300">
-                        {t.reports.reasons[reason].label}
+                      <span className="truncate text-zinc-700 dark:text-zinc-300">
+                        “{q.key}”
                       </span>
-                      <span className="shrink-0 font-bold tabular-nums text-slate-900 dark:text-slate-100">
-                        {count}
+                      <span className="shrink-0 font-semibold tabular-nums text-zinc-950 dark:text-[#FAFAFA]">
+                        {q.count}
                       </span>
                     </li>
                   ))}
                 </ul>
-              </div>
-
-              <div className="space-y-1.5">
-                <p className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
-                  {t.admin.labels.byTarget}
-                </p>
-                <ul className="space-y-1 text-xs">
-                  {reportTargetEntries.slice(0, 4).map(([target, count]) => (
-                    <li
-                      key={target}
-                      className="flex items-center justify-between gap-2"
-                    >
-                      <span className="truncate text-slate-600 dark:text-slate-300">
-                        {t.reports.targetTypes[target]}
-                      </span>
-                      <span className="shrink-0 font-bold tabular-nums text-slate-900 dark:text-slate-100">
-                        {count}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
+              )}
             </div>
-          </article>
+          </div>
 
-          {/* Top Active Students Leaderboard */}
-          <article
-            data-testid="admin-top-users"
-            className="rounded-2xl border border-[#E2E8F0] bg-white p-5 dark:border-[#1F2E4A] dark:bg-[#0F172A]"
-          >
-            <h2 className="mb-3 text-base font-bold tracking-tight text-slate-900 dark:text-slate-100">
-              {t.admin.sections.topActiveUsersTitle}
-            </h2>
-            {stats.topActiveUsers.length === 0 ? (
-              <p className="py-6 text-center text-xs text-slate-500 dark:text-slate-400">
+          {/* Events by Category via SegmentedTickList */}
+          <div className="space-y-2.5 border-t border-zinc-200/80 pt-4 dark:border-white/[0.07]">
+            <h4 className="text-xs font-semibold text-zinc-900 dark:text-zinc-200">
+              {t.admin.sections.eventsByCategoryTitle}
+            </h4>
+            <SegmentedTickList
+              items={eventCategoryItems}
+              total={stats.events.total}
+              maxItems={5}
+              segments={12}
+              tone="emerald"
+              emptyLabel={t.admin.labels.noDataYet}
+            />
+          </div>
+        </article>
+
+        {/* Card C: Communities, Active Students, Reports Health & Severity Mix */}
+        <article className="ops-card flex flex-col justify-between gap-4 rounded-2xl p-5">
+          {/* Top Communities */}
+          <div data-testid="admin-top-communities" className="space-y-2.5">
+            <h3 className="text-sm font-semibold tracking-tight text-zinc-950 dark:text-[#FAFAFA]">
+              {t.admin.sections.topCommunitiesTitle}
+            </h3>
+            {stats.topCommunities.length === 0 ? (
+              <p className="py-4 text-xs text-zinc-500 dark:text-zinc-400">
                 {t.admin.labels.noDataYet}
               </p>
             ) : (
-              <ul className="divide-y divide-[#EEF2F7] dark:divide-[#1F2E4A]">
-                {stats.topActiveUsers.slice(0, 6).map((user, idx) => (
+              <ul className="divide-y divide-zinc-200/70 dark:divide-white/[0.05]">
+                {stats.topCommunities.slice(0, 4).map((comm, idx) => (
+                  <li
+                    key={comm.id}
+                    className="flex items-center justify-between gap-2.5 py-2 first:pt-0 last:pb-0"
+                  >
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <span className="w-4 shrink-0 text-center font-mono text-[11px] font-semibold tabular-nums text-zinc-400 dark:text-zinc-500">
+                        {idx + 1}
+                      </span>
+                      <div className="min-w-0">
+                        <Link
+                          href={`/communities/${encodeURIComponent(comm.slug)}`}
+                          className="block truncate text-xs font-semibold text-zinc-900 hover:underline dark:text-zinc-100"
+                        >
+                          {comm.name}
+                        </Link>
+                        <p className="truncate text-[11px] text-zinc-500 dark:text-zinc-400">
+                          {t.communities.categories[
+                            comm.category as CommunityCategory
+                          ] ?? comm.category}{" "}
+                          · {comm.facultyCount} {t.admin.labels.facultiesShort}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="shrink-0 text-right tabular-nums">
+                      <p className="text-xs font-semibold text-zinc-950 dark:text-[#FAFAFA]">
+                        {comm.memberCount}{" "}
+                        <span className="font-normal text-zinc-500 dark:text-zinc-400">
+                          {t.admin.labels.membersUnit}
+                        </span>
+                      </p>
+                      <p className="text-[10px] text-zinc-500 dark:text-zinc-400">
+                        {comm.postCount} {t.admin.labels.postsShort}
+                      </p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+
+          {/* Most Active Students Leaderboard */}
+          <div
+            data-testid="admin-top-users"
+            className="space-y-2 border-t border-zinc-200/80 pt-4 dark:border-white/[0.07]"
+          >
+            <h4 className="text-xs font-semibold text-zinc-900 dark:text-zinc-200">
+              {t.admin.sections.topActiveUsersTitle}
+            </h4>
+            {stats.topActiveUsers.length === 0 ? (
+              <p className="py-4 text-xs text-zinc-500 dark:text-zinc-400">
+                {t.admin.labels.noDataYet}
+              </p>
+            ) : (
+              <ul className="divide-y divide-zinc-200/70 dark:divide-white/[0.05]">
+                {stats.topActiveUsers.slice(0, 4).map((user, idx) => (
                   <LeaderboardUserRow
                     key={user.id}
                     user={user}
@@ -1480,107 +1166,238 @@ export function AdminOverviewView() {
                 ))}
               </ul>
             )}
-          </article>
-        </div>
+          </div>
 
-        {/* Right Column: Live Recent Audit Log Stream */}
-        <article
-          data-testid="admin-recent-audit-stream"
-          className="flex flex-col rounded-2xl border border-[#E2E8F0] bg-white p-5 dark:border-[#1F2E4A] dark:bg-[#0F172A] sm:p-6 lg:col-span-7"
-        >
-          <div className="mb-4 flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <span
-                aria-hidden="true"
-                className="size-2 shrink-0 rounded-full bg-emerald-500"
-              />
-              <h2 className="text-base font-bold tracking-tight text-slate-900 dark:text-slate-100">
-                {t.admin.sections.recentAuditTitle}
-              </h2>
+          {/* Reports Health + Audit Severity Mix */}
+          <div
+            data-testid="admin-reports-summary"
+            className="space-y-2.5 border-t border-zinc-200/80 pt-4 dark:border-white/[0.07]"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <h4 className="text-xs font-semibold text-zinc-900 dark:text-zinc-200">
+                {t.admin.sections.reportsSummaryTitle}
+              </h4>
+              <Link
+                href={`${ADMIN_BASE_PATH}/reports`}
+                className="inline-flex items-center gap-1 text-[11px] font-semibold text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white"
+              >
+                <span>{t.admin.labels.openReportsQueue}</span>
+                <ArrowRight className="size-3" aria-hidden="true" />
+              </Link>
             </div>
+
+            <div className="flex flex-wrap gap-1.5">
+              {reportPriorityOrder.map((p) => (
+                <span
+                  key={p}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200/90 bg-zinc-100/80 px-2.5 py-0.5 text-[11px] font-medium tabular-nums text-zinc-700 dark:border-white/[0.08] dark:bg-[#18181D] dark:text-zinc-300"
+                >
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      "size-1.5 rounded-full",
+                      p === "critical"
+                        ? "bg-rose-500"
+                        : p === "high"
+                          ? "bg-orange-400"
+                          : p === "medium"
+                            ? "bg-blue-500"
+                            : "bg-zinc-400",
+                    )}
+                  />
+                  {t.reports.priorities[p]}: {stats.reports.byPriority[p]}
+                </span>
+              ))}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5 pt-1">
+              <span className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
+                {t.admin.labels.severityHeading}:
+              </span>
+              {(["info", "warn", "critical"] as const).map((sev) => (
+                <span
+                  key={sev}
+                  className={cn(
+                    "inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10px] font-semibold tabular-nums",
+                    severityPillClass(sev),
+                  )}
+                >
+                  <span
+                    aria-hidden="true"
+                    className={cn("size-1.5 rounded-full", severityDotClass(sev))}
+                  />
+                  {t.admin.auditSeverities[sev]}: {stats.logs.bySeverity[sev]}
+                </span>
+              ))}
+            </div>
+          </div>
+        </article>
+      </section>
+
+      {/* ====================================================================
+          ROW 4 — FULL-WIDTH "RECENT AUDIT TRAIL" TABLE (Fintrixity Activities)
+         ==================================================================== */}
+      <section
+        data-testid="admin-recent-audit-stream"
+        className="ops-card overflow-hidden rounded-2xl"
+      >
+        {/* Table Header Strip */}
+        <div className="flex flex-col gap-3 border-b border-zinc-200/80 px-5 py-4 dark:border-white/[0.07] md:flex-row md:items-center md:justify-between">
+          <div className="flex items-center gap-2.5">
+            <span
+              aria-hidden="true"
+              className="size-2 shrink-0 rounded-full bg-emerald-500"
+            />
+            <h3 className="text-sm font-semibold tracking-tight text-zinc-950 dark:text-[#FAFAFA]">
+              {t.admin.sections.recentAuditTitle}
+            </h3>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-1 rounded-xl border border-zinc-200/90 bg-zinc-100/80 p-1 dark:border-white/[0.07] dark:bg-[#18181D]">
+              {QUICK_AUDIT_CATEGORIES.map((cat) => {
+                const selected = auditFilter === cat;
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setAuditFilter(cat)}
+                    className={cn(
+                      "rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-colors",
+                      selected
+                        ? "bg-zinc-950 text-white dark:bg-white dark:text-zinc-950"
+                        : "text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-zinc-100",
+                    )}
+                  >
+                    {cat === "all"
+                      ? t.admin.labels.allFilterPill
+                      : t.admin.auditCategories[cat]}
+                  </button>
+                );
+              })}
+            </div>
+
             <Link
               href={`${ADMIN_BASE_PATH}/logs`}
-              className="inline-flex items-center gap-1 text-xs font-semibold text-[#17468C] hover:underline dark:text-[#60A5FA]"
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-zinc-200/90 bg-white px-3 text-xs font-semibold text-zinc-800 transition-colors hover:bg-zinc-100 dark:border-white/[0.08] dark:bg-[#18181D] dark:text-zinc-200 dark:hover:bg-[#1F1F26]"
             >
               <span>{t.admin.labels.viewAllLogs}</span>
               <ArrowRight className="size-3.5" aria-hidden="true" />
             </Link>
           </div>
+        </div>
 
-          {recentLogs.length === 0 ? (
-            <p className="py-10 text-center text-xs text-slate-500 dark:text-slate-400">
-              {t.admin.labels.noDataYet}
-            </p>
-          ) : (
-            <ul className="divide-y divide-[#EEF2F7] dark:divide-[#1F2E4A]">
-              {recentLogs.map((log) => (
+        {/* Matte Column Header Row (Desktop >= md) */}
+        <div className="hidden grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_96px_minmax(0,1.2fr)_minmax(0,0.85fr)_130px_90px] items-center gap-3 border-b border-zinc-200/70 bg-zinc-100/70 px-5 py-2.5 text-[11px] font-semibold text-zinc-500 dark:border-white/[0.06] dark:bg-white/[0.03] dark:text-zinc-400 md:grid">
+          <span>{t.admin.logs.colCategoryAction}</span>
+          <span>{t.admin.logs.colActor}</span>
+          <span>{t.admin.logs.allCategories}</span>
+          <span>{t.admin.logs.colTarget}</span>
+          <span>{t.admin.logs.routeLabel}</span>
+          <span>{t.admin.logs.colTimestamp}</span>
+          <span className="text-right">{t.admin.logs.colSeverity}</span>
+        </div>
+
+        {filteredRecentLogs.length === 0 ? (
+          <p className="py-12 text-center text-xs text-zinc-500 dark:text-zinc-400">
+            {t.admin.labels.noDataYet}
+          </p>
+        ) : (
+          <ul className="divide-y divide-zinc-200/70 dark:divide-white/[0.05]">
+            {filteredRecentLogs.map((log) => {
+              const actorDisplay =
+                log.actorName ||
+                (log.actorId === "system"
+                  ? t.admin.labels.systemActor
+                  : log.actorId || t.admin.labels.systemActor);
+
+              return (
                 <li
                   key={log.id}
                   data-testid="recent-audit-row"
                   data-action={log.action}
-                  className="flex flex-col gap-1.5 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-start sm:justify-between sm:gap-4"
+                  className="flex flex-col gap-2 px-5 py-3 text-xs transition-colors hover:bg-zinc-50 dark:hover:bg-white/[0.025] md:grid md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_96px_minmax(0,1.2fr)_minmax(0,0.85fr)_130px_90px] md:items-center md:gap-3"
                 >
-                  <div className="min-w-0 flex-1 space-y-1">
-                    <div className="flex flex-wrap items-center gap-1.5">
+                  {/* Action */}
+                  <div className="flex items-center justify-between gap-2 md:block">
+                    <code className="inline-block max-w-full truncate rounded-md border border-zinc-200/80 bg-zinc-100/90 px-2 py-0.5 font-mono text-[11px] font-semibold text-zinc-900 dark:border-white/[0.08] dark:bg-[#18181D] dark:text-zinc-100">
+                      {log.action}
+                    </code>
+                    <span
+                      className={cn(
+                        "inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10px] font-semibold md:hidden",
+                        severityPillClass(log.severity),
+                      )}
+                    >
                       <span
                         aria-hidden="true"
                         className={cn(
-                          "size-2 shrink-0 rounded-full",
-                          log.severity === "critical"
-                            ? "bg-rose-600 dark:bg-rose-400"
-                            : log.severity === "warn"
-                              ? "bg-amber-500"
-                              : "bg-emerald-500",
+                          "size-1.5 rounded-full",
+                          severityDotClass(log.severity),
                         )}
                       />
-                      <span className="rounded-full bg-[#F1F5F9] px-2 py-0.5 text-[10px] font-semibold text-slate-700 dark:bg-[#17223B] dark:text-slate-300">
-                        {t.admin.auditCategories[log.category]}
-                      </span>
-                      <code className="rounded bg-[#EEF4FC] px-1.5 py-0.5 font-mono text-[11px] font-semibold text-[#17468C] dark:bg-[#17468C]/35 dark:text-[#93C5FD]">
-                        {log.action}
-                      </code>
-                    </div>
-
-                    <p className="truncate text-xs text-slate-700 dark:text-slate-300">
-                      <span className="font-semibold text-slate-900 dark:text-slate-100">
-                        {log.actorName ||
-                          (log.actorId === "system"
-                            ? t.admin.labels.systemActor
-                            : log.actorId || t.admin.labels.systemActor)}
-                      </span>
-                      {log.actorFaculty && (
-                        <span className="text-slate-500 dark:text-slate-400">
-                          {" "}
-                          · {log.actorFaculty}
-                        </span>
-                      )}
-                      {log.targetLabel && (
-                        <span className="text-slate-600 dark:text-slate-400">
-                          {" "}
-                          — {log.targetLabel}
-                        </span>
-                      )}
-                    </p>
+                      {t.admin.auditSeverities[log.severity]}
+                    </span>
                   </div>
 
-                  <div className="flex shrink-0 flex-wrap items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400 sm:flex-col sm:items-end sm:gap-0.5">
-                    <time
-                      dateTime={log.timestamp}
-                      className="font-medium tabular-nums text-slate-600 dark:text-slate-300"
+                  {/* Actor */}
+                  <div className="flex min-w-0 items-center gap-2">
+                    <span className="flex size-6 shrink-0 items-center justify-center rounded-full border border-zinc-200 bg-zinc-100 text-[10px] font-bold text-zinc-700 dark:border-white/[0.08] dark:bg-[#18181D] dark:text-zinc-300">
+                      {getInitials(actorDisplay)}
+                    </span>
+                    <span className="truncate font-medium text-zinc-900 dark:text-zinc-100">
+                      {actorDisplay}
+                    </span>
+                  </div>
+
+                  {/* Category */}
+                  <div className="hidden md:block">
+                    <span className="inline-block truncate rounded-md border border-zinc-200/80 bg-zinc-100/80 px-2 py-0.5 text-[10px] font-medium text-zinc-600 dark:border-white/[0.07] dark:bg-white/[0.04] dark:text-zinc-300">
+                      {t.admin.auditCategories[log.category]}
+                    </span>
+                  </div>
+
+                  {/* Target */}
+                  <p className="truncate text-zinc-600 dark:text-zinc-400">
+                    {log.targetLabel || log.targetId || "—"}
+                  </p>
+
+                  {/* Route */}
+                  <p className="hidden truncate font-mono text-[11px] text-zinc-500 dark:text-zinc-500 md:block">
+                    {log.route || "—"}
+                  </p>
+
+                  {/* Timestamp */}
+                  <time
+                    dateTime={log.timestamp}
+                    className="font-mono text-[11px] tabular-nums text-zinc-500 dark:text-zinc-400"
+                  >
+                    {formatLogTimestamp(log.timestamp, locale)}
+                  </time>
+
+                  {/* Severity Pill (Desktop) */}
+                  <div className="hidden justify-end md:flex">
+                    <span
+                      className={cn(
+                        "inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10px] font-semibold",
+                        severityPillClass(log.severity),
+                      )}
                     >
-                      {formatLogTimestamp(log.timestamp, locale)}
-                    </time>
-                    {log.route && (
-                      <span className="max-w-[180px] truncate font-mono text-[10px] text-slate-400 dark:text-slate-500">
-                        {log.route}
-                      </span>
-                    )}
+                      <span
+                        aria-hidden="true"
+                        className={cn(
+                          "size-1.5 rounded-full",
+                          severityDotClass(log.severity),
+                        )}
+                      />
+                      {t.admin.auditSeverities[log.severity]}
+                    </span>
                   </div>
                 </li>
-              ))}
-            </ul>
-          )}
-        </article>
+              );
+            })}
+          </ul>
+        )}
       </section>
     </div>
   );

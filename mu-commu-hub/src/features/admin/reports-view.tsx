@@ -32,8 +32,8 @@ import type {
   ReportTargetType,
   UserProfile,
 } from "@/types";
-import { formatAdminDateTime, triggerFileDownload } from "./utils";
 import { ReportDetailDrawer } from "./components/report-detail-drawer";
+import { formatAdminDateTime, triggerFileDownload } from "./utils";
 
 const URL_DEFAULTS = {
   status: "all",
@@ -58,30 +58,47 @@ const PRIORITY_SORT_ORDER: Record<ReportPriority, number> = {
   low: 3,
 };
 
+const INPUT_CLASS =
+  "h-11 w-full rounded-xl border border-zinc-200 bg-zinc-50 text-sm text-zinc-950 placeholder:text-zinc-400 transition-colors focus:border-zinc-900 focus:bg-white focus:outline-none dark:border-white/[0.08] dark:bg-[#18181D] dark:text-[#FAFAFA] dark:placeholder:text-zinc-500 dark:focus:border-white/25 dark:focus:bg-[#1F1F26]";
+
+function priorityDot(priority: ReportPriority): string {
+  if (priority === "critical") return "bg-rose-500";
+  if (priority === "high") return "bg-orange-400";
+  if (priority === "medium") return "bg-blue-500";
+  return "bg-zinc-400 dark:bg-zinc-500";
+}
+
 function priorityTone(priority: ReportPriority): string {
   if (priority === "critical") {
-    return "bg-rose-100 text-rose-800 border-rose-200 dark:bg-rose-500/20 dark:text-rose-300 dark:border-rose-500/35";
+    return "border-rose-200/90 bg-rose-50 text-rose-700 dark:border-rose-500/25 dark:bg-rose-500/10 dark:text-rose-300";
   }
   if (priority === "high") {
-    return "bg-amber-100 text-amber-900 border-amber-200 dark:bg-amber-500/20 dark:text-amber-300 dark:border-amber-500/35";
+    return "border-orange-200/90 bg-orange-50 text-orange-800 dark:border-orange-500/25 dark:bg-orange-500/10 dark:text-orange-300";
   }
   if (priority === "medium") {
-    return "bg-blue-50 text-[#17468C] border-blue-200 dark:bg-[#17468C]/35 dark:text-[#93C5FD] dark:border-[#3B82F6]/35";
+    return "border-blue-200/80 bg-blue-50 text-blue-700 dark:border-blue-500/25 dark:bg-blue-500/10 dark:text-blue-300";
   }
-  return "bg-slate-100 text-slate-700 border-slate-200 dark:bg-[#17223B] dark:text-slate-300 dark:border-[#2A3B5C]";
+  return "border-zinc-200/90 bg-zinc-100 text-zinc-700 dark:border-white/[0.08] dark:bg-white/[0.05] dark:text-zinc-300";
+}
+
+function statusDot(status: ReportStatus): string {
+  if (status === "open") return "bg-rose-500";
+  if (status === "investigating") return "bg-orange-400";
+  if (status === "resolved") return "bg-emerald-500";
+  return "bg-zinc-400 dark:bg-zinc-500";
 }
 
 function statusTone(status: ReportStatus): string {
   if (status === "open") {
-    return "bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-500/15 dark:text-rose-300 dark:border-rose-500/35";
+    return "border-rose-200/90 bg-rose-50/70 text-rose-700 dark:border-rose-500/25 dark:bg-rose-500/10 dark:text-rose-300";
   }
   if (status === "investigating") {
-    return "bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/35";
+    return "border-orange-200/90 bg-orange-50/70 text-orange-800 dark:border-orange-500/25 dark:bg-orange-500/10 dark:text-orange-300";
   }
   if (status === "resolved") {
-    return "bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/35";
+    return "border-emerald-200/90 bg-emerald-50/70 text-emerald-700 dark:border-emerald-500/25 dark:bg-emerald-500/10 dark:text-emerald-300";
   }
-  return "bg-slate-100 text-slate-600 border-slate-200 dark:bg-[#17223B] dark:text-slate-300 dark:border-[#2A3B5C]";
+  return "border-zinc-200/90 bg-zinc-100 text-zinc-600 dark:border-white/[0.08] dark:bg-white/[0.05] dark:text-zinc-400";
 }
 
 export function AdminReportsView() {
@@ -290,12 +307,12 @@ export function AdminReportsView() {
   return (
     <div data-testid="admin-reports-view" className="space-y-5">
       {/* Header + Export Bar */}
-      <div className="flex flex-col gap-3 rounded-2xl border border-[#E2E8F0] bg-white p-5 dark:border-[#1F2E4A] dark:bg-[#0F172A] sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
-          <h2 className="text-lg font-bold tracking-tight text-slate-900 dark:text-slate-100">
+          <h2 className="text-xl font-bold tracking-[-0.025em] text-zinc-950 dark:text-[#FAFAFA]">
             {t.admin.reports.pageTitle}
           </h2>
-          <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+          <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
             {t.admin.reports.pageSubtitle}
           </p>
         </div>
@@ -308,12 +325,12 @@ export function AdminReportsView() {
             onClick={() => {
               void handleExport("json");
             }}
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[#D8E1EC] bg-white px-3.5 text-xs font-semibold text-slate-700 transition-colors hover:border-[#17468C]/40 hover:bg-[#EEF4FC] hover:text-[#17468C] disabled:opacity-60 dark:border-[#2A3B5C] dark:bg-[#17223B] dark:text-slate-200 dark:hover:border-[#60A5FA]/50 dark:hover:bg-[#17468C]/35 dark:hover:text-[#93C5FD]"
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-zinc-200/90 bg-white px-3.5 text-xs font-semibold text-zinc-800 transition-colors hover:bg-zinc-100 disabled:opacity-55 dark:border-white/[0.09] dark:bg-[#141419] dark:text-zinc-200 dark:hover:bg-[#1C1C23]"
           >
             {exportingKind === "json" ? (
-              <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+              <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
             ) : (
-              <Download className="size-4 shrink-0" aria-hidden="true" />
+              <Download className="size-3.5 shrink-0" aria-hidden="true" />
             )}
             <span>{t.admin.reports.exportJson}</span>
           </button>
@@ -325,48 +342,44 @@ export function AdminReportsView() {
             onClick={() => {
               void handleExport("csv");
             }}
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#17468C] px-4 text-xs font-semibold text-white shadow-2xs transition-colors hover:bg-[#0F3672] disabled:opacity-60 dark:bg-[#2563EB] dark:hover:bg-[#1D4ED8]"
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-zinc-950 px-4 text-xs font-semibold text-white transition-colors hover:bg-zinc-800 disabled:opacity-55 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
           >
             {exportingKind === "csv" ? (
-              <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+              <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
             ) : (
-              <FileSpreadsheet className="size-4 shrink-0" aria-hidden="true" />
+              <FileSpreadsheet className="size-3.5 shrink-0" aria-hidden="true" />
             )}
             <span>{t.admin.reports.exportCsv}</span>
           </button>
         </div>
       </div>
 
-      {/* Clickable Summary KPI Filter Pills */}
+      {/* Matte Carbon Summary Filter Pills */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[
           {
             key: "open",
             label: t.admin.reports.summaryOpen,
             value: counts.open,
-            tone: "border-rose-200 bg-rose-50/70 text-rose-800 dark:border-rose-500/35 dark:bg-rose-500/15 dark:text-rose-300",
-            activeRing: "ring-2 ring-rose-500",
+            dot: "bg-rose-500",
           },
           {
             key: "investigating",
             label: t.admin.reports.summaryInvestigating,
             value: counts.investigating,
-            tone: "border-amber-200 bg-amber-50/70 text-amber-900 dark:border-amber-500/35 dark:bg-amber-500/15 dark:text-amber-300",
-            activeRing: "ring-2 ring-amber-500",
+            dot: "bg-orange-400",
           },
           {
             key: "urgent_open",
             label: t.admin.reports.summaryUrgent,
             value: counts.urgent,
-            tone: "border-orange-200 bg-orange-50/70 text-orange-900 dark:border-orange-500/35 dark:bg-orange-500/15 dark:text-orange-300",
-            activeRing: "ring-2 ring-orange-500",
+            dot: "bg-rose-500",
           },
           {
             key: "closed_all",
             label: t.admin.reports.summaryResolved,
             value: counts.closed,
-            tone: "border-emerald-200 bg-emerald-50/70 text-emerald-900 dark:border-emerald-500/35 dark:bg-emerald-500/15 dark:text-emerald-300",
-            activeRing: "ring-2 ring-emerald-500",
+            dot: "bg-emerald-500",
           },
         ].map((pill) => {
           const isSelected = urlState.status === pill.key;
@@ -382,15 +395,20 @@ export function AdminReportsView() {
                 })
               }
               className={cn(
-                "flex min-h-11 flex-col items-start justify-between rounded-2xl border p-4 text-left transition-all",
-                pill.tone,
-                isSelected && pill.activeRing,
+                "ops-card flex min-h-11 flex-col items-start justify-between rounded-2xl p-4 text-left transition-all",
+                isSelected
+                  ? "ring-2 ring-zinc-900 dark:ring-white/80"
+                  : "hover:border-zinc-300 dark:hover:border-white/15",
               )}
             >
-              <span className="text-xs font-semibold opacity-85">
+              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-500 dark:text-zinc-400">
+                <span
+                  aria-hidden="true"
+                  className={cn("size-1.5 rounded-full", pill.dot)}
+                />
                 {pill.label}
               </span>
-              <span className="mt-1 text-2xl font-bold tabular-nums">
+              <span className="mt-1.5 text-2xl font-bold tracking-tight tabular-nums text-zinc-950 dark:text-[#FAFAFA]">
                 {pill.value}
               </span>
             </button>
@@ -398,12 +416,12 @@ export function AdminReportsView() {
         })}
       </div>
 
-      {/* Multi-Facet Filter Toolbar */}
-      <div className="space-y-3 rounded-2xl border border-[#E2E8F0] bg-white p-4 dark:border-[#1F2E4A] dark:bg-[#0F172A]">
+      {/* Multi-Facet Carbon Filter Toolbar */}
+      <div className="ops-card space-y-3 rounded-2xl p-4">
         <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2 xl:grid-cols-6">
           <div className="relative md:col-span-2">
             <Search
-              className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-slate-400 dark:text-slate-500"
+              className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-zinc-400 dark:text-zinc-500"
               aria-hidden="true"
             />
             <input
@@ -413,7 +431,7 @@ export function AdminReportsView() {
               data-testid="reports-search-input"
               placeholder={t.admin.reports.searchPlaceholder}
               aria-label={t.admin.reports.searchPlaceholder}
-              className="h-11 w-full rounded-xl border border-[#D8E1EC] bg-[#F8FAFC] pr-3.5 pl-10 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#17468C] focus:bg-white dark:border-[#2A3B5C] dark:bg-[#17223B] dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-[#60A5FA] dark:focus:bg-[#131D33]"
+              className={cn(INPUT_CLASS, "pr-3.5 pl-10")}
             />
           </div>
 
@@ -427,7 +445,7 @@ export function AdminReportsView() {
                 : urlState.status
             }
             onChange={(e) => setUrlState({ status: e.target.value })}
-            className="h-11 w-full rounded-xl border border-[#D8E1EC] bg-[#F8FAFC] px-3 text-sm text-slate-800 focus:border-[#17468C] focus:bg-white dark:border-[#2A3B5C] dark:bg-[#17223B] dark:text-slate-100 dark:focus:border-[#60A5FA] dark:focus:bg-[#131D33]"
+            className={cn(INPUT_CLASS, "px-3")}
           >
             <option value="all">{t.admin.reports.allStatuses}</option>
             {REPORT_STATUSES.map((st) => (
@@ -442,7 +460,7 @@ export function AdminReportsView() {
             data-testid="reports-filter-priority"
             value={urlState.priority}
             onChange={(e) => setUrlState({ priority: e.target.value })}
-            className="h-11 w-full rounded-xl border border-[#D8E1EC] bg-[#F8FAFC] px-3 text-sm text-slate-800 focus:border-[#17468C] focus:bg-white dark:border-[#2A3B5C] dark:bg-[#17223B] dark:text-slate-100 dark:focus:border-[#60A5FA] dark:focus:bg-[#131D33]"
+            className={cn(INPUT_CLASS, "px-3")}
           >
             <option value="all">{t.admin.reports.allPriorities}</option>
             {REPORT_PRIORITIES.map((p) => (
@@ -457,7 +475,7 @@ export function AdminReportsView() {
             data-testid="reports-filter-target"
             value={urlState.targetType}
             onChange={(e) => setUrlState({ targetType: e.target.value })}
-            className="h-11 w-full rounded-xl border border-[#D8E1EC] bg-[#F8FAFC] px-3 text-sm text-slate-800 focus:border-[#17468C] focus:bg-white dark:border-[#2A3B5C] dark:bg-[#17223B] dark:text-slate-100 dark:focus:border-[#60A5FA] dark:focus:bg-[#131D33]"
+            className={cn(INPUT_CLASS, "px-3")}
           >
             <option value="all">{t.admin.reports.allTargetTypes}</option>
             {REPORT_TARGET_TYPES.map((tt) => (
@@ -472,7 +490,7 @@ export function AdminReportsView() {
             data-testid="reports-filter-reason"
             value={urlState.reason}
             onChange={(e) => setUrlState({ reason: e.target.value })}
-            className="h-11 w-full rounded-xl border border-[#D8E1EC] bg-[#F8FAFC] px-3 text-sm text-slate-800 focus:border-[#17468C] focus:bg-white dark:border-[#2A3B5C] dark:bg-[#17223B] dark:text-slate-100 dark:focus:border-[#60A5FA] dark:focus:bg-[#131D33]"
+            className={cn(INPUT_CLASS, "px-3")}
           >
             <option value="all">{t.admin.reports.allReasons}</option>
             {REPORT_REASONS.map((r) => (
@@ -483,8 +501,11 @@ export function AdminReportsView() {
           </select>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
-          <span data-testid="reports-matching-count" className="font-semibold tabular-nums">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-500 dark:text-zinc-400">
+          <span
+            data-testid="reports-matching-count"
+            className="font-semibold tabular-nums"
+          >
             {filteredReports.length} {t.admin.reports.matchingCountSuffix}
           </span>
           {hasFilters && (
@@ -495,7 +516,7 @@ export function AdminReportsView() {
                 setSearchDraft(null);
                 resetUrlState();
               }}
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 font-semibold text-[#17468C] transition-colors hover:bg-[#EEF4FC] dark:text-[#60A5FA] dark:hover:bg-[#17468C]/35"
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 font-semibold text-zinc-800 transition-colors hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-white/[0.06]"
             >
               <FilterX className="size-3.5" aria-hidden="true" />
               <span>{t.admin.reports.clearFilters}</span>
@@ -505,22 +526,25 @@ export function AdminReportsView() {
       </div>
 
       {/* Queue List */}
-      <section className="overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white dark:border-[#1F2E4A] dark:bg-[#0F172A]">
+      <section className="ops-card overflow-hidden rounded-2xl">
         {filteredReports.length === 0 ? (
           <div className="flex flex-col items-center justify-center px-6 py-14 text-center">
             <ShieldCheck
-              className="mb-3 size-10 text-emerald-500"
+              className="mb-3 size-9 text-emerald-500"
               aria-hidden="true"
             />
-            <p className="text-sm font-bold text-slate-900 dark:text-slate-100">
+            <p className="text-sm font-semibold text-zinc-950 dark:text-[#FAFAFA]">
               {t.admin.reports.emptyTitle}
             </p>
-            <p className="mt-1 max-w-sm text-xs text-slate-500 dark:text-slate-400">
+            <p className="mt-1 max-w-sm text-xs text-zinc-500 dark:text-zinc-400">
               {t.admin.reports.emptyDescription}
             </p>
           </div>
         ) : (
-          <ul data-testid="reports-queue-list" className="divide-y divide-[#EEF2F7] dark:divide-[#1F2E4A]">
+          <ul
+            data-testid="reports-queue-list"
+            className="divide-y divide-zinc-200/70 dark:divide-white/[0.06]"
+          >
             {filteredReports.map((rep) => {
               const reporter = userMap.get(rep.reporterId);
               return (
@@ -530,58 +554,72 @@ export function AdminReportsView() {
                     data-testid={`report-row-${rep.id}`}
                     data-status={rep.status}
                     onClick={() => setUrlState({ report: rep.id })}
-                    className="flex min-h-11 w-full items-start justify-between gap-4 px-5 py-4 text-left transition-colors hover:bg-[#F8FAFC] dark:hover:bg-[#17223B]"
+                    className="flex min-h-11 w-full items-start justify-between gap-4 px-5 py-4 text-left transition-colors hover:bg-zinc-50 dark:hover:bg-white/[0.025]"
                   >
                     <div className="min-w-0 flex-1 space-y-1.5">
                       <div className="flex flex-wrap items-center gap-1.5">
                         <span
                           className={cn(
-                            "rounded-full border px-2.5 py-0.5 text-[11px] font-bold",
+                            "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold",
                             priorityTone(rep.priority),
                           )}
                         >
+                          <span
+                            aria-hidden="true"
+                            className={cn(
+                              "size-1.5 rounded-full",
+                              priorityDot(rep.priority),
+                            )}
+                          />
                           {t.reports.priorities[rep.priority]}
                         </span>
                         <span
                           className={cn(
-                            "rounded-full border px-2.5 py-0.5 text-[11px] font-bold",
+                            "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold",
                             statusTone(rep.status),
                           )}
                         >
+                          <span
+                            aria-hidden="true"
+                            className={cn(
+                              "size-1.5 rounded-full",
+                              statusDot(rep.status),
+                            )}
+                          />
                           {t.reports.statuses[rep.status]}
                         </span>
-                        <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-700 dark:bg-[#17223B] dark:text-slate-300">
+                        <span className="rounded-full border border-zinc-200/80 bg-zinc-100 px-2.5 py-0.5 text-[11px] font-medium text-zinc-700 dark:border-white/[0.07] dark:bg-[#18181D] dark:text-zinc-300">
                           {t.reports.targetTypes[rep.targetType]}
                         </span>
-                        <span className="rounded-full bg-[#EEF4FC] px-2.5 py-0.5 text-[11px] font-semibold text-[#17468C] dark:bg-[#17468C]/35 dark:text-[#93C5FD]">
+                        <span className="rounded-full border border-zinc-200/80 bg-zinc-100/70 px-2.5 py-0.5 text-[11px] font-medium text-zinc-600 dark:border-white/[0.07] dark:bg-white/[0.04] dark:text-zinc-300">
                           {t.reports.reasons[rep.reason].label}
                         </span>
                       </div>
 
-                      <p className="truncate text-sm font-bold text-slate-900 dark:text-slate-100">
+                      <p className="truncate text-sm font-semibold text-zinc-950 dark:text-[#FAFAFA]">
                         {rep.targetLabel}
                       </p>
 
-                      <p className="line-clamp-2 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                      <p className="line-clamp-2 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
                         {rep.details}
                       </p>
 
-                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500 dark:text-slate-400">
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-zinc-500 dark:text-zinc-400">
                         <span>
                           {t.admin.reports.reporterHeading}:{" "}
-                          <strong className="font-semibold text-slate-700 dark:text-slate-200">
+                          <strong className="font-semibold text-zinc-800 dark:text-zinc-200">
                             {reporter ? reporter.displayName : rep.reporterId}
                           </strong>
                         </span>
                         <time
                           dateTime={rep.createdAt}
-                          className="tabular-nums text-slate-400 dark:text-slate-500"
+                          className="font-mono tabular-nums text-zinc-400 dark:text-zinc-500"
                         >
                           {formatAdminDateTime(rep.createdAt, locale)}
                         </time>
                         {rep.resolutionAction &&
                           rep.resolutionAction !== "none" && (
-                            <span className="rounded bg-slate-100 px-1.5 py-0.5 font-semibold text-slate-700 dark:bg-[#17223B] dark:text-slate-300">
+                            <span className="rounded-md border border-zinc-200/80 bg-zinc-100 px-1.5 py-0.5 font-semibold text-zinc-700 dark:border-white/[0.08] dark:bg-[#18181D] dark:text-zinc-300">
                               {t.reports.moderationActions[rep.resolutionAction]}
                             </span>
                           )}
@@ -589,7 +627,7 @@ export function AdminReportsView() {
                     </div>
 
                     <ChevronRight
-                      className="mt-1 size-5 shrink-0 text-slate-400 dark:text-slate-500"
+                      className="mt-1 size-4.5 shrink-0 text-zinc-400 dark:text-zinc-500"
                       aria-hidden="true"
                     />
                   </button>
@@ -602,7 +640,9 @@ export function AdminReportsView() {
 
       <ReportDetailDrawer
         report={activeReport}
-        reporter={activeReport ? (userMap.get(activeReport.reporterId) ?? null) : null}
+        reporter={
+          activeReport ? (userMap.get(activeReport.reporterId) ?? null) : null
+        }
         onClose={() => setUrlState({ report: "" })}
         onUpdated={(updated) => {
           setAllReports((prev) =>

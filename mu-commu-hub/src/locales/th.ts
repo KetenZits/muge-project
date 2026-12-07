@@ -1142,6 +1142,9 @@ export const th: TranslationDictionary = {
   },
   admin: {
     brandSubtitle: "คอนโซลผู้ดูแลระบบ",
+    breadcrumbRoot: "ปฏิบัติการ",
+    consoleGroupLabel: "คอนโซล",
+    governanceGroupLabel: "การกำกับดูแล",
     directLinkBadge: "คอนโซลเข้าถึงตรง",
     localModeTitle: "โหมดเทเลเมทรีในเครื่อง",
     localModeSubtitle: "พร้อมเชื่อมต่อระบบสิทธิ์ Backend RBAC ในเฟส 6",
@@ -1218,6 +1221,12 @@ export const th: TranslationDictionary = {
       activityTrendTitle: "แนวโน้มกิจกรรมบนแพลตฟอร์ม",
       activityTrendSubtitle:
         "สถิติรายวันแบบเรียลไทม์ทั้งการเข้าชมหน้า กิจกรรม การลงชื่อ โพสต์ แชต ประกาศ และรายงานปัญหา",
+      campusModulesTitle: "โมดูลแคมปัส",
+      campusModulesSubtitle:
+        "ภาพรวมสดของกลุ่มความสนใจ หน้าหาเพื่อน แชต และพื้นที่จัดเก็บสื่อในเครื่อง",
+      activityFlowTitle: "กระแสกิจกรรมรายวัน",
+      activityFlowSubtitle:
+        "จังหวะการใช้งานรายวันครอบคลุมทุกปฏิสัมพันธ์ของนักศึกษาบนระบบ",
       dualModeTitle: "สมดุลสองโหมด & สถานะคำขอ",
       dualModeSubtitle:
         "เปรียบเทียบสายชิลล์ vs สายจริงจังในกิจกรรมและหน้าหาเพื่อน พร้อมสัดส่วนสถานะ",
@@ -1297,6 +1306,8 @@ export const th: TranslationDictionary = {
       warnedStanding: "ตักเตือน",
       suspendedStanding: "ระงับ",
       lastUpdatedPrefix: "อัปเดตล่าสุด",
+      allFilterPill: "ทั้งหมด",
+      telemetrySpotlightSubtitle: "ข้อมูลเทเลเมทรีแบบเรียลไทม์ครอบคลุมทุกโมดูลในแคมปัส",
     },
     auditCategories: {
       auth: "การยืนยันตัวตน",

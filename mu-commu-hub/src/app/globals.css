@@ -704,6 +704,70 @@ html[data-mu-preloader="active"] [data-hero-piece="preview-list"] {
 }
 
 /* ============================================================================
+ * Phase A5 — Obsidian Carbon & Monochrome Operations Console Scope
+ * Strictly scoped to `.ops-console` (/wingardiumleviosa/*) so student app stays untouched.
+ * ============================================================================ */
+
+.ops-console {
+  --ops-canvas: #f7f7f8;
+  --ops-sidebar: #ffffff;
+  --ops-card: #ffffff;
+  --ops-tile: #f4f4f5;
+  --ops-tile-hover: #ececef;
+  --ops-border: rgba(9, 9, 11, 0.08);
+  --ops-border-strong: rgba(9, 9, 11, 0.14);
+  --ops-ink: #09090b;
+  --ops-ink-secondary: #52525b;
+  --ops-ink-muted: #71717a;
+  --ops-sheen: none;
+  --ops-accent-blue: #2563eb;
+  --ops-accent-coral: #ea580c;
+  --ops-accent-emerald: #059669;
+  --ops-accent-rose: #e11d48;
+  --scrollbar-thumb: #d4d4d8;
+}
+
+html.dark .ops-console {
+  --ops-canvas: #09090b;
+  --ops-sidebar: #0d0d10;
+  --ops-card: #121216;
+  --ops-tile: #18181d;
+  --ops-tile-hover: #1f1f26;
+  --ops-border: rgba(255, 255, 255, 0.07);
+  --ops-border-strong: rgba(255, 255, 255, 0.12);
+  --ops-ink: #fafafa;
+  --ops-ink-secondary: #a1a1aa;
+  --ops-ink-muted: #71717a;
+  --ops-sheen: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  --ops-accent-blue: #3b82f6;
+  --ops-accent-coral: #f97316;
+  --ops-accent-emerald: #10b981;
+  --ops-accent-rose: #f43f5e;
+  --scrollbar-thumb: #27272a;
+}
+
+.ops-console ::selection {
+  background-color: rgba(24, 24, 27, 0.16);
+  color: #09090b;
+}
+
+html.dark .ops-console ::selection {
+  background-color: rgba(255, 255, 255, 0.18);
+  color: #fafafa;
+}
+
+.ops-card {
+  background-color: var(--ops-card);
+  border: 1px solid var(--ops-border);
+  box-shadow: var(--ops-sheen);
+}
+
+.ops-tile {
+  background-color: var(--ops-tile);
+  border: 1px solid var(--ops-border);
+}
+
+/* ============================================================================
  * Reduced Motion Accessibility
  * ============================================================================ */
 

@@ -950,6 +950,9 @@ export interface TranslationDictionary {
   };
   admin: {
     brandSubtitle: string;
+    breadcrumbRoot: string;
+    consoleGroupLabel: string;
+    governanceGroupLabel: string;
     directLinkBadge: string;
     localModeTitle: string;
     localModeSubtitle: string;
@@ -1024,6 +1027,10 @@ export interface TranslationDictionary {
     sections: {
       activityTrendTitle: string;
       activityTrendSubtitle: string;
+      campusModulesTitle: string;
+      campusModulesSubtitle: string;
+      activityFlowTitle: string;
+      activityFlowSubtitle: string;
       dualModeTitle: string;
       dualModeSubtitle: string;
       crossFacultyTitle: string;
@@ -1101,6 +1108,8 @@ export interface TranslationDictionary {
       warnedStanding: string;
       suspendedStanding: string;
       lastUpdatedPrefix: string;
+      allFilterPill: string;
+      telemetrySpotlightSubtitle: string;
     };
     auditCategories: Record<AuditCategory, string>;
     auditSeverities: Record<AuditSeverity, string>;

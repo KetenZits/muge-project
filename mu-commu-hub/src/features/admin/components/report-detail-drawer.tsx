@@ -72,37 +72,54 @@ const DESTRUCTIVE_ACTIONS: ReadonlySet<ModerationActionType> = new Set([
   "delete_gallery_item",
 ]);
 
+const FIELD_CLASS =
+  "h-11 w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-sm text-zinc-950 transition-colors focus:border-zinc-900 focus:bg-white focus:outline-none dark:border-white/[0.08] dark:bg-[#18181D] dark:text-[#FAFAFA] dark:focus:border-white/25 dark:focus:bg-[#1F1F26]";
+
+function priorityDot(priority: ReportPriority): string {
+  if (priority === "critical") return "bg-rose-500";
+  if (priority === "high") return "bg-orange-400";
+  if (priority === "medium") return "bg-blue-500";
+  return "bg-zinc-400";
+}
+
 function priorityBadgeTone(priority: ReportPriority): string {
   if (priority === "critical") {
-    return "bg-rose-100 text-rose-800 border-rose-200 dark:bg-rose-500/20 dark:text-rose-300 dark:border-rose-500/35";
+    return "border-rose-200/90 bg-rose-50 text-rose-700 dark:border-rose-500/25 dark:bg-rose-500/10 dark:text-rose-300";
   }
   if (priority === "high") {
-    return "bg-amber-100 text-amber-900 border-amber-200 dark:bg-amber-500/20 dark:text-amber-300 dark:border-amber-500/35";
+    return "border-orange-200/90 bg-orange-50 text-orange-800 dark:border-orange-500/25 dark:bg-orange-500/10 dark:text-orange-300";
   }
   if (priority === "medium") {
-    return "bg-blue-50 text-[#17468C] border-blue-200 dark:bg-[#17468C]/35 dark:text-[#93C5FD] dark:border-[#3B82F6]/35";
+    return "border-blue-200/80 bg-blue-50 text-blue-700 dark:border-blue-500/25 dark:bg-blue-500/10 dark:text-blue-300";
   }
-  return "bg-slate-100 text-slate-700 border-slate-200 dark:bg-[#17223B] dark:text-slate-300 dark:border-[#2A3B5C]";
+  return "border-zinc-200/90 bg-zinc-100 text-zinc-700 dark:border-white/[0.08] dark:bg-white/[0.05] dark:text-zinc-300";
+}
+
+function statusDot(status: ReportStatus): string {
+  if (status === "open") return "bg-rose-500";
+  if (status === "investigating") return "bg-orange-400";
+  if (status === "resolved") return "bg-emerald-500";
+  return "bg-zinc-400";
 }
 
 function statusBadgeTone(status: ReportStatus): string {
   if (status === "open") {
-    return "bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-500/15 dark:text-rose-300 dark:border-rose-500/35";
+    return "border-rose-200/90 bg-rose-50/70 text-rose-700 dark:border-rose-500/25 dark:bg-rose-500/10 dark:text-rose-300";
   }
   if (status === "investigating") {
-    return "bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/35";
+    return "border-orange-200/90 bg-orange-50/70 text-orange-800 dark:border-orange-500/25 dark:bg-orange-500/10 dark:text-orange-300";
   }
   if (status === "resolved") {
-    return "bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/35";
+    return "border-emerald-200/90 bg-emerald-50/70 text-emerald-700 dark:border-emerald-500/25 dark:bg-emerald-500/10 dark:text-emerald-300";
   }
-  return "bg-slate-100 text-slate-600 border-slate-200 dark:bg-[#17223B] dark:text-slate-300 dark:border-[#2A3B5C]";
+  return "border-zinc-200/90 bg-zinc-100 text-zinc-600 dark:border-white/[0.08] dark:bg-white/[0.05] dark:text-zinc-400";
 }
 
 function PreviewImage({ src, alt }: { src: string; alt: string }) {
   const resolved = useMediaUrl(src);
   if (!resolved) return null;
   return (
-    <div className="overflow-hidden rounded-xl border border-[#E2E8F0] bg-slate-100 dark:border-[#1F2E4A] dark:bg-[#17223B]">
+    <div className="ops-tile overflow-hidden rounded-xl">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={resolved}
@@ -216,33 +233,44 @@ function ReportDetailFormBody({
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
       {/* Sticky Drawer Header */}
-      <div className="flex shrink-0 items-start justify-between gap-3 border-b border-[#E2E8F0] bg-white px-5 py-4 dark:border-[#1F2E4A] dark:bg-[#0F172A] sm:px-6">
+      <div className="flex shrink-0 items-start justify-between gap-3 border-b border-zinc-200/80 bg-white px-5 py-4 dark:border-white/[0.07] dark:bg-[#0D0D10] sm:px-6">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-1.5">
             <span
               className={cn(
-                "rounded-full border px-2.5 py-0.5 text-[11px] font-bold",
+                "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold",
                 priorityBadgeTone(report.priority),
               )}
             >
+              <span
+                aria-hidden="true"
+                className={cn(
+                  "size-1.5 rounded-full",
+                  priorityDot(report.priority),
+                )}
+              />
               {t.reports.priorities[report.priority]}
             </span>
             <span
               className={cn(
-                "rounded-full border px-2.5 py-0.5 text-[11px] font-bold",
+                "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold",
                 statusBadgeTone(report.status),
               )}
             >
+              <span
+                aria-hidden="true"
+                className={cn("size-1.5 rounded-full", statusDot(report.status))}
+              />
               {t.reports.statuses[report.status]}
             </span>
-            <span className="font-mono text-[11px] text-slate-400 dark:text-slate-500">
+            <span className="font-mono text-[11px] text-zinc-400 dark:text-zinc-500">
               {report.id}
             </span>
           </div>
-          <SheetTitle className="mt-2 text-base font-bold tracking-tight text-slate-900 dark:text-slate-100 sm:text-lg">
+          <SheetTitle className="mt-2 text-base font-bold tracking-tight text-zinc-950 dark:text-[#FAFAFA] sm:text-lg">
             {t.admin.reports.drawerTitle}
           </SheetTitle>
-          <SheetDescription className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+          <SheetDescription className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
             {t.admin.reports.drawerDescription}
           </SheetDescription>
         </div>
@@ -252,7 +280,7 @@ function ReportDetailFormBody({
             type="button"
             onClick={onClose}
             aria-label={t.actions.close}
-            className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-[#17223B] dark:hover:text-slate-100"
+            className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-white/[0.06] dark:hover:text-white"
           >
             <X className="size-5" aria-hidden="true" />
           </button>
@@ -260,35 +288,35 @@ function ReportDetailFormBody({
       </div>
 
       {/* Scrollable Review Body */}
-      <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-5 sm:px-6">
+      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-5 sm:px-6">
         {/* 1. Reporter & Submitted Details */}
-        <section className="space-y-3 rounded-2xl border border-[#E2E8F0] bg-white p-4 dark:border-[#1F2E4A] dark:bg-[#0F172A]">
+        <section className="ops-card space-y-3 rounded-2xl p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-xs font-bold tracking-tight text-slate-900 dark:text-slate-100">
+            <h3 className="text-xs font-semibold tracking-tight text-zinc-950 dark:text-[#FAFAFA]">
               {t.admin.reports.reporterHeading}
             </h3>
-            <span className="rounded-full bg-[#EEF4FC] px-2.5 py-0.5 text-[11px] font-semibold text-[#17468C] dark:bg-[#17468C]/35 dark:text-[#93C5FD]">
+            <span className="rounded-full border border-zinc-200 bg-zinc-100 px-2.5 py-0.5 text-[11px] font-medium text-zinc-700 dark:border-white/[0.08] dark:bg-[#18181D] dark:text-zinc-300">
               {t.reports.reasons[report.reason].label}
             </span>
           </div>
 
           <div className="flex items-center gap-3">
-            <Avatar className="size-10 shrink-0 ring-1 ring-slate-200 dark:ring-[#2A3B5C]">
+            <Avatar className="size-9 shrink-0 ring-1 ring-zinc-200 dark:ring-white/10">
               {reporterAvatarSrc && (
                 <AvatarImage
                   src={reporterAvatarSrc}
                   alt={reporter?.displayName ?? report.reporterId}
                 />
               )}
-              <AvatarFallback className="bg-[#EEF4FC] text-xs font-bold text-[#17468C] dark:bg-[#17468C]/40 dark:text-[#93C5FD]">
+              <AvatarFallback className="bg-zinc-200 text-xs font-bold text-zinc-800 dark:bg-white/10 dark:text-zinc-200">
                 {getInitials(reporter?.displayName ?? report.reporterId)}
               </AvatarFallback>
             </Avatar>
             <div className="min-w-0">
-              <p className="truncate text-sm font-semibold text-slate-900 dark:text-slate-100">
+              <p className="truncate text-sm font-semibold text-zinc-950 dark:text-[#FAFAFA]">
                 {reporter ? reporter.displayName : report.reporterId}
               </p>
-              <p className="truncate text-xs text-slate-500 dark:text-slate-400">
+              <p className="truncate text-xs text-zinc-500 dark:text-zinc-400">
                 {reporter
                   ? `@${reporter.username} · ${reporter.faculty}`
                   : report.reporterId}
@@ -296,25 +324,25 @@ function ReportDetailFormBody({
             </div>
           </div>
 
-          <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3 dark:border-[#1F2E4A] dark:bg-[#17223B]">
-            <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+          <div className="ops-tile rounded-xl p-3">
+            <p className="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">
               {t.admin.reports.reportDetailsHeading}
             </p>
-            <p className="mt-1 whitespace-pre-line text-sm leading-relaxed text-slate-800 dark:text-slate-200">
+            <p className="mt-1 whitespace-pre-line text-sm leading-relaxed text-zinc-800 dark:text-zinc-200">
               “{report.details}”
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-500 dark:text-zinc-400">
             <span>
               {t.admin.reports.createdLabel}:{" "}
-              <strong className="tabular-nums text-slate-700 dark:text-slate-200">
+              <strong className="font-mono tabular-nums text-zinc-700 dark:text-zinc-300">
                 {formatAdminDateTime(report.createdAt, locale)}
               </strong>
             </span>
             <span>
               {t.admin.reports.updatedLabel}:{" "}
-              <strong className="tabular-nums text-slate-700 dark:text-slate-200">
+              <strong className="font-mono tabular-nums text-zinc-700 dark:text-zinc-300">
                 {formatAdminDateTime(report.updatedAt, locale)}
               </strong>
             </span>
@@ -324,13 +352,13 @@ function ReportDetailFormBody({
         {/* 2. Live Target Content Preview */}
         <section
           data-testid="report-live-target-preview"
-          className="space-y-3 rounded-2xl border border-[#E2E8F0] bg-white p-4 dark:border-[#1F2E4A] dark:bg-[#0F172A]"
+          className="ops-card space-y-3 rounded-2xl p-4"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-xs font-bold tracking-tight text-slate-900 dark:text-slate-100">
+            <h3 className="text-xs font-semibold tracking-tight text-zinc-950 dark:text-[#FAFAFA]">
               {t.admin.reports.livePreviewHeading}
             </h3>
-            <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-700 dark:bg-[#17223B] dark:text-slate-300">
+            <span className="rounded-full border border-zinc-200 bg-zinc-100 px-2.5 py-0.5 text-[11px] font-medium text-zinc-700 dark:border-white/[0.08] dark:bg-[#18181D] dark:text-zinc-300">
               {t.reports.targetTypes[report.targetType]}
             </span>
           </div>
@@ -343,41 +371,44 @@ function ReportDetailFormBody({
           ) : !preview || !preview.exists ? (
             <div
               data-testid="report-target-removed"
-              className="flex items-start gap-2.5 rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs text-slate-600 dark:border-[#1F2E4A] dark:bg-[#17223B] dark:text-slate-300"
+              className="ops-tile flex items-start gap-2.5 rounded-xl p-3.5 text-xs text-zinc-600 dark:text-zinc-300"
             >
-              <UserX className="mt-0.5 size-4 shrink-0 text-slate-400 dark:text-slate-500" aria-hidden="true" />
+              <UserX
+                className="mt-0.5 size-4 shrink-0 text-zinc-400 dark:text-zinc-500"
+                aria-hidden="true"
+              />
               <div>
-                <p className="font-semibold text-slate-800 dark:text-slate-100">
+                <p className="font-semibold text-zinc-900 dark:text-zinc-100">
                   {t.admin.reports.targetRemovedTitle}
                 </p>
-                <p className="mt-0.5 text-slate-500 dark:text-slate-400">
+                <p className="mt-0.5 text-zinc-500 dark:text-zinc-400">
                   {t.admin.reports.targetRemovedDescription}
                 </p>
               </div>
             </div>
           ) : (
-            <div className="space-y-3">
+            <div className="ops-tile space-y-3 rounded-xl p-3.5">
               {preview.imageUrl && (
                 <PreviewImage src={preview.imageUrl} alt={preview.title} />
               )}
 
               <div className="space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <p className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                  <p className="text-sm font-semibold text-zinc-950 dark:text-[#FAFAFA]">
                     {preview.title}
                   </p>
                   {preview.status && (
                     <span
                       data-testid="report-preview-live-status"
                       className={cn(
-                        "rounded-full px-2 py-0.5 text-[10px] font-bold uppercase",
+                        "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase",
                         preview.status === "cancelled" ||
                           preview.status === "closed" ||
                           preview.status === "suspended"
-                          ? "bg-rose-100 text-rose-800 dark:bg-rose-500/20 dark:text-rose-300"
+                          ? "border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-500/25 dark:bg-rose-500/10 dark:text-rose-300"
                           : preview.status === "warned"
-                            ? "bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300"
-                            : "bg-emerald-50 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300",
+                            ? "border-orange-200 bg-orange-50 text-orange-800 dark:border-orange-500/25 dark:bg-orange-500/10 dark:text-orange-300"
+                            : "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/25 dark:bg-emerald-500/10 dark:text-emerald-300",
                       )}
                     >
                       {preview.status}
@@ -385,29 +416,27 @@ function ReportDetailFormBody({
                   )}
                 </div>
                 {preview.subtitle && (
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                  <p className="text-xs text-zinc-500 dark:text-zinc-400">
                     {preview.subtitle}
                   </p>
                 )}
               </div>
 
               {preview.body && (
-                <p className="line-clamp-4 whitespace-pre-line rounded-xl bg-[#F8FAFC] p-3 text-xs leading-relaxed text-slate-700 dark:bg-[#17223B] dark:text-slate-300">
+                <p className="line-clamp-4 whitespace-pre-line rounded-lg bg-white/80 p-2.5 text-xs leading-relaxed text-zinc-700 dark:bg-[#121216] dark:text-zinc-300">
                   {preview.body}
                 </p>
               )}
 
               {preview.metaPairs.length > 0 && (
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap gap-1.5">
                   {preview.metaPairs.map((pair) => (
                     <span
                       key={pair.label}
-                      className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1 text-[11px] text-slate-600 dark:border-[#1F2E4A] dark:bg-[#17223B] dark:text-slate-300"
+                      className="rounded-lg border border-zinc-200/80 bg-white px-2 py-1 text-[11px] text-zinc-600 dark:border-white/[0.07] dark:bg-[#121216] dark:text-zinc-400"
                     >
-                      <span className="text-slate-400 dark:text-slate-500">
-                        {pair.label}:
-                      </span>{" "}
-                      <strong className="font-semibold text-slate-800 dark:text-slate-100">
+                      <span>{pair.label}:</span>{" "}
+                      <strong className="font-semibold text-zinc-900 dark:text-zinc-100">
                         {pair.value}
                       </strong>
                     </span>
@@ -415,20 +444,20 @@ function ReportDetailFormBody({
                 </div>
               )}
 
-              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#EEF2F7] pt-2.5 text-xs dark:border-[#1F2E4A]">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-200/80 pt-2.5 text-xs dark:border-white/[0.07]">
                 {preview.ownerName ? (
-                  <span className="truncate text-slate-600 dark:text-slate-300">
+                  <span className="truncate text-zinc-600 dark:text-zinc-300">
                     {preview.ownerName}
                     {preview.ownerFaculty ? ` · ${preview.ownerFaculty}` : ""}
                     {preview.ownerModerationStatus &&
                       preview.ownerModerationStatus !== "active" && (
-                        <strong className="ml-1.5 text-amber-700 uppercase dark:text-amber-300">
+                        <strong className="ml-1.5 text-orange-600 uppercase dark:text-orange-400">
                           [{preview.ownerModerationStatus}]
                         </strong>
                       )}
                   </span>
                 ) : (
-                  <span className="font-mono text-[11px] text-slate-400 dark:text-slate-500">
+                  <span className="font-mono text-[11px] text-zinc-400 dark:text-zinc-500">
                     {preview.targetId}
                   </span>
                 )}
@@ -438,7 +467,7 @@ function ReportDetailFormBody({
                     href={preview.deepLink}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 font-semibold text-[#17468C] hover:underline dark:text-[#60A5FA]"
+                    className="inline-flex items-center gap-1 font-semibold text-zinc-900 hover:underline dark:text-zinc-100"
                   >
                     <span>{t.admin.reports.openInApp}</span>
                     <ArrowUpRight className="size-3.5" aria-hidden="true" />
@@ -457,11 +486,14 @@ function ReportDetailFormBody({
           }}
           noValidate
           data-testid="report-decision-form"
-          className="space-y-4 rounded-2xl border border-[#E2E8F0] bg-white p-4 dark:border-[#1F2E4A] dark:bg-[#0F172A]"
+          className="ops-card space-y-4 rounded-2xl p-4"
         >
           <div className="flex items-center gap-2">
-            <ShieldAlert className="size-4 text-[#17468C] dark:text-[#60A5FA]" aria-hidden="true" />
-            <h3 className="text-xs font-bold tracking-tight text-slate-900 dark:text-slate-100">
+            <ShieldAlert
+              className="size-4 text-zinc-700 dark:text-zinc-300"
+              aria-hidden="true"
+            />
+            <h3 className="text-xs font-semibold tracking-tight text-zinc-950 dark:text-[#FAFAFA]">
               {t.admin.reports.decisionHeading}
             </h3>
           </div>
@@ -470,7 +502,7 @@ function ReportDetailFormBody({
             <div className="space-y-1.5">
               <label
                 htmlFor="mod-status"
-                className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
+                className="block text-xs font-medium text-zinc-700 dark:text-zinc-300"
               >
                 {t.admin.reports.statusLabel}
               </label>
@@ -478,7 +510,7 @@ function ReportDetailFormBody({
                 id="mod-status"
                 data-testid="report-decision-status"
                 {...register("status")}
-                className="h-11 w-full rounded-xl border border-[#D8E1EC] bg-[#F8FAFC] px-3 text-sm text-slate-900 focus:border-[#17468C] focus:bg-white dark:border-[#2A3B5C] dark:bg-[#17223B] dark:text-slate-100 dark:focus:border-[#60A5FA] dark:focus:bg-[#131D33]"
+                className={FIELD_CLASS}
               >
                 {REPORT_STATUSES.map((st) => (
                   <option key={st} value={st}>
@@ -491,7 +523,7 @@ function ReportDetailFormBody({
             <div className="space-y-1.5">
               <label
                 htmlFor="mod-priority"
-                className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
+                className="block text-xs font-medium text-zinc-700 dark:text-zinc-300"
               >
                 {t.admin.reports.priorityLabel}
               </label>
@@ -499,7 +531,7 @@ function ReportDetailFormBody({
                 id="mod-priority"
                 data-testid="report-decision-priority"
                 {...register("priority")}
-                className="h-11 w-full rounded-xl border border-[#D8E1EC] bg-[#F8FAFC] px-3 text-sm text-slate-900 focus:border-[#17468C] focus:bg-white dark:border-[#2A3B5C] dark:bg-[#17223B] dark:text-slate-100 dark:focus:border-[#60A5FA] dark:focus:bg-[#131D33]"
+                className={FIELD_CLASS}
               >
                 {REPORT_PRIORITIES.map((p) => (
                   <option key={p} value={p}>
@@ -510,11 +542,10 @@ function ReportDetailFormBody({
             </div>
           </div>
 
-          {/* Dynamically Filtered Moderation Action */}
           <div className="space-y-1.5">
             <label
               htmlFor="mod-action"
-              className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
+              className="block text-xs font-medium text-zinc-700 dark:text-zinc-300"
             >
               {t.admin.reports.actionLabel}
             </label>
@@ -530,7 +561,7 @@ function ReportDetailFormBody({
                 );
                 setConfirmChecked(false);
               }}
-              className="h-11 w-full rounded-xl border border-[#D8E1EC] bg-[#F8FAFC] px-3 text-sm text-slate-900 focus:border-[#17468C] focus:bg-white dark:border-[#2A3B5C] dark:bg-[#17223B] dark:text-slate-100 dark:focus:border-[#60A5FA] dark:focus:bg-[#131D33]"
+              className={FIELD_CLASS}
             >
               {allowedActions.map((act) => (
                 <option key={act} value={act}>
@@ -540,14 +571,15 @@ function ReportDetailFormBody({
             </select>
           </div>
 
-          {/* Admin Note */}
           <div className="space-y-1.5">
             <label
               htmlFor="mod-note"
-              className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
+              className="block text-xs font-medium text-zinc-700 dark:text-zinc-300"
             >
               {t.admin.reports.adminNoteLabel}
-              {requiresNote && <span className="ml-1 text-rose-600 dark:text-rose-400">*</span>}
+              {requiresNote && (
+                <span className="ml-1 text-rose-500">*</span>
+              )}
             </label>
             <textarea
               id="mod-note"
@@ -560,7 +592,7 @@ function ReportDetailFormBody({
                   if (noteError) setNoteError(null);
                 },
               })}
-              className="w-full rounded-xl border border-[#D8E1EC] bg-[#F8FAFC] px-3.5 py-2.5 text-sm leading-relaxed text-slate-900 placeholder:text-slate-400 focus:border-[#17468C] focus:bg-white dark:border-[#2A3B5C] dark:bg-[#17223B] dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-[#60A5FA] dark:focus:bg-[#131D33]"
+              className="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3.5 py-2.5 text-sm leading-relaxed text-zinc-950 placeholder:text-zinc-400 focus:border-zinc-900 focus:bg-white focus:outline-none dark:border-white/[0.08] dark:bg-[#18181D] dark:text-[#FAFAFA] dark:placeholder:text-zinc-500 dark:focus:border-white/25 dark:focus:bg-[#1F1F26]"
             />
             {noteError && (
               <p
@@ -573,11 +605,10 @@ function ReportDetailFormBody({
             )}
           </div>
 
-          {/* 2-Step Destructive Safety Check */}
           {isDestructive && (
             <label
               data-testid="report-destructive-box"
-              className="flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border border-rose-200 bg-rose-50/80 p-3 text-xs text-rose-950 dark:border-rose-500/35 dark:bg-rose-500/15 dark:text-rose-200"
+              className="flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border border-rose-200 bg-rose-50/80 p-3 text-xs text-rose-950 dark:border-rose-500/25 dark:bg-rose-500/10 dark:text-rose-200"
             >
               <input
                 type="checkbox"
@@ -587,7 +618,7 @@ function ReportDetailFormBody({
                 className="mt-0.5 size-4 shrink-0 accent-rose-600"
               />
               <span className="space-y-0.5">
-                <span className="flex items-center gap-1.5 font-bold">
+                <span className="flex items-center gap-1.5 font-semibold">
                   <AlertTriangle
                     className="size-3.5 shrink-0 text-rose-600 dark:text-rose-400"
                     aria-hidden="true"
@@ -595,7 +626,7 @@ function ReportDetailFormBody({
                   {t.admin.reports.confirmDestructivePrefix}:{" "}
                   {t.reports.moderationActions[watchedAction]}
                 </span>
-                <span className="block text-rose-900/80 dark:text-rose-200/80">
+                <span className="block opacity-85">
                   {t.admin.reports.confirmDestructiveHint}
                 </span>
               </span>
@@ -605,11 +636,11 @@ function ReportDetailFormBody({
       </div>
 
       {/* Sticky Drawer Footer */}
-      <footer className="flex shrink-0 items-center justify-end gap-2 border-t border-[#E2E8F0] bg-white px-5 py-3.5 dark:border-[#1F2E4A] dark:bg-[#0F172A] sm:px-6">
+      <footer className="flex shrink-0 items-center justify-end gap-2 border-t border-zinc-200/80 bg-white px-5 py-3.5 dark:border-white/[0.07] dark:bg-[#0D0D10] sm:px-6">
         <button
           type="button"
           onClick={onClose}
-          className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[#D8E1EC] bg-white px-4 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 dark:border-[#2A3B5C] dark:bg-[#17223B] dark:text-slate-200 dark:hover:bg-[#1E2D4D]"
+          className="inline-flex min-h-11 items-center justify-center rounded-xl border border-zinc-200/90 bg-white px-4 text-sm font-semibold text-zinc-700 transition-colors hover:bg-zinc-100 dark:border-white/[0.09] dark:bg-[#18181D] dark:text-zinc-200 dark:hover:bg-[#1F1F26]"
         >
           {t.actions.close}
         </button>
@@ -619,10 +650,10 @@ function ReportDetailFormBody({
           data-testid="report-decision-submit"
           disabled={isSubmitting || (isDestructive && !confirmChecked)}
           className={cn(
-            "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-5 text-sm font-semibold text-white shadow-2xs transition-colors disabled:opacity-50",
+            "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-5 text-sm font-semibold transition-colors disabled:opacity-45",
             isDestructive
-              ? "bg-rose-600 hover:bg-rose-700"
-              : "bg-[#17468C] hover:bg-[#0F3672] dark:bg-[#2563EB] dark:hover:bg-[#1D4ED8]",
+              ? "bg-rose-600 text-white hover:bg-rose-700 dark:bg-rose-500 dark:hover:bg-rose-400"
+              : "bg-zinc-950 text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200",
           )}
         >
           {isSubmitting ? (
@@ -658,7 +689,7 @@ export function ReportDetailDrawer({
         side="right"
         showCloseButton={false}
         data-testid="report-detail-drawer"
-        className="flex h-dvh w-full max-w-full flex-col gap-0 border-l border-[#E2E8F0] bg-[#F4F7FB] p-0 dark:border-[#1F2E4A] dark:bg-[#070D19] data-[side=right]:sm:max-w-xl"
+        className="ops-console flex h-dvh w-full max-w-full flex-col gap-0 border-l border-zinc-200/80 bg-[#F7F7F8] p-0 dark:border-white/[0.08] dark:bg-[#09090B] data-[side=right]:sm:max-w-xl"
       >
         {report && (
           <ReportDetailFormBody

@@ -16,62 +16,55 @@ export type TrendSeriesKey =
 
 interface SeriesConfig {
   key: TrendSeriesKey;
-  color: string;
-  darkColor: string;
+  dotColor: string;
+  barPalette: "coral" | "blue";
   getValue: (pt: DailyTrendPoint) => number;
 }
 
 const SERIES_CONFIGS: readonly SeriesConfig[] = [
   {
     key: "totalActions",
-    color: "#17468C",
-    darkColor: "#60A5FA",
+    dotColor: "#F97316",
+    barPalette: "coral",
     getValue: (pt) => pt.totalActions,
   },
   {
     key: "pageViews",
-    color: "#0D9488",
-    darkColor: "#2DD4BF",
+    dotColor: "#3B82F6",
+    barPalette: "blue",
     getValue: (pt) => pt.pageViews,
   },
   {
     key: "eventsRsvps",
-    color: "#B88A1E",
-    darkColor: "#FAC334",
+    dotColor: "#10B981",
+    barPalette: "blue",
     getValue: (pt) => pt.eventsCreated + pt.rsvps,
   },
   {
     key: "posts",
-    color: "#059669",
-    darkColor: "#34D399",
+    dotColor: "#A855F7",
+    barPalette: "blue",
     getValue: (pt) => pt.posts,
   },
   {
     key: "messages",
-    color: "#4338CA",
-    darkColor: "#818CF8",
+    dotColor: "#38BDF8",
+    barPalette: "blue",
     getValue: (pt) => pt.messages,
   },
   {
     key: "listings",
-    color: "#0284C7",
-    darkColor: "#38BDF8",
+    dotColor: "#F59E0B",
+    barPalette: "coral",
     getValue: (pt) => pt.listings,
   },
   {
     key: "reports",
-    color: "#E11D48",
-    darkColor: "#FB7185",
+    dotColor: "#F43F5E",
+    barPalette: "coral",
     getValue: (pt) => pt.reports,
   },
 ];
-
-const DARK_SEGMENT_COLOR_MAP: Record<string, string> = {
-  "#17468C": "#3B82F6",
-  "#0D9488": "#2DD4BF",
-  "#4338CA": "#818CF8",
-  "#B88A1E": "#FAC334",
-};
 
 function formatShortAxisDate(dateStr: string, locale: Locale): string {
   const parts = dateStr.split("-").map(Number);
@@ -83,7 +76,360 @@ function formatShortAxisDate(dateStr: string, locale: Locale): string {
   }).format(date);
 }
 
-export interface MultiSeriesTrendChartProps {
+/**
+ * Generates a smooth monotone-clamped cubic Bézier SVG path through points
+ * so spline curves never overshoot below baseline or above the plot ceiling.
+ */
+function buildSmoothSplinePath(
+  points: readonly { x: number; y: number }[],
+  minY: number,
+  maxY: number,
+): string {
+  if (points.length === 0) return "";
+  if (points.length === 1) {
+    return `M ${points[0].x.toFixed(1)} ${points[0].y.toFixed(1)}`;
+  }
+
+  const clampY = (val: number) => Math.max(minY, Math.min(maxY, val));
+  let d = `M ${points[0].x.toFixed(1)} ${points[0].y.toFixed(1)}`;
+
+  for (let i = 0; i < points.length - 1; i++) {
+    const p0 = points[Math.max(0, i - 1)];
+    const p1 = points[i];
+    const p2 = points[i + 1];
+    const p3 = points[Math.min(points.length - 1, i + 2)];
+
+    const cp1x = p1.x + (p2.x - p0.x) / 6;
+    const cp1y = clampY(p1.y + (p2.y - p0.y) / 6);
+    const cp2x = p2.x - (p3.x - p1.x) / 6;
+    const cp2y = clampY(p2.y - (p3.y - p1.y) / 6);
+
+    d += ` C ${cp1x.toFixed(1)} ${cp1y.toFixed(1)}, ${cp2x.toFixed(1)} ${cp2y.toFixed(1)}, ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
+  }
+
+  return d;
+}
+
+// ============================================================================
+// 1. HeroSplineAreaChart (CryptoLink-inspired glowing spline spotlight)
+// ============================================================================
+
+export interface HeroSplineAreaChartProps {
+  data: readonly DailyTrendPoint[];
+  locale: Locale;
+  unitLabel: string;
+}
+
+export function HeroSplineAreaChart({
+  data,
+  locale,
+  unitLabel,
+}: HeroSplineAreaChartProps) {
+  const { resolvedTheme } = useTheme();
+  const isDark = resolvedTheme === "dark";
+  const uid = useId().replace(/:/g, "");
+  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
+
+  const chart = useMemo(() => {
+    const width = 480;
+    const height = 148;
+    const padX = 8;
+    const padTop = 18;
+    const padBottom = 14;
+    const plotW = width - padX * 2;
+    const plotH = height - padTop - padBottom;
+
+    const values = data.map((d) => d.totalActions);
+    const maxVal = Math.max(4, ...values);
+
+    const points = data.map((pt, idx) => {
+      const x =
+        data.length <= 1
+          ? padX + plotW / 2
+          : padX + (idx / (data.length - 1)) * plotW;
+      const y = padTop + plotH - (Math.max(0, pt.totalActions) / maxVal) * plotH;
+      return { x, y, pt };
+    });
+
+    const linePath = buildSmoothSplinePath(points, padTop, padTop + plotH);
+    const areaPath =
+      points.length > 0
+        ? `${linePath} L ${points[points.length - 1].x.toFixed(1)} ${(padTop + plotH).toFixed(1)} L ${points[0].x.toFixed(1)} ${(padTop + plotH).toFixed(1)} Z`
+        : "";
+
+    return { width, height, padX, padTop, plotW, plotH, points, linePath, areaPath };
+  }, [data]);
+
+  if (data.length === 0) return null;
+
+  const activeIdx =
+    hoveredIdx !== null && hoveredIdx < chart.points.length
+      ? hoveredIdx
+      : chart.points.length - 1;
+  const active = chart.points[activeIdx];
+  const strokeColor = isDark ? "#60A5FA" : "#2563EB";
+  const areaColor = isDark ? "#3B82F6" : "#2563EB";
+
+  return (
+    <div className="space-y-2">
+      {/* Subtle Live Focus Readout */}
+      {active && (
+        <div className="flex items-center justify-between gap-2 text-[11px] text-zinc-500 dark:text-zinc-400">
+          <span className="font-medium tabular-nums">
+            {formatShortAxisDate(active.pt.date, locale)} · {active.pt.date}
+          </span>
+          <span className="inline-flex items-center gap-1.5 font-semibold tabular-nums text-zinc-900 dark:text-zinc-100">
+            <span
+              aria-hidden="true"
+              className="size-1.5 rounded-full bg-blue-500"
+            />
+            {active.pt.totalActions} {unitLabel}
+          </span>
+        </div>
+      )}
+
+      <div className="w-full overflow-hidden">
+        <svg
+          viewBox={`0 0 ${chart.width} ${chart.height}`}
+          role="img"
+          aria-label={unitLabel}
+          className="h-[136px] w-full select-none"
+          onMouseLeave={() => setHoveredIdx(null)}
+        >
+          <defs>
+            <linearGradient id={`hero-grad-${uid}`} x1="0" y1="0" x2="0" y2="1">
+              <stop
+                offset="0%"
+                stopColor={areaColor}
+                stopOpacity={isDark ? "0.28" : "0.16"}
+              />
+              <stop
+                offset="100%"
+                stopColor={areaColor}
+                stopOpacity="0"
+              />
+            </linearGradient>
+            <filter
+              id={`hero-glow-${uid}`}
+              x="-10%"
+              y="-30%"
+              width="120%"
+              height="160%"
+            >
+              <feGaussianBlur stdDeviation="3.2" result="blur" />
+              <feMerge>
+                <feMergeNode in="blur" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+          </defs>
+
+          {/* Subtle Baseline Rule */}
+          <line
+            x1={chart.padX}
+            x2={chart.width - chart.padX}
+            y1={chart.padTop + chart.plotH}
+            y2={chart.padTop + chart.plotH}
+            stroke={isDark ? "rgba(255,255,255,0.06)" : "#E4E4E7"}
+            strokeWidth="1"
+          />
+
+          {/* Soft Gradient Area */}
+          {chart.areaPath && (
+            <path d={chart.areaPath} fill={`url(#hero-grad-${uid})`} />
+          )}
+
+          {/* Luminous Smooth Spline */}
+          {chart.linePath && (
+            <path
+              d={chart.linePath}
+              fill="none"
+              stroke={strokeColor}
+              strokeWidth="2.25"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              filter={isDark ? `url(#hero-glow-${uid})` : undefined}
+            />
+          )}
+
+          {/* Interactive Crosshair & Active Halo Dot */}
+          {active && (
+            <>
+              <line
+                x1={active.x}
+                x2={active.x}
+                y1={chart.padTop}
+                y2={chart.padTop + chart.plotH}
+                stroke={isDark ? "rgba(255,255,255,0.16)" : "rgba(9,9,11,0.14)"}
+                strokeDasharray="3 3"
+                strokeWidth="1"
+              />
+              <circle
+                cx={active.x}
+                cy={active.y}
+                r="8.5"
+                fill={strokeColor}
+                opacity={isDark ? "0.22" : "0.16"}
+              />
+              <circle
+                cx={active.x}
+                cy={active.y}
+                r="4"
+                fill={isDark ? "#FAFAFA" : "#FFFFFF"}
+                stroke={strokeColor}
+                strokeWidth="2.2"
+              />
+            </>
+          )}
+
+          {/* Hover / Focus Hit Slices */}
+          {chart.points.map((pt, idx) => {
+            const sliceW =
+              chart.points.length > 1
+                ? chart.plotW / (chart.points.length - 1)
+                : chart.plotW;
+            const x = Math.max(chart.padX, pt.x - sliceW / 2);
+            return (
+              <rect
+                key={pt.pt.date}
+                x={x}
+                y={0}
+                width={sliceW}
+                height={chart.height}
+                fill="transparent"
+                onMouseEnter={() => setHoveredIdx(idx)}
+                onClick={() => setHoveredIdx(idx)}
+                className="cursor-crosshair"
+              />
+            );
+          })}
+        </svg>
+      </div>
+    </div>
+  );
+}
+
+// ============================================================================
+// 2. MiniSparkline (CryptoLink-inspired crisp sparkline card curve)
+// ============================================================================
+
+export type SparklineAccent = "blue" | "emerald" | "rose" | "amber" | "white";
+
+const SPARKLINE_PALETTES: Record<
+  SparklineAccent,
+  { light: string; dark: string }
+> = {
+  blue: { light: "#2563EB", dark: "#60A5FA" },
+  emerald: { light: "#059669", dark: "#34D399" },
+  rose: { light: "#E11D48", dark: "#FB7185" },
+  amber: { light: "#D97706", dark: "#FB923C" },
+  white: { light: "#18181B", dark: "#FAFAFA" },
+};
+
+export interface MiniSparklineProps {
+  values: readonly number[];
+  accent?: SparklineAccent;
+  label?: string;
+  className?: string;
+}
+
+export function MiniSparkline({
+  values,
+  accent = "blue",
+  label = "Trend sparkline",
+  className,
+}: MiniSparklineProps) {
+  const { resolvedTheme } = useTheme();
+  const isDark = resolvedTheme === "dark";
+  const uid = useId().replace(/:/g, "");
+
+  const stroke = isDark
+    ? SPARKLINE_PALETTES[accent].dark
+    : SPARKLINE_PALETTES[accent].light;
+
+  const { linePath, areaPath, lastPt } = useMemo(() => {
+    const safe = values.length >= 2 ? values : [0, values[0] ?? 0];
+    const width = 220;
+    const height = 56;
+    const padX = 6;
+    const padTop = 8;
+    const padBottom = 6;
+    const plotW = width - padX * 2;
+    const plotH = height - padTop - padBottom;
+
+    const min = Math.min(...safe);
+    const max = Math.max(...safe);
+    const span = Math.max(1, max - min);
+
+    const pts = safe.map((v, i) => ({
+      x: padX + (i / (safe.length - 1)) * plotW,
+      y:
+        max === min
+          ? padTop + plotH * 0.55
+          : padTop + plotH - ((v - min) / span) * plotH,
+    }));
+
+    const line = buildSmoothSplinePath(pts, padTop, padTop + plotH);
+    const area = `${line} L ${pts[pts.length - 1].x.toFixed(1)} ${height} L ${pts[0].x.toFixed(1)} ${height} Z`;
+    return { linePath: line, areaPath: area, lastPt: pts[pts.length - 1] };
+  }, [values]);
+
+  return (
+    <svg
+      viewBox="0 0 220 56"
+      role="img"
+      aria-label={label}
+      preserveAspectRatio="none"
+      className={cn("h-14 w-full select-none", className)}
+    >
+      <defs>
+        <linearGradient id={`spark-${uid}`} x1="0" y1="0" x2="0" y2="1">
+          <stop
+            offset="0%"
+            stopColor={stroke}
+            stopOpacity={isDark ? "0.24" : "0.14"}
+          />
+          <stop offset="100%" stopColor={stroke} stopOpacity="0" />
+        </linearGradient>
+      </defs>
+
+      <path d={areaPath} fill={`url(#spark-${uid})`} />
+      <path
+        d={linePath}
+        fill="none"
+        stroke={stroke}
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      {lastPt && (
+        <>
+          <circle
+            cx={lastPt.x}
+            cy={lastPt.y}
+            r="6"
+            fill={stroke}
+            opacity={isDark ? "0.25" : "0.16"}
+          />
+          <circle
+            cx={lastPt.x}
+            cy={lastPt.y}
+            r="3"
+            fill={isDark ? "#FAFAFA" : "#FFFFFF"}
+            stroke={stroke}
+            strokeWidth="1.8"
+          />
+        </>
+      )}
+    </svg>
+  );
+}
+
+// ============================================================================
+// 3. GlowingBarFlowChart (Fintrixity-inspired Cash Flow vertical bar spotlight)
+// ============================================================================
+
+export interface GlowingBarFlowChartProps {
   data: readonly DailyTrendPoint[];
   locale: Locale;
   seriesLabels: Record<TrendSeriesKey, string>;
@@ -91,109 +437,81 @@ export interface MultiSeriesTrendChartProps {
   noDataLabel: string;
 }
 
-/**
- * Zero-dependency responsive SVG multi-series area/line chart with interactive
- * series toggles and hover/touch/keyboard day inspection.
- */
-export function MultiSeriesTrendChart({
+export function GlowingBarFlowChart({
   data,
   locale,
   seriesLabels,
   totalWindowLabel,
   noDataLabel,
-}: MultiSeriesTrendChartProps) {
+}: GlowingBarFlowChartProps) {
   const { resolvedTheme } = useTheme();
   const isDark = resolvedTheme === "dark";
-  const gradId = useId();
-  const [activeKeys, setActiveKeys] = useState<TrendSeriesKey[]>([
-    "totalActions",
-    "pageViews",
-    "eventsRsvps",
-    "messages",
-  ]);
-  const [focusedIndex, setFocusedIndex] = useState<number | null>(null);
+  const uid = useId().replace(/:/g, "");
+  const [selectedMetric, setSelectedMetric] =
+    useState<TrendSeriesKey>("totalActions");
+  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
 
-  const seriesColor = (s: SeriesConfig) => (isDark ? s.darkColor : s.color);
+  const activeConfig =
+    SERIES_CONFIGS.find((s) => s.key === selectedMetric) ?? SERIES_CONFIGS[0];
 
-  const activeSeries = useMemo(
-    () => SERIES_CONFIGS.filter((s) => activeKeys.includes(s.key)),
-    [activeKeys],
-  );
-
-  const toggleSeries = (key: TrendSeriesKey) => {
-    setActiveKeys((prev) => {
-      if (prev.includes(key)) {
-        return prev.length > 1 ? prev.filter((k) => k !== key) : prev;
+  const peakIdx = useMemo(() => {
+    if (data.length === 0) return 0;
+    let bestIdx = data.length - 1;
+    let bestVal = -1;
+    data.forEach((pt, idx) => {
+      const val = activeConfig.getValue(pt);
+      if (val >= bestVal) {
+        bestVal = val;
+        bestIdx = idx;
       }
-      return [...prev, key];
     });
-  };
+    return bestIdx;
+  }, [data, activeConfig]);
 
-  const totalActionsInWindow = useMemo(
-    () => data.reduce((sum, d) => sum + d.totalActions, 0),
-    [data],
+  const metricTotal = useMemo(
+    () => data.reduce((sum, pt) => sum + activeConfig.getValue(pt), 0),
+    [data, activeConfig],
   );
 
   const chart = useMemo(() => {
-    const width = 820;
-    const height = 250;
-    const padLeft = 40;
-    const padRight = 18;
-    const padTop = 18;
-    const padBottom = 34;
+    const width = 680;
+    const height = 248;
+    const padLeft = 36;
+    const padRight = 14;
+    const padTop = 22;
+    const padBottom = 32;
     const plotW = width - padLeft - padRight;
     const plotH = height - padTop - padBottom;
 
-    let rawMax = 0;
-    for (const pt of data) {
-      for (const s of activeSeries) {
-        const v = s.getValue(pt);
-        if (v > rawMax) rawMax = v;
-      }
-    }
+    const rawMax = Math.max(0, ...data.map((pt) => activeConfig.getValue(pt)));
     const maxY = rawMax <= 4 ? 4 : Math.ceil(rawMax / 4) * 4;
-    const yTicks = [0, 0.25, 0.5, 0.75, 1].map((ratio) => ({
-      value: Math.round(maxY * ratio),
-      y: padTop + plotH * (1 - ratio),
+    const yTicks = [0, 0.25, 0.5, 0.75, 1].map((r) => ({
+      value: Math.round(maxY * r),
+      y: padTop + plotH * (1 - r),
     }));
 
-    const count = data.length;
-    const xFor = (idx: number) =>
-      count <= 1
-        ? padLeft + plotW / 2
-        : padLeft + (idx / (count - 1)) * plotW;
-    const yFor = (val: number) =>
-      padTop + plotH - (Math.max(0, val) / maxY) * plotH;
+    const count = Math.max(1, data.length);
+    const slotW = plotW / count;
+    const barW = Math.max(
+      6,
+      Math.min(34, slotW * (count <= 8 ? 0.52 : count <= 15 ? 0.58 : 0.64)),
+    );
+    const radius = Math.min(8, barW / 2.2);
 
-    const lines = activeSeries.map((s) => {
-      const points = data.map((pt, idx) => ({
-        x: xFor(idx),
-        y: yFor(s.getValue(pt)),
-        val: s.getValue(pt),
-      }));
-      const linePath = points
-        .map(
-          (p, i) => `${i === 0 ? "M" : "L"} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`,
-        )
-        .join(" ");
-      const areaPath =
-        points.length > 0
-          ? `${linePath} L ${points[points.length - 1].x.toFixed(1)} ${(padTop + plotH).toFixed(1)} L ${points[0].x.toFixed(1)} ${(padTop + plotH).toFixed(1)} Z`
-          : "";
-      return { series: s, points, linePath, areaPath };
+    const bars = data.map((pt, idx) => {
+      const val = activeConfig.getValue(pt);
+      const rawH = (Math.max(0, val) / maxY) * plotH;
+      const barH = val > 0 ? Math.max(8, rawH) : 4;
+      const cx = padLeft + slotW * (idx + 0.5);
+      const x = cx - barW / 2;
+      const y = padTop + plotH - barH;
+      return { pt, idx, val, x, y, barW, barH, cx, slotX: padLeft + slotW * idx };
     });
 
     const labelStep = count <= 8 ? 1 : count <= 15 ? 2 : 5;
-    const xTicks = data
-      .map((pt, idx) => ({
-        idx,
-        x: xFor(idx),
-        label: formatShortAxisDate(pt.date, locale),
-      }))
-      .filter(
-        (t) =>
-          t.idx === 0 || t.idx === count - 1 || t.idx % labelStep === 0,
-      );
+    const xTicks = bars.filter(
+      (b) => b.idx === 0 || b.idx === count - 1 || b.idx % labelStep === 0,
+    );
 
     return {
       width,
@@ -201,56 +519,58 @@ export function MultiSeriesTrendChart({
       padLeft,
       padRight,
       padTop,
-      padBottom,
       plotW,
       plotH,
+      slotW,
+      radius,
       yTicks,
+      bars,
       xTicks,
-      lines,
-      xFor,
     };
-  }, [data, activeSeries, locale]);
+  }, [data, activeConfig]);
 
   if (data.length === 0) {
     return (
-      <p className="py-12 text-center text-sm text-slate-500 dark:text-slate-400">
+      <p className="py-12 text-center text-sm text-zinc-500 dark:text-zinc-400">
         {noDataLabel}
       </p>
     );
   }
 
   const effectiveIdx =
-    focusedIndex !== null && focusedIndex < data.length
-      ? focusedIndex
-      : data.length - 1;
+    hoveredIdx !== null && hoveredIdx < data.length ? hoveredIdx : peakIdx;
   const activePoint = data[effectiveIdx];
+  const activeBar = chart.bars[effectiveIdx];
+  const isCoral = activeConfig.barPalette === "coral";
 
   return (
     <div data-testid="admin-trend-chart" className="space-y-4">
-      {/* Interactive Metric Toggle Pills + Window Total */}
+      {/* Interactive Metric Pills + Window Total */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-1.5">
           {SERIES_CONFIGS.map((s) => {
-            const selected = activeKeys.includes(s.key);
-            const swatch = seriesColor(s);
+            const selected = selectedMetric === s.key;
             return (
               <button
                 key={s.key}
                 type="button"
                 data-testid={`trend-toggle-${s.key}`}
                 aria-pressed={selected}
-                onClick={() => toggleSeries(s.key)}
+                onClick={() => {
+                  setSelectedMetric(s.key);
+                  setHoveredIdx(null);
+                }}
                 className={cn(
-                  "inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-colors",
+                  "inline-flex min-h-9 items-center gap-1.5 rounded-full border px-2.5 text-[11px] font-semibold transition-colors",
                   selected
-                    ? "border-slate-300 bg-slate-900 text-white dark:border-[#3B82F6]/45 dark:bg-[#1E2D4D] dark:text-slate-100"
-                    : "border-[#E2E8F0] bg-[#F8FAFC] text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:border-[#1F2E4A] dark:bg-[#17223B] dark:text-slate-400 dark:hover:bg-[#1E2D4D] dark:hover:text-slate-100",
+                    ? "border-zinc-900 bg-zinc-950 text-white dark:border-white/20 dark:bg-white dark:text-zinc-950"
+                    : "border-zinc-200 bg-zinc-100/80 text-zinc-600 hover:bg-zinc-200/70 hover:text-zinc-950 dark:border-white/[0.07] dark:bg-[#18181D] dark:text-zinc-400 dark:hover:bg-[#1F1F26] dark:hover:text-zinc-100",
                 )}
               >
                 <span
                   aria-hidden="true"
-                  className="size-2 shrink-0 rounded-full"
-                  style={{ backgroundColor: swatch }}
+                  className="size-1.5 shrink-0 rounded-full"
+                  style={{ backgroundColor: s.dotColor }}
                 />
                 <span>{seriesLabels[s.key]}</span>
               </button>
@@ -258,66 +578,127 @@ export function MultiSeriesTrendChart({
           })}
         </div>
 
-        <span className="inline-flex items-center rounded-full bg-[#EEF4FC] px-3 py-1 text-xs font-semibold tabular-nums text-[#17468C] dark:bg-[#17468C]/35 dark:text-[#93C5FD]">
-          {totalActionsInWindow} {totalWindowLabel}
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 bg-zinc-100 px-2.5 py-1 text-[11px] font-semibold tabular-nums text-zinc-700 dark:border-white/[0.08] dark:bg-[#18181D] dark:text-zinc-300">
+          {metricTotal} {totalWindowLabel}
         </span>
       </div>
 
-      {/* Selected / Hovered Day Inspector Strip (Zero Clipping on Any Screen Width) */}
+      {/* Frosted Active Day Inspector Strip (Zero Clipping at All Widths) */}
       {activePoint && (
         <div
           data-testid="trend-inspector-bar"
-          className="flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3.5 py-2 text-xs dark:border-[#1F2E4A] dark:bg-[#17223B]"
+          className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-xl border border-zinc-200/90 bg-zinc-50/90 px-3.5 py-2.5 text-xs backdrop-blur-md dark:border-white/[0.08] dark:bg-[#18181D]/95"
         >
-          <span className="font-bold tabular-nums text-slate-900 dark:text-slate-100">
-            {formatShortAxisDate(activePoint.date, locale)} ({activePoint.date})
-          </span>
-          {activeSeries.map((s) => (
+          <div className="flex items-center gap-2">
             <span
-              key={s.key}
-              className="inline-flex items-center gap-1.5 text-slate-700 dark:text-slate-300"
-            >
-              <span
-                aria-hidden="true"
-                className="size-2 shrink-0 rounded-full"
-                style={{ backgroundColor: seriesColor(s) }}
-              />
-              <span className="text-slate-500 dark:text-slate-400">
-                {seriesLabels[s.key]}:
-              </span>
-              <strong className="font-bold tabular-nums text-slate-900 dark:text-slate-100">
-                {s.getValue(activePoint)}
+              aria-hidden="true"
+              className="size-2 shrink-0 rounded-full"
+              style={{
+                backgroundColor: isCoral ? "#F97316" : "#3B82F6",
+              }}
+            />
+            <span className="font-semibold tabular-nums text-zinc-950 dark:text-[#FAFAFA]">
+              {formatShortAxisDate(activePoint.date, locale)}
+            </span>
+            <span className="font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
+              {activePoint.date}
+            </span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-[11px] text-zinc-600 dark:text-zinc-400">
+            <span>
+              {seriesLabels.pageViews}:{" "}
+              <strong className="font-semibold tabular-nums text-zinc-950 dark:text-[#FAFAFA]">
+                {activePoint.pageViews}
               </strong>
             </span>
-          ))}
+            <span>
+              {seriesLabels.eventsRsvps}:{" "}
+              <strong className="font-semibold tabular-nums text-zinc-950 dark:text-[#FAFAFA]">
+                {activePoint.eventsCreated + activePoint.rsvps}
+              </strong>
+            </span>
+            <span>
+              {seriesLabels.posts}:{" "}
+              <strong className="font-semibold tabular-nums text-zinc-950 dark:text-[#FAFAFA]">
+                {activePoint.posts}
+              </strong>
+            </span>
+            <span>
+              {seriesLabels.messages}:{" "}
+              <strong className="font-semibold tabular-nums text-zinc-950 dark:text-[#FAFAFA]">
+                {activePoint.messages}
+              </strong>
+            </span>
+            <span>
+              {seriesLabels.listings}:{" "}
+              <strong className="font-semibold tabular-nums text-zinc-950 dark:text-[#FAFAFA]">
+                {activePoint.listings}
+              </strong>
+            </span>
+            <span>
+              {seriesLabels.reports}:{" "}
+              <strong className="font-semibold tabular-nums text-zinc-950 dark:text-[#FAFAFA]">
+                {activePoint.reports}
+              </strong>
+            </span>
+          </div>
         </div>
       )}
 
-      {/* Responsive SVG Plot */}
+      {/* Glowing Bar Flow SVG */}
       <div className="w-full overflow-hidden">
         <svg
           viewBox={`0 0 ${chart.width} ${chart.height}`}
           role="img"
-          aria-label={seriesLabels.totalActions}
+          aria-label={seriesLabels[selectedMetric]}
           className="h-auto w-full select-none"
-          onMouseLeave={() => setFocusedIndex(null)}
+          onMouseLeave={() => setHoveredIdx(null)}
         >
           <defs>
-            <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+            {/* Matte Resting Bar Gradient */}
+            <linearGradient id={`bar-rest-${uid}`} x1="0" y1="0" x2="0" y2="1">
               <stop
                 offset="0%"
-                stopColor={isDark ? "#3B82F6" : "#17468C"}
-                stopOpacity={isDark ? "0.28" : "0.18"}
+                stopColor={isDark ? "#2A2A33" : "#D4D4D8"}
               />
               <stop
                 offset="100%"
-                stopColor={isDark ? "#3B82F6" : "#17468C"}
-                stopOpacity="0.01"
+                stopColor={isDark ? "#18181D" : "#EFEFF1"}
               />
             </linearGradient>
+
+            {/* Luminous Coral Spotlight Bar Gradient */}
+            <linearGradient id={`bar-coral-${uid}`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#FED7AA" />
+              <stop offset="32%" stopColor="#FB923C" />
+              <stop offset="100%" stopColor="#EA580C" />
+            </linearGradient>
+
+            {/* Luminous Electric Blue Spotlight Bar Gradient */}
+            <linearGradient id={`bar-blue-${uid}`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#BFDBFE" />
+              <stop offset="35%" stopColor="#60A5FA" />
+              <stop offset="100%" stopColor="#2563EB" />
+            </linearGradient>
+
+            {/* Subtle Ambient Bar Glow */}
+            <filter
+              id={`bar-glow-${uid}`}
+              x="-40%"
+              y="-20%"
+              width="180%"
+              height="140%"
+            >
+              <feGaussianBlur stdDeviation="4.5" result="blur" />
+              <feMerge>
+                <feMergeNode in="blur" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
           </defs>
 
-          {/* Horizontal Gridlines & Y Labels */}
+          {/* Subtle Dashed Horizontal Reference Lines */}
           {chart.yTicks.map((tick) => (
             <g key={tick.value}>
               <line
@@ -325,7 +706,7 @@ export function MultiSeriesTrendChart({
                 x2={chart.width - chart.padRight}
                 y1={tick.y}
                 y2={tick.y}
-                stroke={isDark ? "#1F2E4A" : "#E2E8F0"}
+                stroke={isDark ? "rgba(255,255,255,0.06)" : "#E4E4E7"}
                 strokeDasharray={tick.value === 0 ? undefined : "4 4"}
                 strokeWidth="1"
               />
@@ -333,8 +714,8 @@ export function MultiSeriesTrendChart({
                 x={chart.padLeft - 8}
                 y={tick.y + 4}
                 textAnchor="end"
-                fontSize="11"
-                fill={isDark ? "#94A3B8" : "#64748B"}
+                fontSize="10.5"
+                fill={isDark ? "#71717A" : "#71717A"}
                 style={{ fontVariantNumeric: "tabular-nums" }}
               >
                 {tick.value}
@@ -346,249 +727,200 @@ export function MultiSeriesTrendChart({
           {chart.xTicks.map((tick) => (
             <text
               key={tick.idx}
-              x={tick.x}
-              y={chart.height - 10}
+              x={tick.cx}
+              y={chart.height - 9}
               textAnchor="middle"
-              fontSize="11"
-              fill={isDark ? "#94A3B8" : "#64748B"}
+              fontSize="10.5"
+              fill={
+                tick.idx === effectiveIdx
+                  ? isDark
+                    ? "#FAFAFA"
+                    : "#09090B"
+                  : "#71717A"
+              }
+              fontWeight={tick.idx === effectiveIdx ? "600" : "400"}
             >
-              {tick.label}
+              {formatShortAxisDate(tick.pt.date, locale)}
             </text>
           ))}
 
-          {/* Primary Series Area Fill */}
-          {chart.lines[0] && (
-            <path d={chart.lines[0].areaPath} fill={`url(#${gradId})`} />
+          {/* Vertical Bars */}
+          {chart.bars.map((bar) => {
+            const isActive = bar.idx === effectiveIdx;
+            const fillId = isActive
+              ? isCoral
+                ? `url(#bar-coral-${uid})`
+                : `url(#bar-blue-${uid})`
+              : `url(#bar-rest-${uid})`;
+
+            return (
+              <g key={bar.pt.date}>
+                <rect
+                  x={bar.x}
+                  y={bar.y}
+                  width={bar.barW}
+                  height={bar.barH}
+                  rx={chart.radius}
+                  fill={fillId}
+                  filter={isActive && isDark ? `url(#bar-glow-${uid})` : undefined}
+                  className="transition-opacity duration-200 motion-reduce:transition-none"
+                />
+                {isActive && (
+                  <circle
+                    cx={bar.cx}
+                    cy={Math.max(10, bar.y - 7)}
+                    r="3.2"
+                    fill={isCoral ? "#FB923C" : "#60A5FA"}
+                  />
+                )}
+              </g>
+            );
+          })}
+
+          {/* Compact Value Tag Over Active Bar */}
+          {activeBar && (
+            <text
+              x={activeBar.cx}
+              y={Math.max(12, activeBar.y - 14)}
+              textAnchor="middle"
+              fontSize="10.5"
+              fontWeight="700"
+              fill={isDark ? "#FAFAFA" : "#09090B"}
+              style={{ fontVariantNumeric: "tabular-nums" }}
+            >
+              {activeBar.val}
+            </text>
           )}
 
-          {/* Series Lines */}
-          {chart.lines.map(({ series, linePath }) => (
-            <path
-              key={series.key}
-              d={linePath}
-              fill="none"
-              stroke={seriesColor(series)}
-              strokeWidth={series.key === "totalActions" ? 2.4 : 1.8}
-              strokeLinecap="round"
-              strokeLinejoin="round"
+          {/* Accessible Hit Targets (1 per day, preserving E2E keyboard & hover contracts) */}
+          {chart.bars.map((bar) => (
+            <rect
+              key={`hit-${bar.pt.date}`}
+              x={bar.slotX}
+              y={chart.padTop}
+              width={chart.slotW}
+              height={chart.plotH}
+              fill="transparent"
+              tabIndex={0}
+              role="button"
+              aria-label={`${bar.pt.date}: ${bar.val}`}
+              onMouseEnter={() => setHoveredIdx(bar.idx)}
+              onFocus={() => setHoveredIdx(bar.idx)}
+              onClick={() => setHoveredIdx(bar.idx)}
+              className="cursor-pointer outline-none"
             />
           ))}
-
-          {/* Active Crosshair Vertical Line */}
-          <line
-            x1={chart.xFor(effectiveIdx)}
-            x2={chart.xFor(effectiveIdx)}
-            y1={chart.padTop}
-            y2={chart.padTop + chart.plotH}
-            stroke={isDark ? "#475569" : "#94A3B8"}
-            strokeDasharray="3 3"
-            strokeWidth="1.2"
-          />
-
-          {/* Active Data Dots */}
-          {chart.lines.map(({ series, points }) => {
-            const pt = points[effectiveIdx];
-            if (!pt) return null;
-            return (
-              <circle
-                key={`dot-${series.key}`}
-                cx={pt.x}
-                cy={pt.y}
-                r={series.key === "totalActions" ? 4.5 : 3.5}
-                fill={isDark ? "#0F172A" : "#FFFFFF"}
-                stroke={seriesColor(series)}
-                strokeWidth="2.2"
-              />
-            );
-          })}
-
-          {/* Interactive Column Hit Targets for Hover/Click/Keyboard */}
-          {data.map((pt, idx) => {
-            const sliceW =
-              data.length > 1 ? chart.plotW / (data.length - 1) : chart.plotW;
-            const x = Math.max(chart.padLeft, chart.xFor(idx) - sliceW / 2);
-            return (
-              <rect
-                key={pt.date}
-                x={x}
-                y={chart.padTop}
-                width={sliceW}
-                height={chart.plotH}
-                fill="transparent"
-                tabIndex={0}
-                role="button"
-                aria-label={`${pt.date}: ${pt.totalActions}`}
-                onMouseEnter={() => setFocusedIndex(idx)}
-                onFocus={() => setFocusedIndex(idx)}
-                onClick={() => setFocusedIndex(idx)}
-                className="cursor-pointer outline-none"
-              />
-            );
-          })}
         </svg>
       </div>
     </div>
   );
 }
 
-export interface DonutSegment {
-  key: string;
-  label: string;
-  value: number;
-  color: string;
+// ============================================================================
+// 4. SegmentedTickBar (Taskplus-inspired `|||||||||||| 14/20` micro-tick meter)
+// ============================================================================
+
+export type TickBarTone = "white" | "blue" | "coral" | "emerald" | "rose";
+
+const TICK_TONE_CLASSES: Record<TickBarTone, string> = {
+  white: "bg-zinc-900 dark:bg-zinc-100",
+  blue: "bg-blue-600 dark:bg-blue-400",
+  coral: "bg-orange-500 dark:bg-orange-400",
+  emerald: "bg-emerald-600 dark:bg-emerald-400",
+  rose: "bg-rose-600 dark:bg-rose-400",
+};
+
+export interface SegmentedTickBarProps {
+  /** Ratio between 0 and 1. */
+  ratio: number;
+  /** Number of vertical micro-ticks (default 18). */
+  segments?: number;
+  tone?: TickBarTone;
+  /** Optional secondary color for the remaining portion (useful for Dual-Mode split). */
+  remainderToneClass?: string;
+  label?: string;
+  valueText?: string;
+  className?: string;
 }
 
-export interface DonutBreakdownChartProps {
-  segments: readonly DonutSegment[];
-  centerValue: string;
-  centerLabel: string;
-  emptyLabel?: string;
-}
-
-/**
- * Clean zero-dependency SVG donut breakdown with center KPI & accessible legend.
- */
-export function DonutBreakdownChart({
-  segments,
-  centerValue,
-  centerLabel,
-  emptyLabel = "No data",
-}: DonutBreakdownChartProps) {
-  const { resolvedTheme } = useTheme();
-  const isDark = resolvedTheme === "dark";
-  const resolveSegColor = (c: string) =>
-    isDark ? (DARK_SEGMENT_COLOR_MAP[c.toUpperCase()] ?? c) : c;
-  const total = segments.reduce((sum, s) => sum + Math.max(0, s.value), 0);
-  const radius = 50;
-  const circumference = 2 * Math.PI * radius;
-
-  const computedArcs = segments.reduce<
-    { segment: DonutSegment; dash: number; offset: number }[]
-  >((acc, seg) => {
-    const val = Math.max(0, seg.value);
-    const ratio = total > 0 ? val / total : 0;
-    const dash = ratio * circumference;
-    const prevSum = acc.reduce((s, item) => s + item.dash, 0);
-    acc.push({ segment: seg, dash, offset: -prevSum });
-    return acc;
-  }, []);
-
-  if (total === 0) {
-    return (
-      <p className="py-6 text-center text-xs text-slate-500 dark:text-slate-400">
-        {emptyLabel}
-      </p>
-    );
-  }
+export function SegmentedTickBar({
+  ratio,
+  segments = 18,
+  tone = "white",
+  remainderToneClass,
+  label,
+  valueText,
+  className,
+}: SegmentedTickBarProps) {
+  const clamped = Math.max(0, Math.min(1, ratio));
+  const filledCount =
+    clamped === 0 ? 0 : Math.max(1, Math.round(clamped * segments));
 
   return (
-    <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-center">
-      <div className="relative size-32 shrink-0">
-        <svg
-          viewBox="0 0 132 132"
-          className="size-full -rotate-90"
-          role="img"
-          aria-label={`${centerLabel}: ${centerValue}`}
-        >
-          <circle
-            cx="66"
-            cy="66"
-            r={radius}
-            fill="none"
-            stroke={isDark ? "#17223B" : "#EEF2F7"}
-            strokeWidth="15"
-          />
-          {computedArcs.map(({ segment, dash, offset }) =>
-            dash > 0 ? (
-              <circle
-                key={segment.key}
-                cx="66"
-                cy="66"
-                r={radius}
-                fill="none"
-                stroke={resolveSegColor(segment.color)}
-                strokeWidth="15"
-                strokeDasharray={`${dash} ${circumference}`}
-                strokeDashoffset={offset}
-                className="transition-[stroke-dasharray,stroke-dashoffset] duration-300 motion-reduce:transition-none"
-              />
-            ) : null,
-          )}
-        </svg>
-        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
-          <span className="text-lg leading-tight font-bold tabular-nums text-slate-900 dark:text-slate-100">
-            {centerValue}
-          </span>
-          <span className="mt-0.5 max-w-[78px] truncate text-[10px] font-medium text-slate-500 dark:text-slate-400">
-            {centerLabel}
-          </span>
-        </div>
-      </div>
-
-      <ul className="w-full min-w-0 flex-1 space-y-2">
-        {segments.map((seg) => {
-          const pct = total > 0 ? Math.round((seg.value / total) * 100) : 0;
+    <div className={cn("flex items-center gap-2.5", className)}>
+      <div
+        role="progressbar"
+        aria-label={label}
+        aria-valuenow={Math.round(clamped * 100)}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        className="flex items-center gap-[3px]"
+      >
+        {Array.from({ length: segments }).map((_, idx) => {
+          const filled = idx < filledCount;
           return (
-            <li
-              key={seg.key}
-              className="flex items-center justify-between gap-2 text-xs"
-            >
-              <span className="flex min-w-0 items-center gap-2">
-                <span
-                  aria-hidden="true"
-                  className="size-2.5 shrink-0 rounded-full"
-                  style={{ backgroundColor: resolveSegColor(seg.color) }}
-                />
-                <span className="truncate font-medium text-slate-700 dark:text-slate-300">
-                  {seg.label}
-                </span>
-              </span>
-              <span className="shrink-0 font-semibold tabular-nums text-slate-900 dark:text-slate-100">
-                {seg.value}{" "}
-                <span className="font-normal text-slate-500 dark:text-slate-400">
-                  ({pct}%)
-                </span>
-              </span>
-            </li>
+            <span
+              key={idx}
+              aria-hidden="true"
+              className={cn(
+                "h-3.5 w-[3px] rounded-full transition-colors duration-200 motion-reduce:transition-none",
+                filled
+                  ? TICK_TONE_CLASSES[tone]
+                  : (remainderToneClass ?? "bg-zinc-200 dark:bg-white/[0.1]"),
+              )}
+            />
           );
         })}
-      </ul>
+      </div>
+      {valueText && (
+        <span className="shrink-0 text-xs font-semibold tabular-nums text-zinc-800 dark:text-zinc-200">
+          {valueText}
+        </span>
+      )}
     </div>
   );
 }
 
-export interface HorizontalBarItem {
+export interface SegmentedTickItem {
   key: string;
   label: string;
   count: number;
   sublabel?: string;
-  color?: string;
 }
 
-export interface HorizontalBarBreakdownProps {
-  items: readonly HorizontalBarItem[];
+export interface SegmentedTickListProps {
+  items: readonly SegmentedTickItem[];
   total?: number;
   maxItems?: number;
   emptyLabel?: string;
-  barColorClass?: string;
+  tone?: TickBarTone;
+  segments?: number;
 }
 
-/**
- * Clean animated-width horizontal bar breakdown list with counts and % share.
- */
-export function HorizontalBarBreakdown({
+export function SegmentedTickList({
   items,
   total,
   maxItems,
   emptyLabel = "No data yet.",
-  barColorClass = "bg-[#17468C] dark:bg-[#3B82F6]",
-}: HorizontalBarBreakdownProps) {
+  tone = "blue",
+  segments = 16,
+}: SegmentedTickListProps) {
   const visible =
     typeof maxItems === "number" ? items.slice(0, maxItems) : items;
 
   if (visible.length === 0) {
     return (
-      <p className="py-6 text-center text-xs text-slate-500 dark:text-slate-400">
+      <p className="py-6 text-center text-xs text-zinc-500 dark:text-zinc-400">
         {emptyLabel}
       </p>
     );
@@ -606,41 +938,164 @@ export function HorizontalBarBreakdown({
   return (
     <ul className="space-y-2.5">
       {visible.map((item) => {
-        const widthPct = Math.max(4, Math.round((item.count / maxCount) * 100));
         const sharePct = Math.round((item.count / denominator) * 100);
         return (
-          <li key={item.key} className="space-y-1">
-            <div className="flex items-center justify-between gap-2 text-xs">
-              <span className="min-w-0 truncate font-medium text-slate-700 dark:text-slate-300">
-                {item.label}
-                {item.sublabel && (
-                  <span className="ml-1.5 text-[11px] font-normal text-slate-400 dark:text-slate-500">
-                    {item.sublabel}
-                  </span>
-                )}
-              </span>
-              <span className="shrink-0 font-semibold tabular-nums text-slate-900 dark:text-slate-100">
+          <li
+            key={item.key}
+            className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-3"
+          >
+            <span className="min-w-0 flex-1 truncate text-xs font-medium text-zinc-700 dark:text-zinc-300">
+              {item.label}
+              {item.sublabel && (
+                <span className="ml-1.5 text-[11px] font-normal text-zinc-400 dark:text-zinc-500">
+                  {item.sublabel}
+                </span>
+              )}
+            </span>
+
+            <div className="flex shrink-0 items-center justify-between gap-2.5 sm:justify-end">
+              <SegmentedTickBar
+                ratio={item.count / maxCount}
+                segments={segments}
+                tone={tone}
+                label={item.label}
+              />
+              <span className="min-w-[54px] text-right text-xs font-semibold tabular-nums text-zinc-950 dark:text-[#FAFAFA]">
                 {item.count}{" "}
-                <span className="font-normal text-slate-500 dark:text-slate-400">
+                <span className="font-normal text-zinc-500 dark:text-zinc-400">
                   ({sharePct}%)
                 </span>
               </span>
-            </div>
-            <div className="h-2 w-full overflow-hidden rounded-full bg-[#EEF2F7] dark:bg-[#17223B]">
-              <div
-                className={cn(
-                  "h-full rounded-full transition-[width] duration-300 motion-reduce:transition-none",
-                  !item.color && barColorClass,
-                )}
-                style={{
-                  width: `${widthPct}%`,
-                  ...(item.color ? { backgroundColor: item.color } : {}),
-                }}
-              />
             </div>
           </li>
         );
       })}
     </ul>
+  );
+}
+
+// ============================================================================
+// 5. MinimalDonutChart (Thin 8px stroke ring, monochrome track, dot legend)
+// ============================================================================
+
+export interface DonutSegment {
+  key: string;
+  label: string;
+  value: number;
+  color: string;
+}
+
+export interface MinimalDonutChartProps {
+  segments: readonly DonutSegment[];
+  centerValue: string;
+  centerLabel: string;
+  emptyLabel?: string;
+}
+
+export function MinimalDonutChart({
+  segments,
+  centerValue,
+  centerLabel,
+  emptyLabel = "No data",
+}: MinimalDonutChartProps) {
+  const { resolvedTheme } = useTheme();
+  const isDark = resolvedTheme === "dark";
+  const total = segments.reduce((sum, s) => sum + Math.max(0, s.value), 0);
+  const radius = 48;
+  const circumference = 2 * Math.PI * radius;
+
+  const computedArcs = segments.reduce<
+    { segment: DonutSegment; dash: number; offset: number }[]
+  >((acc, seg) => {
+    const val = Math.max(0, seg.value);
+    const ratio = total > 0 ? val / total : 0;
+    const dash = ratio * circumference;
+    const prevSum = acc.reduce((s, item) => s + item.dash, 0);
+    acc.push({ segment: seg, dash, offset: -prevSum });
+    return acc;
+  }, []);
+
+  if (total === 0) {
+    return (
+      <p className="py-6 text-center text-xs text-zinc-500 dark:text-zinc-400">
+        {emptyLabel}
+      </p>
+    );
+  }
+
+  return (
+    <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-center">
+      <div className="relative size-28 shrink-0">
+        <svg
+          viewBox="0 0 120 120"
+          className="size-full -rotate-90"
+          role="img"
+          aria-label={`${centerLabel}: ${centerValue}`}
+        >
+          <circle
+            cx="60"
+            cy="60"
+            r={radius}
+            fill="none"
+            stroke={isDark ? "rgba(255,255,255,0.06)" : "#ECECEF"}
+            strokeWidth="8"
+          />
+          {computedArcs.map(({ segment, dash, offset }) =>
+            dash > 0 ? (
+              <circle
+                key={segment.key}
+                cx="60"
+                cy="60"
+                r={radius}
+                fill="none"
+                stroke={segment.color}
+                strokeWidth="8"
+                strokeLinecap="round"
+                strokeDasharray={`${Math.max(0, dash - 3)} ${circumference}`}
+                strokeDashoffset={offset}
+                className="transition-[stroke-dasharray,stroke-dashoffset] duration-300 motion-reduce:transition-none"
+              />
+            ) : null,
+          )}
+        </svg>
+        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
+          <span className="text-base leading-tight font-bold tabular-nums text-zinc-950 dark:text-[#FAFAFA]">
+            {centerValue}
+          </span>
+          <span className="mt-0.5 max-w-[72px] truncate text-[10px] font-medium text-zinc-500 dark:text-zinc-400">
+            {centerLabel}
+          </span>
+        </div>
+      </div>
+
+      <ul className="w-full min-w-0 flex-1 space-y-2">
+        {segments.map((seg) => {
+          const pct = total > 0 ? Math.round((seg.value / total) * 100) : 0;
+          return (
+            <li
+              key={seg.key}
+              className="flex items-center justify-between gap-2 text-xs"
+            >
+              <span className="flex min-w-0 items-center gap-2">
+                <span
+                  aria-hidden="true"
+                  className="size-2 shrink-0 rounded-full"
+                  style={{ backgroundColor: seg.color }}
+                />
+                <span className="truncate font-medium text-zinc-700 dark:text-zinc-300">
+                  {seg.label}
+                </span>
+              </span>
+              <span className="shrink-0 font-semibold tabular-nums text-zinc-950 dark:text-[#FAFAFA]">
+                {seg.value}{" "}
+                <span className="font-normal text-zinc-500 dark:text-zinc-400">
+                  ({pct}%)
+                </span>
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }
