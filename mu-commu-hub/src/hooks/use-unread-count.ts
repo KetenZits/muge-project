@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { useChatRealtime } from "@/hooks/use-chat-realtime";
 import { chatService } from "@/services";
 import { useAuthStore } from "@/stores/auth-store";
 import { useUiStore } from "@/stores/ui-store";
@@ -23,8 +24,19 @@ export function useUnreadCount(): UseUnreadCountResult {
 
   const [unreadCount, setUnreadCount] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
+  const [realtimeTick, setRealtimeTick] = useState(0);
 
   const currentUserId = currentUser?.id ?? null;
+
+  const handleRealtimeEvent = useCallback(() => {
+    setRealtimeTick((n) => n + 1);
+  }, []);
+
+  useChatRealtime({
+    enabled: authInitialized && Boolean(currentUserId),
+    bumpRevision: false,
+    onEvent: handleRealtimeEvent,
+  });
 
   useEffect(() => {
     if (!authInitialized || !currentUserId) return;
@@ -73,7 +85,7 @@ export function useUnreadCount(): UseUnreadCountResult {
     return () => {
       cancelled = true;
     };
-  }, [authInitialized, currentUserId, dataRevision]);
+  }, [authInitialized, currentUserId, dataRevision, realtimeTick]);
 
   return { unreadCount, isLoading };
 }

@@ -1,0 +1,486 @@
+import { getSupabaseBrowserClient } from "@/lib/supabase/browser";
+import {
+  mapConversationToInsertRow,
+  mapEventRowToDomain,
+  mapEventRsvpRowToDomain,
+  mapEventRsvpToInsertRow,
+  mapEventToInsertRow,
+  type ConversationRow,
+  type EventRow,
+  type EventRsvpRow,
+} from "@/lib/supabase/mappers";
+import { createEventSchema, toggleRsvpSchema } from "@/lib/validation";
+import type {
+  CreateEventInput,
+  EventListFilters,
+  EventParticipantsFilters,
+  IEventService,
+} from "@/services/contracts";
+import {
+  fail,
+  matchesAnyText,
+  matchesText,
+  ok,
+  paginate,
+  zodFail,
+} from "@/services/local/helpers";
+import type {
+  ApiResponse,
+  CampusEvent,
+  EntityId,
+  EventParticipation,
+  EventParticipationStatus,
+  PaginatedResult,
+} from "@/types";
+import {
+  handleSupabaseError,
+  recordSupabaseUserAudit,
+  requireAuthenticatedUserId,
+} from "./helpers";
+
+export class SupabaseEventService implements IEventService {
+  async listEvents(
+    filters?: EventListFilters,
+  ): Promise<ApiResponse<PaginatedResult<CampusEvent>>> {
+    try {
+      const supabase = getSupabaseBrowserClient();
+      let queryBuilder = supabase.from("events").select("*");
+
+      if (filters?.mode) {
+        queryBuilder = queryBuilder.eq("mode", filters.mode);
+      }
+      if (filters?.category) {
+        queryBuilder = queryBuilder.eq("category", filters.category);
+      }
+      if (filters?.communityId) {
+        queryBuilder = queryBuilder.eq("community_id", filters.communityId);
+      }
+      if (filters?.hostId) {
+        queryBuilder = queryBuilder.eq("host_id", filters.hostId);
+      }
+      if (filters?.status) {
+        queryBuilder = queryBuilder.eq("status", filters.status);
+      }
+
+      const { data, error } = await queryBuilder.returns<EventRow[]>();
+      if (error) {
+        return handleSupabaseError(error, "Could not load campus events.");
+      }
+
+      const all = (data ?? []).map(mapEventRowToDomain);
+      const startFromMs = filters?.startFrom
+        ? Date.parse(filters.startFrom)
+        : null;
+      const startToMs = filters?.startTo ? Date.parse(filters.startTo) : null;
+      const search = filters?.search?.trim() ?? "";
+      const facultyScope = filters?.facultyScope?.trim() ?? "";
+
+      const filtered = all.filter((event) => {
+        if (
+          startFromMs !== null &&
+          !Number.isNaN(startFromMs) &&
+          Date.parse(event.endAt) < startFromMs
+        ) {
+          return false;
+        }
+        if (
+          startToMs !== null &&
+          !Number.isNaN(startToMs) &&
+          Date.parse(event.startAt) > startToMs
+        ) {
+          return false;
+        }
+        if (
+          facultyScope &&
+          facultyScope.toLocaleLowerCase() !== "all" &&
+          event.facultyScope.toLocaleLowerCase() !== "all" &&
+          !matchesText(event.facultyScope, facultyScope)
+        ) {
+          return false;
+        }
+        if (
+          search &&
+          !matchesAnyText(
+            [
+              event.title,
+              event.description,
+              event.location,
+              event.category,
+              event.facultyScope,
+            ],
+            search,
+          )
+        ) {
+          return false;
+        }
+        return true;
+      });
+
+      const sortBy = filters?.sortBy ?? "startAt_asc";
+      const sorted = [...filtered].sort((a, b) => {
+        if (sortBy === "startAt_desc") {
+          return Date.parse(b.startAt) - Date.parse(a.startAt);
+        }
+        if (sortBy === "popular") {
+          return (
+            b.currentParticipantsCount - a.currentParticipantsCount ||
+            Date.parse(a.startAt) - Date.parse(b.startAt)
+          );
+        }
+        if (sortBy === "newest") {
+          return Date.parse(b.createdAt) - Date.parse(a.createdAt);
+        }
+        return Date.parse(a.startAt) - Date.parse(b.startAt);
+      });
+
+      return ok(paginate(sorted, filters));
+    } catch (error) {
+      return handleSupabaseError(error, "Could not load campus events.");
+    }
+  }
+
+  async getEventById(
+    eventId: EntityId,
+  ): Promise<ApiResponse<CampusEvent | null>> {
+    try {
+      const supabase = getSupabaseBrowserClient();
+      const { data, error } = await supabase
+        .from("events")
+        .select("*")
+        .eq("id", eventId)
+        .maybeSingle<EventRow>();
+
+      if (error) {
+        return handleSupabaseError(error, "Could not load event details.");
+      }
+      return ok(data ? mapEventRowToDomain(data) : null);
+    } catch (error) {
+      return handleSupabaseError(error, "Could not load event details.");
+    }
+  }
+
+  async createEvent(
+    input: CreateEventInput,
+  ): Promise<ApiResponse<CampusEvent>> {
+    try {
+      const auth = await requireAuthenticatedUserId();
+      if (!auth.ok) return auth.response;
+
+      const parsed = createEventSchema.safeParse(input);
+      if (!parsed.success) {
+        return zodFail(parsed.error);
+      }
+
+      const supabase = getSupabaseBrowserClient();
+
+      // 1. Provision linked event_group conversation first so events.group_conversation_id links cleanly
+      let groupConversationId: string | undefined;
+      const { data: createdConv } = await supabase
+        .from("conversations")
+        .insert(
+          mapConversationToInsertRow({
+            type: "event_group",
+            title: parsed.data.title,
+            participantIds: [auth.userId],
+          }),
+        )
+        .select("*")
+        .single<ConversationRow>();
+
+      if (createdConv?.id) {
+        groupConversationId = createdConv.id;
+      }
+
+      // 2. Insert campus event row
+      const { data: createdRow, error: createError } = await supabase
+        .from("events")
+        .insert(
+          mapEventToInsertRow({
+            title: parsed.data.title,
+            description: parsed.data.description,
+            mode: parsed.data.mode,
+            category: parsed.data.category,
+            location: parsed.data.location,
+            facultyScope: parsed.data.facultyScope,
+            startAt: parsed.data.startAt,
+            endAt: parsed.data.endAt,
+            maxParticipants: parsed.data.maxParticipants ?? null,
+            coverImageUrl: parsed.data.coverImageUrl ?? null,
+            hostId: auth.userId,
+            communityId: parsed.data.communityId,
+            groupConversationId,
+          }),
+        )
+        .select("*")
+        .single<EventRow>();
+
+      if (createError) {
+        return handleSupabaseError(
+          createError,
+          "Could not create this campus event.",
+        );
+      }
+
+      // 3. Back-link conversation reference_id to the new event ID
+      if (groupConversationId) {
+        await supabase
+          .from("conversations")
+          .update({ reference_id: createdRow.id })
+          .eq("id", groupConversationId);
+      }
+
+      // 4. Enroll host as 'going' via atomic RPC (trigger updates current_participants_count to 1)
+      await supabase.rpc("rpc_rsvp_event", { p_event_id: createdRow.id });
+
+      const { data: refreshed } = await supabase
+        .from("events")
+        .select("*")
+        .eq("id", createdRow.id)
+        .maybeSingle<EventRow>();
+
+      const event = mapEventRowToDomain(refreshed ?? {
+        ...createdRow,
+        current_participants_count: Math.max(
+          1,
+          createdRow.current_participants_count,
+        ),
+      });
+
+      recordSupabaseUserAudit({
+        category: "event",
+        action: "event.create",
+        severity: "info",
+        actorId: auth.userId,
+        targetType: "event",
+        targetId: event.id,
+        targetLabel: event.title,
+        metadata: {
+          mode: event.mode,
+          category: event.category,
+          maxParticipants: event.maxParticipants,
+        },
+      });
+
+      return ok(event);
+    } catch (error) {
+      return handleSupabaseError(error, "Could not create this campus event.");
+    }
+  }
+
+  async toggleRsvp(
+    eventId: EntityId,
+    status: EventParticipationStatus,
+  ): Promise<ApiResponse<EventParticipation>> {
+    try {
+      const auth = await requireAuthenticatedUserId();
+      if (!auth.ok) return auth.response;
+
+      const parsed = toggleRsvpSchema.safeParse({ eventId, status });
+      if (!parsed.success) {
+        return zodFail(parsed.error);
+      }
+
+      const supabase = getSupabaseBrowserClient();
+
+      if (status === "going") {
+        const { data, error } = await supabase
+          .rpc("rpc_rsvp_event", { p_event_id: eventId })
+          .single<EventRsvpRow>();
+
+        if (error) {
+          const mappedErr = handleSupabaseError<EventParticipation>(
+            error,
+            "Could not join this event.",
+          );
+          if (
+            !mappedErr.success &&
+            (mappedErr.error.code === "EVENT_FULL" ||
+              mappedErr.error.code === "EVENT_CLOSED")
+          ) {
+            recordSupabaseUserAudit({
+              category: "event",
+              action: "event.rsvp.rejected",
+              severity: "warn",
+              actorId: auth.userId,
+              targetType: "event",
+              targetId: eventId,
+              targetLabel: eventId,
+              metadata: {
+                errorCode: mappedErr.error.code,
+                requestedStatus: status,
+              },
+            });
+          }
+          return mappedErr;
+        }
+
+        const participation = mapEventRsvpRowToDomain(data);
+        recordSupabaseUserAudit({
+          category: "event",
+          action: "event.rsvp.join",
+          severity: "info",
+          actorId: auth.userId,
+          targetType: "event",
+          targetId: eventId,
+          targetLabel: eventId,
+          metadata: { status: "going" },
+        });
+        return ok(participation);
+      }
+
+      if (status === "cancelled") {
+        const { data, error } = await supabase
+          .rpc("rpc_cancel_rsvp", { p_event_id: eventId })
+          .single<EventRsvpRow>();
+
+        if (error) {
+          return handleSupabaseError(error, "Could not cancel your RSVP.");
+        }
+
+        const participation = mapEventRsvpRowToDomain(data);
+        recordSupabaseUserAudit({
+          category: "event",
+          action: "event.rsvp.cancel",
+          severity: "info",
+          actorId: auth.userId,
+          targetType: "event",
+          targetId: eventId,
+          targetLabel: eventId,
+          metadata: { status: "cancelled" },
+        });
+        return ok(participation);
+      }
+
+      // `interested` status: verify event is not closed, then upsert cleanly
+      const { data: eventRow, error: eventError } = await supabase
+        .from("events")
+        .select("id, title, status")
+        .eq("id", eventId)
+        .maybeSingle<{ id: string; title: string; status: string }>();
+
+      if (eventError) {
+        return handleSupabaseError(eventError, "Could not update your RSVP.");
+      }
+      if (!eventRow) {
+        return fail("NOT_FOUND", "Event not found.");
+      }
+      if (eventRow.status === "ended" || eventRow.status === "cancelled") {
+        return fail(
+          "EVENT_CLOSED",
+          "You can no longer join an ended or cancelled event.",
+        );
+      }
+
+      const { data: upserted, error: upsertError } = await supabase
+        .from("event_rsvps")
+        .upsert(
+          mapEventRsvpToInsertRow({
+            eventId,
+            userId: auth.userId,
+            status: "interested",
+          }),
+          { onConflict: "event_id,user_id" },
+        )
+        .select("*")
+        .single<EventRsvpRow>();
+
+      if (upsertError) {
+        return handleSupabaseError(upsertError, "Could not update your RSVP.");
+      }
+
+      const participation = mapEventRsvpRowToDomain(upserted);
+      recordSupabaseUserAudit({
+        category: "event",
+        action: "event.rsvp.join",
+        severity: "info",
+        actorId: auth.userId,
+        targetType: "event",
+        targetId: eventId,
+        targetLabel: eventRow.title,
+        metadata: { status: "interested" },
+      });
+      return ok(participation);
+    } catch (error) {
+      return handleSupabaseError(error, "Could not update your RSVP.");
+    }
+  }
+
+  async getParticipants(
+    eventId: EntityId,
+    filters?: EventParticipantsFilters,
+  ): Promise<ApiResponse<PaginatedResult<EventParticipation>>> {
+    try {
+      const supabase = getSupabaseBrowserClient();
+      let queryBuilder = supabase
+        .from("event_rsvps")
+        .select("*")
+        .eq("event_id", eventId)
+        .order("joined_at", { ascending: true });
+
+      if (filters?.status) {
+        queryBuilder = queryBuilder.eq("status", filters.status);
+      }
+
+      const { data, error } = await queryBuilder.returns<EventRsvpRow[]>();
+      if (error) {
+        return handleSupabaseError(error, "Could not load event participants.");
+      }
+
+      const items = (data ?? []).map(mapEventRsvpRowToDomain);
+      return ok(paginate(items, filters));
+    } catch (error) {
+      return handleSupabaseError(error, "Could not load event participants.");
+    }
+  }
+
+  async listUserEvents(
+    userId: EntityId,
+    status?: EventParticipationStatus,
+  ): Promise<ApiResponse<CampusEvent[]>> {
+    try {
+      const supabase = getSupabaseBrowserClient();
+      let rsvpQuery = supabase
+        .from("event_rsvps")
+        .select("event_id, status")
+        .eq("user_id", userId);
+
+      if (status) {
+        rsvpQuery = rsvpQuery.eq("status", status);
+      } else {
+        rsvpQuery = rsvpQuery.neq("status", "cancelled");
+      }
+
+      const { data: rsvps, error: rsvpError } = await rsvpQuery.returns<
+        { event_id: string; status: string }[]
+      >();
+
+      if (rsvpError) {
+        return handleSupabaseError(
+          rsvpError,
+          "Could not load user's joined events.",
+        );
+      }
+
+      const eventIds = [...new Set((rsvps ?? []).map((r) => r.event_id))];
+      if (eventIds.length === 0) return ok([]);
+
+      const { data: eventRows, error: eventError } = await supabase
+        .from("events")
+        .select("*")
+        .in("id", eventIds)
+        .order("start_at", { ascending: true })
+        .returns<EventRow[]>();
+
+      if (eventError) {
+        return handleSupabaseError(
+          eventError,
+          "Could not load user's joined events.",
+        );
+      }
+
+      return ok((eventRows ?? []).map(mapEventRowToDomain));
+    } catch (error) {
+      return handleSupabaseError(error, "Could not load user's joined events.");
+    }
+  }
+}

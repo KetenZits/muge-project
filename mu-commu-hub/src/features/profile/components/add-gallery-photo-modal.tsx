@@ -14,10 +14,10 @@ import {
 import { useMediaUrl } from "@/hooks/use-media-url";
 import { useTranslation } from "@/hooks/use-translation";
 import {
-  deleteImageBlob,
-  isBlobDbUri,
-  saveImageBlob,
-} from "@/lib/db/media-store";
+  deleteImage,
+  isManagedMediaUri,
+  uploadImage,
+} from "@/lib/media/media-adapter";
 import { addGalleryItemSchema } from "@/lib/validation";
 import { userService } from "@/services";
 import { useUiStore } from "@/stores/ui-store";
@@ -73,10 +73,10 @@ function AddGalleryPhotoForm({
     setError(null);
     try {
       const previous = imageUri;
-      const nextUri = await saveImageBlob(file);
+      const nextUri = await uploadImage(file, "gallery");
       setImageUri(nextUri);
-      if (isBlobDbUri(previous)) {
-        void deleteImageBlob(previous);
+      if (previous && isManagedMediaUri(previous)) {
+        void deleteImage(previous);
       }
     } catch (err) {
       toast.error(
@@ -88,8 +88,8 @@ function AddGalleryPhotoForm({
   };
 
   const handleCancel = () => {
-    if (isBlobDbUri(imageUri)) {
-      void deleteImageBlob(imageUri);
+    if (imageUri && isManagedMediaUri(imageUri)) {
+      void deleteImage(imageUri);
     }
     onClose();
   };

@@ -23,7 +23,11 @@ import {
 } from "@/components/ui/dialog";
 import { useMediaUrl } from "@/hooks/use-media-url";
 import { useTranslation } from "@/hooks/use-translation";
-import { deleteImageBlob, isBlobDbUri, saveImageBlob } from "@/lib/db/media-store";
+import {
+  deleteImage,
+  isManagedMediaUri,
+  uploadImage,
+} from "@/lib/media/media-adapter";
 import { cn } from "@/lib/utils";
 import {
   createEventSchema,
@@ -205,10 +209,10 @@ export function CreateEventModal() {
     setUploadingImage(true);
     try {
       const previous = getValues("coverImageUrl");
-      const blobUri = await saveImageBlob(file);
-      setValue("coverImageUrl", blobUri, { shouldValidate: true });
-      if (isBlobDbUri(previous)) {
-        void deleteImageBlob(previous);
+      const uploadedUri = await uploadImage(file, "event-covers");
+      setValue("coverImageUrl", uploadedUri, { shouldValidate: true });
+      if (isManagedMediaUri(previous) && previous) {
+        void deleteImage(previous);
       }
     } catch (err) {
       toast.error(
@@ -222,16 +226,16 @@ export function CreateEventModal() {
   const handleRemoveImage = () => {
     const previous = getValues("coverImageUrl");
     setValue("coverImageUrl", null, { shouldValidate: true });
-    if (isBlobDbUri(previous)) {
-      void deleteImageBlob(previous);
+    if (isManagedMediaUri(previous) && previous) {
+      void deleteImage(previous);
     }
   };
 
   const handleDialogClose = (open: boolean) => {
     if (!open) {
-      const unsavedBlob = getValues("coverImageUrl");
-      if (isBlobDbUri(unsavedBlob)) {
-        void deleteImageBlob(unsavedBlob);
+      const unsavedMedia = getValues("coverImageUrl");
+      if (isManagedMediaUri(unsavedMedia) && unsavedMedia) {
+        void deleteImage(unsavedMedia);
       }
       closeCreateModal();
     }

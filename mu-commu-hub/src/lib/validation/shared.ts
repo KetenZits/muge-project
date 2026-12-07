@@ -128,6 +128,14 @@ export const safeImageUrlSchema = z
     if (/^blob-db:\/\/[a-zA-Z0-9_-]+$/.test(value)) {
       return true;
     }
+    if (
+      /^storage:\/\/(?:avatars|gallery|event-covers|chat-media)\/[a-zA-Z0-9/_.-]+$/.test(
+        value,
+      ) &&
+      !value.includes("..")
+    ) {
+      return true;
+    }
     try {
       const parsed = new URL(value);
       return (

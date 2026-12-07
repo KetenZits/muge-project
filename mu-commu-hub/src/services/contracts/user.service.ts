@@ -35,6 +35,7 @@ export interface UpdateProfileInput {
   openTo?: OpenToOption[];
   socialLinks?: SocialLinks;
   preferredLocale?: Locale;
+  onboarded?: boolean;
 }
 
 /** Payload for adding a photo to a student's visual profile gallery. */

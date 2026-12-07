@@ -13,10 +13,10 @@ import { toast } from "sonner";
 import { useMediaUrl } from "@/hooks/use-media-url";
 import { useTranslation } from "@/hooks/use-translation";
 import {
-  deleteImageBlob,
-  isBlobDbUri,
-  saveImageBlob,
-} from "@/lib/db/media-store";
+  deleteImage,
+  isManagedMediaUri,
+  uploadImage,
+} from "@/lib/media/media-adapter";
 import { sendMessageSchema } from "@/lib/validation";
 import { chatService } from "@/services";
 import type { EntityId, Message } from "@/types";
@@ -94,10 +94,10 @@ export function MessageComposer({
     setUploading(true);
     try {
       const previous = attachedImageUri;
-      const uri = await saveImageBlob(file);
+      const uri = await uploadImage(file, "chat-media");
       setAttachedImageUri(uri);
-      if (previous && isBlobDbUri(previous)) {
-        void deleteImageBlob(previous);
+      if (previous && isManagedMediaUri(previous)) {
+        void deleteImage(previous);
       }
     } catch (err) {
       toast.error(
@@ -109,8 +109,8 @@ export function MessageComposer({
   };
 
   const handleRemoveAttachment = () => {
-    if (attachedImageUri && isBlobDbUri(attachedImageUri)) {
-      void deleteImageBlob(attachedImageUri);
+    if (attachedImageUri && isManagedMediaUri(attachedImageUri)) {
+      void deleteImage(attachedImageUri);
     }
     setAttachedImageUri(null);
   };

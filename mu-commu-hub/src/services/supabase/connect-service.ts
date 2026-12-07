@@ -1,0 +1,524 @@
+import { getSupabaseBrowserClient } from "@/lib/supabase/browser";
+import {
+  mapConnectListingRowToDomain,
+  mapConnectListingToInsertRow,
+  mapConnectRequestRowToDomain,
+  mapConnectRequestToInsertRow,
+  type ConnectListingRow,
+  type ConnectRequestRow,
+} from "@/lib/supabase/mappers";
+import {
+  createConnectListingSchema,
+  createConnectRequestSchema,
+} from "@/lib/validation";
+import type {
+  ConnectListingFilters,
+  CreateConnectListingInput,
+  IConnectService,
+  MyListingsFilters,
+  MyRequestsFilters,
+  RequestToJoinInput,
+} from "@/services/contracts";
+import {
+  fail,
+  matchesAnyText,
+  matchesText,
+  ok,
+  paginate,
+  zodFail,
+} from "@/services/local/helpers";
+import type {
+  ApiResponse,
+  ConnectListing,
+  ConnectRequest,
+  EntityId,
+  PaginatedResult,
+} from "@/types";
+import {
+  handleSupabaseError,
+  recordSupabaseUserAudit,
+  requireAuthenticatedUserId,
+} from "./helpers";
+
+export class SupabaseConnectService implements IConnectService {
+  async listListings(
+    filters?: ConnectListingFilters,
+  ): Promise<ApiResponse<PaginatedResult<ConnectListing>>> {
+    try {
+      const supabase = getSupabaseBrowserClient();
+      let queryBuilder = supabase.from("connect_listings").select("*");
+
+      if (filters?.mode) {
+        queryBuilder = queryBuilder.eq("mode", filters.mode);
+      }
+      if (filters?.category) {
+        queryBuilder = queryBuilder.eq("category", filters.category);
+      }
+      if (filters?.workMode) {
+        queryBuilder = queryBuilder.eq("work_mode", filters.workMode);
+      }
+      if (filters?.status) {
+        queryBuilder = queryBuilder.eq("status", filters.status);
+      }
+      if (filters?.authorId) {
+        queryBuilder = queryBuilder.eq("author_id", filters.authorId);
+      }
+
+      const { data, error } = await queryBuilder.returns<ConnectListingRow[]>();
+      if (error) {
+        return handleSupabaseError(error, "Could not load Connect listings.");
+      }
+
+      const allListings = (data ?? []).map(mapConnectListingRowToDomain);
+      const faculty = filters?.faculty?.trim() ?? "";
+
+      const userFacultyById = new Map<string, string>();
+      if (
+        faculty &&
+        faculty.toLocaleLowerCase() !== "all" &&
+        allListings.length > 0
+      ) {
+        const authorIds = [...new Set(allListings.map((l) => l.authorId))];
+        const { data: profiles } = await supabase
+          .from("profiles")
+          .select("id, faculty")
+          .in("id", authorIds)
+          .returns<{ id: string; faculty: string }[]>();
+
+        for (const row of profiles ?? []) {
+          userFacultyById.set(row.id, row.faculty);
+        }
+      }
+
+      const search = filters?.search?.trim() ?? "";
+      const skill = filters?.skill?.trim() ?? "";
+
+      const filtered = allListings.filter((listing) => {
+        if (faculty && faculty.toLocaleLowerCase() !== "all") {
+          const reqFaculty = listing.facultyRequirement;
+          const authorFaculty = userFacultyById.get(listing.authorId);
+          const matchesReq = reqFaculty
+            ? matchesText(reqFaculty, faculty)
+            : false;
+          const matchesAuthor = authorFaculty
+            ? matchesText(authorFaculty, faculty)
+            : false;
+          if (!matchesReq && !matchesAuthor) {
+            return false;
+          }
+        }
+        if (
+          skill &&
+          !matchesAnyText(
+            [...listing.skillsNeeded, ...(listing.rolesNeeded ?? [])],
+            skill,
+          )
+        ) {
+          return false;
+        }
+        if (
+          search &&
+          !matchesAnyText(
+            [
+              listing.title,
+              listing.description,
+              listing.category,
+              listing.location,
+              listing.facultyRequirement,
+              ...listing.skillsNeeded,
+              ...(listing.rolesNeeded ?? []),
+            ],
+            search,
+          )
+        ) {
+          return false;
+        }
+        return true;
+      });
+
+      const sortBy = filters?.sortBy ?? "newest";
+      const sorted = [...filtered].sort((a, b) => {
+        if (sortBy === "deadline_soon") {
+          const aTime = a.deadlineAt
+            ? Date.parse(a.deadlineAt)
+            : Number.MAX_SAFE_INTEGER;
+          const bTime = b.deadlineAt
+            ? Date.parse(b.deadlineAt)
+            : Number.MAX_SAFE_INTEGER;
+          return aTime - bTime;
+        }
+        if (sortBy === "slots_remaining") {
+          const aRem = Math.max(0, a.maxSlots - a.filledSlots);
+          const bRem = Math.max(0, b.maxSlots - b.filledSlots);
+          return bRem - aRem || Date.parse(b.createdAt) - Date.parse(a.createdAt);
+        }
+        return Date.parse(b.createdAt) - Date.parse(a.createdAt);
+      });
+
+      return ok(paginate(sorted, filters));
+    } catch (error) {
+      return handleSupabaseError(error, "Could not load Connect listings.");
+    }
+  }
+
+  async getListingById(
+    listingId: EntityId,
+  ): Promise<ApiResponse<ConnectListing | null>> {
+    try {
+      const supabase = getSupabaseBrowserClient();
+      const { data, error } = await supabase
+        .from("connect_listings")
+        .select("*")
+        .eq("id", listingId)
+        .maybeSingle<ConnectListingRow>();
+
+      if (error) {
+        return handleSupabaseError(error, "Could not load listing details.");
+      }
+      return ok(data ? mapConnectListingRowToDomain(data) : null);
+    } catch (error) {
+      return handleSupabaseError(error, "Could not load listing details.");
+    }
+  }
+
+  async createListing(
+    input: CreateConnectListingInput,
+  ): Promise<ApiResponse<ConnectListing>> {
+    try {
+      const auth = await requireAuthenticatedUserId();
+      if (!auth.ok) return auth.response;
+
+      const parsed = createConnectListingSchema.safeParse(input);
+      if (!parsed.success) {
+        return zodFail(parsed.error);
+      }
+
+      const supabase = getSupabaseBrowserClient();
+      const { data, error } = await supabase
+        .from("connect_listings")
+        .insert(
+          mapConnectListingToInsertRow({
+            authorId: auth.userId,
+            mode: parsed.data.mode,
+            category: parsed.data.category,
+            title: parsed.data.title,
+            description: parsed.data.description,
+            workMode: parsed.data.workMode,
+            location: parsed.data.location,
+            maxSlots: parsed.data.maxSlots,
+            filledSlots: 1,
+            rolesNeeded: parsed.data.rolesNeeded,
+            skillsNeeded: parsed.data.skillsNeeded,
+            facultyRequirement: parsed.data.facultyRequirement,
+            deadlineAt: parsed.data.deadlineAt,
+            status: parsed.data.maxSlots <= 1 ? "full" : "open",
+          }),
+        )
+        .select("*")
+        .single<ConnectListingRow>();
+
+      if (error) {
+        return handleSupabaseError(error, "Could not create Connect listing.");
+      }
+
+      const listing = mapConnectListingRowToDomain(data);
+      recordSupabaseUserAudit({
+        category: "connect",
+        action: "connect.listing.create",
+        severity: "info",
+        actorId: auth.userId,
+        targetType: "connect_listing",
+        targetId: listing.id,
+        targetLabel: listing.title,
+        metadata: {
+          mode: listing.mode,
+          category: listing.category,
+          maxSlots: listing.maxSlots,
+        },
+      });
+
+      return ok(listing);
+    } catch (error) {
+      return handleSupabaseError(error, "Could not create Connect listing.");
+    }
+  }
+
+  async requestToJoin(
+    input: RequestToJoinInput,
+  ): Promise<ApiResponse<ConnectRequest>> {
+    try {
+      const auth = await requireAuthenticatedUserId();
+      if (!auth.ok) return auth.response;
+
+      const parsed = createConnectRequestSchema.safeParse(input);
+      if (!parsed.success) {
+        return zodFail(parsed.error);
+      }
+
+      const supabase = getSupabaseBrowserClient();
+      const { data: listing, error: listingError } = await supabase
+        .from("connect_listings")
+        .select("id, author_id, title, status, max_slots, filled_slots")
+        .eq("id", parsed.data.listingId)
+        .maybeSingle<{
+          id: string;
+          author_id: string;
+          title: string;
+          status: string;
+          max_slots: number;
+          filled_slots: number;
+        }>();
+
+      if (listingError) {
+        return handleSupabaseError(
+          listingError,
+          "Could not submit join request.",
+        );
+      }
+      if (!listing) {
+        return fail("NOT_FOUND", "Listing not found.");
+      }
+      if (listing.author_id === auth.userId) {
+        return fail(
+          "OWN_LISTING",
+          "You cannot send a join request to your own listing.",
+        );
+      }
+      if (
+        listing.status !== "open" ||
+        listing.filled_slots >= listing.max_slots
+      ) {
+        return fail(
+          "LISTING_UNAVAILABLE",
+          "This listing is currently full or closed.",
+        );
+      }
+
+      const { data: existing, error: existingError } = await supabase
+        .from("connect_requests")
+        .select("*")
+        .eq("listing_id", parsed.data.listingId)
+        .eq("requester_id", auth.userId)
+        .maybeSingle<ConnectRequestRow>();
+
+      if (existingError) {
+        return handleSupabaseError(
+          existingError,
+          "Could not submit join request.",
+        );
+      }
+
+      if (
+        existing &&
+        (existing.status === "pending" || existing.status === "accepted")
+      ) {
+        return fail(
+          "DUPLICATE_REQUEST",
+          "You already have an active request for this listing.",
+        );
+      }
+
+      let savedRow: ConnectRequestRow;
+      if (existing) {
+        // Re-activate previously withdrawn/rejected request without violating UNIQUE (listing_id, requester_id)
+        const { data: reactivated, error: updateError } = await supabase
+          .from("connect_requests")
+          .update({
+            role: parsed.data.roleApplied ?? "",
+            message: parsed.data.message,
+            status: "pending",
+          })
+          .eq("id", existing.id)
+          .select("*")
+          .single<ConnectRequestRow>();
+
+        if (updateError) {
+          return handleSupabaseError(
+            updateError,
+            "Could not submit join request.",
+          );
+        }
+        savedRow = reactivated;
+      } else {
+        const { data: inserted, error: insertError } = await supabase
+          .from("connect_requests")
+          .insert(
+            mapConnectRequestToInsertRow({
+              listingId: parsed.data.listingId,
+              requesterId: auth.userId,
+              roleApplied: parsed.data.roleApplied,
+              message: parsed.data.message,
+            }),
+          )
+          .select("*")
+          .single<ConnectRequestRow>();
+
+        if (insertError) {
+          if (insertError.code === "23505") {
+            return fail(
+              "DUPLICATE_REQUEST",
+              "You already have an active request for this listing.",
+            );
+          }
+          return handleSupabaseError(
+            insertError,
+            "Could not submit join request.",
+          );
+        }
+        savedRow = inserted;
+      }
+
+      const finalRequest = mapConnectRequestRowToDomain(savedRow);
+      recordSupabaseUserAudit({
+        category: "connect",
+        action: "connect.request.send",
+        severity: "info",
+        actorId: auth.userId,
+        targetType: "connect_request",
+        targetId: finalRequest.id,
+        targetLabel: listing.title,
+        metadata: {
+          listingId: finalRequest.listingId,
+          ...(finalRequest.roleApplied
+            ? { roleApplied: finalRequest.roleApplied }
+            : {}),
+        },
+      });
+
+      return ok(finalRequest);
+    } catch (error) {
+      return handleSupabaseError(error, "Could not submit join request.");
+    }
+  }
+
+  async withdrawRequest(
+    requestId: EntityId,
+  ): Promise<ApiResponse<ConnectRequest>> {
+    try {
+      const auth = await requireAuthenticatedUserId();
+      if (!auth.ok) return auth.response;
+
+      const supabase = getSupabaseBrowserClient();
+      const { data: existing, error: fetchError } = await supabase
+        .from("connect_requests")
+        .select("*")
+        .eq("id", requestId)
+        .maybeSingle<ConnectRequestRow>();
+
+      if (fetchError) {
+        return handleSupabaseError(
+          fetchError,
+          "Could not withdraw join request.",
+        );
+      }
+      if (!existing) {
+        return fail("NOT_FOUND", "Join request not found.");
+      }
+      if (existing.requester_id !== auth.userId) {
+        return fail(
+          "FORBIDDEN",
+          "You can only withdraw your own join requests.",
+        );
+      }
+      if (existing.status !== "pending") {
+        return fail(
+          "INVALID_STATE",
+          "Only pending join requests can be withdrawn.",
+        );
+      }
+
+      const { data: updated, error: updateError } = await supabase
+        .from("connect_requests")
+        .update({ status: "withdrawn" })
+        .eq("id", requestId)
+        .select("*")
+        .single<ConnectRequestRow>();
+
+      if (updateError) {
+        return handleSupabaseError(
+          updateError,
+          "Could not withdraw join request.",
+        );
+      }
+
+      const finalWithdrawn = mapConnectRequestRowToDomain(updated);
+      recordSupabaseUserAudit({
+        category: "connect",
+        action: "connect.request.withdraw",
+        severity: "info",
+        actorId: auth.userId,
+        targetType: "connect_request",
+        targetId: finalWithdrawn.id,
+        targetLabel: finalWithdrawn.listingId,
+        metadata: { listingId: finalWithdrawn.listingId },
+      });
+
+      return ok(finalWithdrawn);
+    } catch (error) {
+      return handleSupabaseError(error, "Could not withdraw join request.");
+    }
+  }
+
+  async getMyListings(
+    filters?: MyListingsFilters,
+  ): Promise<ApiResponse<PaginatedResult<ConnectListing>>> {
+    try {
+      const auth = await requireAuthenticatedUserId();
+      if (!auth.ok) return auth.response;
+
+      const supabase = getSupabaseBrowserClient();
+      let queryBuilder = supabase
+        .from("connect_listings")
+        .select("*")
+        .eq("author_id", auth.userId)
+        .order("created_at", { ascending: false });
+
+      if (filters?.mode) {
+        queryBuilder = queryBuilder.eq("mode", filters.mode);
+      }
+      if (filters?.status) {
+        queryBuilder = queryBuilder.eq("status", filters.status);
+      }
+
+      const { data, error } = await queryBuilder.returns<ConnectListingRow[]>();
+      if (error) {
+        return handleSupabaseError(error, "Could not load your listings.");
+      }
+
+      const rows = (data ?? []).map(mapConnectListingRowToDomain);
+      return ok(paginate(rows, filters));
+    } catch (error) {
+      return handleSupabaseError(error, "Could not load your listings.");
+    }
+  }
+
+  async getMyRequests(
+    filters?: MyRequestsFilters,
+  ): Promise<ApiResponse<PaginatedResult<ConnectRequest>>> {
+    try {
+      const auth = await requireAuthenticatedUserId();
+      if (!auth.ok) return auth.response;
+
+      const supabase = getSupabaseBrowserClient();
+      let queryBuilder = supabase
+        .from("connect_requests")
+        .select("*")
+        .eq("requester_id", auth.userId)
+        .order("created_at", { ascending: false });
+
+      if (filters?.status) {
+        queryBuilder = queryBuilder.eq("status", filters.status);
+      }
+
+      const { data, error } = await queryBuilder.returns<ConnectRequestRow[]>();
+      if (error) {
+        return handleSupabaseError(error, "Could not load your join requests.");
+      }
+
+      const rows = (data ?? []).map(mapConnectRequestRowToDomain);
+      return ok(paginate(rows, filters));
+    } catch (error) {
+      return handleSupabaseError(error, "Could not load your join requests.");
+    }
+  }
+}

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { AlertCircle, RotateCcw, Send } from "lucide-react";
 import { EmptyState } from "@/components/shared/empty-state";
 import { PageSkeleton } from "@/components/shared/loading-skeleton";
+import { useChatRealtime } from "@/hooks/use-chat-realtime";
 import { useTranslation } from "@/hooks/use-translation";
 import { useUrlState } from "@/hooks/use-url-state";
 import { cn } from "@/lib/utils";
@@ -51,9 +52,21 @@ export function MessagesView() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [retryCount, setRetryCount] = useState(0);
+  const [realtimeTick, setRealtimeTick] = useState(0);
 
   const currentUserId = currentUser?.id ?? "u0";
   const activeConversationId = urlState.conversation.trim() || null;
+
+  const handleRealtimeChatEvent = useCallback(() => {
+    setRealtimeTick((n) => n + 1);
+  }, []);
+
+  useChatRealtime({
+    activeConversationId,
+    enabled: authInitialized && Boolean(currentUser),
+    bumpRevision: false,
+    onEvent: handleRealtimeChatEvent,
+  });
 
   useEffect(() => {
     if (!authInitialized) return;
@@ -143,6 +156,7 @@ export function MessagesView() {
     activeConversationId,
     dataRevision,
     retryCount,
+    realtimeTick,
     bumpDataRevision,
   ]);
 

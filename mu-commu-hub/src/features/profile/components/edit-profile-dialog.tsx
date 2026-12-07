@@ -41,10 +41,10 @@ import {
 import { useMediaUrl } from "@/hooks/use-media-url";
 import { useTranslation } from "@/hooks/use-translation";
 import {
-  deleteImageBlob,
-  isBlobDbUri,
-  saveImageBlob,
-} from "@/lib/db/media-store";
+  deleteImage,
+  isManagedMediaUri,
+  uploadImage,
+} from "@/lib/media/media-adapter";
 import { cn } from "@/lib/utils";
 import {
   updateProfileSchema,
@@ -234,14 +234,14 @@ function EditProfileForm({
     setUploadingAvatar(true);
     try {
       const previousTemp = tempUploadedUri;
-      const nextUri = await saveImageBlob(file);
+      const nextUri = await uploadImage(file, "avatars");
       setTempUploadedUri(nextUri);
       setValue("avatarUrl", nextUri, {
         shouldDirty: true,
         shouldValidate: true,
       });
-      if (previousTemp && isBlobDbUri(previousTemp)) {
-        void deleteImageBlob(previousTemp);
+      if (previousTemp && isManagedMediaUri(previousTemp)) {
+        void deleteImage(previousTemp);
       }
     } catch (err) {
       toast.error(
@@ -253,8 +253,8 @@ function EditProfileForm({
   };
 
   const handleRemoveAvatar = () => {
-    if (tempUploadedUri && isBlobDbUri(tempUploadedUri)) {
-      void deleteImageBlob(tempUploadedUri);
+    if (tempUploadedUri && isManagedMediaUri(tempUploadedUri)) {
+      void deleteImage(tempUploadedUri);
       setTempUploadedUri(null);
     }
     setValue("avatarUrl", null, { shouldDirty: true, shouldValidate: true });
@@ -301,8 +301,8 @@ function EditProfileForm({
   };
 
   const handleCancel = () => {
-    if (tempUploadedUri && isBlobDbUri(tempUploadedUri)) {
-      void deleteImageBlob(tempUploadedUri);
+    if (tempUploadedUri && isManagedMediaUri(tempUploadedUri)) {
+      void deleteImage(tempUploadedUri);
     }
     onClose();
   };
@@ -346,10 +346,10 @@ function EditProfileForm({
 
     if (
       profile.avatarUrl &&
-      isBlobDbUri(profile.avatarUrl) &&
+      isManagedMediaUri(profile.avatarUrl) &&
       profile.avatarUrl !== res.data.avatarUrl
     ) {
-      void deleteImageBlob(profile.avatarUrl);
+      void deleteImage(profile.avatarUrl);
     }
 
     setTempUploadedUri(null);

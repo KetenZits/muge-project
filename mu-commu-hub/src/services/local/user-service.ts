@@ -249,14 +249,17 @@ export class LocalUserService implements IUserService {
           return;
         }
 
+        const { onboarded: _onboarded, ...cleanProfileData } = fullCheck.data;
+        void _onboarded;
+
         const next: UserProfile = {
           ...existing,
-          ...fullCheck.data,
+          ...cleanProfileData,
           avatarUrl:
-            fullCheck.data.avatarUrl !== undefined
-              ? fullCheck.data.avatarUrl
+            cleanProfileData.avatarUrl !== undefined
+              ? cleanProfileData.avatarUrl
               : existing.avatarUrl,
-          socialLinks: fullCheck.data.socialLinks ?? existing.socialLinks,
+          socialLinks: cleanProfileData.socialLinks ?? existing.socialLinks,
           updatedAt: new Date().toISOString(),
         };
 

@@ -17,10 +17,10 @@ import {
 import { useMediaUrl } from "@/hooks/use-media-url";
 import { useTranslation } from "@/hooks/use-translation";
 import {
-  deleteImageBlob,
-  isBlobDbUri,
-  saveImageBlob,
-} from "@/lib/db/media-store";
+  deleteImage,
+  isManagedMediaUri,
+  uploadImage,
+} from "@/lib/media/media-adapter";
 import {
   createCommunityPostSchema,
   type CreateCommunityPostSchemaInput,
@@ -189,7 +189,7 @@ export function CreateCommunityPostModal() {
     try {
       const addedUris: string[] = [];
       for (const file of toProcess) {
-        const uri = await saveImageBlob(file);
+        const uri = await uploadImage(file, "gallery");
         addedUris.push(uri);
       }
       setValue("imageUrls", [...current, ...addedUris], {
@@ -209,8 +209,8 @@ export function CreateCommunityPostModal() {
     const removed = current[index];
     const next = current.filter((_, idx) => idx !== index);
     setValue("imageUrls", next, { shouldValidate: true });
-    if (isBlobDbUri(removed)) {
-      void deleteImageBlob(removed);
+    if (removed && isManagedMediaUri(removed)) {
+      void deleteImage(removed);
     }
   };
 
@@ -218,8 +218,8 @@ export function CreateCommunityPostModal() {
     if (!open) {
       const unsaved = getValues("imageUrls") ?? [];
       for (const uri of unsaved) {
-        if (isBlobDbUri(uri)) {
-          void deleteImageBlob(uri);
+        if (isManagedMediaUri(uri)) {
+          void deleteImage(uri);
         }
       }
       closeCreateModal();

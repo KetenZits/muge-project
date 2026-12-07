@@ -19,8 +19,6 @@ import { PageSkeleton } from "@/components/shared/loading-skeleton";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { useTranslation } from "@/hooks/use-translation";
 import { isSupabaseMode } from "@/lib/config/data-mode";
-import { getSupabaseBrowserClient } from "@/lib/supabase/browser";
-import { mapUserProfilePatchToRow } from "@/lib/supabase/mappers";
 import { cn } from "@/lib/utils";
 import { updateProfileSchema } from "@/lib/validation";
 import { adminService, userService } from "@/services";
@@ -190,11 +188,7 @@ function OnboardingWizard({ user }: { user: UserProfile }) {
     if (isSupabaseMode()) {
       setSaving(true);
       try {
-        const supabase = getSupabaseBrowserClient();
-        await supabase
-          .from("profiles")
-          .update(mapUserProfilePatchToRow({ onboarded: true }))
-          .eq("id", user.id);
+        await userService.updateProfile({ onboarded: true });
         await refreshCurrentUser();
         bumpDataRevision();
       } catch {
@@ -265,30 +259,14 @@ function OnboardingWizard({ user }: { user: UserProfile }) {
     setSaving(true);
     setStepError(null);
     try {
-      if (isSupabaseMode()) {
-        const supabase = getSupabaseBrowserClient();
-        const { error: updateError } = await supabase
-          .from("profiles")
-          .update(
-            mapUserProfilePatchToRow({
-              ...parsed.data,
-              onboarded: true,
-            }),
-          )
-          .eq("id", user.id);
-
-        if (updateError) {
-          setStepError(updateError.message || t.onboarding.saveErrorToast);
-          toast.error(updateError.message || t.onboarding.saveErrorToast);
-          return;
-        }
-      } else {
-        const res = await userService.updateProfile(parsed.data);
-        if (!res.success) {
-          setStepError(res.error.message || t.onboarding.saveErrorToast);
-          toast.error(res.error.message || t.onboarding.saveErrorToast);
-          return;
-        }
+      const res = await userService.updateProfile({
+        ...parsed.data,
+        onboarded: true,
+      });
+      if (!res.success) {
+        setStepError(res.error.message || t.onboarding.saveErrorToast);
+        toast.error(res.error.message || t.onboarding.saveErrorToast);
+        return;
       }
 
       await refreshCurrentUser();

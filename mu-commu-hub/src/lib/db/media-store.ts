@@ -32,7 +32,16 @@ function createMediaId(): string {
   return `img_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
 }
 
-async function compressImageInBrowser(file: File): Promise<{
+export interface CompressImageOptions {
+  maxDimension?: number;
+  quality?: number;
+  forceReencode?: boolean;
+}
+
+export async function compressImageInBrowser(
+  file: File,
+  options?: CompressImageOptions,
+): Promise<{
   blob: Blob;
   mimeType: string;
   width?: number;
@@ -42,15 +51,16 @@ async function compressImageInBrowser(file: File): Promise<{
     return { blob: file, mimeType: file.type };
   }
 
+  const maxDimension = options?.maxDimension ?? MAX_MEDIA_DIMENSION;
+  const quality = options?.quality ?? 0.85;
+  const forceReencode = options?.forceReencode ?? false;
+
   let bitmap: ImageBitmap | null = null;
   try {
     bitmap = await createImageBitmap(file);
     const { width: origW, height: origH } = bitmap;
 
-    const scale = Math.min(
-      1,
-      MAX_MEDIA_DIMENSION / Math.max(origW, origH, 1),
-    );
+    const scale = Math.min(1, maxDimension / Math.max(origW, origH, 1));
     const targetW = Math.max(1, Math.round(origW * scale));
     const targetH = Math.max(1, Math.round(origH * scale));
 
@@ -65,26 +75,23 @@ async function compressImageInBrowser(file: File): Promise<{
 
     ctx.drawImage(bitmap, 0, 0, targetW, targetH);
 
-    // Prefer WebP for smaller IndexedDB footprint; gracefully fall back to JPEG.
-    const preferredMime =
-      file.type === "image/png" ? "image/webp" : "image/webp";
-
-    const encode = (mime: string, quality: number) =>
+    const encode = (mime: string, q: number) =>
       new Promise<Blob | null>((resolve) => {
-        canvas.toBlob((result) => resolve(result), mime, quality);
+        canvas.toBlob((result) => resolve(result), mime, q);
       });
 
-    let encoded = await encode(preferredMime, 0.85);
+    let encoded = await encode("image/webp", quality);
     if (!encoded) {
-      encoded = await encode("image/jpeg", 0.85);
+      encoded = await encode("image/jpeg", quality);
     }
 
     if (!encoded) {
       return { blob: file, mimeType: file.type, width: origW, height: origH };
     }
 
-    // Keep original if compression made a small file larger and dimensions didn't shrink.
-    if (scale === 1 && encoded.size >= file.size) {
+    // Keep original if compression made a small file larger and dimensions didn't shrink
+    // (unless caller explicitly requested WebP re-encoding for cloud storage).
+    if (!forceReencode && scale === 1 && encoded.size >= file.size) {
       return { blob: file, mimeType: file.type, width: origW, height: origH };
     }
 
