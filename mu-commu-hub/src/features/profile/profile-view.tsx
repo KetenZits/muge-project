@@ -455,7 +455,8 @@ export function ProfileView({ username }: ProfileViewProps) {
     try {
       await signOut();
       toast.success(t.profileSettings.signedOutToast);
-      router.push("/login");
+      router.replace("/login");
+      router.refresh();
     } finally {
       setSigningOut(false);
     }

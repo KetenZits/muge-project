@@ -8,6 +8,7 @@ import {
 } from "@/lib/config/data-mode";
 import {
   DEFAULT_DEMO_USER_ID,
+  V7_USER_ID_STORAGE_KEY,
   setActiveDemoUserId,
 } from "@/lib/db/v7-session";
 import { clearConsoleUnlockSession } from "@/lib/security/console-crypto";
@@ -107,7 +108,30 @@ interface LoadedSupabaseProfile {
 }
 
 let initInFlight: Promise<void> | null = null;
+let syncInFlight: Promise<UserProfile | null> | null = null;
 let supabaseListenerAttached = false;
+let lastFocusSyncAtMs = 0;
+
+const FOCUS_SYNC_MIN_INTERVAL_MS = 4_000;
+
+function clearPersistedClientAuthCache(): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.removeItem(V7_USER_ID_STORAGE_KEY);
+    const keysToRemove: string[] = [];
+    for (let i = 0; i < window.localStorage.length; i += 1) {
+      const key = window.localStorage.key(i);
+      if (key && key.startsWith("mu-connect-v7-onboarded:")) {
+        keysToRemove.push(key);
+      }
+    }
+    for (const key of keysToRemove) {
+      window.localStorage.removeItem(key);
+    }
+  } catch {
+    // Ignore restricted storage environments
+  }
+}
 
 async function bestEffortLockServerVault(): Promise<void> {
   if (typeof window === "undefined") return;
@@ -231,47 +255,71 @@ function sleep(ms: number): Promise<void> {
 
 export const useAuthStore = create<AuthState>((set, get) => {
   const syncSupabaseSession = async (): Promise<UserProfile | null> => {
-    const supabase = getSupabaseBrowserClient();
-    const {
-      data: { user },
-      error,
-    } = await supabase.auth.getUser();
+    if (syncInFlight) return syncInFlight;
 
-    if (error || !user) {
+    syncInFlight = (async (): Promise<UserProfile | null> => {
+      const supabase = getSupabaseBrowserClient();
+      const {
+        data: { user },
+        error,
+      } = await supabase.auth.getUser();
+
+      if (error || !user) {
+        set({
+          currentUser: null,
+          isOnboarded: false,
+          isInitialized: true,
+          isLoading: false,
+          error: null,
+        });
+        return null;
+      }
+
+      // Always fetch the freshest `role` and `moderation_status` directly from `public.profiles`
+      const loaded = await fetchSupabaseProfile(user.id);
+      if (loaded.suspended) {
+        clearConsoleUnlockSession();
+        clearPersistedClientAuthCache();
+        await bestEffortLockServerVault();
+        await supabase.auth.signOut();
+        set({
+          currentUser: null,
+          isOnboarded: false,
+          isInitialized: true,
+          isLoading: false,
+          error: null,
+          suspendedNotice: true,
+        });
+        useUiStore.getState().bumpDataRevision();
+        return null;
+      }
+
+      const prevUser = get().currentUser;
+      const roleOrStatusChanged = Boolean(
+        prevUser &&
+          loaded.profile &&
+          (prevUser.role !== loaded.profile.role ||
+            prevUser.moderationStatus !== loaded.profile.moderationStatus),
+      );
+
       set({
-        currentUser: null,
-        isOnboarded: false,
+        currentUser: loaded.profile,
+        isOnboarded: loaded.onboarded,
         isInitialized: true,
         isLoading: false,
         error: null,
       });
-      return null;
-    }
 
-    const loaded = await fetchSupabaseProfile(user.id);
-    if (loaded.suspended) {
-      clearConsoleUnlockSession();
-      await bestEffortLockServerVault();
-      await supabase.auth.signOut();
-      set({
-        currentUser: null,
-        isOnboarded: false,
-        isInitialized: true,
-        isLoading: false,
-        error: null,
-        suspendedNotice: true,
-      });
-      return null;
-    }
+      if (roleOrStatusChanged) {
+        useUiStore.getState().bumpDataRevision();
+      }
 
-    set({
-      currentUser: loaded.profile,
-      isOnboarded: loaded.onboarded,
-      isInitialized: true,
-      isLoading: false,
-      error: null,
+      return loaded.profile;
+    })().finally(() => {
+      syncInFlight = null;
     });
-    return loaded.profile;
+
+    return syncInFlight;
   };
 
   const attachSupabaseAuthListener = () => {
@@ -292,6 +340,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
       }
 
       if (
+        event === "INITIAL_SESSION" ||
         event === "SIGNED_IN" ||
         event === "TOKEN_REFRESHED" ||
         event === "USER_UPDATED"
@@ -299,6 +348,18 @@ export const useAuthStore = create<AuthState>((set, get) => {
         void syncSupabaseSession();
       }
     });
+
+    const handleVisibilityOrFocusSync = () => {
+      if (document.visibilityState === "hidden") return;
+      if (!get().currentUser) return;
+      const now = Date.now();
+      if (now - lastFocusSyncAtMs < FOCUS_SYNC_MIN_INTERVAL_MS) return;
+      lastFocusSyncAtMs = now;
+      void syncSupabaseSession();
+    };
+
+    window.addEventListener("focus", handleVisibilityOrFocusSync);
+    document.addEventListener("visibilitychange", handleVisibilityOrFocusSync);
   };
 
   const runHydrate = async (): Promise<void> => {
@@ -656,18 +717,21 @@ export const useAuthStore = create<AuthState>((set, get) => {
         return;
       }
 
-      set({ isLoading: true, error: null });
+      set({ isLoading: true, error: null, suspendedNotice: false });
       try {
+        clearPersistedClientAuthCache();
         await bestEffortLockServerVault();
         const supabase = getSupabaseBrowserClient();
         await supabase.auth.signOut();
       } finally {
+        clearPersistedClientAuthCache();
         set({
           currentUser: null,
           isOnboarded: false,
           isInitialized: true,
           isLoading: false,
           error: null,
+          suspendedNotice: false,
         });
         useUiStore.getState().bumpDataRevision();
       }

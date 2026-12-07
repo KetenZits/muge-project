@@ -33,6 +33,7 @@ export interface TranslationDictionary {
     collapseSidebar: string;
     switchLanguage: string;
     signOut: string;
+    signingOut: string;
     viewProfile: string;
     resetDemoData: string;
     resettingDemoData: string;

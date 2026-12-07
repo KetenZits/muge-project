@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslation } from "@/hooks/use-translation";
 import { useUnreadCount } from "@/hooks/use-unread-count";
+import { isSupabaseMode } from "@/lib/config/data-mode";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores/auth-store";
 import {
@@ -17,8 +18,13 @@ export function MobileBottomNav() {
   const { t, isHydrated } = useTranslation();
   const currentUser = useAuthStore((s) => s.currentUser);
   const { unreadCount } = useUnreadCount();
+  const supabaseMode = isSupabaseMode();
   const profileUsername =
-    (isHydrated ? currentUser?.username : null) ?? PLACEHOLDER_USER.username;
+    (isHydrated ? currentUser?.username : null) ??
+    (supabaseMode ? "" : PLACEHOLDER_USER.username);
+  const profileHref = profileUsername
+    ? `/profile/${profileUsername}`
+    : "/profile";
   const visibleUnreadCount = isHydrated ? unreadCount : 0;
   const unreadBadgeText =
     visibleUnreadCount > 9 ? "9+" : String(visibleUnreadCount);
@@ -33,8 +39,7 @@ export function MobileBottomNav() {
           const Icon = item.icon;
           const active = isNavItemActive(pathname, item);
           const label = t.nav[item.key];
-          const href =
-            item.key === "profile" ? `/profile/${profileUsername}` : item.href;
+          const href = item.key === "profile" ? profileHref : item.href;
           const showUnread = item.key === "messages" && visibleUnreadCount > 0;
 
           return (

@@ -55,6 +55,7 @@ export async function callServerApi<T>(
   try {
     const response = await fetch(path, {
       ...init,
+      cache: "no-store",
       credentials: "same-origin",
       headers: {
         "Content-Type": "application/json",

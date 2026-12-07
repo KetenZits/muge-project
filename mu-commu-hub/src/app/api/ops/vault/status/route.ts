@@ -15,6 +15,8 @@ import {
 } from "@/lib/security/server-vault";
 import type { ConsoleGateStatus } from "@/types";
 
+export const dynamic = "force-dynamic";
+
 export async function GET() {
   const disabled = ensureSupabaseApiEnabled();
   if (disabled) return disabled;

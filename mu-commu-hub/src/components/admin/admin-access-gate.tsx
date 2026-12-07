@@ -80,6 +80,7 @@ export function AdminAccessGate({ children }: { children: React.ReactNode }) {
   const { t, locale, toggleLocale } = useTranslation();
   const isInitialized = useAuthStore((s) => s.isInitialized);
   const currentUser = useAuthStore((s) => s.currentUser);
+  const refreshCurrentUser = useAuthStore((s) => s.refreshCurrentUser);
   const dataRevision = useUiStore((s) => s.dataRevision);
   const bumpDataRevision = useUiStore((s) => s.bumpDataRevision);
   const avatarSrc = useMediaUrl(currentUser?.avatarUrl);
@@ -93,6 +94,23 @@ export function AdminAccessGate({ children }: { children: React.ReactNode }) {
 
   const deniedLoggedKeyRef = useRef<string | null>(null);
   const wasUnlockedRef = useRef(false);
+
+  const syncFreshProfileIfStale = useCallback(
+    (next: ConsoleGateStatus) => {
+      if (!isSupabaseMode() || !next.userId) return;
+      const storeUser = useAuthStore.getState().currentUser;
+      const storeSuspended = storeUser?.moderationStatus === "suspended";
+      if (
+        !storeUser ||
+        storeUser.id !== next.userId ||
+        storeUser.role !== next.role ||
+        storeSuspended !== next.isSuspended
+      ) {
+        void refreshCurrentUser();
+      }
+    },
+    [refreshCurrentUser],
+  );
 
   const refreshGateStatus = useCallback(async () => {
     const res = await adminService.getConsoleGateStatus();
@@ -110,7 +128,8 @@ export function AdminAccessGate({ children }: { children: React.ReactNode }) {
     wasUnlockedRef.current = next.isUnlocked;
     setGateStatus(next);
     setLockoutSeconds(computeRemainingSeconds(next.lockedUntil));
-  }, [currentUser?.id, t.admin.gate.sessionExpiredToast]);
+    syncFreshProfileIfStale(next);
+  }, [currentUser?.id, syncFreshProfileIfStale, t.admin.gate.sessionExpiredToast]);
 
   useEffect(() => {
     if (!isInitialized) return;
@@ -121,6 +140,7 @@ export function AdminAccessGate({ children }: { children: React.ReactNode }) {
       wasUnlockedRef.current = res.data.isUnlocked;
       setGateStatus(res.data);
       setLockoutSeconds(computeRemainingSeconds(res.data.lockedUntil));
+      syncFreshProfileIfStale(res.data);
     })();
     return () => {
       cancelled = true;
@@ -131,6 +151,7 @@ export function AdminAccessGate({ children }: { children: React.ReactNode }) {
     currentUser?.role,
     currentUser?.moderationStatus,
     dataRevision,
+    syncFreshProfileIfStale,
   ]);
 
   useEffect(() => {

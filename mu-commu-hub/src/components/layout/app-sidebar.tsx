@@ -21,6 +21,7 @@ import {
 import { useMediaUrl } from "@/hooks/use-media-url";
 import { useTranslation } from "@/hooks/use-translation";
 import { useUnreadCount } from "@/hooks/use-unread-count";
+import { isSupabaseMode } from "@/lib/config/data-mode";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores/auth-store";
 import { useUiStore } from "@/stores/ui-store";
@@ -47,20 +48,32 @@ export function AppSidebar() {
   const currentUser = useAuthStore((s) => s.currentUser);
   const { unreadCount } = useUnreadCount();
 
+  const supabaseMode = isSupabaseMode();
   const collapsed = isHydrated ? storedCollapsed : false;
   const activeUser = isHydrated ? currentUser : null;
   const visibleUnreadCount = isHydrated ? unreadCount : 0;
   const unreadBadgeText =
     visibleUnreadCount > 9 ? "9+" : String(visibleUnreadCount);
 
-  const displayName = activeUser?.displayName ?? PLACEHOLDER_USER.displayName;
-  const username = activeUser?.username ?? PLACEHOLDER_USER.username;
-  const initials = getInitials(displayName);
+  const displayName =
+    activeUser?.displayName ??
+    (supabaseMode ? t.common.loading : PLACEHOLDER_USER.displayName);
+  const username =
+    activeUser?.username ?? (supabaseMode ? "" : PLACEHOLDER_USER.username);
+  const initials = activeUser
+    ? getInitials(activeUser.displayName)
+    : supabaseMode
+      ? "MU"
+      : PLACEHOLDER_USER.initials;
   const facultySubtitle = activeUser
-    ? `${activeUser.faculty} · ${t.common.yearPrefix} ${activeUser.year}`
-    : t.common.placeholderFaculty;
+    ? activeUser.faculty
+      ? `${activeUser.faculty} · ${t.common.yearPrefix} ${activeUser.year}`
+      : `${t.common.yearPrefix} ${activeUser.year}`
+    : supabaseMode
+      ? ""
+      : t.common.placeholderFaculty;
   const avatarSrc = useMediaUrl(activeUser?.avatarUrl);
-  const profileHref = `/profile/${username}`;
+  const profileHref = username ? `/profile/${username}` : "/profile";
 
   return (
     <aside
@@ -379,10 +392,10 @@ export function AppSidebar() {
           </Link>
         )}
 
-        {/* Honest Independent Student Prototype Disclaimer */}
+        {/* Platform Attribution Notice */}
         {!collapsed && (
           <p className="px-1 text-[11px] leading-relaxed text-muted-ink">
-            {t.common.independentDemoNotice}
+            {supabaseMode ? t.login.footerNote : t.common.independentDemoNotice}
           </p>
         )}
       </div>

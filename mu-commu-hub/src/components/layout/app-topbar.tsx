@@ -1,12 +1,14 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import {
   CalendarPlus,
   Compass,
   Globe,
+  LoaderCircle,
   LogOut,
   MessageSquarePlus,
   PanelLeftClose,
@@ -16,6 +18,7 @@ import {
   Search,
   UserRound,
 } from "lucide-react";
+import { toast } from "sonner";
 import { BrandLogo } from "@/components/shared/brand-logo";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -26,6 +29,7 @@ import {
 } from "@/components/ui/tooltip";
 import { useMediaUrl } from "@/hooks/use-media-url";
 import { useTranslation } from "@/hooks/use-translation";
+import { isLocalMode, isSupabaseMode } from "@/lib/config/data-mode";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores/auth-store";
 import { useUiStore } from "@/stores/ui-store";
@@ -47,6 +51,7 @@ function getInitials(name: string): string {
 
 export function AppTopbar() {
   const pathname = usePathname();
+  const router = useRouter();
   const { t, locale, toggleLocale, isHydrated } = useTranslation();
   const storedCollapsed = useUiStore((s) => s.sidebarCollapsed);
   const toggleSidebar = useUiStore((s) => s.toggleSidebar);
@@ -56,17 +61,47 @@ export function AppTopbar() {
   const currentUser = useAuthStore((s) => s.currentUser);
   const isLoading = useAuthStore((s) => s.isLoading);
   const resetDemoData = useAuthStore((s) => s.resetDemoData);
+  const signOut = useAuthStore((s) => s.signOut);
+
+  const [signingOut, setSigningOut] = useState(false);
+
+  const supabaseMode = isSupabaseMode();
+  const localMode = isLocalMode();
 
   const collapsed = isHydrated ? storedCollapsed : false;
   const activeUser = isHydrated ? currentUser : null;
-  const displayName = activeUser?.displayName ?? PLACEHOLDER_USER.displayName;
-  const username = activeUser?.username ?? PLACEHOLDER_USER.username;
-  const initials = getInitials(displayName);
+  const displayName =
+    activeUser?.displayName ??
+    (supabaseMode ? t.common.loading : PLACEHOLDER_USER.displayName);
+  const username =
+    activeUser?.username ?? (supabaseMode ? "" : PLACEHOLDER_USER.username);
+  const initials = activeUser
+    ? getInitials(activeUser.displayName)
+    : supabaseMode
+      ? "MU"
+      : PLACEHOLDER_USER.initials;
   const facultySubtitle = activeUser
-    ? `${activeUser.faculty} · ${t.common.yearPrefix} ${activeUser.year}`
-    : t.common.placeholderFaculty;
+    ? activeUser.faculty
+      ? `${activeUser.faculty} · ${t.common.yearPrefix} ${activeUser.year}`
+      : `${t.common.yearPrefix} ${activeUser.year}`
+    : supabaseMode
+      ? ""
+      : t.common.placeholderFaculty;
   const avatarSrc = useMediaUrl(activeUser?.avatarUrl);
-  const profileHref = `/profile/${username}`;
+  const profileHref = username ? `/profile/${username}` : "/profile";
+
+  const handleSignOut = async () => {
+    if (signingOut) return;
+    setSigningOut(true);
+    try {
+      await signOut();
+      toast.success(t.profileSettings.signedOutToast);
+      router.replace("/login");
+      router.refresh();
+    } finally {
+      setSigningOut(false);
+    }
+  };
 
   const activeSection = getActiveSection(pathname);
   const sectionStyle = SECTION_STYLES[activeSection];
@@ -237,9 +272,13 @@ export function AppTopbar() {
                 <p className="truncate text-sm font-semibold text-ink">
                   {displayName}
                 </p>
-                <p className="truncate text-xs text-muted-ink">
-                  @{username} · {facultySubtitle}
-                </p>
+                {(username || facultySubtitle) && (
+                  <p className="truncate text-xs text-muted-ink">
+                    {username ? `@${username}` : ""}
+                    {username && facultySubtitle ? " · " : ""}
+                    {facultySubtitle}
+                  </p>
+                )}
               </div>
               <div className="py-1">
                 <DropdownMenu.Item asChild>
@@ -264,35 +303,62 @@ export function AppTopbar() {
                   />
                   <span>{t.actions.switchLanguage}</span>
                 </DropdownMenu.Item>
-                <DropdownMenu.Item
-                  disabled={isLoading}
-                  onSelect={() => {
-                    void resetDemoData();
-                  }}
-                  data-testid="reset-demo-data-item"
-                  className="flex min-h-11 cursor-pointer items-center gap-3 rounded-[10px] px-3 text-sm font-medium text-ink outline-none hover:bg-canvas focus:bg-canvas data-[disabled]:pointer-events-none data-[disabled]:opacity-50"
-                >
-                  <RotateCcw
-                    className="size-4 shrink-0 text-muted-ink"
-                    aria-hidden="true"
-                  />
-                  <span>
-                    {isLoading
-                      ? t.actions.resettingDemoData
-                      : t.actions.resetDemoData}
-                  </span>
-                </DropdownMenu.Item>
+                {localMode && (
+                  <DropdownMenu.Item
+                    disabled={isLoading}
+                    onSelect={() => {
+                      void resetDemoData();
+                    }}
+                    data-testid="reset-demo-data-item"
+                    className="flex min-h-11 cursor-pointer items-center gap-3 rounded-[10px] px-3 text-sm font-medium text-ink outline-none hover:bg-canvas focus:bg-canvas data-[disabled]:pointer-events-none data-[disabled]:opacity-50"
+                  >
+                    <RotateCcw
+                      className="size-4 shrink-0 text-muted-ink"
+                      aria-hidden="true"
+                    />
+                    <span>
+                      {isLoading
+                        ? t.actions.resettingDemoData
+                        : t.actions.resetDemoData}
+                    </span>
+                  </DropdownMenu.Item>
+                )}
               </div>
               <DropdownMenu.Separator className="my-1 h-px bg-border-subtle" />
-              <DropdownMenu.Item asChild>
-                <Link
-                  href="/login"
-                  className="flex min-h-11 cursor-pointer items-center gap-3 rounded-[10px] px-3 text-sm font-medium text-muted-ink outline-none hover:bg-canvas hover:text-ink focus:bg-canvas focus:text-ink"
+              {supabaseMode ? (
+                <DropdownMenu.Item
+                  disabled={signingOut}
+                  onSelect={(event) => {
+                    event.preventDefault();
+                    void handleSignOut();
+                  }}
+                  data-testid="topbar-sign-out-item"
+                  className="flex min-h-11 cursor-pointer items-center gap-3 rounded-[10px] px-3 text-sm font-medium text-muted-ink outline-none hover:bg-destructive/8 hover:text-destructive focus:bg-destructive/8 focus:text-destructive data-[disabled]:pointer-events-none data-[disabled]:opacity-50"
                 >
-                  <LogOut className="size-4 shrink-0" aria-hidden="true" />
-                  <span>{t.actions.returnToLogin}</span>
-                </Link>
-              </DropdownMenu.Item>
+                  {signingOut ? (
+                    <LoaderCircle
+                      className="size-4 shrink-0 animate-spin"
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <LogOut className="size-4 shrink-0" aria-hidden="true" />
+                  )}
+                  <span>
+                    {signingOut ? t.actions.signingOut : t.actions.signOut}
+                  </span>
+                </DropdownMenu.Item>
+              ) : (
+                <DropdownMenu.Item asChild>
+                  <Link
+                    href="/login"
+                    data-testid="topbar-return-login-item"
+                    className="flex min-h-11 cursor-pointer items-center gap-3 rounded-[10px] px-3 text-sm font-medium text-muted-ink outline-none hover:bg-canvas hover:text-ink focus:bg-canvas focus:text-ink"
+                  >
+                    <LogOut className="size-4 shrink-0" aria-hidden="true" />
+                    <span>{t.actions.returnToLogin}</span>
+                  </Link>
+                </DropdownMenu.Item>
+              )}
             </DropdownMenu.Content>
           </DropdownMenu.Portal>
         </DropdownMenu.Root>

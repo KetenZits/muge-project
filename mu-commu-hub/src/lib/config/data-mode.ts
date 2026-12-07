@@ -28,6 +28,11 @@ export function isSupabaseMode(): boolean {
   return getDataMode() === "supabase";
 }
 
+/** Returns `true` when running in default local Dexie v3 mode (`!isSupabaseMode()`). */
+export function isLocalMode(): boolean {
+  return !isSupabaseMode();
+}
+
 /**
  * Returns `true` when real signup should enforce official Mahidol University email domains
  * (`@mahidol.ac.th`, `@mahidol.edu`, `@student.mahidol.ac.th`, `@alumni.mahidol.ac.th`).
