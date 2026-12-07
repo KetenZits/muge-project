@@ -756,6 +756,18 @@ html.dark .ops-console ::selection {
   color: #fafafa;
 }
 
+.ops-console :focus-visible {
+  outline: 2px solid #18181b;
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+html.dark .ops-console :focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.55);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
 .ops-card {
   background-color: var(--ops-card);
   border: 1px solid var(--ops-border);

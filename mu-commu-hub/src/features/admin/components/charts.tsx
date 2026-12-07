@@ -544,41 +544,39 @@ export function GlowingBarFlowChart({
   const isCoral = activeConfig.barPalette === "coral";
 
   return (
-    <div data-testid="admin-trend-chart" className="space-y-4">
+    <div data-testid="admin-trend-chart" className="space-y-3">
       {/* Interactive Metric Pills + Window Total */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-1.5">
-          {SERIES_CONFIGS.map((s) => {
-            const selected = selectedMetric === s.key;
-            return (
-              <button
-                key={s.key}
-                type="button"
-                data-testid={`trend-toggle-${s.key}`}
-                aria-pressed={selected}
-                onClick={() => {
-                  setSelectedMetric(s.key);
-                  setHoveredIdx(null);
-                }}
-                className={cn(
-                  "inline-flex min-h-9 items-center gap-1.5 rounded-full border px-2.5 text-[11px] font-semibold transition-colors",
-                  selected
-                    ? "border-zinc-900 bg-zinc-950 text-white dark:border-white/20 dark:bg-white dark:text-zinc-950"
-                    : "border-zinc-200 bg-zinc-100/80 text-zinc-600 hover:bg-zinc-200/70 hover:text-zinc-950 dark:border-white/[0.07] dark:bg-[#18181D] dark:text-zinc-400 dark:hover:bg-[#1F1F26] dark:hover:text-zinc-100",
-                )}
-              >
-                <span
-                  aria-hidden="true"
-                  className="size-1.5 shrink-0 rounded-full"
-                  style={{ backgroundColor: s.dotColor }}
-                />
-                <span>{seriesLabels[s.key]}</span>
-              </button>
-            );
-          })}
-        </div>
+      <div className="flex flex-wrap items-center gap-1.5">
+        {SERIES_CONFIGS.map((s) => {
+          const selected = selectedMetric === s.key;
+          return (
+            <button
+              key={s.key}
+              type="button"
+              data-testid={`trend-toggle-${s.key}`}
+              aria-pressed={selected}
+              onClick={() => {
+                setSelectedMetric(s.key);
+                setHoveredIdx(null);
+              }}
+              className={cn(
+                "inline-flex min-h-8 items-center gap-1.5 rounded-full border px-2.5 text-[11px] font-semibold transition-colors",
+                selected
+                  ? "border-zinc-900 bg-zinc-950 text-white dark:border-white/20 dark:bg-white dark:text-zinc-950"
+                  : "border-zinc-200 bg-zinc-100/80 text-zinc-600 hover:bg-zinc-200/70 hover:text-zinc-950 dark:border-white/[0.07] dark:bg-[#18181D] dark:text-zinc-400 dark:hover:bg-[#1F1F26] dark:hover:text-zinc-100",
+              )}
+            >
+              <span
+                aria-hidden="true"
+                className="size-1.5 shrink-0 rounded-full"
+                style={{ backgroundColor: s.dotColor }}
+              />
+              <span>{seriesLabels[s.key]}</span>
+            </button>
+          );
+        })}
 
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 bg-zinc-100 px-2.5 py-1 text-[11px] font-semibold tabular-nums text-zinc-700 dark:border-white/[0.08] dark:bg-[#18181D] dark:text-zinc-300">
+        <span className="ml-auto inline-flex min-h-8 items-center gap-1.5 rounded-full border border-zinc-200 bg-zinc-100 px-2.5 text-[11px] font-semibold tabular-nums text-zinc-700 dark:border-white/[0.08] dark:bg-[#18181D] dark:text-zinc-300">
           {metricTotal} {totalWindowLabel}
         </span>
       </div>

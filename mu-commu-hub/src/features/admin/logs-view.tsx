@@ -322,8 +322,8 @@ export function AdminLogsView() {
 
       {/* Multi-Facet Carbon Filter Bar */}
       <div className="ops-card space-y-3 rounded-2xl p-4">
-        <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2 xl:grid-cols-6">
-          <div className="relative md:col-span-2">
+        <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2 xl:grid-cols-12">
+          <div className="relative md:col-span-2 xl:col-span-3">
             <Search
               className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-zinc-400 dark:text-zinc-500"
               aria-hidden="true"
@@ -346,7 +346,7 @@ export function AdminLogsView() {
             onChange={(e) =>
               setUrlState({ category: e.target.value, page: "1" })
             }
-            className={cn(INPUT_CLASS, "px-3")}
+            className={cn(INPUT_CLASS, "px-3 xl:col-span-2")}
           >
             <option value="all">{t.admin.logs.allCategories}</option>
             {ALL_CATEGORIES.map((cat) => (
@@ -363,7 +363,7 @@ export function AdminLogsView() {
             onChange={(e) =>
               setUrlState({ severity: e.target.value, page: "1" })
             }
-            className={cn(INPUT_CLASS, "px-3")}
+            className={cn(INPUT_CLASS, "px-3 xl:col-span-2")}
           >
             <option value="all">{t.admin.logs.allSeverities}</option>
             {ALL_SEVERITIES.map((sev) => (
@@ -378,7 +378,7 @@ export function AdminLogsView() {
             data-testid="logs-filter-actor"
             value={urlState.actor}
             onChange={(e) => setUrlState({ actor: e.target.value, page: "1" })}
-            className={cn(INPUT_CLASS, "px-3")}
+            className={cn(INPUT_CLASS, "px-3 xl:col-span-2")}
           >
             <option value="all">{t.admin.logs.allActors}</option>
             <option value="system">{t.admin.labels.systemActor}</option>
@@ -390,7 +390,7 @@ export function AdminLogsView() {
             ))}
           </select>
 
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-2 md:col-span-2 xl:col-span-3">
             <input
               type="date"
               aria-label={t.admin.logs.dateFromLabel}

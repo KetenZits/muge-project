@@ -898,30 +898,30 @@ export function AdminOverviewView() {
 
             {/* 3 Crisp Monochrome Stat Tiles */}
             <div className="grid grid-cols-3 gap-2">
-              <div className="ops-tile rounded-xl p-2.5">
-                <p className="truncate text-[10px] font-medium text-zinc-500 dark:text-zinc-400">
+              <div className="ops-tile flex flex-col justify-between rounded-xl p-2.5">
+                <p className="text-[10px] leading-tight font-medium text-zinc-500 dark:text-zinc-400">
                   {t.admin.labels.crossFacultyEventRate}
                 </p>
-                <p className="mt-1 text-lg font-bold tabular-nums text-zinc-950 dark:text-[#FAFAFA]">
+                <p className="mt-1.5 text-lg font-bold tabular-nums text-zinc-950 dark:text-[#FAFAFA]">
                   {stats.crossFacultyMetrics.crossFacultyEventParticipationRate}%
                 </p>
               </div>
-              <div className="ops-tile rounded-xl p-2.5">
-                <p className="truncate text-[10px] font-medium text-zinc-500 dark:text-zinc-400">
+              <div className="ops-tile flex flex-col justify-between rounded-xl p-2.5">
+                <p className="text-[10px] leading-tight font-medium text-zinc-500 dark:text-zinc-400">
                   {t.admin.labels.multiFacultyCommunities}
                 </p>
-                <p className="mt-1 text-lg font-bold tabular-nums text-zinc-950 dark:text-[#FAFAFA]">
+                <p className="mt-1.5 text-lg font-bold tabular-nums text-zinc-950 dark:text-[#FAFAFA]">
                   {stats.crossFacultyMetrics.multiFacultyCommunitiesCount}
                   <span className="text-xs font-normal text-zinc-500">
                     /{stats.communities.total}
                   </span>
                 </p>
               </div>
-              <div className="ops-tile rounded-xl p-2.5">
-                <p className="truncate text-[10px] font-medium text-zinc-500 dark:text-zinc-400">
+              <div className="ops-tile flex flex-col justify-between rounded-xl p-2.5">
+                <p className="text-[10px] leading-tight font-medium text-zinc-500 dark:text-zinc-400">
                   {t.admin.labels.facultiesRepresented}
                 </p>
-                <p className="mt-1 text-lg font-bold tabular-nums text-zinc-950 dark:text-[#FAFAFA]">
+                <p className="mt-1.5 text-lg font-bold tabular-nums text-zinc-950 dark:text-[#FAFAFA]">
                   {stats.crossFacultyMetrics.uniqueFacultiesRepresented}
                 </p>
               </div>
