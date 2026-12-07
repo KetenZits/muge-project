@@ -583,6 +583,19 @@ html[data-mu-preloader="running"] [data-below-fold-sections] {
   pointer-events: none;
 }
 
+html[data-mu-preloader="active"] [data-hero-ambient],
+html[data-mu-preloader="running"] [data-hero-ambient] {
+  opacity: 0 !important;
+  pointer-events: none;
+}
+
+html[data-mu-preloader="active"] [data-hero-signal],
+html[data-mu-preloader="running"] [data-hero-signal] {
+  opacity: 0 !important;
+  transform: scale(0.95) !important;
+  pointer-events: none;
+}
+
 html[data-mu-preloader="active"] [data-hero-piece="preview-shell"],
 html[data-mu-preloader="running"] [data-hero-piece="preview-shell"] {
   overflow: visible;

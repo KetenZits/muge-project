@@ -847,6 +847,16 @@ export const th: TranslationDictionary = {
       teamsMeta1: "สายจริงจัง · หา UI/UX Designer และ Pitch Lead",
       teamsItem2: "โปรเจกต์ Smart Campus AI Navigator",
       teamsMeta2: "สายจริงจัง · ICT + วิศวกรรมฯ · Hybrid",
+      signals: {
+        teamMatchTitle: "ICT × วิศวกรรมฯ",
+        teamMatchMeta: "จับคู่ทีมแล้ว 3 คน · Hackathon",
+        casualActivityTitle: "ศูนย์กีฬาศาลายา",
+        casualActivityMeta: "ตีแบดเย็น · ลงชื่อแล้ว 10/12",
+        hobbyTitle: "MUIC × ศิลปกรรมฯ",
+        hobbyMeta: "Sunset Sketching · เสาร์ 16:30",
+        campusPulseTitle: "เชื่อมโยง 16+ คณะ",
+        campusPulseMeta: "ศาลายา · พญาไท",
+      },
     },
     journey: {
       heading: "5 พื้นที่ที่เชื่อมถึงกัน ออกแบบจากชีวิตจริงของนักศึกษา",

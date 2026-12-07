@@ -1,11 +1,18 @@
 "use client";
 
-import { useState } from "react";
+import {
+  useCallback,
+  useRef,
+  useState,
+  type CSSProperties,
+  type PointerEvent,
+} from "react";
 import Link from "next/link";
 import {
   ArrowDown,
   ArrowRight,
   CalendarDays,
+  Palette,
   Play,
   Sparkles,
   Target,
@@ -15,11 +22,53 @@ import { cn } from "@/lib/utils";
 
 type PreviewTab = "calendar" | "casual" | "teams";
 
+type ParallaxStyle = CSSProperties & {
+  "--px"?: string;
+  "--py"?: string;
+};
+
 const TAB_ORDER: readonly PreviewTab[] = ["calendar", "casual", "teams"];
+
+const CROSSHAIR_NODES: readonly { id: string; className: string }[] = [
+  { id: "nw-1", className: "left-[9%] top-[14%]" },
+  { id: "nw-2", className: "left-[16%] top-[44%]" },
+  { id: "sw-1", className: "left-[8%] bottom-[34%]" },
+  { id: "sw-2", className: "left-[15%] bottom-[11%]" },
+  { id: "ne-1", className: "right-[9%] top-[15%]" },
+  { id: "ne-2", className: "right-[16%] top-[46%]" },
+  { id: "se-1", className: "right-[8%] bottom-[35%]" },
+  { id: "se-2", className: "right-[15%] bottom-[11%]" },
+];
+
+const SIGNAL_CARD_CLASS =
+  "flex items-center gap-2.5 rounded-[16px] border border-[#E2E8F0] bg-white/85 p-2.5 shadow-[0_8px_24px_-12px_rgba(15,23,42,0.10)] backdrop-blur-md dark:border-white/[0.08] dark:bg-[#121216]/85 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_16px_32px_-20px_rgba(0,0,0,0.85)]";
+
+const SIGNAL_ICON_TILE_CLASS =
+  "flex size-8 shrink-0 items-center justify-center rounded-[6px] border border-slate-200/80 bg-slate-100/80 text-brand-blue dark:border-white/[0.08] dark:bg-[#18181B] dark:text-zinc-200";
 
 export function HeroSection() {
   const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState<PreviewTab>("calendar");
+  const heroRef = useRef<HTMLElement | null>(null);
+
+  const handlePointerMove = useCallback((event: PointerEvent<HTMLElement>) => {
+    if (event.pointerType !== "mouse") return;
+    const el = heroRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    const nx = Math.max(-1, Math.min(1, ((event.clientX - rect.left) / rect.width - 0.5) * 2));
+    const ny = Math.max(-1, Math.min(1, ((event.clientY - rect.top) / rect.height - 0.5) * 2));
+    el.style.setProperty("--hx", nx.toFixed(3));
+    el.style.setProperty("--hy", ny.toFixed(3));
+  }, []);
+
+  const handlePointerLeave = useCallback(() => {
+    const el = heroRef.current;
+    if (!el) return;
+    el.style.setProperty("--hx", "0");
+    el.style.setProperty("--hy", "0");
+  }, []);
 
   const handleCyclePreview = () => {
     setActiveTab((current) => {
@@ -57,17 +106,232 @@ export function HeroSection() {
   return (
     <section
       id="hero"
+      ref={heroRef}
       data-testid="welcome-beat-hero"
       data-hero-assembly-root=""
+      onPointerMove={handlePointerMove}
+      onPointerLeave={handlePointerLeave}
       className="relative overflow-hidden bg-[#F8FAFC] pt-12 pb-16 dark:bg-[#09090B] sm:pt-16 sm:pb-20 lg:pt-20 lg:pb-24"
     >
-      {/* Receding Architectural Blueprint Perspective Floor */}
+      {/* Layer 1: Atmospheric Horizon Glow & Radial Architectural Arcs */}
+      <div
+        aria-hidden="true"
+        data-hero-ambient=""
+        data-testid="welcome-hero-atmosphere"
+        className="pointer-events-none absolute inset-0 overflow-hidden select-none transition-opacity duration-700 ease-out"
+      >
+        {/* Subtle Horizon Dome Glow along 3D floor fade band */}
+        <div className="hero-horizon-glow absolute inset-x-[-10%] top-[30%] h-[42%]" />
+
+        {/* Soft Vertical Spotlight grounding the Interactive Preview Card */}
+        <div className="hero-preview-spotlight absolute top-[34%] left-1/2 h-[64%] w-[640px] max-w-[92%] -translate-x-1/2 rounded-full blur-3xl" />
+
+        {/* Symmetrical Concentric Architectural Orbital Arcs */}
+        <svg
+          viewBox="0 0 1440 900"
+          preserveAspectRatio="xMidYMid slice"
+          className="absolute inset-0 size-full text-[#17468C] dark:text-white"
+          fill="none"
+        >
+          <circle
+            cx="720"
+            cy="520"
+            r="560"
+            stroke="currentColor"
+            strokeOpacity="0.085"
+            strokeWidth="1"
+            strokeDasharray="4 6"
+          />
+          <circle
+            cx="720"
+            cy="520"
+            r="390"
+            stroke="currentColor"
+            strokeOpacity="0.06"
+            strokeWidth="1"
+          />
+        </svg>
+
+        {/* Subtle Curved Dotted Connectors linking Flanking Signals toward Workspace (xl+) */}
+        <svg
+          viewBox="0 0 1440 900"
+          preserveAspectRatio="none"
+          className="absolute inset-0 hidden size-full text-[#17468C] dark:text-white xl:block"
+          fill="none"
+        >
+          <defs>
+            <linearGradient id="hero-conn-left" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stopColor="currentColor" stopOpacity="0.16" />
+              <stop offset="100%" stopColor="currentColor" stopOpacity="0" />
+            </linearGradient>
+            <linearGradient id="hero-conn-right" x1="100%" y1="0%" x2="0%" y2="0%">
+              <stop offset="0%" stopColor="currentColor" stopOpacity="0.16" />
+              <stop offset="100%" stopColor="currentColor" stopOpacity="0" />
+            </linearGradient>
+          </defs>
+          <path
+            d="M 250 220 C 330 220, 370 290, 445 335"
+            stroke="url(#hero-conn-left)"
+            strokeWidth="1"
+            strokeDasharray="3 5"
+          />
+          <path
+            d="M 240 715 C 310 705, 345 660, 400 635"
+            stroke="url(#hero-conn-left)"
+            strokeWidth="1"
+            strokeDasharray="3 5"
+          />
+          <path
+            d="M 1190 235 C 1110 235, 1070 295, 995 340"
+            stroke="url(#hero-conn-right)"
+            strokeWidth="1"
+            strokeDasharray="3 5"
+          />
+          <path
+            d="M 1200 695 C 1130 685, 1095 650, 1040 625"
+            stroke="url(#hero-conn-right)"
+            strokeWidth="1"
+            strokeDasharray="3 5"
+          />
+        </svg>
+
+        {/* Architectural + Crosshair Intersection Markers (lg+) */}
+        <div className="hidden lg:block">
+          {CROSSHAIR_NODES.map((node) => (
+            <span
+              key={node.id}
+              className={cn(
+                "absolute font-mono text-[10px] leading-none text-slate-400/55 dark:text-zinc-600/80",
+                node.className,
+              )}
+            >
+              +
+            </span>
+          ))}
+        </div>
+      </div>
+
+      {/* Layer 2: Receding Architectural Blueprint Perspective Floor + Traveling Light Beams */}
       <div
         aria-hidden="true"
         data-testid="welcome-hero-perspective-grid"
         className="welcome-perspective-stage pointer-events-none absolute inset-x-0 bottom-0 h-[55%] overflow-hidden"
       >
-        <div className="welcome-perspective-floor mx-auto h-full w-[140%] -translate-x-[14%]" />
+        <div className="welcome-perspective-floor relative mx-auto h-full w-[140%] -translate-x-[14%] overflow-hidden">
+          <div
+            data-hero-ambient=""
+            className="absolute inset-0 transition-opacity duration-700 ease-out"
+          >
+            <span className="hero-floor-beam-v hero-beam-1 left-[26%]" />
+            <span className="hero-floor-beam-v hero-beam-2 left-[50%]" />
+            <span className="hero-floor-beam-v hero-beam-3 left-[74%]" />
+            <span className="hero-floor-beam-h hero-beam-4 top-[30%]" />
+          </div>
+        </div>
+      </div>
+
+      {/* Layer 3: Subtle Floating Monochrome "Campus Signal" Micro-Cards (xl+ Desktop Only) */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-[5] hidden overflow-hidden select-none xl:block"
+      >
+        {/* Top-Left: Live Team Match Signal */}
+        <div
+          data-hero-signal=""
+          data-testid="hero-signal-team"
+          style={{ "--px": "9px", "--py": "5px" } as ParallaxStyle}
+          className="hero-signal-parallax absolute top-[19%] left-[1.5%] w-[212px] min-[1440px]:left-[2.5%] min-[1440px]:w-[244px] 2xl:left-[6%] 2xl:w-[252px]"
+        >
+          <div className={cn(SIGNAL_CARD_CLASS, "hero-signal-float-a")}>
+            <span className={SIGNAL_ICON_TILE_CLASS}>
+              <span className="relative flex size-2">
+                <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400/75 opacity-75 motion-reduce:animate-none" />
+                <span className="relative inline-flex size-2 rounded-full bg-emerald-500" />
+              </span>
+            </span>
+            <div className="min-w-0">
+              <p className="truncate text-[11px] font-semibold leading-tight text-slate-900 dark:text-[#FAFAFA]">
+                {t.welcome.hero.signals.teamMatchTitle}
+              </p>
+              <p className="mt-0.5 truncate text-[10px] leading-tight text-slate-500 dark:text-zinc-400">
+                {t.welcome.hero.signals.teamMatchMeta}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Bottom-Left: Casual Activity Signal */}
+        <div
+          data-hero-signal=""
+          data-testid="hero-signal-activity"
+          style={{ "--px": "5px", "--py": "3.5px" } as ParallaxStyle}
+          className="hero-signal-parallax absolute bottom-[17%] left-2.5 w-[170px] min-[1400px]:left-[2%] min-[1400px]:w-[214px] 2xl:left-[5.5%] 2xl:w-[238px]"
+        >
+          <div className={cn(SIGNAL_CARD_CLASS, "hero-signal-float-b")}>
+            <span className={SIGNAL_ICON_TILE_CLASS}>
+              <CalendarDays className="size-3.5 shrink-0" aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <p className="truncate text-[11px] font-semibold leading-tight text-slate-900 dark:text-[#FAFAFA]">
+                {t.welcome.hero.signals.casualActivityTitle}
+              </p>
+              <p className="mt-0.5 truncate text-[10px] leading-tight text-slate-500 dark:text-zinc-400">
+                {t.welcome.hero.signals.casualActivityMeta}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Top-Right: Cross-Faculty Hobby Signal */}
+        <div
+          data-hero-signal=""
+          data-testid="hero-signal-hobby"
+          style={{ "--px": "8px", "--py": "5px" } as ParallaxStyle}
+          className="hero-signal-parallax absolute top-[21%] right-[1.5%] w-[212px] min-[1440px]:right-[3%] min-[1440px]:w-[228px] 2xl:right-[6%] 2xl:w-[240px]"
+        >
+          <div className={cn(SIGNAL_CARD_CLASS, "hero-signal-float-c")}>
+            <span className={SIGNAL_ICON_TILE_CLASS}>
+              <Palette className="size-3.5 shrink-0" aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <p className="truncate text-[11px] font-semibold leading-tight text-slate-900 dark:text-[#FAFAFA]">
+                {t.welcome.hero.signals.hobbyTitle}
+              </p>
+              <p className="mt-0.5 truncate text-[10px] leading-tight text-slate-500 dark:text-zinc-400">
+                {t.welcome.hero.signals.hobbyMeta}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Bottom-Right: Live Campus Pulse Card */}
+        <div
+          data-hero-signal=""
+          data-testid="hero-signal-pulse"
+          style={{ "--px": "5px", "--py": "3.5px" } as ParallaxStyle}
+          className="hero-signal-parallax absolute right-2.5 bottom-[19%] w-[170px] min-[1400px]:right-[1.8%] min-[1400px]:w-[224px] 2xl:right-[5.5%] 2xl:w-[244px]"
+        >
+          <div className={cn(SIGNAL_CARD_CLASS, "hero-signal-float-d")}>
+            <div className="flex shrink-0 -space-x-1.5">
+              {(["IC", "EG", "MU"] as const).map((code) => (
+                <span
+                  key={code}
+                  className="inline-flex size-5.5 items-center justify-center rounded-full border border-white bg-slate-100 text-[8.5px] font-bold tracking-tight text-slate-700 dark:border-[#121216] dark:bg-[#1E1E24] dark:text-zinc-200"
+                >
+                  {code}
+                </span>
+              ))}
+            </div>
+            <div className="min-w-0">
+              <p className="truncate text-[11px] font-semibold leading-tight text-slate-900 dark:text-[#FAFAFA]">
+                {t.welcome.hero.signals.campusPulseTitle}
+              </p>
+              <p className="mt-0.5 truncate text-[10px] leading-tight text-slate-500 dark:text-zinc-400">
+                {t.welcome.hero.signals.campusPulseMeta}
+              </p>
+            </div>
+          </div>
+        </div>
       </div>
 
       {/* Subtle Side Coordinate & Campus Watermarks (XL desktop) */}

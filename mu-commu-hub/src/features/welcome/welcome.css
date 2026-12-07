@@ -195,13 +195,234 @@ html.dark .journey-3d-hover-layer:hover {
   will-change: transform;
 }
 
+/* ============================================================================
+ * Architectural Hero Horizon Glow, Perspective Floor Pulses & Flanking Signals
+ * ============================================================================ */
+
+.hero-horizon-glow {
+  background: radial-gradient(
+    ellipse 62% 46% at 50% 50%,
+    rgba(23, 70, 140, 0.055) 0%,
+    rgba(23, 70, 140, 0.02) 45%,
+    transparent 74%
+  );
+}
+
+html.dark .hero-horizon-glow {
+  background: radial-gradient(
+    ellipse 62% 46% at 50% 50%,
+    rgba(255, 255, 255, 0.065) 0%,
+    rgba(255, 255, 255, 0.022) 45%,
+    transparent 74%
+  );
+}
+
+.hero-preview-spotlight {
+  background: linear-gradient(
+    to bottom,
+    transparent 0%,
+    rgba(23, 70, 140, 0.05) 35%,
+    rgba(23, 70, 140, 0.03) 75%,
+    transparent 100%
+  );
+}
+
+html.dark .hero-preview-spotlight {
+  background: linear-gradient(
+    to bottom,
+    transparent 0%,
+    rgba(255, 255, 255, 0.045) 35%,
+    rgba(255, 255, 255, 0.025) 75%,
+    transparent 100%
+  );
+}
+
+@keyframes hero-beam-down {
+  0% {
+    transform: translate3d(0, -140%, 0);
+    opacity: 0;
+  }
+  16% {
+    opacity: 1;
+  }
+  84% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(0, 520%, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes hero-beam-up {
+  0% {
+    transform: translate3d(0, 520%, 0);
+    opacity: 0;
+  }
+  16% {
+    opacity: 1;
+  }
+  84% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(0, -140%, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes hero-beam-across {
+  0% {
+    transform: translate3d(-160%, 0, 0);
+    opacity: 0;
+  }
+  18% {
+    opacity: 1;
+  }
+  82% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(680%, 0, 0);
+    opacity: 0;
+  }
+}
+
+.hero-floor-beam-v {
+  position: absolute;
+  top: 0;
+  width: 2px;
+  height: 112px;
+  border-radius: 999px;
+  background: linear-gradient(
+    to bottom,
+    transparent 0%,
+    rgba(23, 70, 140, 0.24) 50%,
+    transparent 100%
+  );
+  will-change: transform, opacity;
+}
+
+html.dark .hero-floor-beam-v {
+  background: linear-gradient(
+    to bottom,
+    transparent 0%,
+    rgba(255, 255, 255, 0.38) 50%,
+    transparent 100%
+  );
+  box-shadow: 0 0 10px rgba(255, 255, 255, 0.22);
+}
+
+.hero-floor-beam-h {
+  position: absolute;
+  left: 0;
+  height: 1.5px;
+  width: 140px;
+  border-radius: 999px;
+  background: linear-gradient(
+    to right,
+    transparent 0%,
+    rgba(23, 70, 140, 0.22) 50%,
+    transparent 100%
+  );
+  will-change: transform, opacity;
+}
+
+html.dark .hero-floor-beam-h {
+  background: linear-gradient(
+    to right,
+    transparent 0%,
+    rgba(255, 255, 255, 0.34) 50%,
+    transparent 100%
+  );
+  box-shadow: 0 0 10px rgba(255, 255, 255, 0.18);
+}
+
+.hero-beam-1 {
+  animation: hero-beam-down 5.6s linear infinite;
+}
+
+.hero-beam-2 {
+  animation: hero-beam-up 7.4s linear -2.2s infinite;
+}
+
+.hero-beam-3 {
+  animation: hero-beam-down 9.0s linear -4.8s infinite;
+}
+
+.hero-beam-4 {
+  animation: hero-beam-across 6.8s linear -1.5s infinite;
+}
+
+@keyframes hero-signal-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -5px, 0);
+  }
+}
+
+.hero-signal-parallax {
+  transform: translate3d(
+    calc(var(--hx, 0) * var(--px, 8px)),
+    calc(var(--hy, 0) * var(--py, 5px)),
+    0
+  );
+  transition:
+    opacity 700ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform, opacity;
+}
+
+.hero-signal-float-a {
+  animation: hero-signal-float 6.4s ease-in-out infinite;
+}
+
+.hero-signal-float-b {
+  animation: hero-signal-float 7.4s ease-in-out -1.8s infinite;
+}
+
+.hero-signal-float-c {
+  animation: hero-signal-float 6.9s ease-in-out -3.1s infinite;
+}
+
+.hero-signal-float-d {
+  animation: hero-signal-float 8.0s ease-in-out -4.5s infinite;
+}
+
+@media (hover: none), (pointer: coarse) {
+  .hero-signal-parallax {
+    transform: none !important;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .welcome-marquee-strip-left,
   .welcome-marquee-strip-right,
   .welcome-pulse-ring,
-  .welcome-wave-loop {
+  .welcome-wave-loop,
+  .hero-beam-1,
+  .hero-beam-2,
+  .hero-beam-3,
+  .hero-beam-4,
+  .hero-signal-float-a,
+  .hero-signal-float-b,
+  .hero-signal-float-c,
+  .hero-signal-float-d {
     animation: none !important;
     transform: none !important;
+  }
+
+  .hero-floor-beam-v,
+  .hero-floor-beam-h {
+    opacity: 0 !important;
+  }
+
+  .hero-signal-parallax {
+    transform: none !important;
+    transition: none !important;
   }
 
   .journey-3d-hover-layer,

@@ -847,6 +847,16 @@ export const en: TranslationDictionary = {
       teamsMeta1: "Serious · Need UI/UX Designer & Pitch Lead",
       teamsItem2: "Smart Campus AI Navigator Build",
       teamsMeta2: "Serious · ICT + Engineering · Hybrid",
+      signals: {
+        teamMatchTitle: "ICT × Engineering",
+        teamMatchMeta: "3 teammates matched · Hackathon",
+        casualActivityTitle: "Salaya Sports Complex",
+        casualActivityMeta: "Badminton Rally · 10/12 going",
+        hobbyTitle: "MUIC × Fine Arts",
+        hobbyMeta: "Sunset Sketching · Sat 16:30",
+        campusPulseTitle: "16+ Faculties Connected",
+        campusPulseMeta: "Salaya · Phaya Thai",
+      },
     },
     journey: {
       heading: "Five connected spaces built around how students actually meet",

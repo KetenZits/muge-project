@@ -787,6 +787,16 @@ export interface TranslationDictionary {
       teamsMeta1: string;
       teamsItem2: string;
       teamsMeta2: string;
+      signals: {
+        teamMatchTitle: string;
+        teamMatchMeta: string;
+        casualActivityTitle: string;
+        casualActivityMeta: string;
+        hobbyTitle: string;
+        hobbyMeta: string;
+        campusPulseTitle: string;
+        campusPulseMeta: string;
+      };
     };
     journey: {
       heading: string;
