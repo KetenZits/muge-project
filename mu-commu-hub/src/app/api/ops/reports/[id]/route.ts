@@ -1,0 +1,200 @@
+import { executeServerModerationAction } from "@/lib/security/ops-server-queries";
+import {
+  apiErrorResponse,
+  jsonNoStore,
+  requireOpsSession,
+  writeServerAuditLog,
+} from "@/lib/security/server-vault";
+import { getSupabaseAdminClient } from "@/lib/supabase/admin";
+import { mapReportRowToDomain, type ReportRow } from "@/lib/supabase/mappers";
+import { updateReportStatusSchema } from "@/lib/validation";
+
+interface ReportRouteContext {
+  params: Promise<{ id: string }>;
+}
+
+export async function GET(_request: Request, context: ReportRouteContext) {
+  const guard = await requireOpsSession();
+  if (!guard.ok) return guard.response;
+
+  try {
+    const { id } = await context.params;
+    const admin = getSupabaseAdminClient();
+    const { data, error } = await admin
+      .from("reports")
+      .select("*")
+      .eq("id", id)
+      .maybeSingle<ReportRow>();
+
+    if (error) {
+      return apiErrorResponse(
+        "OPS_REPORT_GET_ERROR",
+        error.message || "Could not load report details.",
+        500,
+      );
+    }
+    if (!data) {
+      return apiErrorResponse("NOT_FOUND", "Report not found.", 404);
+    }
+
+    return jsonNoStore({
+      success: true,
+      data: mapReportRowToDomain(data),
+      meta: { timestamp: new Date().toISOString() },
+    });
+  } catch (error) {
+    return apiErrorResponse(
+      "OPS_REPORT_GET_ERROR",
+      error instanceof Error ? error.message : "Could not load report details.",
+      500,
+    );
+  }
+}
+
+export async function PATCH(request: Request, context: ReportRouteContext) {
+  const guard = await requireOpsSession();
+  if (!guard.ok) return guard.response;
+
+  try {
+    const { id } = await context.params;
+
+    let rawBody: unknown;
+    try {
+      rawBody = await request.json();
+    } catch {
+      return apiErrorResponse(
+        "VALIDATION_ERROR",
+        "Invalid JSON request body.",
+        400,
+      );
+    }
+
+    const parsed = updateReportStatusSchema.safeParse(rawBody);
+    if (!parsed.success) {
+      return apiErrorResponse(
+        "VALIDATION_ERROR",
+        parsed.error.issues[0]?.message ?? "Invalid report update payload.",
+        400,
+      );
+    }
+
+    const admin = getSupabaseAdminClient();
+    const { data: existingRow, error: fetchError } = await admin
+      .from("reports")
+      .select("*")
+      .eq("id", id)
+      .maybeSingle<ReportRow>();
+
+    if (fetchError) {
+      return apiErrorResponse(
+        "OPS_REPORT_UPDATE_ERROR",
+        fetchError.message || "Could not load report.",
+        500,
+      );
+    }
+    if (!existingRow) {
+      return apiErrorResponse("NOT_FOUND", "Report not found.", 404);
+    }
+
+    const existing = mapReportRowToDomain(existingRow);
+    const resolutionAction =
+      parsed.data.resolutionAction ?? existing.resolutionAction ?? "none";
+
+    // Execute moderation action with server-side RBAC hierarchy enforcement first
+    if (resolutionAction !== "none") {
+      const outcome = await executeServerModerationAction({
+        session: guard.session,
+        targetType: existing.targetType,
+        targetId: existing.targetId,
+        targetOwnerId: existing.targetOwnerId,
+        action: resolutionAction,
+        route: `/api/ops/reports/${id}`,
+        reportId: id,
+      });
+
+      if (!outcome.ok) {
+        return apiErrorResponse(outcome.code, outcome.message, outcome.status);
+      }
+    }
+
+    const nowIso = new Date().toISOString();
+    const { data: updatedRow, error: updateError } = await admin
+      .from("reports")
+      .update({
+        status: parsed.data.status,
+        priority: parsed.data.priority ?? existing.priority,
+        resolution_action: resolutionAction,
+        admin_note:
+          parsed.data.adminNote !== undefined
+            ? parsed.data.adminNote
+            : (existing.adminNote ?? null),
+        reviewed_by_id: guard.session.userId,
+        reviewed_at: nowIso,
+      })
+      .eq("id", id)
+      .select("*")
+      .single<ReportRow>();
+
+    if (updateError) {
+      return apiErrorResponse(
+        "OPS_REPORT_UPDATE_ERROR",
+        updateError.message || "Could not update this report.",
+        500,
+      );
+    }
+
+    const finalReport = mapReportRowToDomain(updatedRow);
+
+    await writeServerAuditLog({
+      category: "admin",
+      action: "admin.report.update",
+      severity: "info",
+      actorId: guard.session.userId,
+      actorName: guard.session.profile.displayName,
+      actorFaculty: guard.session.profile.faculty,
+      targetType: "report",
+      targetId: finalReport.id,
+      targetLabel: `${finalReport.id} -> ${finalReport.status}`,
+      route: `/api/ops/reports/${id}`,
+      metadata: {
+        previousStatus: existing.status,
+        newStatus: finalReport.status,
+        priority: finalReport.priority,
+        resolutionAction: finalReport.resolutionAction ?? "none",
+        hasNote: Boolean(finalReport.adminNote),
+      },
+    });
+
+    if (resolutionAction !== "none") {
+      await writeServerAuditLog({
+        category: "admin",
+        action: "admin.content.moderate",
+        severity: resolutionAction === "suspend_user" ? "critical" : "warn",
+        actorId: guard.session.userId,
+        actorName: guard.session.profile.displayName,
+        actorFaculty: guard.session.profile.faculty,
+        targetType: finalReport.targetType,
+        targetId: finalReport.targetId,
+        targetLabel: finalReport.targetLabel,
+        route: `/api/ops/reports/${id}`,
+        metadata: {
+          reportId: finalReport.id,
+          action: resolutionAction,
+          adminNote: finalReport.adminNote,
+        },
+      });
+    }
+
+    return jsonNoStore({
+      success: true,
+      data: finalReport,
+      meta: { timestamp: nowIso },
+    });
+  } catch (error) {
+    return apiErrorResponse(
+      "OPS_REPORT_UPDATE_ERROR",
+      error instanceof Error ? error.message : "Could not update this report.",
+      500,
+    );
+  }
+}

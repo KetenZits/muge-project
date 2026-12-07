@@ -1,5 +1,4 @@
 import { getSupabaseBrowserClient } from "@/lib/supabase/browser";
-import { mapAuditLogToInsertRow } from "@/lib/supabase/mappers";
 import { fail } from "@/services/local/helpers";
 import { useUiStore } from "@/stores/ui-store";
 import type {
@@ -45,6 +44,42 @@ export async function requireAuthenticatedUserId(): Promise<
   return { ok: true, userId };
 }
 
+/**
+ * Shared typed JSON client for MU Connect's own Next.js server routes
+ * (`/api/ops/*`, `/api/reports/*`, `/api/telemetry/*`) using `same-origin` cookies.
+ */
+export async function callServerApi<T>(
+  path: string,
+  init?: RequestInit,
+): Promise<ApiResponse<T>> {
+  try {
+    const response = await fetch(path, {
+      ...init,
+      credentials: "same-origin",
+      headers: {
+        "Content-Type": "application/json",
+        ...(init?.headers ?? {}),
+      },
+    });
+
+    const parsed = (await response.json()) as Partial<ApiResponse<T>>;
+    if (parsed && typeof parsed.success === "boolean") {
+      return parsed as ApiResponse<T>;
+    }
+
+    return fail<T>(
+      "SERVER_API_ERROR",
+      `Unexpected response from ${path} (HTTP ${response.status}).`,
+    );
+  } catch (error) {
+    const message =
+      error instanceof Error && error.message
+        ? error.message
+        : "Could not reach the server API.";
+    return fail<T>("NETWORK_ERROR", message);
+  }
+}
+
 interface PostgrestLikeError {
   code?: string;
   message?: string;
@@ -55,7 +90,10 @@ interface PostgrestLikeError {
 function asPostgrestError(error: unknown): PostgrestLikeError | null {
   if (!error || typeof error !== "object") return null;
   const candidate = error as PostgrestLikeError;
-  if (typeof candidate.message === "string" || typeof candidate.code === "string") {
+  if (
+    typeof candidate.message === "string" ||
+    typeof candidate.code === "string"
+  ) {
     return candidate;
   }
   return null;
@@ -97,10 +135,7 @@ export function handleSupabaseError<T = never>(
   if (upper.includes("UNAUTHORIZED")) {
     return fail<T>("UNAUTHORIZED", "Please sign in to continue.");
   }
-  if (
-    upper.includes("FORBIDDEN") ||
-    pg?.code === "42501"
-  ) {
+  if (upper.includes("FORBIDDEN") || pg?.code === "42501") {
     return fail<T>(
       "FORBIDDEN",
       "You do not have permission to perform this action.",
@@ -141,25 +176,31 @@ export interface SupabaseUserAuditInput {
 
 /**
  * Fire-and-forget audit log writer for authenticated student mutations in Supabase mode.
- * Writes directly to `public.audit_logs` under RLS (`actor_id = auth.uid()`).
- * Strictly non-blocking — never delays or fails user mutations.
+ * Routes strictly through `POST /api/telemetry/log` so actor identity is verified
+ * server-side from the Supabase JWT with zero spoofing risk and zero UI latency.
  */
 export function recordSupabaseUserAudit(input: SupabaseUserAuditInput): void {
-  const route =
-    typeof window !== "undefined"
-      ? `${window.location.pathname}${window.location.search}`
-      : undefined;
+  if (typeof window === "undefined") return;
+
+  const route = `${window.location.pathname}${window.location.search}`;
   const locale = useUiStore.getState().locale;
   const clientContext = captureClientContext();
 
-  const row = mapAuditLogToInsertRow({
-    ...input,
-    route,
-    locale,
-    clientContext,
-  });
-
-  void Promise.resolve(
-    getSupabaseBrowserClient().from("audit_logs").insert(row),
-  ).catch(() => {});
+  void fetch("/api/telemetry/log", {
+    method: "POST",
+    credentials: "same-origin",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      category: input.category,
+      action: input.action,
+      severity: input.severity ?? "info",
+      ...(input.targetType ? { targetType: input.targetType } : {}),
+      ...(input.targetId ? { targetId: input.targetId } : {}),
+      ...(input.targetLabel ? { targetLabel: input.targetLabel } : {}),
+      route,
+      locale,
+      ...(input.metadata ? { metadata: input.metadata } : {}),
+      ...(clientContext ? { clientContext } : {}),
+    }),
+  }).catch(() => {});
 }

@@ -27,9 +27,11 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type {
   ApiResponse,
   AuditCategory,
+  AuditClientContext,
   AuditSeverity,
   AuditTargetType,
   ConsoleSecurityConfig,
+  Locale,
   UserRole,
 } from "@/types";
 
@@ -238,7 +240,9 @@ export async function writeServerAuditLog(input: {
   targetId?: string;
   targetLabel?: string;
   route?: string;
+  locale?: Locale;
   metadata?: Record<string, unknown>;
+  clientContext?: AuditClientContext;
 }): Promise<void> {
   try {
     const admin = getSupabaseAdminClient();

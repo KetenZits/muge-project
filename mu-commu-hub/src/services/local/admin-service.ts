@@ -1,4 +1,3 @@
-import { isSupabaseMode } from "@/lib/config/data-mode";
 import { deleteImageBlob, isBlobDbUri } from "@/lib/db/media-store";
 import { getV7Db } from "@/lib/db/v7-db";
 import { getActiveDemoUserId } from "@/lib/db/v7-session";
@@ -200,35 +199,6 @@ async function saveConsoleSecurityConfig(
   });
 }
 
-async function callOpsVaultApi<T>(
-  path: string,
-  init?: RequestInit,
-): Promise<ApiResponse<T>> {
-  try {
-    const response = await fetch(path, {
-      ...init,
-      credentials: "same-origin",
-      headers: {
-        "Content-Type": "application/json",
-        ...(init?.headers ?? {}),
-      },
-    });
-    const parsed = (await response.json()) as Partial<ApiResponse<T>>;
-    if (parsed && typeof parsed.success === "boolean") {
-      return parsed as ApiResponse<T>;
-    }
-    return fail(
-      "VAULT_API_ERROR",
-      `Unexpected response from ${path} (HTTP ${response.status}).`,
-    );
-  } catch (error) {
-    return handleServiceError(
-      error,
-      "Could not reach the server Operations Vault API.",
-    );
-  }
-}
-
 export class LocalAdminService implements IAdminService {
   async recordLog(
     input: RecordAuditLogInput,
@@ -240,12 +210,6 @@ export class LocalAdminService implements IAdminService {
   async getConsoleGateStatus(
     actorId?: EntityId,
   ): Promise<ApiResponse<ConsoleGateStatus>> {
-    if (isSupabaseMode()) {
-      return callOpsVaultApi<ConsoleGateStatus>("/api/ops/vault/status", {
-        method: "GET",
-      });
-    }
-
     try {
       await ensureSeeded();
       const actor = await resolveActorProfile(actorId);
@@ -311,16 +275,6 @@ export class LocalAdminService implements IAdminService {
   async verifyConsolePassword(
     password: string,
   ): Promise<ApiResponse<VerifyConsolePasswordResult>> {
-    if (isSupabaseMode()) {
-      return callOpsVaultApi<VerifyConsolePasswordResult>(
-        "/api/ops/vault/unlock",
-        {
-          method: "POST",
-          body: JSON.stringify({ password }),
-        },
-      );
-    }
-
     try {
       await ensureSeeded();
       const guard = await requireStaffActor("admin.gate.unlock");
@@ -453,13 +407,6 @@ export class LocalAdminService implements IAdminService {
   }
 
   async lockConsole(): Promise<ApiResponse<{ locked: true }>> {
-    if (isSupabaseMode()) {
-      clearConsoleUnlockSession();
-      return callOpsVaultApi<{ locked: true }>("/api/ops/vault/lock", {
-        method: "POST",
-      });
-    }
-
     try {
       clearConsoleUnlockSession();
       await writeAuditLog({
@@ -560,16 +507,6 @@ export class LocalAdminService implements IAdminService {
   async updateConsoleSecurity(
     input: UpdateConsoleSecurityInput,
   ): Promise<ApiResponse<UpdateConsoleSecurityResult>> {
-    if (isSupabaseMode()) {
-      return callOpsVaultApi<UpdateConsoleSecurityResult>(
-        "/api/ops/vault/security",
-        {
-          method: "PATCH",
-          body: JSON.stringify(input),
-        },
-      );
-    }
-
     try {
       await ensureSeeded();
       const guard = await requireAdminActor("admin.security.update");

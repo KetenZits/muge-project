@@ -1,0 +1,1142 @@
+import "server-only";
+
+import {
+  parseStorageUri,
+  parseSupabasePublicUrl,
+} from "@/lib/media/media-adapter";
+import { writeServerAuditLog, type OpsSessionContext } from "@/lib/security/server-vault";
+import { getSupabaseAdminClient } from "@/lib/supabase/admin";
+import {
+  mapAuditLogRowToDomain,
+  mapCommunityPostRowToDomain,
+  mapCommunityRowToDomain,
+  mapConnectListingRowToDomain,
+  mapConnectRequestRowToDomain,
+  mapConversationRowToDomain,
+  mapEventRowToDomain,
+  mapEventRsvpRowToDomain,
+  mapGalleryItemRowToDomain,
+  mapMessageRowToDomain,
+  mapProfileRowToUserProfile,
+  mapReportRowToDomain,
+  type AuditLogRow,
+  type CommunityMembershipRow,
+  type CommunityPostRow,
+  type CommunityRow,
+  type ConnectListingRow,
+  type ConnectRequestRow,
+  type ConversationRow,
+  type EventRow,
+  type EventRsvpRow,
+  type GalleryItemRow,
+  type MessageRow,
+  type ProfileRow,
+  type ReportRow,
+} from "@/lib/supabase/mappers";
+import type {
+  ListAuditLogsFilters,
+  ListReportsFilters,
+} from "@/services/contracts";
+import { matchesAnyText, paginate } from "@/services/local/helpers";
+import type {
+  AdminOverviewStats,
+  AuditCategory,
+  AuditLogEntry,
+  AuditSeverity,
+  ContentReport,
+  DailyTrendPoint,
+  EntityId,
+  KeyCountItem,
+  ModerationActionType,
+  PaginatedResult,
+  ReportPriority,
+  ReportReason,
+  ReportTargetType,
+  TopActiveUserStat,
+  TopCommunityStat,
+} from "@/types";
+
+const ALL_AUDIT_CATEGORIES: readonly AuditCategory[] = [
+  "auth",
+  "navigation",
+  "event",
+  "community",
+  "connect",
+  "chat",
+  "profile",
+  "media",
+  "search",
+  "report",
+  "admin",
+  "system",
+];
+
+const ALL_REPORT_REASONS: readonly ReportReason[] = [
+  "spam",
+  "harassment",
+  "inappropriate_content",
+  "misleading_info",
+  "scam_or_commercial",
+  "impersonation",
+  "other",
+];
+
+const ALL_REPORT_TARGET_TYPES: readonly ReportTargetType[] = [
+  "user",
+  "event",
+  "community_post",
+  "connect_listing",
+  "conversation",
+  "gallery_item",
+];
+
+const ALL_REPORT_PRIORITIES: readonly ReportPriority[] = [
+  "low",
+  "medium",
+  "high",
+  "critical",
+];
+
+const PRIORITY_WEIGHT: Record<ReportPriority, number> = {
+  critical: 4,
+  high: 3,
+  medium: 2,
+  low: 1,
+};
+
+function toSortedKeyCounts(
+  map: Map<string, number>,
+  limit?: number,
+): KeyCountItem[] {
+  const arr = [...map.entries()]
+    .map(([key, count]) => ({ key, count }))
+    .sort((a, b) => b.count - a.count || a.key.localeCompare(b.key));
+  return typeof limit === "number" ? arr.slice(0, limit) : arr;
+}
+
+function formatDayKey(date: Date): string {
+  const y = date.getUTCFullYear();
+  const m = String(date.getUTCMonth() + 1).padStart(2, "0");
+  const d = String(date.getUTCDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+function escapeCsvCell(value: unknown): string {
+  if (value === null || value === undefined) return "";
+  const str = typeof value === "string" ? value : JSON.stringify(value);
+  if (/[",\r\n]/.test(str)) {
+    return `"${str.replace(/"/g, '""')}"`;
+  }
+  return str;
+}
+
+export function buildRfc4180Csv(
+  headers: readonly string[],
+  rows: readonly unknown[][],
+): string {
+  const lines = [
+    headers.map(escapeCsvCell).join(","),
+    ...rows.map((row) => row.map(escapeCsvCell).join(",")),
+  ];
+  return lines.join("\n");
+}
+
+/**
+ * Best-effort server-side cleanup of a Supabase Storage object referenced by
+ * either `storage://<bucket>/<path>` or a Supabase Storage public HTTPS URL.
+ */
+export async function deleteSupabaseStorageObjectServer(
+  urlOrRef: string | null | undefined,
+): Promise<void> {
+  if (!urlOrRef) return;
+  const target =
+    parseStorageUri(urlOrRef) ?? parseSupabasePublicUrl(urlOrRef);
+  if (!target) return;
+
+  try {
+    const admin = getSupabaseAdminClient();
+    await admin.storage.from(target.bucket).remove([target.path]);
+  } catch {
+    // Non-blocking storage cleanup
+  }
+}
+
+/**
+ * Best-effort query of total stored object count and bytes across our 4 buckets
+ * from Supabase's `storage.objects` schema, falling back cleanly to 0 if unavailable.
+ */
+async function estimateSupabaseStorageFootprint(): Promise<{
+  totalObjects: number;
+  totalBytes: number;
+}> {
+  try {
+    const admin = getSupabaseAdminClient();
+    const { data, error } = await admin
+      .schema("storage")
+      .from("objects")
+      .select("metadata")
+      .in("bucket_id", ["avatars", "gallery", "event-covers", "chat-media"])
+      .returns<{ metadata: Record<string, unknown> | null }[]>();
+
+    if (error || !data) {
+      return { totalObjects: 0, totalBytes: 0 };
+    }
+
+    let totalBytes = 0;
+    for (const row of data) {
+      const rawSize = row.metadata?.size;
+      if (typeof rawSize === "number" && Number.isFinite(rawSize)) {
+        totalBytes += rawSize;
+      } else if (typeof rawSize === "string") {
+        const parsed = Number(rawSize);
+        if (Number.isFinite(parsed)) totalBytes += parsed;
+      }
+    }
+
+    return {
+      totalObjects: data.length,
+      totalBytes,
+    };
+  } catch {
+    return { totalObjects: 0, totalBytes: 0 };
+  }
+}
+
+/**
+ * Computes the complete `AdminOverviewStats` snapshot across all PostgreSQL tables
+ * and Supabase Storage using `SUPABASE_SERVICE_ROLE_KEY`.
+ */
+export async function computeServerOverviewStats(
+  rangeDays: 7 | 14 | 30 = 14,
+): Promise<AdminOverviewStats> {
+  const admin = getSupabaseAdminClient();
+
+  const [
+    profilesRes,
+    galleryRes,
+    eventsRes,
+    rsvpsRes,
+    communitiesRes,
+    membershipsRes,
+    postsRes,
+    listingsRes,
+    requestsRes,
+    conversationsRes,
+    messagesRes,
+    logsRes,
+    reportsRes,
+    storageFootprint,
+  ] = await Promise.all([
+    admin.from("profiles").select("*").returns<ProfileRow[]>(),
+    admin.from("gallery_items").select("*").returns<GalleryItemRow[]>(),
+    admin.from("events").select("*").returns<EventRow[]>(),
+    admin.from("event_rsvps").select("*").returns<EventRsvpRow[]>(),
+    admin.from("communities").select("*").returns<CommunityRow[]>(),
+    admin
+      .from("community_memberships")
+      .select("*")
+      .returns<CommunityMembershipRow[]>(),
+    admin.from("community_posts").select("*").returns<CommunityPostRow[]>(),
+    admin.from("connect_listings").select("*").returns<ConnectListingRow[]>(),
+    admin.from("connect_requests").select("*").returns<ConnectRequestRow[]>(),
+    admin.from("conversations").select("*").returns<ConversationRow[]>(),
+    admin.from("messages").select("*").returns<MessageRow[]>(),
+    admin
+      .from("audit_logs")
+      .select("*")
+      .order("timestamp", { ascending: false })
+      .limit(5000)
+      .returns<AuditLogRow[]>(),
+    admin.from("reports").select("*").returns<ReportRow[]>(),
+    estimateSupabaseStorageFootprint(),
+  ]);
+
+  const users = (profilesRes.data ?? []).map(mapProfileRowToUserProfile);
+  const galleryItems = (galleryRes.data ?? []).map(mapGalleryItemRowToDomain);
+  const events = (eventsRes.data ?? []).map(mapEventRowToDomain);
+  const eventParticipations = (rsvpsRes.data ?? []).map(mapEventRsvpRowToDomain);
+  const communities = (communitiesRes.data ?? []).map(mapCommunityRowToDomain);
+  const communityMembers = membershipsRes.data ?? [];
+  const communityPosts = (postsRes.data ?? []).map(mapCommunityPostRowToDomain);
+  const connectListings = (listingsRes.data ?? []).map(
+    mapConnectListingRowToDomain,
+  );
+  const connectRequests = (requestsRes.data ?? []).map(
+    mapConnectRequestRowToDomain,
+  );
+  const conversations = (conversationsRes.data ?? []).map(
+    mapConversationRowToDomain,
+  );
+  const messages = (messagesRes.data ?? []).map(mapMessageRowToDomain);
+  const auditLogs = (logsRes.data ?? []).map(mapAuditLogRowToDomain);
+  const reports = (reportsRes.data ?? []).map(mapReportRowToDomain);
+
+  const now = new Date();
+  const nowMs = now.getTime();
+  const ms24h = 24 * 60 * 60 * 1000;
+  const ms7d = 7 * ms24h;
+
+  const userById = new Map(users.map((u) => [u.id, u]));
+
+  // 1. Users breakdown
+  const facultyMap = new Map<string, number>();
+  const yearMap = new Map<string, number>();
+  let usersActive = 0;
+  let usersWarned = 0;
+  let usersSuspended = 0;
+  const roleBreakdown = { admin: 0, personnel: 0, user: 0 };
+
+  for (const u of users) {
+    const st = u.moderationStatus ?? "active";
+    if (st === "suspended") usersSuspended++;
+    else if (st === "warned") usersWarned++;
+    else usersActive++;
+
+    const role = u.role ?? "user";
+    roleBreakdown[role]++;
+
+    if (u.faculty) {
+      facultyMap.set(u.faculty, (facultyMap.get(u.faculty) ?? 0) + 1);
+    }
+    const yearKey = `Year ${u.year}`;
+    yearMap.set(yearKey, (yearMap.get(yearKey) ?? 0) + 1);
+  }
+
+  // 2. Events breakdown
+  const eventCategoryMap = new Map<string, number>();
+  let evCasual = 0;
+  let evSerious = 0;
+  let evUpcoming = 0;
+  let evOngoing = 0;
+  let evEnded = 0;
+  let evCancelled = 0;
+  let fillRateSum = 0;
+  let cappedEventsCount = 0;
+
+  for (const ev of events) {
+    if (ev.mode === "casual") evCasual++;
+    else evSerious++;
+
+    if (ev.status === "upcoming") evUpcoming++;
+    else if (ev.status === "ongoing") evOngoing++;
+    else if (ev.status === "ended") evEnded++;
+    else if (ev.status === "cancelled") evCancelled++;
+
+    eventCategoryMap.set(
+      ev.category,
+      (eventCategoryMap.get(ev.category) ?? 0) + 1,
+    );
+
+    if (ev.maxParticipants && ev.maxParticipants > 0) {
+      fillRateSum += Math.min(
+        1,
+        ev.currentParticipantsCount / ev.maxParticipants,
+      );
+      cappedEventsCount++;
+    }
+  }
+
+  const goingParticipations = eventParticipations.filter(
+    (p) => p.status === "going",
+  );
+  const avgFillRate =
+    cappedEventsCount > 0
+      ? Math.round((fillRateSum / cappedEventsCount) * 100)
+      : 0;
+
+  // 3. Communities breakdown
+  const communityCategoryMap = new Map<string, number>();
+  for (const c of communities) {
+    communityCategoryMap.set(
+      c.category,
+      (communityCategoryMap.get(c.category) ?? 0) + 1,
+    );
+  }
+
+  const postsByCommunity = new Map<EntityId, number>();
+  let pinnedPosts = 0;
+  for (const p of communityPosts) {
+    postsByCommunity.set(
+      p.communityId,
+      (postsByCommunity.get(p.communityId) ?? 0) + 1,
+    );
+    if (p.isPinned) pinnedPosts++;
+  }
+
+  const facultiesByCommunity = new Map<EntityId, Set<string>>();
+  for (const m of communityMembers) {
+    const faculty = userById.get(m.user_id)?.faculty;
+    if (!faculty) continue;
+    const set = facultiesByCommunity.get(m.community_id) ?? new Set<string>();
+    set.add(faculty);
+    facultiesByCommunity.set(m.community_id, set);
+  }
+
+  const topCommunities: TopCommunityStat[] = [...communities]
+    .sort((a, b) => b.memberCount - a.memberCount)
+    .slice(0, 8)
+    .map((c) => ({
+      id: c.id,
+      slug: c.slug,
+      name: c.name,
+      category: c.category,
+      memberCount: c.memberCount,
+      postCount: postsByCommunity.get(c.id) ?? 0,
+      facultyCount: facultiesByCommunity.get(c.id)?.size ?? 0,
+    }));
+
+  const multiFacultyCommunitiesCount = communities.filter(
+    (c) => (facultiesByCommunity.get(c.id)?.size ?? 0) >= 2,
+  ).length;
+
+  // 4. Cross-faculty event participation metrics
+  const facultiesByEvent = new Map<EntityId, Set<string>>();
+  for (const ev of events) {
+    const set = new Set<string>();
+    const hostFaculty = userById.get(ev.hostId)?.faculty;
+    if (hostFaculty) set.add(hostFaculty);
+    facultiesByEvent.set(ev.id, set);
+  }
+  for (const ep of goingParticipations) {
+    const faculty = userById.get(ep.userId)?.faculty;
+    if (!faculty) continue;
+    const set = facultiesByEvent.get(ep.eventId) ?? new Set<string>();
+    set.add(faculty);
+    facultiesByEvent.set(ep.eventId, set);
+  }
+  const crossFacultyEventsCount = events.filter(
+    (ev) => (facultiesByEvent.get(ev.id)?.size ?? 0) >= 2,
+  ).length;
+  const crossFacultyEventParticipationRate =
+    events.length > 0
+      ? Math.round((crossFacultyEventsCount / events.length) * 100)
+      : 0;
+
+  // 5. Connect breakdown
+  let clCasual = 0;
+  let clSerious = 0;
+  let clOpen = 0;
+  let clFull = 0;
+  let clClosed = 0;
+  for (const cl of connectListings) {
+    if (cl.mode === "casual") clCasual++;
+    else clSerious++;
+    if (cl.status === "open") clOpen++;
+    else if (cl.status === "full") clFull++;
+    else clClosed++;
+  }
+
+  let reqAccepted = 0;
+  let reqPending = 0;
+  let reqRejected = 0;
+  let reqWithdrawn = 0;
+  for (const cr of connectRequests) {
+    if (cr.status === "accepted") reqAccepted++;
+    else if (cr.status === "pending") reqPending++;
+    else if (cr.status === "rejected") reqRejected++;
+    else if (cr.status === "withdrawn") reqWithdrawn++;
+  }
+
+  // 6. Chat breakdown
+  let directConvs = 0;
+  let eventGroupConvs = 0;
+  let teamGroupConvs = 0;
+  for (const conv of conversations) {
+    if (conv.type === "direct") directConvs++;
+    else if (conv.type === "event_group") eventGroupConvs++;
+    else teamGroupConvs++;
+  }
+  const photoMessages = messages.filter((m) => Boolean(m.imageUrl)).length;
+
+  // 7. Reports breakdown
+  const reportsByReason = Object.fromEntries(
+    ALL_REPORT_REASONS.map((r) => [r, 0]),
+  ) as Record<ReportReason, number>;
+  const reportsByTargetType = Object.fromEntries(
+    ALL_REPORT_TARGET_TYPES.map((t) => [t, 0]),
+  ) as Record<ReportTargetType, number>;
+  const reportsByPriority = Object.fromEntries(
+    ALL_REPORT_PRIORITIES.map((p) => [p, 0]),
+  ) as Record<ReportPriority, number>;
+
+  let repOpen = 0;
+  let repInvestigating = 0;
+  let repResolved = 0;
+  let repDismissed = 0;
+  let highOrCriticalOpen = 0;
+
+  for (const rep of reports) {
+    if (rep.status === "open") repOpen++;
+    else if (rep.status === "investigating") repInvestigating++;
+    else if (rep.status === "resolved") repResolved++;
+    else repDismissed++;
+
+    if (
+      (rep.status === "open" || rep.status === "investigating") &&
+      (rep.priority === "high" || rep.priority === "critical")
+    ) {
+      highOrCriticalOpen++;
+    }
+
+    reportsByReason[rep.reason] = (reportsByReason[rep.reason] ?? 0) + 1;
+    reportsByTargetType[rep.targetType] =
+      (reportsByTargetType[rep.targetType] ?? 0) + 1;
+    reportsByPriority[rep.priority] =
+      (reportsByPriority[rep.priority] ?? 0) + 1;
+  }
+
+  // 8. Audit logs & daily trends
+  const logsByCategory = Object.fromEntries(
+    ALL_AUDIT_CATEGORIES.map((c) => [c, 0]),
+  ) as Record<AuditCategory, number>;
+  const logsBySeverity: Record<AuditSeverity, number> = {
+    info: 0,
+    warn: 0,
+    critical: 0,
+  };
+  const localeSplit = { th: 0, en: 0 };
+  const routeCounts = new Map<string, number>();
+  const searchCounts = new Map<string, number>();
+  const actorActionCounts = new Map<string, number>();
+
+  const trendMap = new Map<string, DailyTrendPoint>();
+  for (let i = rangeDays - 1; i >= 0; i--) {
+    const d = new Date(nowMs - i * ms24h);
+    const key = formatDayKey(d);
+    trendMap.set(key, {
+      date: key,
+      pageViews: 0,
+      eventsCreated: 0,
+      rsvps: 0,
+      posts: 0,
+      messages: 0,
+      listings: 0,
+      reports: 0,
+      totalActions: 0,
+    });
+  }
+
+  let logsLast24h = 0;
+  let logsLast7d = 0;
+
+  for (const log of auditLogs) {
+    const tsMs = Date.parse(log.timestamp);
+    if (!Number.isNaN(tsMs)) {
+      const delta = nowMs - tsMs;
+      if (delta <= ms24h && delta >= -60_000) logsLast24h++;
+      if (delta <= ms7d && delta >= -60_000) logsLast7d++;
+
+      const dayBucket = trendMap.get(formatDayKey(new Date(tsMs)));
+      if (dayBucket) {
+        dayBucket.totalActions++;
+        if (log.action === "navigation.page_view") dayBucket.pageViews++;
+        else if (log.action === "event.create") dayBucket.eventsCreated++;
+        else if (
+          log.action === "event.rsvp.join" ||
+          log.action === "event.rsvp.cancel"
+        ) {
+          dayBucket.rsvps++;
+        } else if (log.action === "community.post.create") {
+          dayBucket.posts++;
+        } else if (log.action === "chat.message.send") {
+          dayBucket.messages++;
+        } else if (log.action === "connect.listing.create") {
+          dayBucket.listings++;
+        } else if (log.action === "report.submit") {
+          dayBucket.reports++;
+        }
+      }
+    }
+
+    logsByCategory[log.category] = (logsByCategory[log.category] ?? 0) + 1;
+    logsBySeverity[log.severity] = (logsBySeverity[log.severity] ?? 0) + 1;
+
+    if (log.locale === "en") localeSplit.en++;
+    else localeSplit.th++;
+
+    if (log.action === "navigation.page_view" && log.route) {
+      const baseRoute = log.route.split("?")[0] || "/";
+      if (!baseRoute.startsWith("/wingardiumleviosa")) {
+        routeCounts.set(baseRoute, (routeCounts.get(baseRoute) ?? 0) + 1);
+      }
+    }
+
+    if (log.action === "search.query") {
+      const rawQ =
+        typeof log.metadata?.query === "string"
+          ? log.metadata.query
+          : log.targetLabel;
+      const cleanQ = rawQ?.trim().toLocaleLowerCase();
+      if (cleanQ) {
+        searchCounts.set(cleanQ, (searchCounts.get(cleanQ) ?? 0) + 1);
+      }
+    }
+
+    if (log.actorId && userById.has(log.actorId)) {
+      actorActionCounts.set(
+        log.actorId,
+        (actorActionCounts.get(log.actorId) ?? 0) + 1,
+      );
+    }
+  }
+
+  const topActiveUsers: TopActiveUserStat[] = [...actorActionCounts.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 10)
+    .map(([uid, actionCount]) => {
+      const u = userById.get(uid)!;
+      return {
+        id: u.id,
+        username: u.username,
+        displayName: u.displayName,
+        avatarUrl: u.avatarUrl,
+        faculty: u.faculty,
+        year: u.year,
+        actionCount,
+        moderationStatus: u.moderationStatus ?? "active",
+      };
+    });
+
+  return {
+    generatedAt: now.toISOString(),
+    rangeDays,
+    users: {
+      total: users.length,
+      active: usersActive,
+      warned: usersWarned,
+      suspended: usersSuspended,
+      roleBreakdown,
+      byFaculty: toSortedKeyCounts(facultyMap),
+      byYear: toSortedKeyCounts(yearMap),
+    },
+    events: {
+      total: events.length,
+      casual: evCasual,
+      serious: evSerious,
+      upcoming: evUpcoming,
+      ongoing: evOngoing,
+      ended: evEnded,
+      cancelled: evCancelled,
+      totalRsvps: goingParticipations.length,
+      avgFillRate,
+      byCategory: toSortedKeyCounts(eventCategoryMap),
+    },
+    communities: {
+      total: communities.length,
+      totalMemberships: communityMembers.length,
+      totalPosts: communityPosts.length,
+      pinnedPosts,
+      byCategory: toSortedKeyCounts(communityCategoryMap),
+    },
+    connect: {
+      totalListings: connectListings.length,
+      casual: clCasual,
+      serious: clSerious,
+      open: clOpen,
+      full: clFull,
+      closed: clClosed,
+      totalRequests: connectRequests.length,
+      acceptedRequests: reqAccepted,
+      pendingRequests: reqPending,
+      rejectedRequests: reqRejected,
+      withdrawnRequests: reqWithdrawn,
+    },
+    chat: {
+      totalConversations: conversations.length,
+      directConversations: directConvs,
+      eventGroupConversations: eventGroupConvs,
+      teamGroupConversations: teamGroupConvs,
+      totalMessages: messages.length,
+      photoMessages,
+    },
+    media: {
+      totalGalleryItems: galleryItems.length,
+      totalMediaBlobs: storageFootprint.totalObjects,
+      estimatedStorageBytes: storageFootprint.totalBytes,
+    },
+    reports: {
+      total: reports.length,
+      open: repOpen,
+      investigating: repInvestigating,
+      resolved: repResolved,
+      dismissed: repDismissed,
+      highOrCriticalOpen,
+      byReason: reportsByReason,
+      byTargetType: reportsByTargetType,
+      byPriority: reportsByPriority,
+    },
+    logs: {
+      total: auditLogs.length,
+      last24h: logsLast24h,
+      last7d: logsLast7d,
+      byCategory: logsByCategory,
+      bySeverity: logsBySeverity,
+      localeSplit,
+      topRoutes: toSortedKeyCounts(routeCounts, 8),
+      topSearchQueries: toSortedKeyCounts(searchCounts, 8),
+    },
+    dailyTrends: [...trendMap.values()],
+    topCommunities,
+    topActiveUsers,
+    crossFacultyMetrics: {
+      crossFacultyEventParticipationRate,
+      crossFacultyEventsCount,
+      multiFacultyCommunitiesCount,
+      uniqueFacultiesRepresented: facultyMap.size,
+    },
+  };
+}
+
+/** Indexed PostgreSQL query for `audit_logs` supporting all `ListAuditLogsFilters`. */
+export async function queryServerAuditLogs(
+  filters?: ListAuditLogsFilters,
+  options?: { unpaginated?: boolean },
+): Promise<{ all: AuditLogEntry[]; paginated: PaginatedResult<AuditLogEntry> }> {
+  const admin = getSupabaseAdminClient();
+  let queryBuilder = admin
+    .from("audit_logs")
+    .select("*")
+    .order("timestamp", { ascending: false })
+    .limit(2000);
+
+  if (filters?.category && filters.category !== "all") {
+    queryBuilder = queryBuilder.eq("category", filters.category);
+  }
+  if (filters?.severity && filters.severity !== "all") {
+    queryBuilder = queryBuilder.eq("severity", filters.severity);
+  }
+  if (filters?.actorId && filters.actorId !== "all") {
+    queryBuilder = queryBuilder.eq("actor_id", filters.actorId);
+  }
+  if (filters?.from) {
+    const fromMs = Date.parse(filters.from);
+    if (!Number.isNaN(fromMs)) {
+      queryBuilder = queryBuilder.gte(
+        "timestamp",
+        new Date(fromMs).toISOString(),
+      );
+    }
+  }
+  if (filters?.to) {
+    const toMs = Date.parse(filters.to);
+    if (!Number.isNaN(toMs)) {
+      queryBuilder = queryBuilder.lte("timestamp", new Date(toMs).toISOString());
+    }
+  }
+
+  const { data, error } = await queryBuilder.returns<AuditLogRow[]>();
+  if (error) {
+    throw new Error(error.message || "Could not load audit logs.");
+  }
+
+  let rows = (data ?? []).map(mapAuditLogRowToDomain);
+
+  const q = filters?.q?.trim() ?? "";
+  if (q) {
+    rows = rows.filter((l) =>
+      matchesAnyText(
+        [
+          l.id,
+          l.action,
+          l.category,
+          l.actorId,
+          l.actorName,
+          l.actorFaculty,
+          l.targetId,
+          l.targetLabel,
+          l.route,
+          l.metadata ? JSON.stringify(l.metadata) : undefined,
+        ],
+        q,
+      ),
+    );
+  }
+
+  const paginated = options?.unpaginated
+    ? paginate(rows, { page: 1, pageSize: Math.max(1, rows.length) })
+    : paginate(rows, {
+        page: filters?.page ?? 1,
+        pageSize: filters?.pageSize ?? 25,
+      });
+
+  return { all: rows, paginated };
+}
+
+/** Indexed PostgreSQL query for `reports` supporting all `ListReportsFilters`. */
+export async function queryServerReports(
+  filters?: ListReportsFilters,
+): Promise<ContentReport[]> {
+  const admin = getSupabaseAdminClient();
+  let queryBuilder = admin
+    .from("reports")
+    .select("*")
+    .order("created_at", { ascending: false });
+
+  if (filters?.status && filters.status !== "all") {
+    queryBuilder = queryBuilder.eq("status", filters.status);
+  }
+  if (filters?.priority && filters.priority !== "all") {
+    queryBuilder = queryBuilder.eq("priority", filters.priority);
+  }
+  if (filters?.targetType && filters.targetType !== "all") {
+    queryBuilder = queryBuilder.eq("target_type", filters.targetType);
+  }
+  if (filters?.reason && filters.reason !== "all") {
+    queryBuilder = queryBuilder.eq("reason", filters.reason);
+  }
+
+  const { data, error } = await queryBuilder.returns<ReportRow[]>();
+  if (error) {
+    throw new Error(error.message || "Could not load moderation reports.");
+  }
+
+  let rows = (data ?? []).map(mapReportRowToDomain);
+
+  const q = filters?.q?.trim() ?? "";
+  if (q) {
+    rows = rows.filter((r) =>
+      matchesAnyText(
+        [
+          r.id,
+          r.targetId,
+          r.targetLabel,
+          r.details,
+          r.adminNote,
+          r.reporterId,
+          r.targetOwnerId,
+          r.reason,
+        ],
+        q,
+      ),
+    );
+  }
+
+  // Open/investigating prioritized by severity & recency; resolved/dismissed newest first
+  rows.sort((a, b) => {
+    const aActive = a.status === "open" || a.status === "investigating" ? 1 : 0;
+    const bActive = b.status === "open" || b.status === "investigating" ? 1 : 0;
+    if (aActive !== bActive) return bActive - aActive;
+    if (aActive === 1) {
+      const pDiff = PRIORITY_WEIGHT[b.priority] - PRIORITY_WEIGHT[a.priority];
+      if (pDiff !== 0) return pDiff;
+    }
+    return Date.parse(b.createdAt) - Date.parse(a.createdAt);
+  });
+
+  if (
+    typeof filters?.limit === "number" &&
+    Number.isFinite(filters.limit) &&
+    filters.limit > 0
+  ) {
+    rows = rows.slice(0, Math.floor(filters.limit));
+  }
+
+  return rows;
+}
+
+export type ServerModerationOutcome =
+  | {
+      ok: true;
+      applied: boolean;
+      targetLabel: string;
+      summary: string;
+    }
+  | {
+      ok: false;
+      status: number;
+      code: string;
+      message: string;
+    };
+
+/**
+ * Shared server-side moderation executor enforcing non-self checks,
+ * personnel-cannot-moderate-admin hierarchy guards, and Storage cleanup.
+ */
+export async function executeServerModerationAction(params: {
+  session: OpsSessionContext;
+  targetType: ReportTargetType;
+  targetId: string;
+  targetOwnerId?: string | null;
+  action: ModerationActionType;
+  route: string;
+  reportId?: string;
+}): Promise<ServerModerationOutcome> {
+  const { session, targetType, targetId, targetOwnerId, action, route, reportId } =
+    params;
+  if (action === "none") {
+    return {
+      ok: true,
+      applied: false,
+      targetLabel: targetId,
+      summary: "No action applied.",
+    };
+  }
+
+  const admin = getSupabaseAdminClient();
+
+  if (action === "warn_user" || action === "suspend_user") {
+    const resolvedUserId =
+      targetType === "user" ? targetId : (targetOwnerId ?? null);
+    if (!resolvedUserId) {
+      return {
+        ok: false,
+        status: 404,
+        code: "NOT_FOUND",
+        message: "Target user not found.",
+      };
+    }
+
+    if (resolvedUserId === session.userId) {
+      return {
+        ok: false,
+        status: 403,
+        code: "SELF_MODERATION_FORBIDDEN",
+        message: "You cannot warn or suspend your own account.",
+      };
+    }
+
+    const { data: targetProfile } = await admin
+      .from("profiles")
+      .select("id, username, display_name, role")
+      .eq("id", resolvedUserId)
+      .maybeSingle<{
+        id: string;
+        username: string;
+        display_name: string;
+        role: string;
+      }>();
+
+    if (!targetProfile) {
+      return {
+        ok: false,
+        status: 404,
+        code: "NOT_FOUND",
+        message: "Target user not found.",
+      };
+    }
+
+    if (session.role === "personnel" && targetProfile.role === "admin") {
+      await writeServerAuditLog({
+        category: "admin",
+        action: "admin.access.denied",
+        severity: "warn",
+        actorId: session.userId,
+        actorName: session.profile.displayName,
+        actorFaculty: session.profile.faculty,
+        targetType: "user",
+        targetId: targetProfile.id,
+        targetLabel: `${targetProfile.display_name} (@${targetProfile.username})`,
+        route,
+        metadata: {
+          attemptedAction: action,
+          ...(reportId ? { reportId } : {}),
+          actorRole: session.role,
+          targetRole: "admin",
+        },
+      });
+      return {
+        ok: false,
+        status: 403,
+        code: "ROLE_HIERARCHY_FORBIDDEN",
+        message: "Personnel cannot warn or suspend an Admin account.",
+      };
+    }
+
+    const nextStatus = action === "suspend_user" ? "suspended" : "warned";
+    const { error } = await admin
+      .from("profiles")
+      .update({ moderation_status: nextStatus })
+      .eq("id", resolvedUserId);
+
+    if (error) {
+      return {
+        ok: false,
+        status: 500,
+        code: "MODERATION_ERROR",
+        message: error.message || "Could not update user standing.",
+      };
+    }
+
+    return {
+      ok: true,
+      applied: true,
+      targetLabel: `${targetProfile.display_name} (@${targetProfile.username})`,
+      summary: `User marked as ${nextStatus}.`,
+    };
+  }
+
+  if (action === "cancel_event") {
+    const { data: ev } = await admin
+      .from("events")
+      .select("id, title")
+      .eq("id", targetId)
+      .maybeSingle<{ id: string; title: string }>();
+
+    if (!ev) {
+      return {
+        ok: false,
+        status: 404,
+        code: "NOT_FOUND",
+        message: "Target event not found.",
+      };
+    }
+
+    const { error } = await admin
+      .from("events")
+      .update({ status: "cancelled" })
+      .eq("id", targetId);
+
+    if (error) {
+      return {
+        ok: false,
+        status: 500,
+        code: "MODERATION_ERROR",
+        message: error.message || "Could not cancel event.",
+      };
+    }
+
+    return {
+      ok: true,
+      applied: true,
+      targetLabel: ev.title,
+      summary: "Event marked as cancelled.",
+    };
+  }
+
+  if (action === "close_listing") {
+    const { data: listing } = await admin
+      .from("connect_listings")
+      .select("id, title")
+      .eq("id", targetId)
+      .maybeSingle<{ id: string; title: string }>();
+
+    if (!listing) {
+      return {
+        ok: false,
+        status: 404,
+        code: "NOT_FOUND",
+        message: "Target listing not found.",
+      };
+    }
+
+    const { error } = await admin
+      .from("connect_listings")
+      .update({ status: "closed" })
+      .eq("id", targetId);
+
+    if (error) {
+      return {
+        ok: false,
+        status: 500,
+        code: "MODERATION_ERROR",
+        message: error.message || "Could not close listing.",
+      };
+    }
+
+    return {
+      ok: true,
+      applied: true,
+      targetLabel: listing.title,
+      summary: "Connect listing marked as closed.",
+    };
+  }
+
+  if (action === "delete_post") {
+    const { data: post } = await admin
+      .from("community_posts")
+      .select("id, title, image_url, image_urls")
+      .eq("id", targetId)
+      .maybeSingle<{
+        id: string;
+        title: string;
+        image_url: string | null;
+        image_urls: string[] | null;
+      }>();
+
+    if (!post) {
+      return {
+        ok: false,
+        status: 404,
+        code: "NOT_FOUND",
+        message: "Target community post not found.",
+      };
+    }
+
+    const { error } = await admin
+      .from("community_posts")
+      .delete()
+      .eq("id", targetId);
+
+    if (error) {
+      return {
+        ok: false,
+        status: 500,
+        code: "MODERATION_ERROR",
+        message: error.message || "Could not delete community post.",
+      };
+    }
+
+    // Best-effort cleanup of post images from Storage
+    const urls = new Set<string>([
+      ...(post.image_urls ?? []),
+      ...(post.image_url ? [post.image_url] : []),
+    ]);
+    await Promise.all(
+      [...urls].map((u) => deleteSupabaseStorageObjectServer(u)),
+    );
+
+    return {
+      ok: true,
+      applied: true,
+      targetLabel: post.title || post.id,
+      summary: "Community post removed.",
+    };
+  }
+
+  if (action === "delete_gallery_item") {
+    const { data: item } = await admin
+      .from("gallery_items")
+      .select("id, caption, image_url")
+      .eq("id", targetId)
+      .maybeSingle<{ id: string; caption: string; image_url: string }>();
+
+    if (!item) {
+      return {
+        ok: false,
+        status: 404,
+        code: "NOT_FOUND",
+        message: "Target gallery item not found.",
+      };
+    }
+
+    const { error } = await admin
+      .from("gallery_items")
+      .delete()
+      .eq("id", targetId);
+
+    if (error) {
+      return {
+        ok: false,
+        status: 500,
+        code: "MODERATION_ERROR",
+        message: error.message || "Could not delete gallery item.",
+      };
+    }
+
+    await deleteSupabaseStorageObjectServer(item.image_url);
+
+    return {
+      ok: true,
+      applied: true,
+      targetLabel: item.caption || item.id,
+      summary: "Gallery item removed.",
+    };
+  }
+
+  return {
+    ok: true,
+    applied: false,
+    targetLabel: targetId,
+    summary: "No action applied.",
+  };
+}
