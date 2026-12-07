@@ -702,6 +702,17 @@ export const th: TranslationDictionary = {
     resetCardLabel: "รีเซ็ตข้อมูลตัวอย่าง",
     resetCardDescription:
       "ล้างข้อมูลที่แก้ไขและรูปภาพที่อัปโหลด กลับคืนสู่ชุดข้อมูลเริ่มต้นของมหิดล",
+    accountSessionTitle: "บัญชีและเซสชัน",
+    accountSessionDescription:
+      "จัดการสถานะการเข้าสู่ระบบบัญชี MU Connect ของคุณบนอุปกรณ์นี้",
+    signedInEmailLabel: "อีเมลที่เข้าสู่ระบบ",
+    activeSessionBadge: "กำลังใช้งานอยู่",
+    signOutLabel: "ออกจากระบบบนอุปกรณ์นี้",
+    signOutDescription:
+      "สิ้นสุดเซสชันปัจจุบันและล้างคุกกี้ความปลอดภัยทั้งหมดออกอย่างปลอดภัย",
+    signOutCta: "ออกจากระบบ",
+    signingOutCta: "กำลังออกจากระบบ...",
+    signedOutToast: "ออกจากระบบเรียบร้อยแล้ว",
   },
   messages: {
     newChat: "แชตใหม่",
@@ -1004,6 +1015,49 @@ export const th: TranslationDictionary = {
     skipToCalendar: "ข้ามไปหน้าปฏิทินกิจกรรมเลย",
     initErrorTitle: "ไม่สามารถเตรียมฐานข้อมูลตัวอย่างในเครื่องได้",
     retryInit: "ลองใหม่อีกครั้ง",
+    tabSignIn: "เข้าสู่ระบบ",
+    tabSignUp: "สร้างบัญชีใหม่",
+    supabaseSignInTitle: "เข้าสู่ระบบ MU Connect",
+    supabaseSignInSubtitle:
+      "ใช้บัญชีของคุณเพื่อเข้าถึงปฏิทินกิจกรรม กลุ่มความสนใจ และแชตข้ามคณะ",
+    supabaseSignUpTitle: "สร้างบัญชีนักศึกษา MU Connect",
+    supabaseSignUpSubtitle:
+      "เชื่อมต่อเพื่อนมหิดลข้ามคณะ ทั้งกิจกรรมสายชิลล์และทีมโปรเจกต์แข่งขัน",
+    displayNameLabel: "ชื่อที่แสดง",
+    displayNamePlaceholder: "เช่น ณัฐพงศ์ (นัท)",
+    emailPlaceholder: "you@student.mahidol.ac.th",
+    mahidolEmailHint:
+      "ต้องใช้อีเมลมหาวิทยาลัยมหิดล (@student.mahidol.ac.th หรือ @mahidol.ac.th)",
+    passwordPlaceholder: "กรอกรหัสผ่านของคุณ",
+    passwordMinPlaceholder: "อย่างน้อย 8 ตัวอักษร",
+    confirmPasswordLabel: "ยืนยันรหัสผ่าน",
+    confirmPasswordPlaceholder: "กรอกรหัสผ่านอีกครั้ง",
+    signInCta: "เข้าสู่ระบบ",
+    signingInCta: "กำลังเข้าสู่ระบบ...",
+    createAccountCta: "สร้างบัญชีใหม่",
+    creatingAccountCta: "กำลังสร้างบัญชี...",
+    confirmEmailTitle: "ตรวจสอบอีเมลเพื่อยืนยันบัญชีของคุณ",
+    confirmEmailBodyPrefix: "เราส่งลิงก์ยืนยันบัญชีไปที่",
+    confirmEmailBodySuffix:
+      "กรุณาเปิดลิงก์ในกล่องจดหมายเพื่อยืนยันอีเมลและตั้งค่าโปรไฟล์ MU Connect ของคุณ",
+    backToSignIn: "กลับไปหน้าเข้าสู่ระบบ",
+    errors: {
+      invalidCredentials: "อีเมลหรือรหัสผ่านไม่ถูกต้อง กรุณาตรวจสอบและลองอีกครั้ง",
+      emailNotConfirmed:
+        "ยังไม่ได้ยืนยันอีเมล กรุณาตรวจสอบกล่องจดหมายและคลิกลิงก์ยืนยันบัญชี",
+      accountSuspended:
+        "บัญชีนี้ถูกระงับการใช้งานชั่วคราว จึงไม่สามารถเข้าสู่ระบบได้ กรุณาติดต่อผู้ดูแลชุมชนหากคิดว่าเป็นข้อผิดพลาด",
+      mahidolEmailRequired:
+        "กรุณาสมัครด้วยอีเมล @student.mahidol.ac.th หรือ @mahidol.ac.th เท่านั้น",
+      emailAlreadyRegistered:
+        "อีเมลนี้ถูกลงทะเบียนไว้แล้ว กรุณาสลับไปหน้าเข้าสู่ระบบ",
+      weakPassword: "รหัสผ่านต้องมีความยาวอย่างน้อย 8 ตัวอักษร",
+      passwordMismatch: "รหัสผ่านทั้งสองช่องไม่ตรงกัน กรุณาตรวจสอบอีกครั้ง",
+      displayNameShort: "ชื่อที่แสดงต้องมีอย่างน้อย 2 ตัวอักษร",
+      authCallbackFailed:
+        "ลิงก์ยืนยันไม่ถูกต้องหรือหมดอายุแล้ว กรุณาลองเข้าสู่ระบบหรือขอรับลิงก์ใหม่",
+      unknown: "เกิดข้อผิดพลาดในการยืนยันตัวตน กรุณาลองใหม่อีกครั้ง",
+    },
   },
   onboarding: {
     stepLabel1: "ขั้นตอนที่ 1 จาก 2",
@@ -1561,6 +1615,8 @@ export const th: TranslationDictionary = {
       lockoutMessagePrefix: "กรอกรหัสผิดเกินกำหนด กรุณารออีก",
       lockoutSecondsSuffix: "วินาที",
       demoPasscodeHint: "รหัสผ่านเริ่มต้นสำหรับโหมดทดสอบในเครื่อง: mu-ops-2026",
+      serverVaultBadge:
+        "ด่านยืนยันฝั่งเซิร์ฟเวอร์ · scrypt + httpOnly Cookie",
       returnToCampusApp: "กลับสู่แอปนักศึกษา",
       unlockedToast: "ปลดล็อกคอนโซลผู้ดูแลระบบเรียบร้อยแล้ว",
       sessionExpiredToast: "เซสชันคอนโซลหมดอายุแล้ว กรุณาปลดล็อกใหม่อีกครั้ง",

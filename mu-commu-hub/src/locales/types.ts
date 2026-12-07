@@ -657,6 +657,15 @@ export interface TranslationDictionary {
     switchedToast: string;
     resetCardLabel: string;
     resetCardDescription: string;
+    accountSessionTitle: string;
+    accountSessionDescription: string;
+    signedInEmailLabel: string;
+    activeSessionBadge: string;
+    signOutLabel: string;
+    signOutDescription: string;
+    signOutCta: string;
+    signingOutCta: string;
+    signedOutToast: string;
   };
   messages: {
     newChat: string;
@@ -873,6 +882,40 @@ export interface TranslationDictionary {
     skipToCalendar: string;
     initErrorTitle: string;
     retryInit: string;
+    tabSignIn: string;
+    tabSignUp: string;
+    supabaseSignInTitle: string;
+    supabaseSignInSubtitle: string;
+    supabaseSignUpTitle: string;
+    supabaseSignUpSubtitle: string;
+    displayNameLabel: string;
+    displayNamePlaceholder: string;
+    emailPlaceholder: string;
+    mahidolEmailHint: string;
+    passwordPlaceholder: string;
+    passwordMinPlaceholder: string;
+    confirmPasswordLabel: string;
+    confirmPasswordPlaceholder: string;
+    signInCta: string;
+    signingInCta: string;
+    createAccountCta: string;
+    creatingAccountCta: string;
+    confirmEmailTitle: string;
+    confirmEmailBodyPrefix: string;
+    confirmEmailBodySuffix: string;
+    backToSignIn: string;
+    errors: {
+      invalidCredentials: string;
+      emailNotConfirmed: string;
+      accountSuspended: string;
+      mahidolEmailRequired: string;
+      emailAlreadyRegistered: string;
+      weakPassword: string;
+      passwordMismatch: string;
+      displayNameShort: string;
+      authCallbackFailed: string;
+      unknown: string;
+    };
   };
   onboarding: {
     stepLabel1: string;
@@ -1307,6 +1350,7 @@ export interface TranslationDictionary {
       lockoutMessagePrefix: string;
       lockoutSecondsSuffix: string;
       demoPasscodeHint: string;
+      serverVaultBadge: string;
       returnToCampusApp: string;
       unlockedToast: string;
       sessionExpiredToast: string;

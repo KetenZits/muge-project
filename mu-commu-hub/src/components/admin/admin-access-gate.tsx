@@ -31,6 +31,7 @@ import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useMediaUrl } from "@/hooks/use-media-url";
 import { useTranslation } from "@/hooks/use-translation";
+import { isSupabaseMode } from "@/lib/config/data-mode";
 import { cn } from "@/lib/utils";
 import { adminService } from "@/services";
 import { useAuthStore } from "@/stores/auth-store";
@@ -165,7 +166,7 @@ export function AdminAccessGate({ children }: { children: React.ReactNode }) {
   }, [gateStatus?.lockedUntil, refreshGateStatus]);
 
   useEffect(() => {
-    if (!isInitialized || !gateStatus || gateStatus.isAuthorizedRole) return;
+    if (isSupabaseMode() || !isInitialized || !gateStatus || gateStatus.isAuthorizedRole) return;
     const dedupeKey = `${gateStatus.userId ?? "anonymous"}:${gateStatus.role}:${gateStatus.isSuspended}:${pathname}`;
     if (deniedLoggedKeyRef.current === dedupeKey) return;
     deniedLoggedKeyRef.current = dedupeKey;
@@ -602,11 +603,24 @@ export function AdminAccessGate({ children }: { children: React.ReactNode }) {
               </button>
             </form>
 
-            {/* Subtle Local Demo Hint & Campus Return */}
+            {/* Vault Security Mode Badge / Local Demo Hint & Campus Return */}
             <div className="mt-5 space-y-3 border-t border-zinc-200/80 pt-4 dark:border-white/[0.07]">
-              <p className="rounded-[8px] bg-zinc-100 px-3 py-2 text-center font-mono text-[11px] text-zinc-600 dark:bg-[#18181D] dark:text-zinc-400">
-                {t.admin.gate.demoPasscodeHint}
-              </p>
+              {isSupabaseMode() ? (
+                <div
+                  data-testid="admin-gate-server-vault-badge"
+                  className="flex items-center justify-center gap-2 rounded-[8px] border border-zinc-200/90 bg-zinc-100/90 px-3 py-2 text-center text-[11px] font-medium text-zinc-700 dark:border-white/[0.08] dark:bg-[#18181D] dark:text-zinc-300"
+                >
+                  <ShieldCheck
+                    className="size-3.5 shrink-0 text-emerald-600 dark:text-emerald-400"
+                    aria-hidden="true"
+                  />
+                  <span>{t.admin.gate.serverVaultBadge}</span>
+                </div>
+              ) : (
+                <p className="rounded-[8px] bg-zinc-100 px-3 py-2 text-center font-mono text-[11px] text-zinc-600 dark:bg-[#18181D] dark:text-zinc-400">
+                  {t.admin.gate.demoPasscodeHint}
+                </p>
+              )}
 
               <Link
                 href="/home"

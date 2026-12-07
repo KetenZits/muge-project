@@ -10,10 +10,13 @@ import {
   Compass,
   Globe,
   LoaderCircle,
+  LogOut,
+  Mail,
   Palette,
   Plus,
   RotateCcw,
   Settings,
+  ShieldCheck,
   UserCheck,
   Users,
   UserX,
@@ -27,6 +30,7 @@ import { ConnectListingCard } from "@/features/connect/components/listing-card";
 import { EventCard } from "@/features/home/components/event-card";
 import { useTranslation } from "@/hooks/use-translation";
 import { useUrlState } from "@/hooks/use-url-state";
+import { isSupabaseMode } from "@/lib/config/data-mode";
 import { cn } from "@/lib/utils";
 import {
   chatService,
@@ -84,8 +88,10 @@ export function ProfileView({ username }: ProfileViewProps) {
   const authInitialized = useAuthStore((s) => s.isInitialized);
   const switchDemoUser = useAuthStore((s) => s.switchDemoUser);
   const resetDemoData = useAuthStore((s) => s.resetDemoData);
+  const signOut = useAuthStore((s) => s.signOut);
   const dataRevision = useUiStore((s) => s.dataRevision);
   const bumpDataRevision = useUiStore((s) => s.bumpDataRevision);
+  const supabaseMode = isSupabaseMode();
 
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [galleryItems, setGalleryItems] = useState<GalleryItem[]>([]);
@@ -122,6 +128,7 @@ export function ProfileView({ username }: ProfileViewProps) {
   );
   const [switchingDemo, setSwitchingDemo] = useState(false);
   const [resettingDemo, setResettingDemo] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
 
   const isOwnProfile = Boolean(
     profile && currentUser && profile.id === currentUser.id,
@@ -441,6 +448,18 @@ export function ProfileView({ username }: ProfileViewProps) {
       setResettingDemo(false);
     }
   }, [resettingDemo, resetDemoData, profile?.username, router]);
+
+  const handleSignOut = useCallback(async () => {
+    if (signingOut) return;
+    setSigningOut(true);
+    try {
+      await signOut();
+      toast.success(t.profileSettings.signedOutToast);
+      router.push("/login");
+    } finally {
+      setSigningOut(false);
+    }
+  }, [signingOut, signOut, router, t.profileSettings.signedOutToast]);
 
   if (loading) {
     return <PageSkeleton />;
@@ -850,97 +869,182 @@ export function ProfileView({ username }: ProfileViewProps) {
             </div>
           </div>
 
-          {/* Local Demo Controls Card */}
-          <div className="space-y-4 rounded-card border border-border-subtle bg-surface-card p-5">
-            <div className="flex items-start gap-3">
-              <div className="flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-brand-gold-tint text-brand-gold-text">
-                <UserCheck className="size-5" aria-hidden="true" />
+          {supabaseMode ? (
+            /* Authenticated Account & Session Card (Supabase Mode) */
+            <div
+              data-testid="settings-account-session-card"
+              className="flex flex-col justify-between space-y-5 rounded-card border border-border-subtle bg-surface-card p-5"
+            >
+              <div className="space-y-4">
+                <div className="flex items-start gap-3">
+                  <div className="flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-brand-blue-tint text-brand-blue dark:bg-white/[0.08] dark:text-zinc-200">
+                    <ShieldCheck className="size-5" aria-hidden="true" />
+                  </div>
+                  <div className="space-y-1">
+                    <h2 className="text-base font-bold text-ink">
+                      {t.profileSettings.accountSessionTitle}
+                    </h2>
+                    <p className="text-sm text-muted-ink">
+                      {t.profileSettings.accountSessionDescription}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-border-subtle bg-canvas px-3.5 py-3 dark:border-white/[0.08] dark:bg-[#18181B]">
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <Mail
+                      className="size-4 shrink-0 text-muted-ink"
+                      aria-hidden="true"
+                    />
+                    <div className="min-w-0">
+                      <p className="text-[11px] font-medium text-muted-ink">
+                        {t.profileSettings.signedInEmailLabel}
+                      </p>
+                      <p
+                        data-testid="settings-account-email"
+                        className="truncate text-sm font-semibold text-ink"
+                      >
+                        {profile.email}
+                      </p>
+                    </div>
+                  </div>
+                  <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 dark:border-emerald-500/25 dark:bg-emerald-500/10 dark:text-emerald-300">
+                    <span
+                      className="size-1.5 rounded-full bg-emerald-500"
+                      aria-hidden="true"
+                    />
+                    {t.profileSettings.activeSessionBadge}
+                  </span>
+                </div>
               </div>
-              <div className="space-y-1">
-                <h2 className="text-base font-bold text-ink">
-                  {t.profileSettings.demoCardTitle}
-                </h2>
-                <p className="text-sm text-muted-ink">
-                  {t.profileSettings.demoCardDescription}
-                </p>
+
+              <div className="flex flex-col gap-3 border-t border-border-subtle pt-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="space-y-0.5">
+                  <p className="text-sm font-semibold text-ink">
+                    {t.profileSettings.signOutLabel}
+                  </p>
+                  <p className="text-xs text-muted-ink">
+                    {t.profileSettings.signOutDescription}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  data-testid="settings-sign-out-btn"
+                  disabled={signingOut}
+                  onClick={() => {
+                    void handleSignOut();
+                  }}
+                  className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-[10px] border border-destructive/35 bg-destructive/5 px-4 text-sm font-semibold text-destructive transition-colors hover:bg-destructive/10 disabled:opacity-60"
+                >
+                  {signingOut ? (
+                    <LoaderCircle
+                      className="size-4 animate-spin"
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <LogOut className="size-4" aria-hidden="true" />
+                  )}
+                  <span>
+                    {signingOut
+                      ? t.profileSettings.signingOutCta
+                      : t.profileSettings.signOutCta}
+                  </span>
+                </button>
               </div>
             </div>
+          ) : (
+            /* Local Demo Controls Card */
+            <div className="space-y-4 rounded-card border border-border-subtle bg-surface-card p-5">
+              <div className="flex items-start gap-3">
+                <div className="flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-brand-gold-tint text-brand-gold-text">
+                  <UserCheck className="size-5" aria-hidden="true" />
+                </div>
+                <div className="space-y-1">
+                  <h2 className="text-base font-bold text-ink">
+                    {t.profileSettings.demoCardTitle}
+                  </h2>
+                  <p className="text-sm text-muted-ink">
+                    {t.profileSettings.demoCardDescription}
+                  </p>
+                </div>
+              </div>
 
-            {/* Switch Demo Student */}
-            <div className="space-y-1.5">
-              <label
-                htmlFor="settings-switch-user-select"
-                className="block text-sm font-semibold text-ink"
-              >
-                {t.profileSettings.switchStudentLabel}
-              </label>
-              <select
-                id="settings-switch-user-select"
-                data-testid="settings-switch-user-select"
-                disabled={switchingDemo || allDemoUsers.length === 0}
-                value={currentUser?.id ?? profile.id}
-                onChange={(e) => {
-                  void handleSwitchDemoStudent(e.target.value);
-                }}
-                className="min-h-11 w-full rounded-[8px] border border-input bg-surface-card px-3.5 text-sm text-ink focus:border-brand-blue disabled:opacity-60 dark:border-white/[0.12] dark:bg-[#18181B] dark:focus:border-white/40"
-              >
-                {allDemoUsers.length === 0 ? (
-                  <option value={profile.id}>
-                    {profile.displayName} (@{profile.username})
-                  </option>
-                ) : (
-                  allDemoUsers.map((student) => (
-                    <option key={student.id} value={student.id}>
-                      {student.displayName} (@{student.username}) —{" "}
-                      {student.faculty}
+              {/* Switch Demo Student */}
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="settings-switch-user-select"
+                  className="block text-sm font-semibold text-ink"
+                >
+                  {t.profileSettings.switchStudentLabel}
+                </label>
+                <select
+                  id="settings-switch-user-select"
+                  data-testid="settings-switch-user-select"
+                  disabled={switchingDemo || allDemoUsers.length === 0}
+                  value={currentUser?.id ?? profile.id}
+                  onChange={(e) => {
+                    void handleSwitchDemoStudent(e.target.value);
+                  }}
+                  className="min-h-11 w-full rounded-[8px] border border-input bg-surface-card px-3.5 text-sm text-ink focus:border-brand-blue disabled:opacity-60 dark:border-white/[0.12] dark:bg-[#18181B] dark:focus:border-white/40"
+                >
+                  {allDemoUsers.length === 0 ? (
+                    <option value={profile.id}>
+                      {profile.displayName} (@{profile.username})
                     </option>
-                  ))
-                )}
-              </select>
-              <p className="text-xs text-muted-ink">
-                {t.profileSettings.switchStudentHint}
+                  ) : (
+                    allDemoUsers.map((student) => (
+                      <option key={student.id} value={student.id}>
+                        {student.displayName} (@{student.username}) —{" "}
+                        {student.faculty}
+                      </option>
+                    ))
+                  )}
+                </select>
+                <p className="text-xs text-muted-ink">
+                  {t.profileSettings.switchStudentHint}
+                </p>
+              </div>
+
+              {/* Reset Demo Data */}
+              <div className="flex flex-col gap-3 border-t border-border-subtle pt-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="space-y-0.5">
+                  <p className="text-sm font-semibold text-ink">
+                    {t.profileSettings.resetCardLabel}
+                  </p>
+                  <p className="text-xs text-muted-ink">
+                    {t.profileSettings.resetCardDescription}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  data-testid="settings-reset-demo-btn"
+                  disabled={resettingDemo}
+                  onClick={() => {
+                    void handleResetDemo();
+                  }}
+                  className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-[8px] border border-destructive/35 bg-destructive/5 px-4 text-sm font-semibold text-destructive transition-colors hover:bg-destructive/10 disabled:opacity-60"
+                >
+                  {resettingDemo ? (
+                    <LoaderCircle
+                      className="size-4 animate-spin"
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <RotateCcw className="size-4" aria-hidden="true" />
+                  )}
+                  <span>
+                    {resettingDemo
+                      ? t.actions.resettingDemoData
+                      : t.actions.resetDemoData}
+                  </span>
+                </button>
+              </div>
+
+              <p className="rounded-[8px] bg-canvas px-3.5 py-2.5 text-xs leading-relaxed text-muted-ink dark:bg-[#18181B]">
+                {t.common.independentDemoNotice}
               </p>
             </div>
-
-            {/* Reset Demo Data */}
-            <div className="flex flex-col gap-3 border-t border-border-subtle pt-4 sm:flex-row sm:items-center sm:justify-between">
-              <div className="space-y-0.5">
-                <p className="text-sm font-semibold text-ink">
-                  {t.profileSettings.resetCardLabel}
-                </p>
-                <p className="text-xs text-muted-ink">
-                  {t.profileSettings.resetCardDescription}
-                </p>
-              </div>
-              <button
-                type="button"
-                data-testid="settings-reset-demo-btn"
-                disabled={resettingDemo}
-                onClick={() => {
-                  void handleResetDemo();
-                }}
-                className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-[8px] border border-destructive/35 bg-destructive/5 px-4 text-sm font-semibold text-destructive transition-colors hover:bg-destructive/10 disabled:opacity-60"
-              >
-                {resettingDemo ? (
-                  <LoaderCircle
-                    className="size-4 animate-spin"
-                    aria-hidden="true"
-                  />
-                ) : (
-                  <RotateCcw className="size-4" aria-hidden="true" />
-                )}
-                <span>
-                  {resettingDemo
-                    ? t.actions.resettingDemoData
-                    : t.actions.resetDemoData}
-                </span>
-              </button>
-            </div>
-
-            <p className="rounded-[8px] bg-canvas px-3.5 py-2.5 text-xs leading-relaxed text-muted-ink dark:bg-[#18181B]">
-              {t.common.independentDemoNotice}
-            </p>
-          </div>
+          )}
         </section>
       )}
 

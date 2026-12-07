@@ -18,6 +18,9 @@ import { BrandLogo } from "@/components/shared/brand-logo";
 import { PageSkeleton } from "@/components/shared/loading-skeleton";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { useTranslation } from "@/hooks/use-translation";
+import { isSupabaseMode } from "@/lib/config/data-mode";
+import { getSupabaseBrowserClient } from "@/lib/supabase/browser";
+import { mapUserProfilePatchToRow } from "@/lib/supabase/mappers";
 import { cn } from "@/lib/utils";
 import { updateProfileSchema } from "@/lib/validation";
 import { adminService, userService } from "@/services";
@@ -50,7 +53,7 @@ function OnboardingWizard({ user }: { user: UserProfile }) {
 
   const [step, setStep] = useState<1 | 2>(1);
   const [displayName, setDisplayName] = useState(user.displayName);
-  const [faculty, setFaculty] = useState(user.faculty);
+  const [faculty, setFaculty] = useState(user.faculty || MAHIDOL_FACULTIES[0]);
   const [major, setMajor] = useState(user.major);
   const [year, setYear] = useState<number>(Math.min(6, Math.max(1, user.year)));
   const [openTo, setOpenTo] = useState<OpenToOption[]>([...user.openTo]);
@@ -65,11 +68,13 @@ function OnboardingWizard({ user }: { user: UserProfile }) {
 
   const yearButtonRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
-  const facultyOptions = MAHIDOL_FACULTIES.includes(
-    user.faculty as (typeof MAHIDOL_FACULTIES)[number],
-  )
-    ? MAHIDOL_FACULTIES
-    : [user.faculty, ...MAHIDOL_FACULTIES];
+  const facultyOptions =
+    !user.faculty ||
+    MAHIDOL_FACULTIES.includes(
+      user.faculty as (typeof MAHIDOL_FACULTIES)[number],
+    )
+      ? MAHIDOL_FACULTIES
+      : [user.faculty, ...MAHIDOL_FACULTIES];
 
   const interestOptions = mergeUniqueCaseInsensitive(PRESET_INTERESTS, [
     ...user.interests,
@@ -180,7 +185,24 @@ function OnboardingWizard({ user }: { user: UserProfile }) {
     }
   };
 
-  const handleSkip = () => {
+  const handleSkip = async () => {
+    if (saving) return;
+    if (isSupabaseMode()) {
+      setSaving(true);
+      try {
+        const supabase = getSupabaseBrowserClient();
+        await supabase
+          .from("profiles")
+          .update(mapUserProfilePatchToRow({ onboarded: true }))
+          .eq("id", user.id);
+        await refreshCurrentUser();
+        bumpDataRevision();
+      } catch {
+        // Proceed to /home even if best-effort skip persistence fails
+      } finally {
+        setSaving(false);
+      }
+    }
     markUserOnboarded(user.id);
     router.push("/home");
   };
@@ -243,34 +265,55 @@ function OnboardingWizard({ user }: { user: UserProfile }) {
     setSaving(true);
     setStepError(null);
     try {
-      const res = await userService.updateProfile(parsed.data);
-      if (!res.success) {
-        setStepError(res.error.message || t.onboarding.saveErrorToast);
-        toast.error(res.error.message || t.onboarding.saveErrorToast);
-        return;
+      if (isSupabaseMode()) {
+        const supabase = getSupabaseBrowserClient();
+        const { error: updateError } = await supabase
+          .from("profiles")
+          .update(
+            mapUserProfilePatchToRow({
+              ...parsed.data,
+              onboarded: true,
+            }),
+          )
+          .eq("id", user.id);
+
+        if (updateError) {
+          setStepError(updateError.message || t.onboarding.saveErrorToast);
+          toast.error(updateError.message || t.onboarding.saveErrorToast);
+          return;
+        }
+      } else {
+        const res = await userService.updateProfile(parsed.data);
+        if (!res.success) {
+          setStepError(res.error.message || t.onboarding.saveErrorToast);
+          toast.error(res.error.message || t.onboarding.saveErrorToast);
+          return;
+        }
       }
 
       await refreshCurrentUser();
       bumpDataRevision();
       markUserOnboarded(user.id);
-      void adminService
-        .recordLog({
-          category: "auth",
-          action: "auth.onboarding.complete",
-          severity: "info",
-          actorId: user.id,
-          actorName: parsed.data.displayName,
-          actorFaculty: parsed.data.faculty,
-          targetType: "user",
-          targetId: user.id,
-          targetLabel: parsed.data.displayName,
-          metadata: {
-            interestsCount: interests.length,
-            skillsCount: skills.length,
-            openToCount: openTo.length,
-          },
-        })
-        .catch(() => {});
+      if (!isSupabaseMode()) {
+        void adminService
+          .recordLog({
+            category: "auth",
+            action: "auth.onboarding.complete",
+            severity: "info",
+            actorId: user.id,
+            actorName: parsed.data.displayName,
+            actorFaculty: parsed.data.faculty,
+            targetType: "user",
+            targetId: user.id,
+            targetLabel: parsed.data.displayName,
+            metadata: {
+              interestsCount: interests.length,
+              skillsCount: skills.length,
+              openToCount: openTo.length,
+            },
+          })
+          .catch(() => {});
+      }
       toast.success(t.onboarding.completedToast);
       router.push("/home");
     } finally {
@@ -327,8 +370,11 @@ function OnboardingWizard({ user }: { user: UserProfile }) {
             <button
               type="button"
               data-testid="onboarding-skip-btn"
-              onClick={handleSkip}
-              className="inline-flex min-h-11 items-center rounded-xl px-2.5 text-xs font-semibold text-muted-ink transition-colors hover:bg-white hover:text-ink dark:hover:bg-white/[0.06] sm:px-3 motion-reduce:transition-none"
+              disabled={saving}
+              onClick={() => {
+                void handleSkip();
+              }}
+              className="inline-flex min-h-11 items-center rounded-xl px-2.5 text-xs font-semibold text-muted-ink transition-colors hover:bg-white hover:text-ink disabled:opacity-60 dark:hover:bg-white/[0.06] sm:px-3 motion-reduce:transition-none"
             >
               {t.onboarding.skipForNow}
             </button>

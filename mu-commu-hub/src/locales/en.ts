@@ -702,6 +702,17 @@ export const en: TranslationDictionary = {
     resetCardLabel: "Reset Demo Data",
     resetCardDescription:
       "Clears local changes and uploaded blobs, restoring the fresh Mahidol sample dataset.",
+    accountSessionTitle: "Account & Session",
+    accountSessionDescription:
+      "Manage your signed-in MU Connect campus session on this device.",
+    signedInEmailLabel: "Signed-in email",
+    activeSessionBadge: "Active session",
+    signOutLabel: "Sign out of this device",
+    signOutDescription:
+      "Ends your authenticated campus session and clears any active security cookies.",
+    signOutCta: "Sign Out",
+    signingOutCta: "Signing out...",
+    signedOutToast: "Signed out cleanly.",
   },
   messages: {
     newChat: "New Chat",
@@ -1004,6 +1015,49 @@ export const en: TranslationDictionary = {
     skipToCalendar: "Skip straight to Calendar",
     initErrorTitle: "Could not initialize local demo database",
     retryInit: "Retry setup",
+    tabSignIn: "Sign In",
+    tabSignUp: "Create Account",
+    supabaseSignInTitle: "Sign in to MU Connect",
+    supabaseSignInSubtitle:
+      "Use your campus account to access events, communities, and cross-faculty chats.",
+    supabaseSignUpTitle: "Create your campus account",
+    supabaseSignUpSubtitle:
+      "Join Mahidol students across faculties for casual hangouts and competition teams.",
+    displayNameLabel: "Display Name",
+    displayNamePlaceholder: "e.g. Nattapong (Nut)",
+    emailPlaceholder: "you@student.mahidol.ac.th",
+    mahidolEmailHint:
+      "Mahidol University email required (@student.mahidol.ac.th or @mahidol.ac.th).",
+    passwordPlaceholder: "Enter your password",
+    passwordMinPlaceholder: "At least 8 characters",
+    confirmPasswordLabel: "Confirm Password",
+    confirmPasswordPlaceholder: "Re-enter your password",
+    signInCta: "Sign In",
+    signingInCta: "Signing in...",
+    createAccountCta: "Create Account",
+    creatingAccountCta: "Creating account...",
+    confirmEmailTitle: "Check your email to confirm your account",
+    confirmEmailBodyPrefix: "We sent a confirmation link to",
+    confirmEmailBodySuffix:
+      "Open the link in your inbox to verify your email and complete your campus profile.",
+    backToSignIn: "Back to Sign In",
+    errors: {
+      invalidCredentials: "Incorrect email or password. Please check and try again.",
+      emailNotConfirmed:
+        "Your email address is not confirmed yet. Please check your inbox for the verification link.",
+      accountSuspended:
+        "This account has been suspended and cannot sign in. Contact campus moderators if you believe this is a mistake.",
+      mahidolEmailRequired:
+        "Please register with a valid @student.mahidol.ac.th or @mahidol.ac.th email address.",
+      emailAlreadyRegistered:
+        "An account with this email already exists. Try signing in instead.",
+      weakPassword: "Password must be at least 8 characters long.",
+      passwordMismatch: "Passwords do not match. Please re-enter both fields.",
+      displayNameShort: "Display name must be at least 2 characters.",
+      authCallbackFailed:
+        "The confirmation link is invalid or has expired. Please sign in or request a new verification email.",
+      unknown: "Something went wrong while authenticating. Please try again.",
+    },
   },
   onboarding: {
     stepLabel1: "Step 1 of 2",
@@ -1561,6 +1615,8 @@ export const en: TranslationDictionary = {
       lockoutMessagePrefix: "Too many failed attempts. Try again in",
       lockoutSecondsSuffix: "s",
       demoPasscodeHint: "Local demo default passcode: mu-ops-2026",
+      serverVaultBadge:
+        "Server-Verified Operations Vault · scrypt + httpOnly Cookie",
       returnToCampusApp: "Return to Campus App",
       unlockedToast: "Operations Console unlocked.",
       sessionExpiredToast: "Your console session expired. Please unlock again.",
