@@ -449,8 +449,14 @@ function coerceEnum<T extends string>(
   allowed: ReadonlySet<T>,
   fallback: T,
 ): T {
-  if (typeof value === "string" && allowed.has(value as T)) {
-    return value as T;
+  if (typeof value === "string") {
+    if (allowed.has(value as T)) {
+      return value as T;
+    }
+    const normalized = value.trim().toLowerCase();
+    if (allowed.has(normalized as T)) {
+      return normalized as T;
+    }
   }
   return fallback;
 }

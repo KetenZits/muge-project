@@ -31,6 +31,8 @@ Open **SQL Editor → New Query** in Supabase Dashboard and run the two migratio
      - `gallery` *(public, max 8 MB)*
      - `event-covers` *(public, max 8 MB)*
      - `chat-media` *(**private**, max 8 MB — participant-only signed URLs)*
+3. Copy and execute the full contents of [`supabase/migrations/004_service_role_grants.sql`](./supabase/migrations/004_service_role_grants.sql)
+   - Explicitly grants `service_role` table, sequence, and function privileges across `public.*` so server-side Operations Console APIs (`/api/ops/*` and `system_settings`) never hit PostgreSQL `42501 permission denied`.
 
 ### Verification SQL · ตรวจสอบว่า Schema, RLS, Storage และ Realtime พร้อมใช้งาน
 

@@ -125,14 +125,20 @@ export function buildVaultCookieOptions(maxAgeSeconds: number) {
 }
 
 function normalizeUserRole(raw: string | null | undefined): UserRole {
-  if (raw === "admin" || raw === "personnel") return raw;
+  const normalized = typeof raw === "string" ? raw.trim().toLowerCase() : "";
+  if (normalized === "admin" || normalized === "personnel") {
+    return normalized;
+  }
   return "user";
 }
 
 function normalizeModerationStatus(
   raw: string | null | undefined,
 ): "active" | "warned" | "suspended" {
-  if (raw === "warned" || raw === "suspended") return raw;
+  const normalized = typeof raw === "string" ? raw.trim().toLowerCase() : "";
+  if (normalized === "warned" || normalized === "suspended") {
+    return normalized;
+  }
   return "active";
 }
 
@@ -225,7 +231,13 @@ export async function saveServerVaultConfig(
   );
 
   if (error) {
-    throw new Error(`Failed to persist server vault security config: ${error.message}`);
+    const grantHint =
+      error.code === "42501"
+        ? " Run `supabase/migrations/004_service_role_grants.sql` in Supabase SQL Editor to grant `service_role` table privileges."
+        : "";
+    throw new Error(
+      `Failed to persist server vault security config: ${error.message}.${grantHint}`,
+    );
   }
 }
 
@@ -247,15 +259,45 @@ export async function writeServerAuditLog(input: {
   try {
     const admin = getSupabaseAdminClient();
     const row = mapAuditLogToInsertRow(input);
-    await admin.from("audit_logs").insert(row);
+    const { error } = await admin.from("audit_logs").insert(row);
+    if (error) {
+      // Fallback to authenticated server client when `service_role` lacks direct table GRANTs
+      const supabase = await createSupabaseServerClient();
+      const { error: fallbackError } = await supabase
+        .from("audit_logs")
+        .insert(row);
+      if (fallbackError) {
+        console.error(
+          "[MU Connect] Failed to write server audit log:",
+          error.message,
+          fallbackError.message,
+        );
+      }
+    }
   } catch {
     // Non-blocking audit log writer
   }
 }
 
+interface RawServerProfileRow {
+  id: string;
+  username: string;
+  display_name: string;
+  faculty: string;
+  role: string;
+  moderation_status: string;
+}
+
 /**
- * Resolves the authenticated Supabase JWT user + live `public.profiles` record
- * via service-role query (never trusts client-supplied roles).
+ * Resolves the authenticated Supabase JWT user + authoritative live `public.profiles`
+ * record (`role`, `moderation_status`).
+ *
+ * Strategy:
+ * 1. Verify caller's JWT via request-scoped `createSupabaseServerClient().auth.getUser()`.
+ * 2. Read the caller's live `public.profiles` row using the authenticated server client
+ *    (explicitly permitted by RLS policy `profiles_select_authenticated`).
+ * 3. Fall back to `getSupabaseAdminClient()` only if the user-scoped read fails or
+ *    returns no row, logging permission errors (`42501`) rather than silently swallowing them.
  */
 export async function resolveAuthenticatedServerIdentity(): Promise<ServerProfileIdentity | null> {
   const supabase = await createSupabaseServerClient();
@@ -268,19 +310,46 @@ export async function resolveAuthenticatedServerIdentity(): Promise<ServerProfil
     return null;
   }
 
-  const admin = getSupabaseAdminClient();
-  const { data: profileRow } = await admin
+  let profileRow: RawServerProfileRow | null = null;
+
+  // Primary lookup: request-scoped authenticated server client (carries verified user JWT)
+  const { data: userScopedRow, error: userScopedError } = await supabase
     .from("profiles")
     .select("id, username, display_name, faculty, role, moderation_status")
     .eq("id", user.id)
-    .maybeSingle<{
-      id: string;
-      username: string;
-      display_name: string;
-      faculty: string;
-      role: string;
-      moderation_status: string;
-    }>();
+    .maybeSingle<RawServerProfileRow>();
+
+  if (userScopedRow) {
+    profileRow = userScopedRow;
+  } else {
+    // Secondary fallback: privileged `service_role` client
+    try {
+      const admin = getSupabaseAdminClient();
+      const { data: adminRow, error: adminError } = await admin
+        .from("profiles")
+        .select("id, username, display_name, faculty, role, moderation_status")
+        .eq("id", user.id)
+        .maybeSingle<RawServerProfileRow>();
+
+      if (adminRow) {
+        profileRow = adminRow;
+      } else if (userScopedError || adminError) {
+        console.error(
+          "[MU Connect] Could not load public.profiles row in resolveAuthenticatedServerIdentity:",
+          {
+            userId: user.id,
+            userScopedError: userScopedError?.message ?? null,
+            adminError: adminError?.message ?? null,
+          },
+        );
+      }
+    } catch (adminInitErr) {
+      console.error(
+        "[MU Connect] Admin client fallback failed in resolveAuthenticatedServerIdentity:",
+        adminInitErr instanceof Error ? adminInitErr.message : adminInitErr,
+      );
+    }
+  }
 
   if (!profileRow) {
     return {
