@@ -43,3 +43,6 @@ next-env.d.ts
 
 # Local UI verification captures (measurements are kept in docs/verification).
 /.impeccable/review/
+
+# Recorded local walkthrough videos
+/demo-videos/

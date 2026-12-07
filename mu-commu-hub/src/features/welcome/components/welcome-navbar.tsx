@@ -1,18 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, CalendarDays, Globe } from "lucide-react";
+import { Globe } from "lucide-react";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
-import { isUserOnboarded } from "@/features/auth/onboarding-storage";
 import { useTranslation } from "@/hooks/use-translation";
-import { useAuthStore } from "@/stores/auth-store";
 
 export function WelcomeNavbar() {
-  const { t, locale, toggleLocale, isHydrated } = useTranslation();
-  const currentUser = useAuthStore((s) => s.currentUser);
-
-  const alreadyOnboarded =
-    isHydrated && currentUser ? isUserOnboarded(currentUser.id) : false;
+  const { t, locale, toggleLocale } = useTranslation();
 
   return (
     <header
@@ -59,7 +53,7 @@ export function WelcomeNavbar() {
           </a>
         </nav>
 
-        {/* Right Controls: Theme Toggle + TH/EN Toggle + Enter Campus CTA */}
+        {/* Right Controls: Theme Toggle + TH/EN Toggle */}
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           <ThemeToggle
             variant="icon"
@@ -77,26 +71,6 @@ export function WelcomeNavbar() {
             <Globe className="size-3.5 shrink-0" aria-hidden="true" />
             <span>{locale.toUpperCase()}</span>
           </button>
-
-          {alreadyOnboarded && (
-            <Link
-              href="/home"
-              data-testid="welcome-open-calendar"
-              className="hidden min-h-11 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 text-xs font-semibold text-ink transition-colors hover:border-brand-blue/40 hover:bg-brand-blue-tint hover:text-brand-blue dark:border-[#1F2E4A] dark:bg-[#0F172A] dark:hover:text-[#93C5FD] sm:inline-flex"
-            >
-              <CalendarDays className="size-3.5 shrink-0" aria-hidden="true" />
-              <span>{t.welcome.nav.openCalendar}</span>
-            </Link>
-          )}
-
-          <Link
-            href="/login"
-            data-testid="welcome-cta-enter"
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-brand-blue px-4 text-xs font-semibold text-white transition-colors hover:bg-brand-blue-hover sm:px-5 sm:text-sm"
-          >
-            <span>{t.welcome.nav.enterCampus}</span>
-            <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
-          </Link>
         </div>
       </div>
     </header>
