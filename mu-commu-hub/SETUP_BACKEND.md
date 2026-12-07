@@ -59,21 +59,25 @@ SELECT tablename
 
 ---
 
-## Step 3: Configure Supabase Authentication · ตั้งค่า Auth & Redirect URLs
+## Step 3: Configure Supabase Authentication, 6-Digit Email OTP & Domain Hook · ตั้งค่า Auth, OTP 6 หลัก และจำกัดอีเมลมหิดล
 
 In Supabase Dashboard → **Authentication**:
 
 1. **Providers → Email:**
-   - Ensure **Email** provider is enabled.
-   - *(Staging tip)* If you want instant email/password testing without waiting for verification emails, you may temporarily disable **Confirm email** during staging, then re-enable it before campus launch.
-2. **URL Configuration:**
+   - Ensure **Email** provider is enabled and **Confirm email** is turned **ON** for production/staging OTP testing.
+2. **Custom SMTP (Gmail App Password / Resend) & 6-Digit OTP Template (`{{ .Token }}`):**
+   - Go to **Project Settings → Authentication → SMTP Settings** and enable **Custom SMTP** (e.g., Gmail `smtp.gmail.com` port `465`/`587` with a Google App Password, or Resend) so verification emails deliver reliably beyond Supabase's built-in rate limits.
+   - Go to **Authentication → Email Templates → Confirm signup** and ensure the template displays **`{{ .Token }}`** prominently so students receive a crisp **6-digit verification code** they can enter directly on `/login` (`supabase.auth.verifyOtp({ email, token, type: 'signup' })`).
+3. **URL Configuration:**
    - **Site URL:** `http://localhost:3000` *(update to `https://<your-vercel-domain>` once deployed)*
    - **Redirect URLs** (add both):
      - `http://localhost:3000/auth/callback`
      - `https://<your-vercel-domain>/auth/callback`
-3. **Optional Mahidol Email Enforcement:**
-   - Keep `NEXT_PUBLIC_ENFORCE_MAHIDOL_EMAIL=false` during open staging/demo testing.
-   - Set `NEXT_PUBLIC_ENFORCE_MAHIDOL_EMAIL=true` for campus-only production launch (`@student.mahidol.ac.th` / `@mahidol.ac.th` / `@student.mahidol.edu`).
+4. **Database-Level Mahidol Email Enforcement (Optional Campus-Only Launch · จำกัดเฉพาะอีเมลมหิดลระดับฐานข้อมูล):**
+   - Keeps direct Supabase API sign-up requests locked exclusively to the 4 official Mahidol domains (`@student.mahidol.ac.th`, `@mahidol.ac.th`, `@mahidol.edu`, and `@alumni.mahidol.ac.th`):
+     1. Run [`supabase/migrations/003_mahidol_email_auth_hook.sql`](./supabase/migrations/003_mahidol_email_auth_hook.sql) in **SQL Editor** (creates `public.hook_enforce_mahidol_email(event JSONB)` granted exclusively to `supabase_auth_admin`).
+     2. In Supabase Dashboard, open **Authentication → Hooks → Before User Created**, enable the hook, and select **`public.hook_enforce_mahidol_email`**.
+     3. Set `NEXT_PUBLIC_ENFORCE_MAHIDOL_EMAIL=true` in `mu-commu-hub/.env.local` and your Vercel project Environment Variables. *(Keep `false` and leave the hook disabled during open external staging demos.)*
 
 ---
 

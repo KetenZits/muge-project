@@ -392,6 +392,41 @@ html.dark {
     caret-color: #fafafa;
   }
 
+  /* Global Chrome / Edge / Safari autofill neutralizer (eliminates blue-gray & yellow tints) */
+  input:-webkit-autofill,
+  input:-webkit-autofill:hover,
+  input:-webkit-autofill:focus,
+  input:-webkit-autofill:active,
+  textarea:-webkit-autofill,
+  textarea:-webkit-autofill:hover,
+  textarea:-webkit-autofill:focus,
+  select:-webkit-autofill,
+  select:-webkit-autofill:hover,
+  select:-webkit-autofill:focus {
+    -webkit-box-shadow: 0 0 0 1000px #ffffff inset !important;
+    box-shadow: 0 0 0 1000px #ffffff inset !important;
+    -webkit-text-fill-color: #09090b !important;
+    caret-color: #09090b;
+    transition: background-color 9999s ease-in-out 0s;
+  }
+
+  html.dark input:-webkit-autofill,
+  html.dark input:-webkit-autofill:hover,
+  html.dark input:-webkit-autofill:focus,
+  html.dark input:-webkit-autofill:active,
+  html.dark textarea:-webkit-autofill,
+  html.dark textarea:-webkit-autofill:hover,
+  html.dark textarea:-webkit-autofill:focus,
+  html.dark select:-webkit-autofill,
+  html.dark select:-webkit-autofill:hover,
+  html.dark select:-webkit-autofill:focus {
+    -webkit-box-shadow: 0 0 0 1000px #18181b inset !important;
+    box-shadow: 0 0 0 1000px #18181b inset !important;
+    -webkit-text-fill-color: #fafafa !important;
+    caret-color: #fafafa;
+    transition: background-color 9999s ease-in-out 0s;
+  }
+
   ::selection {
     background-color: rgba(250, 195, 52, 0.45);
     color: var(--text-primary);
@@ -969,6 +1004,81 @@ html.dark .ops-bento-spotlight::after {
 }
 
 /* ============================================================================
+ * Auth Architectural Showcase Backdrop & Ambient Motion
+ * ============================================================================ */
+
+.login-stage-dots {
+  background-image: radial-gradient(
+    circle,
+    rgba(23, 70, 140, 0.14) 1px,
+    transparent 1px
+  );
+  background-size: 24px 24px;
+  -webkit-mask-image: radial-gradient(
+    ellipse 78% 70% at 50% 48%,
+    #000 18%,
+    transparent 78%
+  );
+  mask-image: radial-gradient(
+    ellipse 78% 70% at 50% 48%,
+    #000 18%,
+    transparent 78%
+  );
+}
+
+html.dark .login-stage-dots {
+  background-image: radial-gradient(
+    circle,
+    rgba(255, 255, 255, 0.13) 1px,
+    transparent 1px
+  );
+}
+
+.login-stage-glow {
+  background: radial-gradient(
+    ellipse 72% 52% at 50% 0%,
+    rgba(23, 70, 140, 0.08),
+    transparent 72%
+  );
+}
+
+html.dark .login-stage-glow {
+  background: radial-gradient(
+    ellipse 72% 52% at 50% 0%,
+    rgba(255, 255, 255, 0.065),
+    transparent 72%
+  );
+}
+
+@keyframes login-preview-float-a {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -4px, 0);
+  }
+}
+
+@keyframes login-preview-float-b {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, 4px, 0);
+  }
+}
+
+.login-float-a {
+  animation: login-preview-float-a 7.5s ease-in-out infinite;
+}
+
+.login-float-b {
+  animation: login-preview-float-b 9s ease-in-out infinite;
+}
+
+/* ============================================================================
  * Reduced Motion Accessibility
  * ============================================================================ */
 
@@ -979,6 +1089,12 @@ html.dark .ops-bento-spotlight::after {
 
   .ops-bento-spotlight::after {
     display: none !important;
+  }
+
+  .login-float-a,
+  .login-float-b {
+    animation: none !important;
+    transform: none !important;
   }
 
   *,

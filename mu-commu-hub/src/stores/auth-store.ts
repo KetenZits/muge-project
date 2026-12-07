@@ -35,6 +35,13 @@ export type SignUpErrorCode =
   | "WEAK_PASSWORD"
   | "UNKNOWN";
 
+export type VerifyOtpErrorCode =
+  | "INVALID_OR_EXPIRED_OTP"
+  | "ACCOUNT_SUSPENDED"
+  | "UNKNOWN";
+
+export type ResendOtpErrorCode = "RATE_LIMITED" | "UNKNOWN";
+
 export interface SignInWithEmailResult {
   ok: boolean;
   onboarded?: boolean;
@@ -50,7 +57,19 @@ export interface SignUpWithEmailInput {
 export interface SignUpWithEmailResult {
   ok: boolean;
   needsEmailConfirmation?: boolean;
+  email?: string;
   errorCode?: SignUpErrorCode;
+}
+
+export interface VerifySignupOtpResult {
+  ok: boolean;
+  onboarded?: boolean;
+  errorCode?: VerifyOtpErrorCode;
+}
+
+export interface ResendSignupOtpResult {
+  ok: boolean;
+  errorCode?: ResendOtpErrorCode;
 }
 
 export interface AuthState {
@@ -70,6 +89,11 @@ export interface AuthState {
   signUpWithEmail: (
     input: SignUpWithEmailInput,
   ) => Promise<SignUpWithEmailResult>;
+  verifySignupOtp: (
+    email: string,
+    token: string,
+  ) => Promise<VerifySignupOtpResult>;
+  resendSignupOtp: (email: string) => Promise<ResendSignupOtpResult>;
   signOut: () => Promise<void>;
   clearSuspendedNotice: () => void;
   switchDemoUser: (userId: EntityId) => Promise<UserProfile | null>;
@@ -138,6 +162,15 @@ function classifySignInError(message: string): SignInErrorCode {
 function classifySignUpError(message: string): SignUpErrorCode {
   const lower = message.toLowerCase();
   if (
+    lower.includes("mahidol.ac.th") ||
+    lower.includes("mahidol.edu") ||
+    lower.includes("mahidol university email") ||
+    lower.includes("mahidol email") ||
+    lower.includes("only @student.mahidol")
+  ) {
+    return "MAHIDOL_EMAIL_REQUIRED";
+  }
+  if (
     lower.includes("already registered") ||
     lower.includes("already exists") ||
     lower.includes("user already")
@@ -154,6 +187,46 @@ function classifySignUpError(message: string): SignUpErrorCode {
     return "WEAK_PASSWORD";
   }
   return "UNKNOWN";
+}
+
+function classifyVerifyOtpError(message: string): VerifyOtpErrorCode {
+  const lower = message.toLowerCase();
+  if (
+    lower.includes("expired") ||
+    lower.includes("invalid") ||
+    lower.includes("otp") ||
+    lower.includes("token") ||
+    lower.includes("mismatch") ||
+    lower.includes("incorrect") ||
+    lower.includes("not found")
+  ) {
+    return "INVALID_OR_EXPIRED_OTP";
+  }
+  return "UNKNOWN";
+}
+
+function classifyResendOtpError(
+  message: string,
+  status?: number,
+): ResendOtpErrorCode {
+  const lower = message.toLowerCase();
+  if (
+    status === 429 ||
+    lower.includes("rate limit") ||
+    lower.includes("too many") ||
+    lower.includes("once every") ||
+    lower.includes("for security purposes") ||
+    lower.includes("seconds")
+  ) {
+    return "RATE_LIMITED";
+  }
+  return "UNKNOWN";
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
 }
 
 export const useAuthStore = create<AuthState>((set, get) => {
@@ -377,7 +450,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
     signUpWithEmail: async (
       input: SignUpWithEmailInput,
     ): Promise<SignUpWithEmailResult> => {
-      const normalizedEmail = input.email.trim();
+      const normalizedEmail = input.email.trim().toLowerCase();
       const trimmedName = input.displayName.trim();
 
       if (isMahidolEmailEnforced() && !isMahidolEmail(normalizedEmail)) {
@@ -432,7 +505,11 @@ export const useAuthStore = create<AuthState>((set, get) => {
 
         if (!data.session || !data.user) {
           set({ isLoading: false, isInitialized: true });
-          return { ok: true, needsEmailConfirmation: true };
+          return {
+            ok: true,
+            needsEmailConfirmation: true,
+            email: normalizedEmail,
+          };
         }
 
         const loaded = await fetchSupabaseProfile(data.user.id);
@@ -444,9 +521,130 @@ export const useAuthStore = create<AuthState>((set, get) => {
           error: null,
         });
         useUiStore.getState().bumpDataRevision();
-        return { ok: true, needsEmailConfirmation: false };
+        return {
+          ok: true,
+          needsEmailConfirmation: false,
+          email: normalizedEmail,
+        };
       } catch {
         set({ isLoading: false });
+        return { ok: false, errorCode: "UNKNOWN" };
+      }
+    },
+
+    verifySignupOtp: async (
+      email: string,
+      token: string,
+    ): Promise<VerifySignupOtpResult> => {
+      const normalizedEmail = email.trim().toLowerCase();
+      const sanitizedToken = token.replace(/\D/g, "");
+
+      if (!normalizedEmail || !/^\d{6}$/.test(sanitizedToken)) {
+        return { ok: false, errorCode: "INVALID_OR_EXPIRED_OTP" };
+      }
+
+      if (!isSupabaseMode()) {
+        return { ok: false, errorCode: "UNKNOWN" };
+      }
+
+      set({ isLoading: true, error: null, suspendedNotice: false });
+      try {
+        attachSupabaseAuthListener();
+        const supabase = getSupabaseBrowserClient();
+        const { data, error } = await supabase.auth.verifyOtp({
+          email: normalizedEmail,
+          token: sanitizedToken,
+          type: "signup",
+        });
+
+        if (error || !data.user) {
+          set({ isLoading: false });
+          return {
+            ok: false,
+            errorCode: classifyVerifyOtpError(error?.message ?? ""),
+          };
+        }
+
+        // Load profile, retrying briefly once if `handle_new_user()` trigger is still committing
+        let loaded = await fetchSupabaseProfile(data.user.id);
+        if (!loaded.profile) {
+          await sleep(280);
+          loaded = await fetchSupabaseProfile(data.user.id);
+        }
+
+        if (loaded.suspended) {
+          clearConsoleUnlockSession();
+          await bestEffortLockServerVault();
+          await supabase.auth.signOut();
+          set({
+            currentUser: null,
+            isOnboarded: false,
+            isInitialized: true,
+            isLoading: false,
+            suspendedNotice: true,
+          });
+          return { ok: false, errorCode: "ACCOUNT_SUSPENDED" };
+        }
+
+        set({
+          currentUser: loaded.profile,
+          isOnboarded: loaded.onboarded,
+          isInitialized: true,
+          isLoading: false,
+          error: null,
+          suspendedNotice: false,
+        });
+        useUiStore.getState().bumpDataRevision();
+
+        void adminService
+          .recordLog({
+            category: "auth",
+            action: "auth.signup.verified",
+            severity: "info",
+            actorId: data.user.id,
+            ...(loaded.profile
+              ? {
+                  actorName: loaded.profile.displayName,
+                  actorFaculty: loaded.profile.faculty,
+                }
+              : {}),
+            targetType: "user",
+            targetId: data.user.id,
+            targetLabel: loaded.profile?.displayName ?? normalizedEmail,
+            route: "/login",
+            metadata: { method: "email_otp", onboarded: loaded.onboarded },
+          })
+          .catch(() => {});
+
+        return { ok: true, onboarded: loaded.onboarded };
+      } catch {
+        set({ isLoading: false });
+        return { ok: false, errorCode: "UNKNOWN" };
+      }
+    },
+
+    resendSignupOtp: async (email: string): Promise<ResendSignupOtpResult> => {
+      const normalizedEmail = email.trim().toLowerCase();
+      if (!normalizedEmail || !isSupabaseMode()) {
+        return { ok: false, errorCode: "UNKNOWN" };
+      }
+
+      try {
+        const supabase = getSupabaseBrowserClient();
+        const { error } = await supabase.auth.resend({
+          type: "signup",
+          email: normalizedEmail,
+        });
+
+        if (error) {
+          return {
+            ok: false,
+            errorCode: classifyResendOtpError(error.message, error.status),
+          };
+        }
+
+        return { ok: true };
+      } catch {
         return { ok: false, errorCode: "UNKNOWN" };
       }
     },

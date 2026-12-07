@@ -29,8 +29,9 @@ export function isSupabaseMode(): boolean {
 }
 
 /**
- * Returns `true` when real signup should enforce Mahidol University email domains
- * (`@student.mahidol.ac.th` / `@mahidol.ac.th`). Defaults to `false`.
+ * Returns `true` when real signup should enforce official Mahidol University email domains
+ * (`@mahidol.ac.th`, `@mahidol.edu`, `@student.mahidol.ac.th`, `@alumni.mahidol.ac.th`).
+ * Defaults to `false`.
  */
 export function isMahidolEmailEnforced(): boolean {
   return process.env.NEXT_PUBLIC_ENFORCE_MAHIDOL_EMAIL?.trim().toLowerCase() === "true";

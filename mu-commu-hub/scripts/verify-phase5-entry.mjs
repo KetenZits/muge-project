@@ -408,6 +408,136 @@ try {
   await page.waitForFunction(() => window.location.pathname === "/login", {
     timeout: 10000,
   });
+  await page.waitForSelector('[data-testid="login-auth-card"]');
+
+  // Audit /login: strictly empty initial inputs (0 pre-fill), expected placeholders, and Mahidol Blue Light Mode CTA
+  const loginInputAudit = await page.evaluate(() => {
+    const submitBtn = document.querySelector('[data-testid="login-submit-btn"]');
+    return {
+      isDark: document.documentElement.classList.contains("dark"),
+      submitBg: submitBtn ? getComputedStyle(submitBtn).backgroundColor : null,
+      fields: Array.from(
+        document.querySelectorAll('[data-testid="login-page"] input'),
+      ).map((el) => ({
+        id: el.id,
+        type: el.type,
+        value: el.value,
+        placeholder: el.getAttribute("placeholder") ?? "",
+      })),
+    };
+  });
+  assert.ok(
+    loginInputAudit.fields.length >= 2,
+    `Expected >= 2 form inputs on /login, found ${loginInputAudit.fields.length}`,
+  );
+  for (const field of loginInputAudit.fields) {
+    assert.equal(
+      field.value,
+      "",
+      `Input #${field.id} on /login must start strictly empty, got '${field.value}'`,
+    );
+  }
+  const emailField = loginInputAudit.fields.find((f) => f.id === "login-email");
+  const passwordField = loginInputAudit.fields.find(
+    (f) => f.id === "login-password",
+  );
+  assert.equal(
+    emailField?.placeholder,
+    "example@student.mahidol.ac.th",
+    `Email input placeholder must be 'example@student.mahidol.ac.th', got '${emailField?.placeholder}'`,
+  );
+  assert.equal(
+    passwordField?.placeholder,
+    "Enter your password",
+    `EN Password input placeholder must be 'Enter your password', got '${passwordField?.placeholder}'`,
+  );
+  assert.equal(loginInputAudit.isDark, false, "/login must be in Light Mode here");
+  assert.equal(
+    loginInputAudit.submitBg,
+    "rgb(23, 70, 140)",
+    `Light Mode primary submit button must be Mahidol Blue rgb(23, 70, 140), got '${loginInputAudit.submitBg}'`,
+  );
+
+  // Audit /login Architectural Split Geometry at 1440x900 and 1920x1080
+  for (const vp of [
+    { width: 1440, height: 900 },
+    { width: 1920, height: 1080 },
+  ]) {
+    await page.setViewportSize(vp);
+    await page.waitForTimeout(80);
+    const loginLayout = await page.evaluate(() => {
+      const stage = document.querySelector('[data-testid="login-editorial-stage"]');
+      const stageContent = document.querySelector(
+        '[data-testid="login-editorial-content"]',
+      );
+      const preview = document.querySelector(
+        '[data-testid="login-preview-composition"]',
+      );
+      const card = document.querySelector('[data-testid="login-auth-card"]');
+      const stageRect = stage?.getBoundingClientRect();
+      const contentRect = stageContent?.getBoundingClientRect();
+      const cardRect = card?.getBoundingClientRect();
+      return {
+        stageVisible: Boolean(stageRect && stageRect.width > 400),
+        stockImgsInPreview: preview ? preview.querySelectorAll("img").length : -1,
+        stageCenterDeltaX:
+          stageRect && contentRect
+            ? Math.abs(
+                contentRect.left +
+                  contentRect.width / 2 -
+                  (stageRect.left + stageRect.width / 2),
+              )
+            : 999,
+        cardVerticalDelta: cardRect
+          ? Math.abs(
+              cardRect.top + cardRect.height / 2 - window.innerHeight / 2,
+            )
+          : 999,
+        overflow: document.documentElement.scrollWidth - window.innerWidth,
+      };
+    });
+    assert.equal(
+      loginLayout.stageVisible,
+      true,
+      `[/login ${vp.width}x${vp.height}] Left editorial stage must be visible`,
+    );
+    assert.equal(
+      loginLayout.stockImgsInPreview,
+      0,
+      `[/login ${vp.width}x${vp.height}] Preview composition must have 0 stock photos`,
+    );
+    assert.ok(
+      loginLayout.stageCenterDeltaX <= 6,
+      `[/login ${vp.width}x${vp.height}] Editorial content must be horizontally centered in left panel (delta=${loginLayout.stageCenterDeltaX.toFixed(1)}px)`,
+    );
+    assert.ok(
+      loginLayout.cardVerticalDelta <= 24,
+      `[/login ${vp.width}x${vp.height}] Auth card must be vertically centered (delta=${loginLayout.cardVerticalDelta.toFixed(1)}px)`,
+    );
+    assert.ok(
+      loginLayout.overflow <= 0,
+      `[/login ${vp.width}x${vp.height}] Must have 0 horizontal overflow (got ${loginLayout.overflow}px)`,
+    );
+  }
+  await page.setViewportSize({ width: 1440, height: 900 });
+
+  // Verify live TH <-> EN translation on /login
+  await page.locator('[data-testid="login-locale-toggle"]').click();
+  await page.waitForTimeout(100);
+  assert.equal(await page.evaluate(() => document.documentElement.lang), "th");
+  assert.ok(
+    (
+      await page.locator('[data-testid="login-auth-card"] h1').innerText()
+    ).includes("เข้าสู่ระบบ"),
+    "Login heading must translate to Thai",
+  );
+  await page.locator('[data-testid="login-locale-toggle"]').click();
+  await page.waitForTimeout(100);
+  assert.equal(await page.evaluate(() => document.documentElement.lang), "en");
+
+  // Type credentials cleanly into empty inputs and sign in
+  await page.locator("#login-email").fill("tester@student.mahidol.ac.th");
+  await page.locator("#login-password").fill("demo1234");
   await page.locator('[data-testid="login-submit-btn"]').click();
   await page.waitForFunction(() => window.location.pathname === "/onboarding", {
     timeout: 10000,
