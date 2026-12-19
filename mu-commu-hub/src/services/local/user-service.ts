@@ -3,6 +3,7 @@ import { getV7Db } from "@/lib/db/v7-db";
 import { DEFAULT_DEMO_USER_ID, getActiveDemoUserId } from "@/lib/db/v7-session";
 import { ensureSeeded } from "@/lib/seed/v7-seed";
 import {
+  addGalleryCommentSchema,
   addGalleryItemSchema,
   patchProfileSchema,
   updateGalleryItemSchema,
@@ -20,7 +21,12 @@ import type {
   EntityId,
   FollowCounts,
   FollowListResult,
+  GalleryComment,
+  GalleryCommentRecord,
+  GalleryInteractionSummary,
   GalleryItem,
+  GalleryLike,
+  GalleryPhotoInteractions,
   PaginatedResult,
   PaginationParams,
   UserFollow,
@@ -443,7 +449,15 @@ export class LocalUserService implements IUserService {
         return fail("FORBIDDEN", "You can only delete your own gallery photos.");
       }
 
-      await db.galleryItems.delete(itemId);
+      await db.transaction(
+        "rw",
+        [db.galleryItems, db.galleryLikes, db.galleryComments],
+        async () => {
+          await db.galleryItems.delete(itemId);
+          await db.galleryLikes.where("photoId").equals(itemId).delete();
+          await db.galleryComments.where("photoId").equals(itemId).delete();
+        },
+      );
       if (isBlobDbUri(existing.imageUrl)) {
         await deleteImageBlob(existing.imageUrl);
       }
@@ -674,6 +688,303 @@ export class LocalUserService implements IUserService {
       return ok(rows.map((row) => row.followingId));
     } catch (error) {
       return handleServiceError(error, "Could not load following IDs.");
+    }
+  }
+
+  async getGalleryInteractionCounts(
+    photoIds: EntityId[],
+  ): Promise<ApiResponse<Record<EntityId, GalleryInteractionSummary>>> {
+    try {
+      await ensureSeeded();
+      const uniqueIds = [...new Set(photoIds.filter(Boolean))];
+      const result: Record<EntityId, GalleryInteractionSummary> = {};
+      if (uniqueIds.length === 0) return ok(result);
+
+      const db = getV7Db();
+      const viewerId = getActiveDemoUserId();
+
+      const [likes, comments] = await Promise.all([
+        db.galleryLikes.where("photoId").anyOf(uniqueIds).toArray(),
+        db.galleryComments.where("photoId").anyOf(uniqueIds).toArray(),
+      ]);
+
+      for (const id of uniqueIds) {
+        result[id] = {
+          photoId: id,
+          likeCount: 0,
+          commentCount: 0,
+          isLikedByMe: false,
+        };
+      }
+
+      for (const like of likes) {
+        const entry = result[like.photoId];
+        if (!entry) continue;
+        entry.likeCount += 1;
+        if (like.userId === viewerId) {
+          entry.isLikedByMe = true;
+        }
+      }
+
+      for (const comment of comments) {
+        const entry = result[comment.photoId];
+        if (!entry) continue;
+        entry.commentCount += 1;
+      }
+
+      return ok(result);
+    } catch (error) {
+      return handleServiceError(
+        error,
+        "Could not load gallery interaction counts.",
+      );
+    }
+  }
+
+  async toggleGalleryLike(
+    photoId: EntityId,
+  ): Promise<ApiResponse<{ liked: boolean; likeCount: number }>> {
+    try {
+      await ensureSeeded();
+      if (!photoId) {
+        return fail("INVALID_INPUT", "Photo ID is required.");
+      }
+
+      const db = getV7Db();
+      const userId = getActiveDemoUserId();
+
+      const photo = await db.galleryItems.get(photoId);
+      if (!photo) {
+        return fail("NOT_FOUND", "Gallery photo not found.");
+      }
+
+      const existing = await db.galleryLikes
+        .where("[photoId+userId]")
+        .equals([photoId, userId])
+        .first();
+
+      let liked: boolean;
+      if (existing) {
+        await db.galleryLikes.delete(existing.id);
+        liked = false;
+      } else {
+        const record: GalleryLike = {
+          id: `gl_${photoId}_${userId}`,
+          photoId,
+          userId,
+          createdAt: new Date().toISOString(),
+        };
+        await db.galleryLikes.put(record);
+        liked = true;
+      }
+
+      const likeCount = await db.galleryLikes
+        .where("photoId")
+        .equals(photoId)
+        .count();
+
+      recordAuditLogSafe({
+        category: "media",
+        action: liked ? "profile.gallery.like" : "profile.gallery.unlike",
+        severity: "info",
+        actorId: userId,
+        targetType: "gallery_item",
+        targetId: photoId,
+        targetLabel: photo.caption || photoId,
+        metadata: { likeCount },
+      });
+
+      return ok({ liked, likeCount });
+    } catch (error) {
+      return handleServiceError(error, "Could not update photo like.");
+    }
+  }
+
+  async getGalleryPhotoInteractions(
+    photoId: EntityId,
+    options?: { limit?: number; offset?: number },
+  ): Promise<ApiResponse<GalleryPhotoInteractions>> {
+    try {
+      await ensureSeeded();
+      const limit = Math.max(1, Math.min(50, options?.limit ?? 20));
+      const offset = Math.max(0, options?.offset ?? 0);
+
+      const db = getV7Db();
+      const viewerId = getActiveDemoUserId();
+
+      const [likes, rawComments] = await Promise.all([
+        db.galleryLikes.where("photoId").equals(photoId).toArray(),
+        db.galleryComments.where("photoId").equals(photoId).toArray(),
+      ]);
+
+      rawComments.sort(
+        (a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt),
+      );
+
+      const pageSlice = rawComments.slice(offset, offset + limit);
+      const authorIds = [...new Set(pageSlice.map((c) => c.userId))];
+      const authorsRes = await this.getByIds(authorIds);
+      const authorById = new Map<EntityId, UserProfile>();
+      if (authorsRes.success) {
+        for (const u of authorsRes.data) {
+          authorById.set(u.id, u);
+        }
+      }
+
+      const comments: GalleryComment[] = pageSlice.map((row) => {
+        const author = authorById.get(row.userId);
+        return {
+          ...row,
+          author: author
+            ? {
+                id: author.id,
+                username: author.username,
+                displayName: author.displayName,
+                avatarUrl: author.avatarUrl,
+                faculty: author.faculty,
+                year: author.year,
+              }
+            : null,
+        };
+      });
+
+      const nextOffset = offset + comments.length;
+      return ok({
+        photoId,
+        likeCount: likes.length,
+        commentCount: rawComments.length,
+        isLikedByMe: likes.some((l) => l.userId === viewerId),
+        comments,
+        hasMoreComments: nextOffset < rawComments.length,
+        nextOffset,
+      });
+    } catch (error) {
+      return handleServiceError(
+        error,
+        "Could not load photo likes and comments.",
+      );
+    }
+  }
+
+  async addGalleryComment(
+    photoId: EntityId,
+    content: string,
+  ): Promise<ApiResponse<{ comment: GalleryComment; commentCount: number }>> {
+    try {
+      await ensureSeeded();
+      const parsed = addGalleryCommentSchema.safeParse({ content });
+      if (!parsed.success) {
+        return zodFail(parsed.error);
+      }
+
+      const db = getV7Db();
+      const userId = getActiveDemoUserId();
+      const [photo, author] = await Promise.all([
+        db.galleryItems.get(photoId),
+        db.users.get(userId),
+      ]);
+
+      if (!photo) {
+        return fail("NOT_FOUND", "Gallery photo not found.");
+      }
+
+      const record: GalleryCommentRecord = {
+        id: generateId("gc"),
+        photoId,
+        userId,
+        content: parsed.data.content,
+        createdAt: new Date().toISOString(),
+      };
+      await db.galleryComments.put(record);
+
+      const commentCount = await db.galleryComments
+        .where("photoId")
+        .equals(photoId)
+        .count();
+
+      const hydrated: GalleryComment = {
+        ...record,
+        author: author
+          ? {
+              id: author.id,
+              username: author.username,
+              displayName: author.displayName,
+              avatarUrl: author.avatarUrl,
+              faculty: author.faculty,
+              year: author.year,
+            }
+          : null,
+      };
+
+      recordAuditLogSafe({
+        category: "media",
+        action: "profile.gallery.comment.add",
+        severity: "info",
+        actorId: userId,
+        actorName: author?.displayName,
+        actorFaculty: author?.faculty,
+        targetType: "gallery_item",
+        targetId: photoId,
+        targetLabel: photo.caption || photoId,
+        metadata: { commentId: record.id, commentCount },
+      });
+
+      return ok({ comment: hydrated, commentCount });
+    } catch (error) {
+      return handleServiceError(error, "Could not post comment.");
+    }
+  }
+
+  async deleteGalleryComment(
+    commentId: EntityId,
+  ): Promise<
+    ApiResponse<{ id: EntityId; photoId: EntityId; commentCount: number }>
+  > {
+    try {
+      await ensureSeeded();
+      const db = getV7Db();
+      const userId = getActiveDemoUserId();
+
+      const existing = await db.galleryComments.get(commentId);
+      if (!existing) {
+        return fail("NOT_FOUND", "Comment not found.");
+      }
+
+      const photo = await db.galleryItems.get(existing.photoId);
+      const isCommentAuthor = existing.userId === userId;
+      const isPhotoOwner = Boolean(photo && photo.userId === userId);
+
+      if (!isCommentAuthor && !isPhotoOwner) {
+        return fail(
+          "FORBIDDEN",
+          "You can only delete your own comments or comments on your photos.",
+        );
+      }
+
+      await db.galleryComments.delete(commentId);
+      const commentCount = await db.galleryComments
+        .where("photoId")
+        .equals(existing.photoId)
+        .count();
+
+      recordAuditLogSafe({
+        category: "media",
+        action: "profile.gallery.comment.delete",
+        severity: "info",
+        actorId: userId,
+        targetType: "gallery_item",
+        targetId: existing.photoId,
+        targetLabel: photo?.caption || existing.photoId,
+        metadata: { commentId, commentCount },
+      });
+
+      return ok({
+        id: commentId,
+        photoId: existing.photoId,
+        commentCount,
+      });
+    } catch (error) {
+      return handleServiceError(error, "Could not delete comment.");
     }
   }
 }

@@ -50,10 +50,12 @@ export {
   patchProfileSchema,
   addGalleryItemSchema,
   updateGalleryItemSchema,
+  addGalleryCommentSchema,
   type UpdateProfileSchemaInput,
   type PatchProfileSchemaInput,
   type AddGalleryItemSchemaInput,
   type UpdateGalleryItemSchemaInput,
+  type AddGalleryCommentSchemaInput,
 } from "./user.schema";
 
 export {

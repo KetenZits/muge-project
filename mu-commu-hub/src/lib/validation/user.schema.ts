@@ -167,3 +167,16 @@ type _AssertUpdateGalleryMatchesContract =
   UpdateGalleryItemSchemaInput extends UpdateGalleryItemInput ? true : never;
 const _updateGalleryContractCheck: _AssertUpdateGalleryMatchesContract = true;
 void _updateGalleryContractCheck;
+
+/** Shared Zod schema for posting a comment on a profile gallery photo (max 500 chars). */
+export const addGalleryCommentSchema = z.object({
+  content: z
+    .string()
+    .trim()
+    .min(1, "Comment cannot be empty")
+    .max(500, "Comment must be 500 characters or fewer"),
+});
+
+export type AddGalleryCommentSchemaInput = z.infer<
+  typeof addGalleryCommentSchema
+>;

@@ -20,7 +20,9 @@ import type {
   Conversation,
   EntityId,
   EventParticipation,
+  GalleryCommentRecord,
   GalleryItem,
+  GalleryLike,
   ISODateString,
   Message,
   UserFollow,
@@ -29,7 +31,7 @@ import type {
 } from "@/types";
 import { buildSeedAuditLogs, buildSeedReports } from "./v7-telemetry-seed";
 
-export const V7_SEED_VERSION = "v7.4.0";
+export const V7_SEED_VERSION = "v7.5.0";
 
 /** Canonical seeded RBAC role assignments for local demo accounts. */
 export const SEED_DEFAULT_ROLE_BY_ID: Readonly<Record<string, UserRole>> = {
@@ -86,6 +88,8 @@ export interface V7SeedSnapshot {
   auditLogs: AuditLogEntry[];
   reports: ContentReport[];
   userFollows: UserFollow[];
+  galleryLikes: GalleryLike[];
+  galleryComments: GalleryCommentRecord[];
 }
 
 export interface V7DatabaseCounts {
@@ -105,6 +109,8 @@ export interface V7DatabaseCounts {
   reports: number;
   systemSettings: number;
   userFollows: number;
+  galleryLikes: number;
+  galleryComments: number;
 }
 
 /**
@@ -2057,6 +2063,67 @@ export function buildV7SeedData(now: Date = new Date()): V7SeedSnapshot {
     }),
   );
 
+  const galleryLikePairs: readonly [EntityId, EntityId, number][] = [
+    ["g4", "u1", -1],
+    ["g4", "u2", -1],
+    ["g3", "u0", -4],
+    ["g3", "u4", -4],
+    ["g2", "u2", -7],
+    ["g1", "u1", -10],
+    ["g8", "u1", -2],
+    ["g8", "u3", -2],
+    ["g7", "u0", -8],
+    ["g5", "u0", -9],
+    ["g6", "u2", -3],
+  ];
+
+  const galleryLikes: GalleryLike[] = galleryLikePairs.map(
+    ([photoId, userId, dayOffset], idx) => ({
+      id: `gl_${photoId}_${userId}`,
+      photoId,
+      userId,
+      createdAt: relDate(now, dayOffset, 12 + (idx % 9), 20),
+    }),
+  );
+
+  const galleryComments: GalleryCommentRecord[] = [
+    {
+      id: "gc1",
+      photoId: "g4",
+      userId: "u1",
+      content: "บรรยากาศดีมากเลย! รอบหน้าชวนไปตีแบดด้วยนะ 🏸",
+      createdAt: relDate(now, -2, 20, 15),
+    },
+    {
+      id: "gc2",
+      photoId: "g4",
+      userId: "u2",
+      content: "That rally was super fun — see you at Salaya Sports Complex next week!",
+      createdAt: relDate(now, -1, 9, 30),
+    },
+    {
+      id: "gc3",
+      photoId: "g3",
+      userId: "u4",
+      content: "โทนสีน้ำกับ wireframe เข้ากันมาก ชอบเลยครับ",
+      createdAt: relDate(now, -4, 18, 10),
+    },
+    {
+      id: "gc4",
+      photoId: "g8",
+      userId: "u1",
+      content: "Benchmark numbers look super clean! Good luck with the hackathon!",
+      createdAt: relDate(now, -3, 21, 5),
+    },
+    {
+      id: "gc5",
+      photoId: "g8",
+      userId: "u2",
+      content: "Thanks! Still tuning inference latency before Saturday's pitch.",
+      createdAt: relDate(now, -2, 10, 45),
+    },
+  ];
+
   const usersWithRoles: UserProfile[] = users.map((user) => ({
     ...user,
     role: user.role ?? SEED_DEFAULT_ROLE_BY_ID[user.id] ?? "user",
@@ -2078,6 +2145,8 @@ export function buildV7SeedData(now: Date = new Date()): V7SeedSnapshot {
     auditLogs,
     reports,
     userFollows,
+    galleryLikes,
+    galleryComments,
   };
 }
 
@@ -2109,6 +2178,8 @@ async function writeSeedTransaction(clearMediaBlobs: boolean): Promise<void> {
       db.reports,
       db.systemSettings,
       db.userFollows,
+      db.galleryLikes,
+      db.galleryComments,
       db.meta,
     ],
     async () => {
@@ -2128,6 +2199,8 @@ async function writeSeedTransaction(clearMediaBlobs: boolean): Promise<void> {
         db.reports.clear(),
         db.systemSettings.clear(),
         db.userFollows.clear(),
+        db.galleryLikes.clear(),
+        db.galleryComments.clear(),
         clearMediaBlobs ? db.mediaBlobs.clear() : Promise.resolve(),
       ]);
 
@@ -2146,6 +2219,8 @@ async function writeSeedTransaction(clearMediaBlobs: boolean): Promise<void> {
         db.auditLogs.bulkPut(snapshot.auditLogs),
         db.reports.bulkPut(snapshot.reports),
         db.userFollows.bulkPut(snapshot.userFollows),
+        db.galleryLikes.bulkPut(snapshot.galleryLikes),
+        db.galleryComments.bulkPut(snapshot.galleryComments),
         db.systemSettings.put({
           key: CONSOLE_SECURITY_SETTING_KEY,
           value: defaultConsoleSecurity,
@@ -2183,21 +2258,37 @@ export async function ensureSeeded(): Promise<void> {
     }
 
     if (userCount > 0) {
-      // Non-breaking v1/v2/v3 -> v4 upgrade: preserve all existing user tables
-      const [auditCount, reportCount, followCount, existingUsers, existingSec] =
-        await Promise.all([
-          db.auditLogs.count(),
-          db.reports.count(),
-          db.userFollows.count(),
-          db.users.toArray(),
-          db.systemSettings.get(CONSOLE_SECURITY_SETTING_KEY),
-        ]);
+      // Non-breaking v1/v2/v3/v4 -> v5 upgrade: preserve all existing user tables
+      const [
+        auditCount,
+        reportCount,
+        followCount,
+        galleryLikeCount,
+        galleryCommentCount,
+        existingUsers,
+        existingGallery,
+        existingSec,
+      ] = await Promise.all([
+        db.auditLogs.count(),
+        db.reports.count(),
+        db.userFollows.count(),
+        db.galleryLikes.count(),
+        db.galleryComments.count(),
+        db.users.toArray(),
+        db.galleryItems.toArray(),
+        db.systemSettings.get(CONSOLE_SECURITY_SETTING_KEY),
+      ]);
       const now = new Date();
       const nowIso = now.toISOString();
       const defaultConsoleSecurity = existingSec
         ? null
         : await buildDefaultConsoleSecurityConfig(nowIso);
-      const upgradeSnapshot = followCount === 0 ? buildV7SeedData(now) : null;
+      const needsSnapshotBackfill =
+        followCount === 0 ||
+        (galleryLikeCount === 0 && galleryCommentCount === 0);
+      const upgradeSnapshot = needsSnapshotBackfill
+        ? buildV7SeedData(now)
+        : null;
 
       const usersNeedingBackfill: UserProfile[] = existingUsers
         .filter((u) => !u.role || u.showFollowLists === undefined)
@@ -2214,6 +2305,8 @@ export async function ensureSeeded(): Promise<void> {
           db.auditLogs,
           db.reports,
           db.userFollows,
+          db.galleryLikes,
+          db.galleryComments,
           db.systemSettings,
           db.meta,
         ],
@@ -2227,15 +2320,38 @@ export async function ensureSeeded(): Promise<void> {
           if (reportCount === 0) {
             await db.reports.bulkPut(buildSeedReports(now));
           }
-          if (followCount === 0 && upgradeSnapshot) {
+          if (upgradeSnapshot) {
             const existingUserIds = new Set(existingUsers.map((u) => u.id));
-            const validFollows = upgradeSnapshot.userFollows.filter(
-              (f) =>
-                existingUserIds.has(f.followerId) &&
-                existingUserIds.has(f.followingId),
-            );
-            if (validFollows.length > 0) {
-              await db.userFollows.bulkPut(validFollows);
+            const existingPhotoIds = new Set(existingGallery.map((g) => g.id));
+
+            if (followCount === 0) {
+              const validFollows = upgradeSnapshot.userFollows.filter(
+                (f) =>
+                  existingUserIds.has(f.followerId) &&
+                  existingUserIds.has(f.followingId),
+              );
+              if (validFollows.length > 0) {
+                await db.userFollows.bulkPut(validFollows);
+              }
+            }
+
+            if (galleryLikeCount === 0 && galleryCommentCount === 0) {
+              const validLikes = upgradeSnapshot.galleryLikes.filter(
+                (l) =>
+                  existingPhotoIds.has(l.photoId) &&
+                  existingUserIds.has(l.userId),
+              );
+              const validComments = upgradeSnapshot.galleryComments.filter(
+                (c) =>
+                  existingPhotoIds.has(c.photoId) &&
+                  existingUserIds.has(c.userId),
+              );
+              if (validLikes.length > 0) {
+                await db.galleryLikes.bulkPut(validLikes);
+              }
+              if (validComments.length > 0) {
+                await db.galleryComments.bulkPut(validComments);
+              }
             }
           }
           if (defaultConsoleSecurity) {
@@ -2305,6 +2421,8 @@ export async function getV7DatabaseCounts(): Promise<V7DatabaseCounts> {
     reports,
     systemSettings,
     userFollows,
+    galleryLikes,
+    galleryComments,
   ] = await Promise.all([
     db.users.count(),
     db.galleryItems.count(),
@@ -2322,6 +2440,8 @@ export async function getV7DatabaseCounts(): Promise<V7DatabaseCounts> {
     db.reports.count(),
     db.systemSettings.count(),
     db.userFollows.count(),
+    db.galleryLikes.count(),
+    db.galleryComments.count(),
   ]);
 
   return {
@@ -2341,5 +2461,7 @@ export async function getV7DatabaseCounts(): Promise<V7DatabaseCounts> {
     reports,
     systemSettings,
     userFollows,
+    galleryLikes,
+    galleryComments,
   };
 }

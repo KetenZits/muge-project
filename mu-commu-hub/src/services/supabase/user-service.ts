@@ -6,10 +6,13 @@ import {
   mapGalleryItemToUpdateRow,
   mapProfileRowToUserProfile,
   mapUserProfilePatchToRow,
+  type GalleryCommentRow,
   type GalleryItemRow,
+  type GalleryLikeRow,
   type ProfileRow,
 } from "@/lib/supabase/mappers";
 import {
+  addGalleryCommentSchema,
   addGalleryItemSchema,
   patchProfileSchema,
   updateGalleryItemSchema,
@@ -35,7 +38,10 @@ import type {
   EntityId,
   FollowCounts,
   FollowListResult,
+  GalleryComment,
+  GalleryInteractionSummary,
   GalleryItem,
+  GalleryPhotoInteractions,
   PaginatedResult,
   PaginationParams,
   UserProfile,
@@ -797,6 +803,391 @@ export class SupabaseUserService implements IUserService {
       return ok((data ?? []).map((row) => row.following_id));
     } catch (error) {
       return handleSupabaseError(error, "Could not load following IDs.");
+    }
+  }
+
+  async getGalleryInteractionCounts(
+    photoIds: EntityId[],
+  ): Promise<ApiResponse<Record<EntityId, GalleryInteractionSummary>>> {
+    try {
+      const uniqueIds = [...new Set(photoIds.filter(Boolean))];
+      const result: Record<EntityId, GalleryInteractionSummary> = {};
+      if (uniqueIds.length === 0) return ok(result);
+
+      for (const id of uniqueIds) {
+        result[id] = {
+          photoId: id,
+          likeCount: 0,
+          commentCount: 0,
+          isLikedByMe: false,
+        };
+      }
+
+      const supabase = getSupabaseBrowserClient();
+      const { data, error } = await supabase.rpc(
+        "get_gallery_interaction_counts",
+        { photo_ids: uniqueIds },
+      );
+
+      if (error) {
+        return handleSupabaseError(
+          error,
+          "Could not load gallery interaction counts.",
+        );
+      }
+
+      const rows = Array.isArray(data)
+        ? (data as {
+            photo_id: string;
+            like_count: number | string;
+            comment_count: number | string;
+            is_liked_by_me: boolean;
+          }[])
+        : [];
+
+      for (const row of rows) {
+        if (!row.photo_id) continue;
+        result[row.photo_id] = {
+          photoId: row.photo_id,
+          likeCount: Number(row.like_count ?? 0) || 0,
+          commentCount: Number(row.comment_count ?? 0) || 0,
+          isLikedByMe: Boolean(row.is_liked_by_me),
+        };
+      }
+
+      return ok(result);
+    } catch (error) {
+      return handleSupabaseError(
+        error,
+        "Could not load gallery interaction counts.",
+      );
+    }
+  }
+
+  async toggleGalleryLike(
+    photoId: EntityId,
+  ): Promise<ApiResponse<{ liked: boolean; likeCount: number }>> {
+    try {
+      const auth = await requireAuthenticatedUserId();
+      if (!auth.ok) return auth.response;
+      if (!photoId) {
+        return fail("INVALID_INPUT", "Photo ID is required.");
+      }
+
+      const supabase = getSupabaseBrowserClient();
+      const { data: existing, error: checkError } = await supabase
+        .from("gallery_likes")
+        .select("photo_id")
+        .eq("photo_id", photoId)
+        .eq("user_id", auth.userId)
+        .maybeSingle<Pick<GalleryLikeRow, "photo_id">>();
+
+      if (checkError) {
+        return handleSupabaseError(checkError, "Could not update photo like.");
+      }
+
+      let liked: boolean;
+      if (existing) {
+        const { error: deleteError } = await supabase
+          .from("gallery_likes")
+          .delete()
+          .eq("photo_id", photoId)
+          .eq("user_id", auth.userId);
+        if (deleteError) {
+          return handleSupabaseError(
+            deleteError,
+            "Could not remove photo like.",
+          );
+        }
+        liked = false;
+      } else {
+        const { error: insertError } = await supabase
+          .from("gallery_likes")
+          .insert({ photo_id: photoId, user_id: auth.userId });
+        if (insertError && insertError.code !== "23505") {
+          return handleSupabaseError(insertError, "Could not like photo.");
+        }
+        liked = true;
+      }
+
+      const { count, error: countError } = await supabase
+        .from("gallery_likes")
+        .select("photo_id", { count: "exact", head: true })
+        .eq("photo_id", photoId);
+
+      if (countError) {
+        return handleSupabaseError(
+          countError,
+          "Could not refresh photo like count.",
+        );
+      }
+
+      const likeCount = count ?? 0;
+      recordSupabaseUserAudit({
+        category: "media",
+        action: liked ? "profile.gallery.like" : "profile.gallery.unlike",
+        severity: "info",
+        actorId: auth.userId,
+        targetType: "gallery_item",
+        targetId: photoId,
+        metadata: { likeCount },
+      });
+
+      return ok({ liked, likeCount });
+    } catch (error) {
+      return handleSupabaseError(error, "Could not update photo like.");
+    }
+  }
+
+  async getGalleryPhotoInteractions(
+    photoId: EntityId,
+    options?: { limit?: number; offset?: number },
+  ): Promise<ApiResponse<GalleryPhotoInteractions>> {
+    try {
+      const limit = Math.max(1, Math.min(50, options?.limit ?? 20));
+      const offset = Math.max(0, options?.offset ?? 0);
+
+      const supabase = getSupabaseBrowserClient();
+      const viewerId = await getAuthenticatedUserId();
+
+      const [likesCountRes, myLikeRes, commentsRes] = await Promise.all([
+        supabase
+          .from("gallery_likes")
+          .select("photo_id", { count: "exact", head: true })
+          .eq("photo_id", photoId),
+        viewerId
+          ? supabase
+              .from("gallery_likes")
+              .select("photo_id")
+              .eq("photo_id", photoId)
+              .eq("user_id", viewerId)
+              .maybeSingle<Pick<GalleryLikeRow, "photo_id">>()
+          : Promise.resolve({ data: null, error: null }),
+        supabase
+          .from("gallery_comments")
+          .select("*", { count: "exact" })
+          .eq("photo_id", photoId)
+          .order("created_at", { ascending: true })
+          .range(offset, offset + limit - 1)
+          .returns<GalleryCommentRow[]>(),
+      ]);
+
+      if (likesCountRes.error) {
+        return handleSupabaseError(
+          likesCountRes.error,
+          "Could not load photo likes.",
+        );
+      }
+      if (myLikeRes.error) {
+        return handleSupabaseError(
+          myLikeRes.error,
+          "Could not verify photo like state.",
+        );
+      }
+      if (commentsRes.error) {
+        return handleSupabaseError(
+          commentsRes.error,
+          "Could not load photo comments.",
+        );
+      }
+
+      const rawRows = commentsRes.data ?? [];
+      const totalComments = commentsRes.count ?? rawRows.length;
+      const authorIds = [...new Set(rawRows.map((row) => row.user_id))];
+      const authorsRes =
+        authorIds.length > 0 ? await this.getByIds(authorIds) : ok([]);
+
+      const authorById = new Map<EntityId, UserProfile>();
+      if (authorsRes.success) {
+        for (const u of authorsRes.data) {
+          authorById.set(u.id, u);
+        }
+      }
+
+      const comments: GalleryComment[] = rawRows.map((row) => {
+        const author = authorById.get(row.user_id);
+        return {
+          id: row.id,
+          photoId: row.photo_id,
+          userId: row.user_id,
+          content: row.content,
+          createdAt: row.created_at,
+          author: author
+            ? {
+                id: author.id,
+                username: author.username,
+                displayName: author.displayName,
+                avatarUrl: author.avatarUrl,
+                faculty: author.faculty,
+                year: author.year,
+              }
+            : null,
+        };
+      });
+
+      const nextOffset = offset + comments.length;
+      return ok({
+        photoId,
+        likeCount: likesCountRes.count ?? 0,
+        commentCount: totalComments,
+        isLikedByMe: Boolean(myLikeRes.data),
+        comments,
+        hasMoreComments: nextOffset < totalComments,
+        nextOffset,
+      });
+    } catch (error) {
+      return handleSupabaseError(
+        error,
+        "Could not load photo likes and comments.",
+      );
+    }
+  }
+
+  async addGalleryComment(
+    photoId: EntityId,
+    content: string,
+  ): Promise<ApiResponse<{ comment: GalleryComment; commentCount: number }>> {
+    try {
+      const auth = await requireAuthenticatedUserId();
+      if (!auth.ok) return auth.response;
+
+      const parsed = addGalleryCommentSchema.safeParse({ content });
+      if (!parsed.success) {
+        return zodFail(parsed.error);
+      }
+
+      const supabase = getSupabaseBrowserClient();
+      const { data: insertedRow, error: insertError } = await supabase
+        .from("gallery_comments")
+        .insert({
+          photo_id: photoId,
+          user_id: auth.userId,
+          content: parsed.data.content,
+        })
+        .select("*")
+        .single<GalleryCommentRow>();
+
+      if (insertError) {
+        return handleSupabaseError(insertError, "Could not post comment.");
+      }
+
+      const [authorRes, countRes] = await Promise.all([
+        this.getByIds([auth.userId]),
+        supabase
+          .from("gallery_comments")
+          .select("id", { count: "exact", head: true })
+          .eq("photo_id", photoId),
+      ]);
+
+      const author =
+        authorRes.success && authorRes.data[0] ? authorRes.data[0] : null;
+      const commentCount = countRes.count ?? 1;
+
+      const comment: GalleryComment = {
+        id: insertedRow.id,
+        photoId: insertedRow.photo_id,
+        userId: insertedRow.user_id,
+        content: insertedRow.content,
+        createdAt: insertedRow.created_at,
+        author: author
+          ? {
+              id: author.id,
+              username: author.username,
+              displayName: author.displayName,
+              avatarUrl: author.avatarUrl,
+              faculty: author.faculty,
+              year: author.year,
+            }
+          : null,
+      };
+
+      recordSupabaseUserAudit({
+        category: "media",
+        action: "profile.gallery.comment.add",
+        severity: "info",
+        actorId: auth.userId,
+        actorName: author?.displayName,
+        actorFaculty: author?.faculty,
+        targetType: "gallery_item",
+        targetId: photoId,
+        metadata: { commentId: comment.id, commentCount },
+      });
+
+      return ok({ comment, commentCount });
+    } catch (error) {
+      return handleSupabaseError(error, "Could not post comment.");
+    }
+  }
+
+  async deleteGalleryComment(
+    commentId: EntityId,
+  ): Promise<
+    ApiResponse<{ id: EntityId; photoId: EntityId; commentCount: number }>
+  > {
+    try {
+      const auth = await requireAuthenticatedUserId();
+      if (!auth.ok) return auth.response;
+
+      const supabase = getSupabaseBrowserClient();
+      const { data: existing, error: fetchError } = await supabase
+        .from("gallery_comments")
+        .select("id, photo_id, user_id")
+        .eq("id", commentId)
+        .maybeSingle<Pick<GalleryCommentRow, "id" | "photo_id" | "user_id">>();
+
+      if (fetchError) {
+        return handleSupabaseError(fetchError, "Could not find comment.");
+      }
+      if (!existing) {
+        return fail("NOT_FOUND", "Comment not found.");
+      }
+
+      if (existing.user_id !== auth.userId) {
+        const { data: photoRow } = await supabase
+          .from("gallery_items")
+          .select("user_id")
+          .eq("id", existing.photo_id)
+          .maybeSingle<{ user_id: string }>();
+        if (!photoRow || photoRow.user_id !== auth.userId) {
+          return fail(
+            "FORBIDDEN",
+            "You can only delete your own comments or comments on your photos.",
+          );
+        }
+      }
+
+      const { error: deleteError } = await supabase
+        .from("gallery_comments")
+        .delete()
+        .eq("id", commentId);
+
+      if (deleteError) {
+        return handleSupabaseError(deleteError, "Could not delete comment.");
+      }
+
+      const { count } = await supabase
+        .from("gallery_comments")
+        .select("id", { count: "exact", head: true })
+        .eq("photo_id", existing.photo_id);
+
+      const commentCount = count ?? 0;
+      recordSupabaseUserAudit({
+        category: "media",
+        action: "profile.gallery.comment.delete",
+        severity: "info",
+        actorId: auth.userId,
+        targetType: "gallery_item",
+        targetId: existing.photo_id,
+        metadata: { commentId, commentCount },
+      });
+
+      return ok({
+        id: commentId,
+        photoId: existing.photo_id,
+        commentCount,
+      });
+    } catch (error) {
+      return handleSupabaseError(error, "Could not delete comment.");
     }
   }
 }

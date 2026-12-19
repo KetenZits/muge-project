@@ -99,3 +99,43 @@ export interface GalleryItem {
   createdAt: ISODateString;
   updatedAt: ISODateString;
 }
+
+/** Single like on a profile gallery photo (table: `gallery_likes`). */
+export interface GalleryLike {
+  id: EntityId;
+  photoId: EntityId;
+  userId: EntityId;
+  createdAt: ISODateString;
+}
+
+/** Raw comment row on a profile gallery photo (table: `gallery_comments`). */
+export interface GalleryCommentRecord {
+  id: EntityId;
+  photoId: EntityId;
+  userId: EntityId;
+  content: string;
+  createdAt: ISODateString;
+}
+
+/** Hydrated gallery comment with commenter profile summary. */
+export interface GalleryComment extends GalleryCommentRecord {
+  author: Pick<
+    UserProfile,
+    "id" | "username" | "displayName" | "avatarUrl" | "faculty" | "year"
+  > | null;
+}
+
+/** Compact counts summary for a profile gallery tile badge. */
+export interface GalleryInteractionSummary {
+  photoId: EntityId;
+  likeCount: number;
+  commentCount: number;
+  isLikedByMe: boolean;
+}
+
+/** Paginated photo interaction payload for the Instagram-style Gallery Lightbox. */
+export interface GalleryPhotoInteractions extends GalleryInteractionSummary {
+  comments: GalleryComment[];
+  hasMoreComments: boolean;
+  nextOffset: number;
+}

@@ -11,7 +11,9 @@ import type {
   Conversation,
   EntityId,
   EventParticipation,
+  GalleryCommentRecord,
   GalleryItem,
+  GalleryLike,
   ISODateString,
   Message,
   UserFollow,
@@ -61,6 +63,8 @@ export class MuConnectV7Database extends Dexie {
   reports!: EntityTable<ContentReport, "id">;
   systemSettings!: EntityTable<SystemSettingRecord, "key">;
   userFollows!: EntityTable<UserFollow, "id">;
+  galleryLikes!: EntityTable<GalleryLike, "id">;
+  galleryComments!: EntityTable<GalleryCommentRecord, "id">;
 
   constructor() {
     super(V7_DB_NAME);
@@ -146,6 +150,31 @@ export class MuConnectV7Database extends Dexie {
         "id, status, priority, targetType, targetId, reporterId, targetOwnerId, reason, createdAt",
       systemSettings: "key",
       userFollows: "id, &[followerId+followingId], followerId, followingId, createdAt",
+    });
+
+    this.version(5).stores({
+      users: "id, &username, faculty, year",
+      galleryItems: "id, userId, createdAt",
+      events: "id, startAt, mode, category, hostId, communityId, status",
+      eventParticipations: "id, [eventId+userId], eventId, userId, status",
+      communities: "id, &slug, category",
+      communityMembers: "id, [communityId+userId], communityId, userId",
+      communityPosts: "id, communityId, authorId, isPinned, createdAt",
+      connectListings:
+        "id, mode, category, authorId, workMode, status, deadlineAt, createdAt",
+      connectRequests: "id, [listingId+requesterId], listingId, requesterId, status",
+      conversations: "id, type, referenceId, *participantIds, lastMessageAt",
+      messages: "id, conversationId, senderId, createdAt",
+      mediaBlobs: "id, createdAt",
+      meta: "key",
+      auditLogs:
+        "id, timestamp, category, action, severity, actorId, targetType, targetId",
+      reports:
+        "id, status, priority, targetType, targetId, reporterId, targetOwnerId, reason, createdAt",
+      systemSettings: "key",
+      userFollows: "id, &[followerId+followingId], followerId, followingId, createdAt",
+      galleryLikes: "id, &[photoId+userId], photoId, userId, createdAt",
+      galleryComments: "id, photoId, [photoId+createdAt], userId, createdAt",
     });
   }
 }

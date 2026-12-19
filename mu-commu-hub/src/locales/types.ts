@@ -615,6 +615,26 @@ export interface TranslationDictionary {
     zoomIn: string;
     zoomOut: string;
     zoomReset: string;
+    like: string;
+    unlike: string;
+    likesSingular: string;
+    likesPlural: string;
+    comments: string;
+    addCommentPlaceholder: string;
+    postComment: string;
+    postingComment: string;
+    deleteComment: string;
+    commentDeletedToast: string;
+    commentErrorToast: string;
+    commentDeleteErrorToast: string;
+    likeErrorToast: string;
+    noCommentsYet: string;
+    loadMoreComments: string;
+    loadingComments: string;
+    justNow: string;
+    minutesAgoShort: string;
+    hoursAgoShort: string;
+    daysAgoShort: string;
   };
   creatorCrud: {
     moreActions: string;

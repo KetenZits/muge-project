@@ -49,6 +49,7 @@ import type {
   ConnectRequestStatus,
   EntityId,
   EventParticipationStatus,
+  GalleryInteractionSummary,
   GalleryItem,
   UserProfile,
 } from "@/types";
@@ -101,6 +102,9 @@ export function ProfileView({ username }: ProfileViewProps) {
 
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [galleryItems, setGalleryItems] = useState<GalleryItem[]>([]);
+  const [galleryInteractionCounts, setGalleryInteractionCounts] = useState<
+    Record<EntityId, GalleryInteractionSummary>
+  >({});
   const [events, setEvents] = useState<CampusEvent[]>([]);
   const [eventHostsById, setEventHostsById] = useState<Map<EntityId, UserProfile>>(
     () => new Map(),
@@ -241,7 +245,8 @@ export function ProfileView({ username }: ProfileViewProps) {
 
       if (cancelled) return;
 
-      setGalleryItems(galleryRes.success ? galleryRes.data.items : []);
+      const loadedGallery = galleryRes.success ? galleryRes.data.items : [];
+      setGalleryItems(loadedGallery);
       setFollowersCount(
         followCountsRes.success ? followCountsRes.data.followersCount : 0,
       );
@@ -310,13 +315,26 @@ export function ProfileView({ username }: ProfileViewProps) {
         setAllDemoUsers(allUsersRes.data.items);
       }
 
-      // Resolve event hosts + community sample members in one batch lookup
-      const memberLists = await Promise.all(
-        loadedCommunities.map((comm) =>
-          communityService.listMembers(comm.id, { pageSize: 30 }),
+      // Resolve event hosts, community sample members, and gallery like/comment counts in parallel
+      const [memberLists, galleryCountsRes] = await Promise.all([
+        Promise.all(
+          loadedCommunities.map((comm) =>
+            communityService.listMembers(comm.id, { pageSize: 30 }),
+          ),
         ),
-      );
+        loadedGallery.length > 0
+          ? userService.getGalleryInteractionCounts(
+              loadedGallery.map((item) => item.id),
+            )
+          : Promise.resolve(null),
+      ]);
       if (cancelled) return;
+
+      setGalleryInteractionCounts(
+        galleryCountsRes && galleryCountsRes.success
+          ? galleryCountsRes.data
+          : {},
+      );
 
       const userIdsToFetch = new Set<EntityId>();
       mergedEvents.forEach((ev) => userIdsToFetch.add(ev.hostId));
@@ -367,6 +385,16 @@ export function ProfileView({ username }: ProfileViewProps) {
       setUrlState({ tab });
     },
     [setUrlState],
+  );
+
+  const handleInteractionSummaryChange = useCallback(
+    (photoId: EntityId, summary: GalleryInteractionSummary) => {
+      setGalleryInteractionCounts((prev) => ({
+        ...prev,
+        [photoId]: summary,
+      }));
+    },
+    [],
   );
 
   const handleOpenFollowList = useCallback((tab: FollowListTab) => {
@@ -832,6 +860,7 @@ export function ProfileView({ username }: ProfileViewProps) {
           <div className="min-w-0 lg:col-span-8">
             <ProfileGallery
               items={galleryItems}
+              interactionCounts={galleryInteractionCounts}
               isOwnProfile={isOwnProfile}
               onOpenPhoto={setLightboxIndex}
               onOpenAddPhoto={() => setAddPhotoOpen(true)}
@@ -1331,9 +1360,12 @@ export function ProfileView({ username }: ProfileViewProps) {
         items={galleryItems}
         activeIndex={lightboxIndex}
         author={profile}
+        viewerId={currentUser?.id ?? (supabaseMode ? null : "u0")}
         isOwnProfile={isOwnProfile}
         events={events}
         listings={listings}
+        interactionCounts={galleryInteractionCounts}
+        onInteractionSummaryChange={handleInteractionSummaryChange}
         onIndexChange={setLightboxIndex}
         onEdit={
           isOwnProfile
@@ -1343,9 +1375,16 @@ export function ProfileView({ username }: ProfileViewProps) {
               }
             : undefined
         }
-        onDeleted={(deletedId) =>
-          setGalleryItems((prev) => prev.filter((item) => item.id !== deletedId))
-        }
+        onDeleted={(deletedId) => {
+          setGalleryItems((prev) =>
+            prev.filter((item) => item.id !== deletedId),
+          );
+          setGalleryInteractionCounts((prev) => {
+            const next = { ...prev };
+            delete next[deletedId];
+            return next;
+          });
+        }}
       />
 
       {/* Own-Profile Dialogs */}
@@ -1364,9 +1403,18 @@ export function ProfileView({ username }: ProfileViewProps) {
               setAddPhotoOpen(open);
               if (!open) setEditingGalleryItem(null);
             }}
-            onAdded={(newItem) =>
-              setGalleryItems((prev) => [newItem, ...prev])
-            }
+            onAdded={(newItem) => {
+              setGalleryItems((prev) => [newItem, ...prev]);
+              setGalleryInteractionCounts((prev) => ({
+                ...prev,
+                [newItem.id]: {
+                  photoId: newItem.id,
+                  likeCount: 0,
+                  commentCount: 0,
+                  isLikedByMe: false,
+                },
+              }));
+            }}
             onUpdated={(updatedItem) =>
               setGalleryItems((prev) =>
                 prev.map((item) =>

@@ -80,6 +80,20 @@ export interface GalleryItemRow {
   updated_at: string;
 }
 
+export interface GalleryLikeRow {
+  photo_id: string;
+  user_id: string;
+  created_at: string;
+}
+
+export interface GalleryCommentRow {
+  id: string;
+  photo_id: string;
+  user_id: string;
+  content: string;
+  created_at: string;
+}
+
 export interface CommunityRow {
   id: string;
   slug: string;

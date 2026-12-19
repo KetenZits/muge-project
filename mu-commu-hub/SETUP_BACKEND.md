@@ -37,6 +37,8 @@ Open **SQL Editor → New Query** in Supabase Dashboard and run the two migratio
    - Enables creator-owned `DELETE` RLS on `public.communities` (`created_by = auth.uid()`), allows creators to insert their `'owner'` membership on community creation, ensures `authenticated` table privileges, and adds automatic cleanup triggers for orphaned `event_group` / `team_group` conversations when events or connect listings are deleted.
 5. Copy and execute the full contents of [`supabase/migrations/006_phase7_2_follows_privacy.sql`](./supabase/migrations/006_phase7_2_follows_privacy.sql)
    - Adds `show_follow_lists` privacy setting on `public.profiles`, creates the `public.user_follows` table with privacy-enforced RLS, and provisions `public.get_follow_counts(uuid)` and `public.get_follow_list(uuid, text)` RPCs.
+6. Copy and execute the full contents of [`supabase/migrations/007_phase7_3_gallery_interactions.sql`](./supabase/migrations/007_phase7_3_gallery_interactions.sql)
+   - Creates `public.gallery_likes` and `public.gallery_comments` referencing `public.gallery_items(id)` with author/photo-owner delete RLS and the Egress-friendly `public.get_gallery_interaction_counts(uuid[])` batch helper.
 
 ### Verification SQL · ตรวจสอบว่า Schema, RLS, Storage และ Realtime พร้อมใช้งาน
 

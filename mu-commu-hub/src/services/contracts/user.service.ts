@@ -3,7 +3,10 @@ import type {
   EntityId,
   FollowCounts,
   FollowListResult,
+  GalleryComment,
+  GalleryInteractionSummary,
   GalleryItem,
+  GalleryPhotoInteractions,
   Locale,
   OpenToOption,
   PaginatedResult,
@@ -117,4 +120,31 @@ export interface IUserService {
 
   /** Fetch the IDs followed by `userId` (used for fast follow-button state in modals). */
   getFollowingIds(userId: EntityId): Promise<ApiResponse<EntityId[]>>;
+
+  /** Batch-load compact like & comment counts for gallery grid tiles. */
+  getGalleryInteractionCounts(
+    photoIds: EntityId[],
+  ): Promise<ApiResponse<Record<EntityId, GalleryInteractionSummary>>>;
+
+  /** Toggle the current student's like on a gallery photo and return the updated count. */
+  toggleGalleryLike(
+    photoId: EntityId,
+  ): Promise<ApiResponse<{ liked: boolean; likeCount: number }>>;
+
+  /** Load like count, viewer like state, and paginated comments (20 per page) for a photo. */
+  getGalleryPhotoInteractions(
+    photoId: EntityId,
+    options?: { limit?: number; offset?: number },
+  ): Promise<ApiResponse<GalleryPhotoInteractions>>;
+
+  /** Post a new comment (max 500 chars) on a profile gallery photo. */
+  addGalleryComment(
+    photoId: EntityId,
+    content: string,
+  ): Promise<ApiResponse<{ comment: GalleryComment; commentCount: number }>>;
+
+  /** Delete a gallery comment (allowed for the comment author or parent photo owner). */
+  deleteGalleryComment(
+    commentId: EntityId,
+  ): Promise<ApiResponse<{ id: EntityId; photoId: EntityId; commentCount: number }>>;
 }

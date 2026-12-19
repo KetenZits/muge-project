@@ -24,6 +24,11 @@ export type {
   FollowCounts,
   FollowListResult,
   GalleryItem,
+  GalleryLike,
+  GalleryCommentRecord,
+  GalleryComment,
+  GalleryInteractionSummary,
+  GalleryPhotoInteractions,
 } from "./user";
 
 export type {
