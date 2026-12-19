@@ -129,7 +129,8 @@ function AddGalleryPhotoForm({
       const parsed = updateGalleryItemSchema.safeParse(payload);
       if (!parsed.success) {
         setError(
-          parsed.error.issues[0]?.message ?? t.creatorCrud.galleryUpdateErrorToast,
+          parsed.error.issues[0]?.message ??
+            t.creatorCrud.galleryUpdateErrorToast,
         );
         return;
       }
@@ -143,7 +144,9 @@ function AddGalleryPhotoForm({
         );
         if (!res.success) {
           setError(res.error.message || t.creatorCrud.galleryUpdateErrorToast);
-          toast.error(res.error.message || t.creatorCrud.galleryUpdateErrorToast);
+          toast.error(
+            res.error.message || t.creatorCrud.galleryUpdateErrorToast,
+          );
           return;
         }
 
@@ -211,8 +214,8 @@ function AddGalleryPhotoForm({
 
         {/* Square Preview / Upload Area */}
         {previewUrl ? (
-          <div className="space-y-2.5">
-            <div className="mx-auto aspect-square w-full max-w-[260px] overflow-hidden rounded-[12px] border border-border-subtle bg-canvas">
+          <div className="space-y-3">
+            <div className="mx-auto aspect-square w-full max-w-[260px] overflow-hidden rounded-[12px] border border-slate-900/[0.08] bg-[#F4F6F9] dark:border-white/[0.08] dark:bg-[#18181B]">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={previewUrl}
@@ -226,9 +229,13 @@ function AddGalleryPhotoForm({
                 type="button"
                 disabled={uploading}
                 onClick={() => fileInputRef.current?.click()}
-                className="inline-flex min-h-11 items-center gap-2 rounded-[8px] border border-border-subtle bg-canvas px-4 text-xs font-semibold text-ink hover:bg-surface-card dark:border-white/[0.10] dark:bg-[#18181B] dark:hover:bg-[#222227]"
+                className="inline-flex h-10 items-center gap-2 rounded-[10px] border border-slate-900/[0.10] bg-[#F4F6F9] px-4 text-xs font-medium text-slate-800 transition-colors duration-150 hover:bg-[#E9EEF5] dark:border-white/[0.10] dark:bg-[#18181B] dark:text-zinc-200 dark:hover:bg-[#222226]"
               >
-                <ImagePlus className="size-4" aria-hidden="true" />
+                <ImagePlus
+                  className="size-4 text-slate-500 dark:text-[#85858B]"
+                  strokeWidth={1.5}
+                  aria-hidden="true"
+                />
                 <span>{t.gallery.changePhoto}</span>
               </button>
             </div>
@@ -238,36 +245,40 @@ function AddGalleryPhotoForm({
             type="button"
             disabled={uploading}
             onClick={() => fileInputRef.current?.click()}
-            className="flex min-h-44 w-full flex-col items-center justify-center gap-2 rounded-[12px] border-2 border-dashed border-input bg-canvas/80 p-6 text-center transition-colors hover:border-brand-blue hover:bg-brand-blue-tint/40 dark:border-white/[0.14] dark:bg-[#18181B] dark:hover:border-white/30 dark:hover:bg-[#222227]"
+            className="flex min-h-44 w-full flex-col items-center justify-center gap-2 rounded-[12px] border border-dashed border-slate-900/[0.16] bg-[#F4F6F9]/70 p-6 text-center transition-colors duration-150 hover:border-[#17468C]/50 hover:bg-[#F4F6F9] dark:border-white/[0.14] dark:bg-[#18181B] dark:hover:border-white/30 dark:hover:bg-[#222226]"
           >
             {uploading ? (
               <LoaderCircle
-                className="size-7 animate-spin text-brand-blue dark:text-zinc-200"
+                className="size-6 animate-spin text-slate-600 dark:text-zinc-300"
+                strokeWidth={1.5}
                 aria-hidden="true"
               />
             ) : (
               <ImagePlus
-                className="size-7 text-brand-blue dark:text-zinc-200"
+                className="size-6 text-slate-500 dark:text-[#85858B]"
+                strokeWidth={1.5}
                 aria-hidden="true"
               />
             )}
-            <span className="text-sm font-semibold text-ink">
+            <span className="text-sm font-medium text-slate-900 dark:text-[#FAFAFA]">
               {uploading ? t.gallery.uploadingPhoto : t.gallery.choosePhoto}
             </span>
-            <span className="text-xs text-muted-ink">{t.gallery.photoHint}</span>
+            <span className="text-xs font-normal text-slate-500 dark:text-[#85858B]">
+              {t.gallery.photoHint}
+            </span>
           </button>
         )}
 
         {/* Caption */}
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <div className="flex items-center justify-between">
             <label
               htmlFor="gallery-caption-input"
-              className="text-sm font-semibold text-ink"
+              className="text-sm font-medium text-slate-900 dark:text-[#FAFAFA]"
             >
               {t.gallery.captionLabel}
             </label>
-            <span className="text-xs tabular-nums text-muted-ink">
+            <span className="text-xs font-normal tabular-nums text-slate-500 dark:text-[#85858B]">
               {caption.length} / 300
             </span>
           </div>
@@ -279,15 +290,15 @@ function AddGalleryPhotoForm({
             value={caption}
             onChange={(e) => setCaption(e.target.value)}
             placeholder={t.gallery.captionPlaceholder}
-            className="w-full rounded-[8px] border border-input bg-surface-card px-3.5 py-2.5 text-sm leading-relaxed text-ink placeholder:text-muted-ink focus:border-brand-blue dark:border-white/[0.12] dark:bg-[#18181B] dark:focus:border-white/40"
+            className="w-full rounded-[8px] border border-slate-900/[0.12] bg-[#F4F6F9]/60 px-3 py-2 text-sm leading-relaxed text-slate-900 placeholder:text-slate-400 transition-colors duration-150 focus:border-[#17468C] focus:bg-white focus:outline-none dark:border-white/[0.10] dark:bg-[#18181B] dark:text-[#FAFAFA] dark:placeholder:text-[#85858B] dark:focus:border-white/30"
           />
         </div>
 
         {/* Tags */}
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <label
             htmlFor="gallery-tags-input"
-            className="block text-sm font-semibold text-ink"
+            className="block text-sm font-medium text-slate-900 dark:text-[#FAFAFA]"
           >
             {t.gallery.tagsLabel}
           </label>
@@ -298,9 +309,11 @@ function AddGalleryPhotoForm({
             value={tagsText}
             onChange={(e) => setTagsText(e.target.value)}
             placeholder={t.gallery.tagsPlaceholder}
-            className="min-h-11 w-full rounded-[8px] border border-input bg-surface-card px-3.5 text-sm text-ink placeholder:text-muted-ink focus:border-brand-blue dark:border-white/[0.12] dark:bg-[#18181B] dark:focus:border-white/40"
+            className="h-11 w-full rounded-[8px] border border-slate-900/[0.12] bg-[#F4F6F9]/60 px-3 text-sm text-slate-900 placeholder:text-slate-400 transition-colors duration-150 focus:border-[#17468C] focus:bg-white focus:outline-none dark:border-white/[0.10] dark:bg-[#18181B] dark:text-[#FAFAFA] dark:placeholder:text-[#85858B] dark:focus:border-white/30"
           />
-          <p className="text-xs text-muted-ink">{t.gallery.tagsHint}</p>
+          <p className="text-xs font-normal text-slate-500 dark:text-[#85858B]">
+            {t.gallery.tagsHint}
+          </p>
         </div>
 
         {error && (
@@ -310,11 +323,11 @@ function AddGalleryPhotoForm({
         )}
       </div>
 
-      <DialogFooter className="m-0 shrink-0 flex-row items-center justify-end gap-2 rounded-none border-t border-border-subtle bg-canvas/60 px-5 py-3.5 dark:bg-[#0D0D10] sm:px-6">
+      <DialogFooter className="m-0 shrink-0 flex-row items-center justify-end gap-2 rounded-none border-t border-slate-900/[0.08] bg-[#F6F8FB]/70 px-5 py-4 dark:border-white/[0.08] dark:bg-[#0D0D10] sm:px-6">
         <button
           type="button"
           onClick={handleCancel}
-          className="inline-flex min-h-11 items-center justify-center rounded-[8px] border border-border-subtle bg-surface-card px-4 text-sm font-semibold text-ink hover:bg-canvas dark:border-white/[0.10] dark:bg-[#18181B] dark:hover:bg-[#222227]"
+          className="inline-flex h-10 items-center justify-center rounded-[10px] border border-slate-900/[0.10] bg-white px-4 text-sm font-medium text-slate-700 transition-colors duration-150 hover:bg-[#F4F6F9] dark:border-white/[0.10] dark:bg-[#18181B] dark:text-zinc-200 dark:hover:bg-[#222226]"
         >
           {t.createEvent.cancel}
         </button>
@@ -322,10 +335,14 @@ function AddGalleryPhotoForm({
           type="submit"
           data-testid="add-gallery-submit"
           disabled={submitting || uploading}
-          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-[8px] bg-brand-blue px-5 text-sm font-semibold text-white hover:bg-brand-blue-hover disabled:opacity-60 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
+          className="inline-flex h-10 items-center justify-center gap-2 rounded-[10px] bg-[#17468C] px-4 text-sm font-medium text-white transition-[background-color,transform] duration-150 hover:bg-[#0F3672] active:scale-[0.98] disabled:opacity-60 dark:bg-[#FAFAFA] dark:text-[#09090B] dark:hover:bg-zinc-200"
         >
           {submitting && (
-            <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+            <LoaderCircle
+              className="size-4 animate-spin"
+              strokeWidth={1.5}
+              aria-hidden="true"
+            />
           )}
           <span>
             {submitting
@@ -356,13 +373,13 @@ export function AddGalleryPhotoModal({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         data-testid="add-gallery-modal"
-        className="flex max-h-[90dvh] w-[calc(100%-1.5rem)] max-w-lg flex-col gap-0 overflow-hidden rounded-card border border-border-subtle bg-surface-card p-0 sm:max-w-lg"
+        className="flex max-h-[90dvh] w-[calc(100%-1.5rem)] max-w-lg flex-col gap-0 overflow-hidden rounded-[16px] border border-slate-900/[0.08] bg-white p-0 shadow-[0_8px_24px_rgba(15,23,42,0.08)] dark:border-white/[0.08] dark:bg-[#111114] dark:shadow-none sm:max-w-lg"
       >
-        <DialogHeader className="shrink-0 border-b border-border-subtle px-5 py-4 pr-14 sm:px-6">
-          <DialogTitle className="text-lg font-bold tracking-tight text-ink">
+        <DialogHeader className="shrink-0 border-b border-slate-900/[0.08] px-5 py-4 pr-14 dark:border-white/[0.08] sm:px-6">
+          <DialogTitle className="text-base font-medium text-slate-900 dark:text-[#FAFAFA]">
             {isEditing ? t.creatorCrud.galleryEditTitle : t.gallery.modalTitle}
           </DialogTitle>
-          <DialogDescription className="text-sm text-muted-ink">
+          <DialogDescription className="text-sm font-normal text-slate-500 dark:text-[#85858B]">
             {isEditing
               ? t.creatorCrud.galleryEditDescription
               : t.gallery.modalDescription}

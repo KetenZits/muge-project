@@ -5,7 +5,6 @@ import {
   ArrowUpRight,
   CalendarDays,
   Compass,
-  Sparkles,
   Users,
 } from "lucide-react";
 import { useMediaUrl } from "@/hooks/use-media-url";
@@ -59,11 +58,14 @@ function formatCompactEventDate(iso: string, locale: Locale): string {
 function EventThumb({
   coverUrl,
   alt,
+  compact,
 }: {
   coverUrl?: string | null;
   alt: string;
+  compact: boolean;
 }) {
   const resolved = useMediaUrl(coverUrl);
+  const sizeClass = compact ? "size-10" : "size-12";
   if (resolved) {
     return (
       // eslint-disable-next-line @next/next/no-img-element
@@ -72,22 +74,28 @@ function EventThumb({
         alt={alt}
         loading="lazy"
         decoding="async"
-        className="size-12 shrink-0 rounded-[6px] border border-[#E5EBF2] object-cover dark:border-white/[0.08]"
+        className={cn(
+          sizeClass,
+          "shrink-0 rounded-[6px] border border-slate-900/[0.08] object-cover dark:border-white/[0.08]",
+        )}
       />
     );
   }
   return (
     <div
       aria-hidden="true"
-      className="flex size-12 shrink-0 items-center justify-center rounded-[6px] bg-brand-blue-tint text-brand-blue dark:text-zinc-200"
+      className={cn(
+        sizeClass,
+        "flex shrink-0 items-center justify-center rounded-[6px] border border-slate-900/[0.08] bg-white text-slate-500 dark:border-white/[0.08] dark:bg-[#111114] dark:text-[#85858B]",
+      )}
     >
-      <CalendarDays className="size-5" />
+      <CalendarDays className="size-4" strokeWidth={1.5} />
     </div>
   );
 }
 
 /**
- * Compact "Active on Campus" sidebar / mobile carousel / lightbox rail
+ * Compact "Active on campus" sidebar / mobile carousel / lightbox rail
  * surfacing the student's upcoming Events and open Connect Listings.
  */
 export function ActiveOnCampusRail({
@@ -104,15 +112,13 @@ export function ActiveOnCampusRail({
   const displayListings = openListings.length > 0 ? openListings : listings;
 
   const combined: CampusRailItem[] = [];
-  const maxEvents = displayListings.length > 0 ? Math.ceil(maxItems / 2) : maxItems;
+  const maxEvents =
+    displayListings.length > 0 ? Math.ceil(maxItems / 2) : maxItems;
   const maxListings = maxItems - Math.min(events.length, maxEvents);
 
   for (const ev of events.slice(0, maxEvents)) {
     const dateLabel = formatCompactEventDate(ev.startAt, locale);
-    const subtitleParts = [
-      dateLabel,
-      ev.location,
-    ].filter(Boolean);
+    const subtitleParts = [dateLabel, ev.location].filter(Boolean);
     combined.push({
       kind: "event",
       id: `event-${ev.id}`,
@@ -139,9 +145,11 @@ export function ActiveOnCampusRail({
     });
   }
 
-  // Fill remaining slots from leftover events if listings didn't fill maxItems
   if (combined.length < maxItems && events.length > maxEvents) {
-    for (const ev of events.slice(maxEvents, maxEvents + (maxItems - combined.length))) {
+    for (const ev of events.slice(
+      maxEvents,
+      maxEvents + (maxItems - combined.length),
+    )) {
       const dateLabel = formatCompactEventDate(ev.startAt, locale);
       combined.push({
         kind: "event",
@@ -167,17 +175,17 @@ export function ActiveOnCampusRail({
       aria-label={t.profile.activeOnCampusTitle}
       className={cn(
         isCompact
-          ? "space-y-2.5"
-          : "rounded-[20px] border border-[#E5EBF2] bg-white p-4 dark:border-white/[0.08] dark:bg-[#111114] sm:p-5",
+          ? "space-y-2"
+          : "rounded-[16px] border border-slate-900/[0.08] bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-white/[0.08] dark:bg-[#111114] dark:shadow-none",
       )}
     >
       <div className="mb-3 flex items-center justify-between gap-2">
         <h2
           className={cn(
-            "font-bold tracking-tight text-slate-900 dark:text-zinc-100",
+            "font-medium",
             isCompact
-              ? "text-xs uppercase tracking-wide text-slate-500 dark:text-zinc-400"
-              : "text-sm sm:text-[15px]",
+              ? "text-xs text-slate-500 dark:text-[#85858B]"
+              : "text-sm text-slate-900 dark:text-[#FAFAFA]",
           )}
         >
           {t.profile.activeOnCampusTitle}
@@ -188,16 +196,20 @@ export function ActiveOnCampusRail({
             type="button"
             data-testid="active-on-campus-view-all"
             onClick={() => onSelectTab(viewAllTab)}
-            className="inline-flex min-h-9 items-center gap-1 rounded-[8px] px-2 text-xs font-semibold text-brand-blue transition-colors hover:bg-brand-blue-tint dark:text-zinc-300 dark:hover:text-white"
+            className="inline-flex h-8 items-center gap-1 rounded-[8px] px-2 text-xs font-medium text-[#17468C] transition-colors duration-150 hover:bg-[#F4F6F9] dark:text-zinc-300 dark:hover:bg-[#18181B] dark:hover:text-[#FAFAFA]"
           >
             <span>{t.profile.viewAll}</span>
-            <ArrowUpRight className="size-3.5 shrink-0" aria-hidden="true" />
+            <ArrowUpRight
+              className="size-3.5 shrink-0"
+              strokeWidth={1.5}
+              aria-hidden="true"
+            />
           </button>
         )}
       </div>
 
       {combined.length === 0 ? (
-        <p className="text-xs leading-relaxed text-muted-ink">
+        <p className="text-xs leading-relaxed text-slate-500 dark:text-[#85858B]">
           {t.profile.activeOnCampusEmpty}
         </p>
       ) : (
@@ -205,7 +217,7 @@ export function ActiveOnCampusRail({
           className={cn(
             isCompact
               ? "space-y-2"
-              : "flex snap-x snap-mandatory gap-3 overflow-x-auto pb-1 lg:flex-col lg:gap-2.5 lg:overflow-visible lg:pb-0",
+              : "flex snap-x snap-mandatory gap-3 overflow-x-auto pb-1 lg:flex-col lg:gap-2 lg:overflow-visible lg:pb-0",
           )}
         >
           {combined.map((item) => (
@@ -215,58 +227,61 @@ export function ActiveOnCampusRail({
               data-testid={`active-campus-item-${item.id}`}
               onClick={onItemNavigate}
               className={cn(
-                "group flex min-h-14 items-center gap-3 rounded-[8px] border border-[#E5EBF2] bg-[#FAFBFD] p-2.5 transition-all hover:border-brand-blue/35 hover:bg-white hover:shadow-2xs dark:border-white/[0.08] dark:bg-[#18181B] dark:hover:border-white/20 dark:hover:bg-[#222227]",
+                "group flex min-h-14 items-center gap-3 rounded-[8px] border border-slate-900/[0.08] bg-[#F4F6F9]/55 p-2 transition-[background-color,border-color] duration-150 hover:border-slate-900/15 hover:bg-[#F4F6F9] dark:border-white/[0.08] dark:bg-[#18181B] dark:hover:border-white/[0.16] dark:hover:bg-[#222226]",
                 !isCompact && "w-[260px] shrink-0 snap-start lg:w-full",
               )}
             >
               {item.kind === "event" ? (
-                <EventThumb coverUrl={item.coverUrl} alt={item.title} />
+                <EventThumb
+                  coverUrl={item.coverUrl}
+                  alt={item.title}
+                  compact={isCompact}
+                />
               ) : (
                 <div
                   aria-hidden="true"
                   className={cn(
-                    "flex size-12 shrink-0 items-center justify-center rounded-[6px]",
-                    item.tone === "casual"
-                      ? "bg-[#CCFBF1]/75 text-[#0D9488] dark:bg-emerald-500/12 dark:text-emerald-300"
-                      : "bg-[#E0E7FF]/80 text-[#4338CA] dark:bg-white/[0.08] dark:text-zinc-200",
+                    isCompact ? "size-10" : "size-12",
+                    "flex shrink-0 items-center justify-center rounded-[6px] border border-slate-900/[0.08] bg-white text-slate-500 dark:border-white/[0.08] dark:bg-[#111114] dark:text-[#85858B]",
                   )}
                 >
-                  {item.tone === "casual" ? (
-                    <Sparkles className="size-5" />
-                  ) : (
-                    <Compass className="size-5" />
-                  )}
+                  <Compass className="size-4" strokeWidth={1.5} />
                 </div>
               )}
 
               <div className="min-w-0 flex-1 space-y-0.5">
                 <div className="flex items-center gap-1.5">
                   <span
+                    aria-hidden="true"
                     className={cn(
-                      "inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[10px] font-semibold",
-                      item.tone === "blue"
-                        ? "bg-brand-blue-tint text-brand-blue dark:bg-white/[0.08] dark:text-zinc-200"
-                        : item.tone === "casual"
-                          ? "bg-[#CCFBF1]/70 text-[#115E59] dark:bg-emerald-500/12 dark:text-emerald-300"
-                          : "bg-[#E0E7FF]/75 text-[#312E81] dark:bg-white/[0.08] dark:text-zinc-200",
+                      "size-1.5 shrink-0 rounded-full",
+                      item.tone === "casual"
+                        ? "bg-[#0D9488] dark:bg-emerald-400"
+                        : "bg-[#17468C] dark:bg-zinc-400",
                     )}
-                  >
+                  />
+                  <span className="truncate text-xs font-normal text-slate-500 dark:text-[#85858B]">
                     {item.badge}
                   </span>
                 </div>
-                <p className="truncate text-xs font-semibold text-slate-900 group-hover:text-brand-blue dark:text-zinc-100 dark:group-hover:text-white sm:text-[13px]">
+                <p className="truncate text-[13px] leading-5 font-medium text-slate-900 transition-colors duration-150 group-hover:text-[#17468C] dark:text-[#FAFAFA] dark:group-hover:text-white">
                   {item.title}
                 </p>
-                <p className="flex items-center gap-1 truncate text-[11px] text-slate-500 dark:text-zinc-400">
+                <p className="flex items-center gap-1 truncate text-xs font-normal text-slate-500 dark:text-[#85858B]">
                   {item.kind === "listing" && (
-                    <Users className="size-3 shrink-0" aria-hidden="true" />
+                    <Users
+                      className="size-3 shrink-0"
+                      strokeWidth={1.5}
+                      aria-hidden="true"
+                    />
                   )}
-                  <span className="truncate">{item.subtitle}</span>
+                  <span className="truncate tabular-nums">{item.subtitle}</span>
                 </p>
               </div>
 
               <ArrowUpRight
-                className="size-4 shrink-0 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-brand-blue dark:text-zinc-500 dark:group-hover:text-white motion-reduce:transition-none"
+                className="size-4 shrink-0 text-slate-400 transition-colors duration-150 group-hover:text-slate-900 dark:text-zinc-500 dark:group-hover:text-[#FAFAFA]"
+                strokeWidth={1.5}
                 aria-hidden="true"
               />
             </Link>

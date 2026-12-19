@@ -105,27 +105,31 @@ export function TagChipInput({
     if (e.key === "Enter" || e.key === ",") {
       e.preventDefault();
       commitRawInput(draft);
-    } else if (e.key === "Backspace" && draft.length === 0 && value.length > 0) {
+    } else if (
+      e.key === "Backspace" &&
+      draft.length === 0 &&
+      value.length > 0
+    ) {
       e.preventDefault();
       onChange(value.slice(0, -1));
     }
   };
 
-  const isGold = tone === "gold";
+  const isBlue = tone === "blue";
 
   return (
     <div className="space-y-3">
-      {/* Header Row + Live Count Pill */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      {/* Header Row + Quiet Tabular Count */}
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div>
           <label
             htmlFor={id}
-            className="block text-sm leading-5 font-semibold text-slate-900 dark:text-zinc-100"
+            className="block text-sm leading-5 font-medium text-slate-900 dark:text-[#FAFAFA]"
           >
             {label}
           </label>
           {helperText && (
-            <p className="mt-0.5 text-xs text-slate-500 dark:text-zinc-400">
+            <p className="mt-1 text-xs font-normal text-slate-500 dark:text-[#85858B]">
               {helperText}
             </p>
           )}
@@ -134,15 +138,16 @@ export function TagChipInput({
         <span
           data-testid={`${testIdPrefix}-counter`}
           className={cn(
-            "inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold tabular-nums",
+            "inline-flex items-center gap-1 text-xs font-normal tabular-nums",
             minRequired > 0 && meetsMinimum
-              ? "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-500/35 dark:bg-emerald-500/15 dark:text-emerald-300"
-              : "border-[#E5EBF2] bg-[#F8FAFC] text-slate-600 dark:border-white/[0.10] dark:bg-[#18181B] dark:text-zinc-300",
+              ? "text-emerald-700 dark:text-emerald-400"
+              : "text-slate-500 dark:text-[#85858B]",
           )}
         >
           {minRequired > 0 && meetsMinimum && (
             <Check
-              className="size-3 shrink-0 stroke-[2.5] text-emerald-600 dark:text-emerald-400"
+              className="size-3.5 shrink-0"
+              strokeWidth={1.75}
               aria-hidden="true"
             />
           )}
@@ -155,20 +160,20 @@ export function TagChipInput({
         </span>
       </div>
 
-      {/* Selected Removable Tag Pills */}
+      {/* Selected Removable Tags */}
       {value.length > 0 && (
         <div
           data-testid={`${testIdPrefix}-selected`}
-          className="flex flex-wrap gap-1.5"
+          className="flex flex-wrap gap-2"
         >
           {value.map((tag) => (
             <span
               key={tag}
               className={cn(
-                "inline-flex items-center gap-1 rounded-full border py-1 pr-1.5 pl-3 text-xs font-semibold",
-                isGold
-                  ? "border-[#E8C872] bg-[#FFF4D4] text-[#7A5B14] dark:border-white/[0.14] dark:bg-[#18181B] dark:text-zinc-100"
-                  : "border-[#BDD4F7] bg-[#EAF1FC] text-[#17468C] dark:border-white/[0.22] dark:bg-white/[0.10] dark:text-white",
+                "inline-flex items-center gap-1.5 rounded-[6px] border py-1 pr-1.5 pl-2.5 text-xs font-medium",
+                isBlue
+                  ? "border-[#17468C]/20 bg-[#EDF3FB] text-[#17468C] dark:border-white/[0.16] dark:bg-white/[0.10] dark:text-[#FAFAFA]"
+                  : "border-slate-900/[0.12] bg-[#F4F6F9] text-slate-800 dark:border-white/[0.14] dark:bg-[#18181B] dark:text-zinc-100",
               )}
             >
               <span>{tag}</span>
@@ -177,21 +182,16 @@ export function TagChipInput({
                 data-testid={`${testIdPrefix}-remove-${slugify(tag)}`}
                 aria-label={`${removeAriaPrefix} ${tag}`}
                 onClick={() => handleRemove(tag)}
-                className={cn(
-                  "inline-flex size-5 items-center justify-center rounded-full transition-colors",
-                  isGold
-                    ? "text-[#7A5B14]/75 hover:bg-[#E8C872]/40 hover:text-[#7A5B14] dark:text-zinc-400 dark:hover:bg-white/[0.12] dark:hover:text-white"
-                    : "text-[#17468C]/75 hover:bg-[#BDD4F7]/50 hover:text-[#17468C] dark:text-zinc-300 dark:hover:bg-white/[0.16] dark:hover:text-white",
-                )}
+                className="inline-flex size-5 items-center justify-center rounded-[4px] text-slate-500 transition-colors duration-150 hover:bg-black/5 hover:text-slate-900 dark:text-zinc-400 dark:hover:bg-white/10 dark:hover:text-[#FAFAFA]"
               >
-                <X className="size-3" aria-hidden="true" />
+                <X className="size-3" strokeWidth={1.5} aria-hidden="true" />
               </button>
             </span>
           ))}
         </div>
       )}
 
-      {/* Inline Add Input + + Add Button */}
+      {/* Inline Add Input + Add Button */}
       <div className="flex items-center gap-2">
         <input
           id={id}
@@ -210,26 +210,30 @@ export function TagChipInput({
             }
           }}
           placeholder={placeholder}
-          className="h-11 min-w-0 flex-1 rounded-[8px] border border-[#D8E1EC] bg-[#F8FAFC]/60 px-3.5 text-sm text-slate-900 placeholder:text-slate-400 transition-colors hover:border-[#B6C5D8] focus:border-[#17468C] focus:bg-white disabled:opacity-50 dark:border-white/[0.12] dark:bg-[#18181B] dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:hover:border-white/25 dark:focus:border-white/40 dark:focus:bg-[#18181B]"
+          className="h-11 min-w-0 flex-1 rounded-[8px] border border-slate-900/[0.12] bg-[#F4F6F9]/60 px-3 text-sm text-slate-900 placeholder:text-slate-400 transition-colors duration-150 hover:border-slate-900/20 focus:border-[#17468C] focus:bg-white focus:outline-none disabled:opacity-50 dark:border-white/[0.10] dark:bg-[#18181B] dark:text-[#FAFAFA] dark:placeholder:text-[#85858B] dark:hover:border-white/20 dark:focus:border-white/35"
         />
         <button
           type="button"
           data-testid={`${testIdPrefix}-add-btn`}
           disabled={!draft.trim() || isAtMax}
           onClick={() => commitRawInput(draft)}
-          className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-[8px] border border-[#D8E1EC] bg-white px-3.5 text-xs font-semibold text-slate-800 transition-colors hover:border-[#17468C]/40 hover:bg-[#EAF1FC]/60 hover:text-[#17468C] disabled:opacity-45 dark:border-white/[0.10] dark:bg-[#18181B] dark:text-zinc-200 dark:hover:border-white/25 dark:hover:bg-[#222227] dark:hover:text-white"
+          className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-[8px] border border-slate-900/[0.10] bg-white px-3 text-xs font-medium text-slate-800 transition-colors duration-150 hover:bg-[#F4F6F9] disabled:opacity-45 dark:border-white/[0.10] dark:bg-[#18181B] dark:text-zinc-200 dark:hover:bg-[#222226]"
         >
-          <Plus className="size-3.5 shrink-0" aria-hidden="true" />
+          <Plus
+            className="size-3.5 shrink-0 text-slate-500 dark:text-[#85858B]"
+            strokeWidth={1.5}
+            aria-hidden="true"
+          />
           <span>{addLabel}</span>
         </button>
       </div>
 
-      {/* Curated Quick-Toggle Suggestion Chips */}
-      <div className="space-y-1.5">
-        <p className="text-[11px] font-medium text-slate-500 dark:text-zinc-400">
+      {/* Curated Quick-Toggle Suggestions */}
+      <div className="space-y-2">
+        <p className="text-xs font-normal text-slate-500 dark:text-[#85858B]">
           {suggestionsLabel}
         </p>
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap gap-2">
           {suggestions.map((item) => {
             const active = normalizedSet.has(item.toLocaleLowerCase());
             return (
@@ -241,18 +245,26 @@ export function TagChipInput({
                 disabled={!active && isAtMax}
                 onClick={() => handleToggleSuggestion(item)}
                 className={cn(
-                  "inline-flex min-h-9 items-center gap-1 rounded-full border px-3 text-xs font-semibold transition-colors disabled:opacity-40",
+                  "inline-flex h-9 items-center gap-1.5 rounded-[8px] border px-3 text-xs font-medium transition-colors duration-150 disabled:opacity-40",
                   active
-                    ? isGold
-                      ? "border-[#E8C872] bg-[#FFF4D4] text-[#7A5B14] dark:border-white/30 dark:bg-white/[0.12] dark:text-white"
-                      : "border-[#BDD4F7] bg-[#EAF1FC] text-[#17468C] dark:border-white/30 dark:bg-white/[0.12] dark:text-white"
-                    : "border-[#E2E8F0] bg-white text-slate-600 hover:border-slate-300 hover:text-slate-900 dark:border-white/[0.08] dark:bg-[#18181B] dark:text-zinc-300 dark:hover:border-white/25 dark:hover:text-white",
+                    ? isBlue
+                      ? "border-[#17468C]/30 bg-[#EDF3FB] text-[#17468C] dark:border-white/30 dark:bg-white/[0.12] dark:text-[#FAFAFA]"
+                      : "border-slate-900/25 bg-[#F4F6F9] text-slate-900 dark:border-white/30 dark:bg-white/[0.12] dark:text-[#FAFAFA]"
+                    : "border-slate-900/[0.08] bg-white text-slate-600 hover:border-slate-900/20 hover:text-slate-900 dark:border-white/[0.08] dark:bg-[#18181B] dark:text-zinc-300 dark:hover:border-white/20 dark:hover:text-[#FAFAFA]",
                 )}
               >
                 {active ? (
-                  <Check className="size-3 shrink-0 stroke-[2.5]" aria-hidden="true" />
+                  <Check
+                    className="size-3.5 shrink-0"
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                  />
                 ) : (
-                  <Plus className="size-3 shrink-0" aria-hidden="true" />
+                  <Plus
+                    className="size-3.5 shrink-0 text-slate-400 dark:text-[#85858B]"
+                    strokeWidth={1.5}
+                    aria-hidden="true"
+                  />
                 )}
                 <span>{item}</span>
               </button>
@@ -262,7 +274,7 @@ export function TagChipInput({
       </div>
 
       {error && (
-        <p role="alert" className="text-xs font-semibold text-destructive">
+        <p role="alert" className="text-xs font-medium text-destructive">
           {error}
         </p>
       )}

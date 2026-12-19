@@ -71,24 +71,24 @@ function FollowRow({
   return (
     <div
       data-testid={`follow-modal-row-${user.username}`}
-      className="flex min-w-0 items-center justify-between gap-2.5 rounded-[12px] border border-transparent px-2 py-2 transition-colors hover:border-[#E5EBF2] hover:bg-slate-50/80 dark:hover:border-white/[0.08] dark:hover:bg-[#18181B]"
+      className="flex min-w-0 items-center justify-between gap-3 rounded-[10px] px-2 py-2 transition-colors duration-150 hover:bg-[#F4F6F9] dark:hover:bg-[#18181B]"
     >
       <Link
         href={`/profile/${encodeURIComponent(user.username)}`}
         onClick={onNavigate}
-        className="flex min-w-0 flex-1 items-center gap-2.5 focus-visible:outline-none"
+        className="flex min-w-0 flex-1 items-center gap-3 focus-visible:outline-none"
       >
-        <Avatar className="size-10 shrink-0 ring-1 ring-[#E5EBF2] dark:ring-white/[0.10]">
+        <Avatar className="size-10 shrink-0 ring-1 ring-slate-900/[0.08] dark:ring-white/[0.10]">
           {avatarSrc && <AvatarImage src={avatarSrc} alt={user.displayName} />}
-          <AvatarFallback className="bg-brand-blue-tint text-xs font-bold text-brand-blue dark:bg-[#18181B] dark:text-zinc-200">
+          <AvatarFallback className="bg-[#EEF3FA] text-xs font-medium text-[#17468C] dark:bg-[#18181B] dark:text-zinc-200">
             {getInitials(user.displayName)}
           </AvatarFallback>
         </Avatar>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold text-slate-900 dark:text-zinc-50">
+          <p className="truncate text-sm font-medium text-slate-900 dark:text-[#FAFAFA]">
             {user.displayName}
           </p>
-          <p className="truncate text-xs text-slate-500 dark:text-zinc-400">
+          <p className="truncate text-xs font-normal text-slate-500 dark:text-[#85858B]">
             @{user.username}
             {user.faculty ? ` · ${user.faculty}` : ""}
             {user.year ? ` · ${t.common.yearPrefix} ${user.year}` : ""}
@@ -107,20 +107,32 @@ function FollowRow({
           onMouseLeave={() => setHovered(false)}
           onClick={() => onToggleFollow(user)}
           className={cn(
-            "inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-full px-3.5 text-xs font-semibold transition-colors disabled:opacity-60",
+            "inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-[8px] px-3 text-xs font-medium transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.98] disabled:opacity-60",
             isFollowing
               ? hovered
-                ? "border border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-500/40 dark:bg-rose-500/15 dark:text-rose-300"
-                : "border border-[#D4E2F4] bg-[#F8FBFF] text-[#17468C] dark:border-white/[0.12] dark:bg-[#18181B] dark:text-zinc-200"
-              : "bg-[#17468C] text-white hover:bg-[#0F3672] dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200",
+                ? "border border-rose-600/25 bg-rose-50 text-rose-700 dark:border-rose-500/35 dark:bg-rose-500/12 dark:text-rose-300"
+                : "border border-slate-900/[0.10] bg-[#F4F6F9] text-slate-800 dark:border-white/[0.10] dark:bg-[#18181B] dark:text-zinc-200"
+              : "bg-[#17468C] text-white hover:bg-[#0F3672] dark:bg-[#FAFAFA] dark:text-[#09090B] dark:hover:bg-zinc-200",
           )}
         >
           {isBusy ? (
-            <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
+            <LoaderCircle
+              className="size-3.5 animate-spin"
+              strokeWidth={1.5}
+              aria-hidden="true"
+            />
           ) : isFollowing ? (
-            <UserCheck className="size-3.5 shrink-0" aria-hidden="true" />
+            <UserCheck
+              className="size-3.5 shrink-0"
+              strokeWidth={1.5}
+              aria-hidden="true"
+            />
           ) : (
-            <UserPlus className="size-3.5 shrink-0" aria-hidden="true" />
+            <UserPlus
+              className="size-3.5 shrink-0"
+              strokeWidth={1.5}
+              aria-hidden="true"
+            />
           )}
           <span>
             {isFollowing
@@ -203,22 +215,22 @@ export function FollowListModal({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         data-testid="follow-list-modal"
-        className="w-[calc(100%-1.5rem)] max-w-[460px] grid-cols-[minmax(0,1fr)] gap-4 overflow-hidden rounded-[20px] border border-[#E5EBF2] bg-white p-4 text-slate-900 shadow-[0_24px_60px_-24px_rgba(15,23,42,0.22)] dark:border-white/[0.08] dark:bg-[#121216] dark:text-zinc-50 dark:shadow-[0_24px_60px_-20px_rgba(0,0,0,0.75)] sm:max-w-[460px] sm:p-5"
+        className="w-[calc(100%-1.5rem)] max-w-[460px] grid-cols-[minmax(0,1fr)] gap-4 overflow-hidden rounded-[16px] border border-slate-900/[0.08] bg-white p-5 text-slate-900 shadow-[0_8px_24px_rgba(15,23,42,0.08)] dark:border-white/[0.08] dark:bg-[#111114] dark:text-[#FAFAFA] dark:shadow-none sm:max-w-[460px]"
       >
-        <DialogHeader className="min-w-0 pr-9 text-left">
-          <DialogTitle className="truncate text-base font-bold tracking-tight text-slate-900 dark:text-zinc-50">
+        <DialogHeader className="min-w-0 pr-8 text-left">
+          <DialogTitle className="truncate text-base font-medium text-slate-900 dark:text-[#FAFAFA]">
             {profile.displayName}
           </DialogTitle>
-          <DialogDescription className="truncate text-xs text-slate-500 dark:text-zinc-400">
+          <DialogDescription className="truncate text-xs font-normal text-slate-500 dark:text-[#85858B]">
             @{profile.username} · {t.profile.followModalDescription}
           </DialogDescription>
         </DialogHeader>
 
-        {/* Concentric Segmented Tabs (R_outer 14px, P 4px -> R_inner 10px) */}
+        {/* Concentric Segmented Tabs (R_outer 12px, P 4px -> R_inner 8px) */}
         <div
           role="tablist"
           aria-label={t.profile.followModalTitle}
-          className="grid min-w-0 grid-cols-2 gap-1 rounded-[14px] border border-[#D8E5F5] bg-[#EEF4FC] p-1 dark:border-white/[0.06] dark:bg-[#18181B]"
+          className="grid min-w-0 grid-cols-2 gap-1 rounded-[12px] border border-slate-900/[0.08] bg-[#F4F6F9] p-1 dark:border-white/[0.08] dark:bg-[#18181B]"
         >
           <button
             type="button"
@@ -227,14 +239,14 @@ export function FollowListModal({
             data-testid="follow-modal-tab-followers"
             onClick={() => onTabChange("followers")}
             className={cn(
-              "inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-[10px] px-2.5 text-xs font-semibold transition-all sm:px-3 sm:text-sm",
+              "inline-flex h-10 min-w-0 items-center justify-center gap-2 rounded-[8px] px-3 text-xs font-medium transition-colors duration-150 sm:text-sm",
               activeTab === "followers"
-                ? "bg-white text-[#17468C] shadow-[0_2px_8px_-2px_rgba(23,70,140,0.16)] dark:bg-white dark:text-zinc-950 dark:shadow-none"
-                : "text-slate-600 hover:text-[#17468C] dark:text-zinc-400 dark:hover:text-zinc-200",
+                ? "bg-white text-slate-900 shadow-[0_1px_2px_rgba(15,23,42,0.06)] dark:bg-[#FAFAFA] dark:text-[#09090B] dark:shadow-none"
+                : "text-slate-600 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-[#FAFAFA]",
             )}
           >
             <span className="truncate">{t.profile.statFollowers}</span>
-            <span className="shrink-0 rounded-full bg-slate-100 px-1.5 py-0.5 text-[11px] font-bold tabular-nums text-slate-700 dark:bg-black/15 dark:text-inherit">
+            <span className="shrink-0 text-xs font-normal tabular-nums opacity-70">
               {followersCount}
             </span>
           </button>
@@ -246,14 +258,14 @@ export function FollowListModal({
             data-testid="follow-modal-tab-following"
             onClick={() => onTabChange("following")}
             className={cn(
-              "inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-[10px] px-2.5 text-xs font-semibold transition-all sm:px-3 sm:text-sm",
+              "inline-flex h-10 min-w-0 items-center justify-center gap-2 rounded-[8px] px-3 text-xs font-medium transition-colors duration-150 sm:text-sm",
               activeTab === "following"
-                ? "bg-white text-[#17468C] shadow-[0_2px_8px_-2px_rgba(23,70,140,0.16)] dark:bg-white dark:text-zinc-950 dark:shadow-none"
-                : "text-slate-600 hover:text-[#17468C] dark:text-zinc-400 dark:hover:text-zinc-200",
+                ? "bg-white text-slate-900 shadow-[0_1px_2px_rgba(15,23,42,0.06)] dark:bg-[#FAFAFA] dark:text-[#09090B] dark:shadow-none"
+                : "text-slate-600 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-[#FAFAFA]",
             )}
           >
             <span className="truncate">{t.profile.statFollowing}</span>
-            <span className="shrink-0 rounded-full bg-slate-100 px-1.5 py-0.5 text-[11px] font-bold tabular-nums text-slate-700 dark:bg-black/15 dark:text-inherit">
+            <span className="shrink-0 text-xs font-normal tabular-nums opacity-70">
               {followingCount}
             </span>
           </button>
@@ -264,27 +276,27 @@ export function FollowListModal({
           {isPrivate ? (
             <div
               data-testid="follow-modal-private-state"
-              className="flex flex-col items-center justify-center rounded-[14px] border border-[#E5EBF2] bg-[#F8FBFF] px-5 py-10 text-center dark:border-white/[0.08] dark:bg-[#18181B]"
+              className="flex flex-col items-center justify-center rounded-[12px] border border-slate-900/[0.08] bg-[#F4F6F9]/60 px-5 py-10 text-center dark:border-white/[0.08] dark:bg-[#18181B]"
             >
-              <div className="mb-3 flex size-12 items-center justify-center rounded-full border border-[#D4E2F4] bg-white text-[#17468C] dark:border-white/[0.10] dark:bg-[#121216] dark:text-zinc-200">
-                <Lock className="size-5" aria-hidden="true" />
+              <div className="mb-3 flex size-10 items-center justify-center rounded-[10px] border border-slate-900/[0.08] bg-white text-slate-500 dark:border-white/[0.10] dark:bg-[#111114] dark:text-[#85858B]">
+                <Lock className="size-4" strokeWidth={1.5} aria-hidden="true" />
               </div>
-              <p className="text-sm font-bold text-slate-900 dark:text-zinc-50">
+              <p className="text-sm font-medium text-slate-900 dark:text-[#FAFAFA]">
                 {t.profile.followListsPrivateTitle}
               </p>
-              <p className="mt-1.5 max-w-[300px] text-xs leading-relaxed text-slate-500 dark:text-zinc-400">
+              <p className="mt-1 max-w-[300px] text-xs leading-relaxed text-slate-500 dark:text-[#85858B]">
                 {t.profile.followListsPrivateDescription}
               </p>
             </div>
           ) : loading ? (
             <div
               aria-label={t.profile.loadingFollowList}
-              className="space-y-2.5 py-2"
+              className="space-y-3 py-2"
             >
               {[0, 1, 2].map((idx) => (
                 <div
                   key={idx}
-                  className="flex items-center gap-3 rounded-[12px] px-2.5 py-2"
+                  className="flex items-center gap-3 rounded-[10px] px-2 py-2"
                 >
                   <div className="size-10 shrink-0 animate-pulse rounded-full bg-slate-200/80 dark:bg-white/[0.08]" />
                   <div className="flex-1 space-y-2">
@@ -297,17 +309,17 @@ export function FollowListModal({
           ) : displayedItems.length === 0 ? (
             <div
               data-testid="follow-modal-empty-state"
-              className="flex flex-col items-center justify-center rounded-[14px] border border-dashed border-[#D8E5F5] bg-slate-50/50 px-5 py-10 text-center dark:border-white/[0.08] dark:bg-[#18181B]/60"
+              className="flex flex-col items-center justify-center rounded-[12px] border border-dashed border-slate-900/[0.10] bg-[#F4F6F9]/50 px-5 py-10 text-center dark:border-white/[0.10] dark:bg-[#18181B]/50"
             >
-              <div className="mb-3 flex size-11 items-center justify-center rounded-full bg-white text-slate-500 shadow-2xs dark:bg-[#121216] dark:text-zinc-400">
-                <Users className="size-5" aria-hidden="true" />
+              <div className="mb-3 flex size-10 items-center justify-center rounded-[10px] border border-slate-900/[0.08] bg-white text-slate-500 dark:border-white/[0.10] dark:bg-[#111114] dark:text-[#85858B]">
+                <Users className="size-4" strokeWidth={1.5} aria-hidden="true" />
               </div>
-              <p className="text-sm font-semibold text-slate-900 dark:text-zinc-100">
+              <p className="text-sm font-medium text-slate-900 dark:text-[#FAFAFA]">
                 {activeTab === "followers"
                   ? t.profile.noFollowersYet
                   : t.profile.noFollowingYet}
               </p>
-              <p className="mt-1 max-w-[280px] text-xs leading-relaxed text-slate-500 dark:text-zinc-400">
+              <p className="mt-1 max-w-[280px] text-xs leading-relaxed text-slate-500 dark:text-[#85858B]">
                 {activeTab === "followers"
                   ? t.profile.noFollowersYetDescription
                   : t.profile.noFollowingYetDescription}

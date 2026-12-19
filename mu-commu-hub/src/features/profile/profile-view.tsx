@@ -682,9 +682,13 @@ export function ProfileView({ username }: ProfileViewProps) {
                 setLoading(true);
                 setRetryCount((c) => c + 1);
               }}
-              className="inline-flex min-h-11 items-center gap-2 rounded-[10px] bg-brand-blue px-4 text-sm font-semibold text-white hover:bg-brand-blue-hover dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
+              className="inline-flex h-10 items-center gap-2 rounded-[10px] bg-[#17468C] px-4 text-sm font-medium text-white transition-[background-color,transform] duration-150 hover:bg-[#0F3672] active:scale-[0.98] dark:bg-[#FAFAFA] dark:text-[#09090B] dark:hover:bg-zinc-200"
             >
-              <RotateCcw className="size-4" aria-hidden="true" />
+              <RotateCcw
+                className="size-4"
+                strokeWidth={1.5}
+                aria-hidden="true"
+              />
               <span>{t.connect.retry}</span>
             </button>
           }
@@ -703,9 +707,9 @@ export function ProfileView({ username }: ProfileViewProps) {
           action={
             <Link
               href="/connect?tab=people"
-              className="inline-flex min-h-11 items-center gap-2 rounded-[10px] bg-brand-blue px-4 text-sm font-semibold text-white hover:bg-brand-blue-hover dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
+              className="inline-flex h-10 items-center gap-2 rounded-[10px] bg-[#17468C] px-4 text-sm font-medium text-white transition-[background-color,transform] duration-150 hover:bg-[#0F3672] active:scale-[0.98] dark:bg-[#FAFAFA] dark:text-[#09090B] dark:hover:bg-zinc-200"
             >
-              <Users className="size-4" aria-hidden="true" />
+              <Users className="size-4" strokeWidth={1.5} aria-hidden="true" />
               <span>{t.profile.backToPeople}</span>
             </Link>
           }
@@ -787,11 +791,11 @@ export function ProfileView({ username }: ProfileViewProps) {
         }}
       />
 
-      {/* Minimalist Editorial Underline Tab Bar + Right + Add Photo Pill */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E5EBF2] dark:border-white/[0.08]">
+      {/* Editorial Hairline Tab Bar + Quiet Secondary Add Photo Control */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:border-b sm:border-slate-900/[0.08] dark:sm:border-white/[0.08]">
         <nav
           aria-label={t.nav.profile}
-          className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto pb-px"
+          className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto border-b border-slate-900/[0.08] pb-px [scrollbar-width:none] dark:border-white/[0.08] sm:border-b-0 [&::-webkit-scrollbar]:hidden"
         >
           {tabs.map((tab) => {
             const Icon = tab.icon;
@@ -804,21 +808,30 @@ export function ProfileView({ username }: ProfileViewProps) {
                 aria-current={active ? "page" : undefined}
                 onClick={() => handleSelectTab(tab.id)}
                 className={cn(
-                  "relative inline-flex min-h-11 shrink-0 items-center gap-2 px-3.5 text-sm font-semibold transition-colors sm:px-4",
+                  "relative inline-flex h-11 shrink-0 items-center gap-2 px-3 text-sm transition-colors duration-150 sm:px-4",
                   active
-                    ? "text-[#0F172A] dark:text-white"
-                    : "text-slate-500 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-zinc-100",
+                    ? "font-medium text-slate-900 dark:text-[#FAFAFA]"
+                    : "font-normal text-slate-500 hover:text-slate-900 dark:text-[#85858B] dark:hover:text-[#FAFAFA]",
                 )}
               >
-                <Icon className="size-4 shrink-0" aria-hidden="true" />
+                <Icon
+                  className={cn(
+                    "size-4 shrink-0",
+                    active
+                      ? "text-[#17468C] dark:text-[#FAFAFA]"
+                      : "text-slate-400 dark:text-zinc-500",
+                  )}
+                  strokeWidth={1.5}
+                  aria-hidden="true"
+                />
                 <span>{tab.label}</span>
                 {typeof tab.count === "number" && (
                   <span
                     className={cn(
-                      "rounded-full px-2 py-0.5 text-xs tabular-nums",
+                      "text-xs font-normal tabular-nums",
                       active
-                        ? "bg-brand-blue-tint text-brand-blue dark:bg-white/[0.12] dark:text-white"
-                        : "bg-slate-100 text-slate-500 dark:bg-[#18181B] dark:text-zinc-400",
+                        ? "text-slate-600 dark:text-zinc-300"
+                        : "text-slate-400 dark:text-zinc-500",
                     )}
                   >
                     {tab.count}
@@ -827,7 +840,7 @@ export function ProfileView({ username }: ProfileViewProps) {
                 {active && (
                   <span
                     aria-hidden="true"
-                    className="absolute inset-x-2 bottom-0 h-0.5 rounded-full bg-[#17468C] dark:bg-white"
+                    className="absolute inset-x-3 bottom-0 h-[2px] bg-[#17468C] dark:bg-[#FAFAFA]"
                   />
                 )}
               </button>
@@ -836,14 +849,18 @@ export function ProfileView({ username }: ProfileViewProps) {
         </nav>
 
         {isOwnProfile && (
-          <div className="shrink-0 pb-2">
+          <div className="flex shrink-0 justify-end sm:pb-2">
             <button
               type="button"
               data-testid="profile-add-photo-btn"
               onClick={() => setAddPhotoOpen(true)}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-[#17468C] px-4 text-xs font-semibold text-white shadow-2xs transition-colors hover:bg-[#0F3672] dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 sm:text-sm"
+              className="inline-flex h-10 items-center gap-2 rounded-[10px] border border-slate-900/[0.10] bg-white px-3 text-xs font-medium text-slate-800 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-[background-color,border-color,transform] duration-150 hover:border-slate-900/20 hover:bg-[#F4F6F9] active:scale-[0.98] dark:border-white/[0.10] dark:bg-[#18181B] dark:text-[#FAFAFA] dark:shadow-none dark:hover:border-white/20 dark:hover:bg-[#222226] sm:px-4 sm:text-sm"
             >
-              <Plus className="size-4 shrink-0" aria-hidden="true" />
+              <Plus
+                className="size-4 shrink-0 text-[#17468C] dark:text-[#FAFAFA]"
+                strokeWidth={1.5}
+                aria-hidden="true"
+              />
               <span>{t.profile.addPhoto}</span>
             </button>
           </div>
@@ -890,7 +907,7 @@ export function ProfileView({ username }: ProfileViewProps) {
               action={
                 <Link
                   href="/home"
-                  className="inline-flex min-h-11 items-center gap-2 rounded-[10px] bg-brand-blue px-4 text-sm font-semibold text-white hover:bg-brand-blue-hover dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
+                  className="inline-flex h-10 items-center gap-2 rounded-[10px] bg-[#17468C] px-4 text-sm font-medium text-white transition-[background-color,transform] duration-150 hover:bg-[#0F3672] active:scale-[0.98] dark:bg-[#FAFAFA] dark:text-[#09090B] dark:hover:bg-zinc-200"
                 >
                   <span>{t.profile.exploreCalendar}</span>
                 </Link>
@@ -928,7 +945,7 @@ export function ProfileView({ username }: ProfileViewProps) {
               action={
                 <Link
                   href="/connect"
-                  className="inline-flex min-h-11 items-center gap-2 rounded-[10px] bg-brand-blue px-4 text-sm font-semibold text-white hover:bg-brand-blue-hover dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
+                  className="inline-flex h-10 items-center gap-2 rounded-[10px] bg-[#17468C] px-4 text-sm font-medium text-white transition-[background-color,transform] duration-150 hover:bg-[#0F3672] active:scale-[0.98] dark:bg-[#FAFAFA] dark:text-[#09090B] dark:hover:bg-zinc-200"
                 >
                   <span>{t.profile.exploreConnect}</span>
                 </Link>
@@ -969,7 +986,7 @@ export function ProfileView({ username }: ProfileViewProps) {
               action={
                 <Link
                   href="/communities"
-                  className="inline-flex min-h-11 items-center gap-2 rounded-[10px] bg-brand-blue px-4 text-sm font-semibold text-white hover:bg-brand-blue-hover dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
+                  className="inline-flex h-10 items-center gap-2 rounded-[10px] bg-[#17468C] px-4 text-sm font-medium text-white transition-[background-color,transform] duration-150 hover:bg-[#0F3672] active:scale-[0.98] dark:bg-[#FAFAFA] dark:text-[#09090B] dark:hover:bg-zinc-200"
                 >
                   <span>{t.profile.exploreCommunities}</span>
                 </Link>
@@ -1001,27 +1018,29 @@ export function ProfileView({ username }: ProfileViewProps) {
       {activeTab === "settings" && isOwnProfile && (
         <section
           data-testid="profile-settings-panel"
-          className="grid grid-cols-1 gap-4 lg:grid-cols-2"
+          className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start"
         >
-          {/* Language & Appearance Card */}
-          <div className="space-y-5 rounded-card border border-border-subtle bg-surface-card p-5">
+          {/* Appearance & Language Card */}
+          <div className="space-y-6 rounded-[16px] border border-slate-900/[0.08] bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-white/[0.08] dark:bg-[#111114] dark:shadow-none sm:p-6">
             {/* Appearance / Theme Mode */}
             <div
               data-testid="settings-appearance-section"
-              className="space-y-3.5"
+              className="space-y-4"
             >
-              <div className="flex items-start gap-3">
-                <div className="flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-brand-blue-tint text-brand-blue dark:text-zinc-200">
-                  <Palette className="size-5" aria-hidden="true" />
-                </div>
-                <div className="space-y-1">
-                  <h2 className="text-base font-bold text-ink">
+              <div className="space-y-1">
+                <div className="flex items-center gap-2">
+                  <Palette
+                    className="size-4 shrink-0 text-slate-500 dark:text-[#85858B]"
+                    strokeWidth={1.5}
+                    aria-hidden="true"
+                  />
+                  <h2 className="text-base font-medium text-slate-900 dark:text-[#FAFAFA]">
                     {t.theme.appearanceTitle}
                   </h2>
-                  <p className="text-sm text-muted-ink">
-                    {t.theme.appearanceDescription}
-                  </p>
                 </div>
+                <p className="text-sm font-normal text-slate-500 dark:text-[#85858B]">
+                  {t.theme.appearanceDescription}
+                </p>
               </div>
 
               <ThemeToggle
@@ -1031,32 +1050,34 @@ export function ProfileView({ username }: ProfileViewProps) {
             </div>
 
             {/* Language */}
-            <div className="space-y-3.5 border-t border-border-subtle pt-5">
-              <div className="flex items-start gap-3">
-                <div className="flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-brand-blue-tint text-brand-blue dark:text-zinc-200">
-                  <Globe className="size-5" aria-hidden="true" />
-                </div>
-                <div className="space-y-1">
-                  <h2 className="text-base font-bold text-ink">
+            <div className="space-y-4 border-t border-slate-900/[0.08] pt-6 dark:border-white/[0.08]">
+              <div className="space-y-1">
+                <div className="flex items-center gap-2">
+                  <Globe
+                    className="size-4 shrink-0 text-slate-500 dark:text-[#85858B]"
+                    strokeWidth={1.5}
+                    aria-hidden="true"
+                  />
+                  <h2 className="text-base font-medium text-slate-900 dark:text-[#FAFAFA]">
                     {t.profileSettings.languageCardTitle}
                   </h2>
-                  <p className="text-sm text-muted-ink">
-                    {t.profileSettings.languageCardDescription}
-                  </p>
                 </div>
+                <p className="text-sm font-normal text-slate-500 dark:text-[#85858B]">
+                  {t.profileSettings.languageCardDescription}
+                </p>
               </div>
 
-              <div className="inline-flex rounded-[12px] border border-border-subtle bg-canvas p-1 dark:border-white/[0.08] dark:bg-[#18181B]">
+              <div className="inline-flex rounded-[12px] border border-slate-900/[0.08] bg-[#F4F6F9] p-1 dark:border-white/[0.08] dark:bg-[#18181B]">
                 <button
                   type="button"
                   data-testid="settings-locale-th"
                   aria-pressed={locale === "th"}
                   onClick={() => setLocale("th")}
                   className={cn(
-                    "min-h-11 rounded-[8px] px-4 text-sm font-semibold transition-colors",
+                    "h-10 rounded-[8px] px-4 text-sm font-medium transition-colors duration-150",
                     locale === "th"
-                      ? "bg-brand-blue text-white shadow-xs dark:bg-white dark:text-zinc-950"
-                      : "text-muted-ink hover:text-ink",
+                      ? "bg-white text-slate-900 shadow-[0_1px_2px_rgba(15,23,42,0.06)] dark:bg-[#FAFAFA] dark:text-[#09090B] dark:shadow-none"
+                      : "text-slate-600 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-[#FAFAFA]",
                   )}
                 >
                   ไทย (TH)
@@ -1067,10 +1088,10 @@ export function ProfileView({ username }: ProfileViewProps) {
                   aria-pressed={locale === "en"}
                   onClick={() => setLocale("en")}
                   className={cn(
-                    "min-h-11 rounded-[8px] px-4 text-sm font-semibold transition-colors",
+                    "h-10 rounded-[8px] px-4 text-sm font-medium transition-colors duration-150",
                     locale === "en"
-                      ? "bg-brand-blue text-white shadow-xs dark:bg-white dark:text-zinc-950"
-                      : "text-muted-ink hover:text-ink",
+                      ? "bg-white text-slate-900 shadow-[0_1px_2px_rgba(15,23,42,0.06)] dark:bg-[#FAFAFA] dark:text-[#09090B] dark:shadow-none"
+                      : "text-slate-600 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-[#FAFAFA]",
                   )}
                 >
                   English (EN)
@@ -1083,43 +1104,51 @@ export function ProfileView({ username }: ProfileViewProps) {
             {/* Privacy Settings Card */}
             <div
               data-testid="profile-privacy-card"
-              className="space-y-4 rounded-card border border-border-subtle bg-surface-card p-5"
+              className="space-y-4 rounded-[16px] border border-slate-900/[0.08] bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-white/[0.08] dark:bg-[#111114] dark:shadow-none sm:p-6"
             >
               <div className="flex items-start justify-between gap-3">
-                <div className="flex items-start gap-3">
-                  <div className="flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-brand-blue-tint text-brand-blue dark:bg-white/[0.08] dark:text-zinc-200">
-                    <Lock className="size-5" aria-hidden="true" />
-                  </div>
-                  <div className="space-y-1">
-                    <h2 className="text-base font-bold text-ink">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2">
+                    <Lock
+                      className="size-4 shrink-0 text-slate-500 dark:text-[#85858B]"
+                      strokeWidth={1.5}
+                      aria-hidden="true"
+                    />
+                    <h2 className="text-base font-medium text-slate-900 dark:text-[#FAFAFA]">
                       {t.profileSettings.privacyCardTitle}
                     </h2>
-                    <p className="text-sm text-muted-ink">
-                      {t.profileSettings.privacyCardDescription}
-                    </p>
                   </div>
+                  <p className="text-sm font-normal text-slate-500 dark:text-[#85858B]">
+                    {t.profileSettings.privacyCardDescription}
+                  </p>
                 </div>
                 <span
                   data-testid="settings-follow-privacy-badge"
-                  className={cn(
-                    "inline-flex shrink-0 items-center rounded-full border px-2.5 py-1 text-[11px] font-semibold",
-                    (profile.showFollowLists ?? true)
-                      ? "border-[#D4E2F4] bg-[#EEF4FC] text-[#17468C] dark:border-white/[0.12] dark:bg-white/[0.08] dark:text-zinc-200"
-                      : "border-amber-200 bg-amber-50 text-amber-800 dark:border-white/[0.14] dark:bg-[#18181B] dark:text-zinc-300",
-                  )}
+                  className="inline-flex shrink-0 items-center gap-2 pt-0.5 text-xs font-normal text-slate-600 dark:text-zinc-300"
                 >
-                  {(profile.showFollowLists ?? true)
-                    ? t.profileSettings.privacyVisibleBadge
-                    : t.profileSettings.privacyPrivateBadge}
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      "size-1.5 shrink-0 rounded-full",
+                      (profile.showFollowLists ?? true)
+                        ? "bg-[#17468C] dark:bg-[#FAFAFA]"
+                        : "bg-amber-600 dark:bg-zinc-500",
+                    )}
+                  />
+                  <span>
+                    {(profile.showFollowLists ?? true)
+                      ? t.profileSettings.privacyVisibleBadge
+                      : t.profileSettings.privacyPrivateBadge}
+                  </span>
                 </span>
               </div>
 
-              <div className="flex items-center justify-between gap-4 rounded-[12px] border border-border-subtle bg-canvas px-4 py-3.5 dark:border-white/[0.08] dark:bg-[#18181B]">
-                <div className="min-w-0 space-y-0.5">
-                  <p className="text-sm font-semibold text-ink">
+              <div className="flex items-center justify-between gap-4 rounded-[10px] border border-slate-900/[0.08] bg-[#F4F6F9]/60 px-4 py-3 dark:border-white/[0.08] dark:bg-[#18181B]">
+                <div className="min-w-0 space-y-1">
+                  <p className="text-sm font-medium text-slate-900 dark:text-[#FAFAFA]">
                     {t.profileSettings.showFollowListsLabel}
                   </p>
-                  <p className="text-xs leading-relaxed text-muted-ink">
+                  <p className="text-xs leading-relaxed font-normal text-slate-500 dark:text-[#85858B]">
                     {t.profileSettings.showFollowListsDescription}
                   </p>
                 </div>
@@ -1134,21 +1163,21 @@ export function ProfileView({ username }: ProfileViewProps) {
                   onClick={() => {
                     void handleToggleShowFollowLists();
                   }}
-                  className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-full px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/30 disabled:opacity-60 dark:focus-visible:ring-white/30"
+                  className="inline-flex h-11 shrink-0 items-center justify-center rounded-full px-1 disabled:opacity-60"
                 >
                   <span
                     className={cn(
-                      "relative inline-flex h-6 w-11 items-center rounded-full transition-colors",
+                      "relative inline-flex h-6 w-11 items-center rounded-full transition-colors duration-150",
                       (profile.showFollowLists ?? true)
-                        ? "bg-[#17468C] dark:bg-white"
+                        ? "bg-[#17468C] dark:bg-[#FAFAFA]"
                         : "bg-slate-300 dark:bg-zinc-700",
                     )}
                   >
                     <span
                       className={cn(
-                        "inline-block size-4.5 rounded-full bg-white shadow-xs transition-transform dark:bg-zinc-950",
+                        "inline-block size-4 rounded-full bg-white transition-transform duration-150 dark:bg-[#09090B]",
                         (profile.showFollowLists ?? true)
-                          ? "translate-x-5.5"
+                          ? "translate-x-6"
                           : "translate-x-1 dark:bg-zinc-300",
                       )}
                     />
@@ -1161,44 +1190,47 @@ export function ProfileView({ username }: ProfileViewProps) {
               /* Authenticated Account & Session Card (Supabase Mode) */
               <div
                 data-testid="settings-account-session-card"
-                className="flex flex-col justify-between space-y-5 rounded-card border border-border-subtle bg-surface-card p-5"
+                className="flex flex-col justify-between space-y-5 rounded-[16px] border border-slate-900/[0.08] bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-white/[0.08] dark:bg-[#111114] dark:shadow-none sm:p-6"
               >
                 <div className="space-y-4">
-                  <div className="flex items-start gap-3">
-                    <div className="flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-brand-blue-tint text-brand-blue dark:bg-white/[0.08] dark:text-zinc-200">
-                      <ShieldCheck className="size-5" aria-hidden="true" />
-                    </div>
-                    <div className="space-y-1">
-                      <h2 className="text-base font-bold text-ink">
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2">
+                      <ShieldCheck
+                        className="size-4 shrink-0 text-slate-500 dark:text-[#85858B]"
+                        strokeWidth={1.5}
+                        aria-hidden="true"
+                      />
+                      <h2 className="text-base font-medium text-slate-900 dark:text-[#FAFAFA]">
                         {t.profileSettings.accountSessionTitle}
                       </h2>
-                      <p className="text-sm text-muted-ink">
-                        {t.profileSettings.accountSessionDescription}
-                      </p>
                     </div>
+                    <p className="text-sm font-normal text-slate-500 dark:text-[#85858B]">
+                      {t.profileSettings.accountSessionDescription}
+                    </p>
                   </div>
 
-                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-border-subtle bg-canvas px-3.5 py-3 dark:border-white/[0.08] dark:bg-[#18181B]">
-                    <div className="flex min-w-0 items-center gap-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-slate-900/[0.08] bg-[#F4F6F9]/60 px-4 py-3 dark:border-white/[0.08] dark:bg-[#18181B]">
+                    <div className="flex min-w-0 items-center gap-3">
                       <Mail
-                        className="size-4 shrink-0 text-muted-ink"
+                        className="size-4 shrink-0 text-slate-500 dark:text-[#85858B]"
+                        strokeWidth={1.5}
                         aria-hidden="true"
                       />
                       <div className="min-w-0">
-                        <p className="text-[11px] font-medium text-muted-ink">
+                        <p className="text-xs font-normal text-slate-500 dark:text-[#85858B]">
                           {t.profileSettings.signedInEmailLabel}
                         </p>
                         <p
                           data-testid="settings-account-email"
-                          className="truncate text-sm font-semibold text-ink"
+                          className="truncate text-sm font-medium text-slate-900 dark:text-[#FAFAFA]"
                         >
                           {profile.email}
                         </p>
                       </div>
                     </div>
-                    <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 dark:border-emerald-500/25 dark:bg-emerald-500/10 dark:text-emerald-300">
+                    <span className="inline-flex shrink-0 items-center gap-2 text-xs font-normal text-slate-600 dark:text-zinc-300">
                       <span
-                        className="size-1.5 rounded-full bg-emerald-500"
+                        className="size-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400"
                         aria-hidden="true"
                       />
                       {t.profileSettings.activeSessionBadge}
@@ -1206,12 +1238,12 @@ export function ProfileView({ username }: ProfileViewProps) {
                   </div>
                 </div>
 
-                <div className="flex flex-col gap-3 border-t border-border-subtle pt-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex flex-col gap-3 border-t border-slate-900/[0.08] pt-4 dark:border-white/[0.08] sm:flex-row sm:items-center sm:justify-between">
                   <div className="space-y-0.5">
-                    <p className="text-sm font-semibold text-ink">
+                    <p className="text-sm font-medium text-slate-900 dark:text-[#FAFAFA]">
                       {t.profileSettings.signOutLabel}
                     </p>
-                    <p className="text-xs text-muted-ink">
+                    <p className="text-xs font-normal text-slate-500 dark:text-[#85858B]">
                       {t.profileSettings.signOutDescription}
                     </p>
                   </div>
@@ -1222,15 +1254,20 @@ export function ProfileView({ username }: ProfileViewProps) {
                     onClick={() => {
                       void handleSignOut();
                     }}
-                    className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-[10px] border border-destructive/35 bg-destructive/5 px-4 text-sm font-semibold text-destructive transition-colors hover:bg-destructive/10 disabled:opacity-60"
+                    className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-[10px] border border-rose-600/25 bg-rose-50/60 px-4 text-sm font-medium text-rose-700 transition-colors duration-150 hover:bg-rose-50 disabled:opacity-60 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300 dark:hover:bg-rose-500/15"
                   >
                     {signingOut ? (
                       <LoaderCircle
                         className="size-4 animate-spin"
+                        strokeWidth={1.5}
                         aria-hidden="true"
                       />
                     ) : (
-                      <LogOut className="size-4" aria-hidden="true" />
+                      <LogOut
+                        className="size-4"
+                        strokeWidth={1.5}
+                        aria-hidden="true"
+                      />
                     )}
                     <span>
                       {signingOut
@@ -1242,26 +1279,28 @@ export function ProfileView({ username }: ProfileViewProps) {
               </div>
             ) : (
               /* Local Demo Controls Card */
-              <div className="space-y-4 rounded-card border border-border-subtle bg-surface-card p-5">
-                <div className="flex items-start gap-3">
-                  <div className="flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-brand-gold-tint text-brand-gold-text">
-                    <UserCheck className="size-5" aria-hidden="true" />
-                  </div>
-                  <div className="space-y-1">
-                    <h2 className="text-base font-bold text-ink">
+              <div className="space-y-4 rounded-[16px] border border-slate-900/[0.08] bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-white/[0.08] dark:bg-[#111114] dark:shadow-none sm:p-6">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2">
+                    <UserCheck
+                      className="size-4 shrink-0 text-slate-500 dark:text-[#85858B]"
+                      strokeWidth={1.5}
+                      aria-hidden="true"
+                    />
+                    <h2 className="text-base font-medium text-slate-900 dark:text-[#FAFAFA]">
                       {t.profileSettings.demoCardTitle}
                     </h2>
-                    <p className="text-sm text-muted-ink">
-                      {t.profileSettings.demoCardDescription}
-                    </p>
                   </div>
+                  <p className="text-sm font-normal text-slate-500 dark:text-[#85858B]">
+                    {t.profileSettings.demoCardDescription}
+                  </p>
                 </div>
 
                 {/* Switch Demo Student */}
-                <div className="space-y-1.5">
+                <div className="space-y-2">
                   <label
                     htmlFor="settings-switch-user-select"
-                    className="block text-sm font-semibold text-ink"
+                    className="block text-sm font-medium text-slate-900 dark:text-[#FAFAFA]"
                   >
                     {t.profileSettings.switchStudentLabel}
                   </label>
@@ -1273,7 +1312,7 @@ export function ProfileView({ username }: ProfileViewProps) {
                     onChange={(e) => {
                       void handleSwitchDemoStudent(e.target.value);
                     }}
-                    className="min-h-11 w-full rounded-[8px] border border-input bg-surface-card px-3.5 text-sm text-ink focus:border-brand-blue disabled:opacity-60 dark:border-white/[0.12] dark:bg-[#18181B] dark:focus:border-white/40"
+                    className="h-11 w-full rounded-[8px] border border-slate-900/[0.12] bg-[#F4F6F9]/60 px-3 text-sm text-slate-900 transition-colors duration-150 focus:border-[#17468C] focus:bg-white focus:outline-none disabled:opacity-60 dark:border-white/[0.10] dark:bg-[#18181B] dark:text-[#FAFAFA] dark:focus:border-white/35"
                   >
                     {allDemoUsers.length === 0 ? (
                       <option value={profile.id}>
@@ -1288,18 +1327,18 @@ export function ProfileView({ username }: ProfileViewProps) {
                       ))
                     )}
                   </select>
-                  <p className="text-xs text-muted-ink">
+                  <p className="text-xs font-normal text-slate-500 dark:text-[#85858B]">
                     {t.profileSettings.switchStudentHint}
                   </p>
                 </div>
 
                 {/* Reset Demo Data */}
-                <div className="flex flex-col gap-3 border-t border-border-subtle pt-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex flex-col gap-3 border-t border-slate-900/[0.08] pt-4 dark:border-white/[0.08] sm:flex-row sm:items-center sm:justify-between">
                   <div className="space-y-0.5">
-                    <p className="text-sm font-semibold text-ink">
+                    <p className="text-sm font-medium text-slate-900 dark:text-[#FAFAFA]">
                       {t.profileSettings.resetCardLabel}
                     </p>
-                    <p className="text-xs text-muted-ink">
+                    <p className="text-xs font-normal text-slate-500 dark:text-[#85858B]">
                       {t.profileSettings.resetCardDescription}
                     </p>
                   </div>
@@ -1310,15 +1349,20 @@ export function ProfileView({ username }: ProfileViewProps) {
                     onClick={() => {
                       void handleResetDemo();
                     }}
-                    className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-[8px] border border-destructive/35 bg-destructive/5 px-4 text-sm font-semibold text-destructive transition-colors hover:bg-destructive/10 disabled:opacity-60"
+                    className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-[10px] border border-rose-600/25 bg-rose-50/60 px-4 text-sm font-medium text-rose-700 transition-colors duration-150 hover:bg-rose-50 disabled:opacity-60 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300 dark:hover:bg-rose-500/15"
                   >
                     {resettingDemo ? (
                       <LoaderCircle
                         className="size-4 animate-spin"
+                        strokeWidth={1.5}
                         aria-hidden="true"
                       />
                     ) : (
-                      <RotateCcw className="size-4" aria-hidden="true" />
+                      <RotateCcw
+                        className="size-4"
+                        strokeWidth={1.5}
+                        aria-hidden="true"
+                      />
                     )}
                     <span>
                       {resettingDemo
@@ -1328,7 +1372,7 @@ export function ProfileView({ username }: ProfileViewProps) {
                   </button>
                 </div>
 
-                <p className="rounded-[8px] bg-canvas px-3.5 py-2.5 text-xs leading-relaxed text-muted-ink dark:bg-[#18181B]">
+                <p className="rounded-[8px] bg-[#F4F6F9] px-3 py-2 text-xs leading-relaxed font-normal text-slate-500 dark:bg-[#18181B] dark:text-[#85858B]">
                   {t.common.independentDemoNotice}
                 </p>
               </div>

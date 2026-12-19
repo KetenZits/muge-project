@@ -569,6 +569,7 @@ export interface TranslationDictionary {
     sharedBadge: string;
     expandBio: string;
     collapseBio: string;
+    editInterestsLabel: string;
     editSkillsLabel: string;
     showcasePrev: string;
     showcaseNext: string;
