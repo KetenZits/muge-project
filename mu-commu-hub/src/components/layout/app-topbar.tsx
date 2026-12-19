@@ -17,6 +17,7 @@ import {
   RotateCcw,
   Search,
   UserRound,
+  Users,
 } from "lucide-react";
 import { toast } from "sonner";
 import { BrandLogo } from "@/components/shared/brand-logo";
@@ -240,6 +241,13 @@ export function AppTopbar() {
                   aria-hidden="true"
                 />
                 <span>{t.actions.createPost}</span>
+              </DropdownMenu.Item>
+              <DropdownMenu.Item
+                onSelect={() => openCreateModal("community")}
+                className="flex min-h-11 cursor-pointer items-center gap-3 rounded-[10px] px-3 text-sm font-medium text-ink outline-none hover:bg-[var(--tint-communities)] hover:text-[var(--accent-communities-text)] focus:bg-[var(--tint-communities)] focus:text-[var(--accent-communities-text)] dark:hover:bg-white/[0.08] dark:hover:text-white dark:focus:bg-white/[0.08] dark:focus:text-white"
+              >
+                <Users className="size-4 shrink-0" aria-hidden="true" />
+                <span>{t.actions.createCommunity}</span>
               </DropdownMenu.Item>
             </DropdownMenu.Content>
           </DropdownMenu.Portal>

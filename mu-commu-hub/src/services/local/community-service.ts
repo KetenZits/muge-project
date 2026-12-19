@@ -1,14 +1,23 @@
+import { deleteImageBlob, isBlobDbUri } from "@/lib/db/media-store";
 import { getV7Db } from "@/lib/db/v7-db";
 import { getActiveDemoUserId } from "@/lib/db/v7-session";
 import { ensureSeeded } from "@/lib/seed/v7-seed";
-import { createCommunityPostSchema } from "@/lib/validation";
+import {
+  createCommunityPostSchema,
+  createCommunitySchema,
+  updateCommunityPostSchema,
+  updateCommunitySchema,
+} from "@/lib/validation";
 import type {
   CommunityListFilters,
   CommunityMemberListFilters,
   CommunityPostListFilters,
+  CreateCommunityInput,
   CreateCommunityPostInput,
   ICommunityService,
   ToggleCommunityJoinResult,
+  UpdateCommunityInput,
+  UpdateCommunityPostInput,
 } from "@/services/contracts";
 import type {
   ApiResponse,
@@ -29,6 +38,16 @@ import {
   paginate,
   zodFail,
 } from "./helpers";
+
+function slugifyCommunityName(name: string): string {
+  const ascii = name
+    .trim()
+    .toLocaleLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 48);
+  return ascii.length >= 3 ? ascii : `mu-group-${Date.now().toString(36).slice(-5)}`;
+}
 
 export class LocalCommunityService implements ICommunityService {
   async listCommunities(
@@ -107,6 +126,256 @@ export class LocalCommunityService implements ICommunityService {
       return ok(found);
     } catch (error) {
       return handleServiceError(error, "Could not load this community.");
+    }
+  }
+
+  async createCommunity(
+    input: CreateCommunityInput,
+  ): Promise<ApiResponse<Community>> {
+    try {
+      await ensureSeeded();
+
+      const parsed = createCommunitySchema.safeParse(input);
+      if (!parsed.success) {
+        return zodFail(parsed.error);
+      }
+
+      const db = getV7Db();
+      const userId = getActiveDemoUserId();
+      const nowIso = new Date().toISOString();
+      const communityId = generateId("comm");
+
+      const baseSlug = slugifyCommunityName(parsed.data.name);
+      let slug = baseSlug;
+      let attempt = 0;
+      while (await db.communities.where("slug").equals(slug).first()) {
+        attempt += 1;
+        slug = `${baseSlug}-${attempt + 1}`;
+      }
+
+      const community: Community = {
+        id: communityId,
+        slug,
+        name: parsed.data.name,
+        description: parsed.data.description,
+        category: parsed.data.category,
+        coverImageUrl: parsed.data.coverImageUrl ?? null,
+        memberCount: 1,
+        tags: parsed.data.tags,
+        createdBy: userId,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      };
+
+      const ownerMembership: CommunityMember = {
+        id: generateId("cm"),
+        communityId,
+        userId,
+        role: "moderator",
+        joinedAt: nowIso,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      };
+
+      await db.transaction(
+        "rw",
+        [db.communities, db.communityMembers],
+        async () => {
+          await db.communities.put(community);
+          await db.communityMembers.put(ownerMembership);
+        },
+      );
+
+      recordAuditLogSafe({
+        category: "community",
+        action: "community.create",
+        severity: "info",
+        actorId: userId,
+        targetType: "community",
+        targetId: community.id,
+        targetLabel: community.name,
+        metadata: { category: community.category, slug: community.slug },
+      });
+
+      return ok(community);
+    } catch (error) {
+      return handleServiceError(error, "Could not create this community.");
+    }
+  }
+
+  async updateCommunity(
+    communityId: EntityId,
+    input: UpdateCommunityInput,
+  ): Promise<ApiResponse<Community>> {
+    try {
+      await ensureSeeded();
+
+      const parsed = updateCommunitySchema.safeParse(input);
+      if (!parsed.success) {
+        return zodFail(parsed.error);
+      }
+
+      const db = getV7Db();
+      const userId = getActiveDemoUserId();
+      const nowIso = new Date().toISOString();
+
+      let updated: Community | null = null;
+      let previousCoverToDelete: string | null = null;
+      let failure: ApiResponse<Community> | null = null;
+
+      await db.transaction("rw", db.communities, async () => {
+        const existing = await db.communities.get(communityId);
+        if (!existing) {
+          failure = fail("NOT_FOUND", "Community not found.");
+          return;
+        }
+        if (existing.createdBy !== userId) {
+          failure = fail(
+            "FORBIDDEN",
+            "Only the community creator can edit this community.",
+          );
+          return;
+        }
+
+        const nextCover = parsed.data.coverImageUrl ?? null;
+        if (
+          existing.coverImageUrl &&
+          existing.coverImageUrl !== nextCover &&
+          isBlobDbUri(existing.coverImageUrl)
+        ) {
+          previousCoverToDelete = existing.coverImageUrl;
+        }
+
+        const nextCommunity: Community = {
+          ...existing,
+          name: parsed.data.name,
+          description: parsed.data.description,
+          category: parsed.data.category,
+          coverImageUrl: nextCover,
+          tags: parsed.data.tags,
+          updatedAt: nowIso,
+        };
+
+        await db.communities.put(nextCommunity);
+        updated = nextCommunity;
+      });
+
+      if (failure) return failure;
+      if (!updated) {
+        return fail("UNKNOWN_ERROR", "Could not update this community.");
+      }
+
+      if (previousCoverToDelete) {
+        await deleteImageBlob(previousCoverToDelete);
+      }
+
+      const finalCommunity: Community = updated;
+      recordAuditLogSafe({
+        category: "community",
+        action: "community.update",
+        severity: "info",
+        actorId: userId,
+        targetType: "community",
+        targetId: finalCommunity.id,
+        targetLabel: finalCommunity.name,
+        metadata: { category: finalCommunity.category },
+      });
+
+      return ok(finalCommunity);
+    } catch (error) {
+      return handleServiceError(error, "Could not update this community.");
+    }
+  }
+
+  async deleteCommunity(
+    communityId: EntityId,
+  ): Promise<ApiResponse<{ id: EntityId }>> {
+    try {
+      await ensureSeeded();
+      const db = getV7Db();
+      const userId = getActiveDemoUserId();
+      const nowIso = new Date().toISOString();
+
+      let deletedName = communityId;
+      const blobsToDelete: string[] = [];
+      let failure: ApiResponse<{ id: EntityId }> | null = null;
+
+      await db.transaction(
+        "rw",
+        [db.communities, db.communityMembers, db.communityPosts, db.events],
+        async () => {
+          const existing = await db.communities.get(communityId);
+          if (!existing) {
+            failure = fail("NOT_FOUND", "Community not found.");
+            return;
+          }
+          if (existing.createdBy !== userId) {
+            failure = fail(
+              "FORBIDDEN",
+              "Only the community creator can delete this community.",
+            );
+            return;
+          }
+
+          deletedName = existing.name;
+          if (existing.coverImageUrl && isBlobDbUri(existing.coverImageUrl)) {
+            blobsToDelete.push(existing.coverImageUrl);
+          }
+
+          const posts = await db.communityPosts
+            .where("communityId")
+            .equals(communityId)
+            .toArray();
+          for (const post of posts) {
+            for (const uri of post.imageUrls) {
+              if (isBlobDbUri(uri)) blobsToDelete.push(uri);
+            }
+          }
+
+          await db.communityPosts
+            .where("communityId")
+            .equals(communityId)
+            .delete();
+          await db.communityMembers
+            .where("communityId")
+            .equals(communityId)
+            .delete();
+
+          // Mirror PostgreSQL `events.community_id ON DELETE SET NULL`
+          const linkedEvents = await db.events
+            .where("communityId")
+            .equals(communityId)
+            .toArray();
+          for (const ev of linkedEvents) {
+            await db.events.update(ev.id, {
+              communityId: undefined,
+              updatedAt: nowIso,
+            });
+          }
+
+          await db.communities.delete(communityId);
+        },
+      );
+
+      if (failure) return failure;
+
+      for (const uri of blobsToDelete) {
+        await deleteImageBlob(uri);
+      }
+
+      recordAuditLogSafe({
+        category: "community",
+        action: "community.delete",
+        severity: "info",
+        actorId: userId,
+        targetType: "community",
+        targetId: communityId,
+        targetLabel: deletedName,
+      });
+
+      return ok({ id: communityId });
+    } catch (error) {
+      return handleServiceError(error, "Could not delete this community.");
     }
   }
 
@@ -294,6 +563,132 @@ export class LocalCommunityService implements ICommunityService {
       return ok(post);
     } catch (error) {
       return handleServiceError(error, "Could not publish community post.");
+    }
+  }
+
+  async updatePost(
+    postId: EntityId,
+    input: UpdateCommunityPostInput,
+  ): Promise<ApiResponse<CommunityPost>> {
+    try {
+      await ensureSeeded();
+
+      const parsed = updateCommunityPostSchema.safeParse(input);
+      if (!parsed.success) {
+        return zodFail(parsed.error);
+      }
+
+      const db = getV7Db();
+      const userId = getActiveDemoUserId();
+      const nowIso = new Date().toISOString();
+
+      let updated: CommunityPost | null = null;
+      const removedBlobs: string[] = [];
+      let failure: ApiResponse<CommunityPost> | null = null;
+
+      await db.transaction("rw", db.communityPosts, async () => {
+        const existing = await db.communityPosts.get(postId);
+        if (!existing) {
+          failure = fail("NOT_FOUND", "Community post not found.");
+          return;
+        }
+        if (existing.authorId !== userId) {
+          failure = fail(
+            "FORBIDDEN",
+            "Only the post author can edit this post.",
+          );
+          return;
+        }
+
+        const nextUrlsSet = new Set(parsed.data.imageUrls);
+        for (const prevUrl of existing.imageUrls) {
+          if (!nextUrlsSet.has(prevUrl) && isBlobDbUri(prevUrl)) {
+            removedBlobs.push(prevUrl);
+          }
+        }
+
+        const nextPost: CommunityPost = {
+          ...existing,
+          title: parsed.data.title,
+          content: parsed.data.content,
+          imageUrls: parsed.data.imageUrls,
+          isPinned: Boolean(parsed.data.isPinned),
+          updatedAt: nowIso,
+        };
+
+        await db.communityPosts.put(nextPost);
+        updated = nextPost;
+      });
+
+      if (failure) return failure;
+      if (!updated) {
+        return fail("UNKNOWN_ERROR", "Could not update community post.");
+      }
+
+      for (const uri of removedBlobs) {
+        await deleteImageBlob(uri);
+      }
+
+      const finalPost: CommunityPost = updated;
+      recordAuditLogSafe({
+        category: "community",
+        action: "community.post.update",
+        severity: "info",
+        actorId: userId,
+        targetType: "community_post",
+        targetId: finalPost.id,
+        targetLabel: finalPost.title,
+        metadata: {
+          communityId: finalPost.communityId,
+          imageCount: finalPost.imageUrls.length,
+          isPinned: finalPost.isPinned,
+        },
+      });
+
+      return ok(finalPost);
+    } catch (error) {
+      return handleServiceError(error, "Could not update community post.");
+    }
+  }
+
+  async deletePost(postId: EntityId): Promise<ApiResponse<{ id: EntityId }>> {
+    try {
+      await ensureSeeded();
+      const db = getV7Db();
+      const userId = getActiveDemoUserId();
+
+      const existing = await db.communityPosts.get(postId);
+      if (!existing) {
+        return fail("NOT_FOUND", "Community post not found.");
+      }
+      if (existing.authorId !== userId) {
+        return fail(
+          "FORBIDDEN",
+          "Only the post author can delete this post.",
+        );
+      }
+
+      await db.communityPosts.delete(postId);
+      for (const uri of existing.imageUrls) {
+        if (isBlobDbUri(uri)) {
+          await deleteImageBlob(uri);
+        }
+      }
+
+      recordAuditLogSafe({
+        category: "community",
+        action: "community.post.delete",
+        severity: "info",
+        actorId: userId,
+        targetType: "community_post",
+        targetId: postId,
+        targetLabel: existing.title,
+        metadata: { communityId: existing.communityId },
+      });
+
+      return ok({ id: postId });
+    } catch (error) {
+      return handleServiceError(error, "Could not delete community post.");
     }
   }
 

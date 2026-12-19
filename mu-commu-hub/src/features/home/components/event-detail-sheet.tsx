@@ -12,13 +12,16 @@ import {
   LoaderCircle,
   MapPin,
   MessageCircle,
+  Pencil,
   Share2,
   Sparkles,
   Target,
+  Trash2,
   Users,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
+import { ConfirmDeleteDialog } from "@/components/shared/confirm-delete-dialog";
 import { ModeBadge } from "@/components/shared/mode-badge";
 import {
   Avatar,
@@ -133,10 +136,14 @@ export function EventDetailSheet({
   const router = useRouter();
   const { t, locale } = useTranslation();
   const currentUser = useAuthStore((s) => s.currentUser);
+  const dataRevision = useUiStore((s) => s.dataRevision);
+  const bumpDataRevision = useUiStore((s) => s.bumpDataRevision);
+  const openEditEventModal = useUiStore((s) => s.openEditEventModal);
   const openReportModal = useUiStore((s) => s.openReportModal);
-  const currentUserId = currentUser?.id ?? "u0";
   const [detail, setDetail] = useState<ResolvedDetailData | null>(null);
   const [openingChat, setOpeningChat] = useState(false);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     if (!eventId) return;
@@ -203,7 +210,7 @@ export function EventDetailSheet({
     return () => {
       cancelled = true;
     };
-  }, [eventId, refreshKey]);
+  }, [eventId, refreshKey, dataRevision]);
 
   const activeDetail = detail?.forEventId === eventId ? detail : null;
   const event = activeDetail ? activeDetail.event : (initialEvent ?? null);
@@ -247,6 +254,28 @@ export function EventDetailSheet({
       }
     } finally {
       setOpeningChat(false);
+    }
+  };
+
+  const isCreator = Boolean(
+    currentUser && event && currentUser.id === event.hostId,
+  );
+
+  const handleConfirmDelete = async () => {
+    if (!event || deleting) return;
+    setDeleting(true);
+    try {
+      const res = await eventService.deleteEvent(event.id);
+      if (!res.success) {
+        toast.error(res.error.message || t.creatorCrud.eventDeleteErrorToast);
+        return;
+      }
+      setDeleteDialogOpen(false);
+      onClose();
+      bumpDataRevision();
+      toast.success(t.creatorCrud.eventDeletedToast);
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -662,7 +691,32 @@ export function EventDetailSheet({
                 <Share2 className="size-4" aria-hidden="true" />
               </button>
 
-              {event.hostId !== currentUserId && (
+              {isCreator && (
+                <>
+                  <button
+                    type="button"
+                    data-testid="detail-edit-event-btn"
+                    onClick={() => openEditEventModal(event)}
+                    aria-label={t.creatorCrud.edit}
+                    title={t.creatorCrud.edit}
+                    className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-border-subtle bg-surface-card text-muted-ink transition-colors hover:border-brand-blue/35 hover:bg-brand-blue-tint hover:text-brand-blue dark:border-white/[0.10] dark:bg-[#18181B] dark:text-zinc-200 dark:hover:border-white/25 dark:hover:bg-[#222227] dark:hover:text-white"
+                  >
+                    <Pencil className="size-4" aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="detail-delete-event-btn"
+                    onClick={() => setDeleteDialogOpen(true)}
+                    aria-label={t.creatorCrud.delete}
+                    title={t.creatorCrud.delete}
+                    className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-border-subtle bg-surface-card text-muted-ink transition-colors hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 dark:border-white/[0.10] dark:bg-[#18181B] dark:hover:border-rose-500/40 dark:hover:bg-rose-500/15 dark:hover:text-rose-300"
+                  >
+                    <Trash2 className="size-4" aria-hidden="true" />
+                  </button>
+                </>
+              )}
+
+              {!isCreator && currentUser && (
                 <button
                   type="button"
                   data-testid="detail-report-event-btn"
@@ -682,6 +736,18 @@ export function EventDetailSheet({
                 </button>
               )}
             </div>
+
+            {isCreator && (
+              <ConfirmDeleteDialog
+                open={deleteDialogOpen}
+                onOpenChange={setDeleteDialogOpen}
+                title={t.creatorCrud.eventDeleteTitle}
+                description={t.creatorCrud.eventDeleteDescription}
+                targetLabel={event.title}
+                isDeleting={deleting}
+                onConfirm={handleConfirmDelete}
+              />
+            )}
           </>
         )}
       </SheetContent>

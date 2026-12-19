@@ -2,6 +2,7 @@ import { getSupabaseBrowserClient } from "@/lib/supabase/browser";
 import {
   mapConnectListingRowToDomain,
   mapConnectListingToInsertRow,
+  mapConnectListingToUpdateRow,
   mapConnectRequestRowToDomain,
   mapConnectRequestToInsertRow,
   type ConnectListingRow,
@@ -10,6 +11,7 @@ import {
 import {
   createConnectListingSchema,
   createConnectRequestSchema,
+  updateConnectListingSchema,
 } from "@/lib/validation";
 import type {
   ConnectListingFilters,
@@ -18,6 +20,7 @@ import type {
   MyListingsFilters,
   MyRequestsFilters,
   RequestToJoinInput,
+  UpdateConnectListingInput,
 } from "@/services/contracts";
 import {
   fail,
@@ -240,6 +243,167 @@ export class SupabaseConnectService implements IConnectService {
       return ok(listing);
     } catch (error) {
       return handleSupabaseError(error, "Could not create Connect listing.");
+    }
+  }
+
+  async updateListing(
+    listingId: EntityId,
+    input: UpdateConnectListingInput,
+  ): Promise<ApiResponse<ConnectListing>> {
+    try {
+      const auth = await requireAuthenticatedUserId();
+      if (!auth.ok) return auth.response;
+
+      const parsed = updateConnectListingSchema.safeParse(input);
+      if (!parsed.success) {
+        return zodFail(parsed.error);
+      }
+
+      const supabase = getSupabaseBrowserClient();
+      const { data: existing, error: fetchError } = await supabase
+        .from("connect_listings")
+        .select("*")
+        .eq("id", listingId)
+        .maybeSingle<ConnectListingRow>();
+
+      if (fetchError) {
+        return handleSupabaseError(fetchError, "Could not find this listing.");
+      }
+      if (!existing) {
+        return fail("NOT_FOUND", "Listing not found.");
+      }
+      if (existing.author_id !== auth.userId) {
+        return fail(
+          "FORBIDDEN",
+          "Only the listing creator can edit this listing.",
+        );
+      }
+      if (parsed.data.maxSlots < existing.filled_slots) {
+        return fail(
+          "VALIDATION_ERROR",
+          `Max slots cannot be lower than filled slots (${existing.filled_slots}).`,
+        );
+      }
+
+      const resolvedStatus =
+        parsed.data.status === "closed"
+          ? "closed"
+          : parsed.data.maxSlots <= existing.filled_slots
+            ? "full"
+            : "open";
+
+      const { data: updatedRow, error: updateError } = await supabase
+        .from("connect_listings")
+        .update(
+          mapConnectListingToUpdateRow({
+            mode: parsed.data.mode,
+            category: parsed.data.category,
+            title: parsed.data.title,
+            description: parsed.data.description,
+            workMode: parsed.data.workMode,
+            location: parsed.data.location,
+            maxSlots: parsed.data.maxSlots,
+            rolesNeeded:
+              parsed.data.mode === "serious"
+                ? parsed.data.rolesNeeded
+                : undefined,
+            skillsNeeded: parsed.data.skillsNeeded,
+            facultyRequirement: parsed.data.facultyRequirement,
+            deadlineAt:
+              parsed.data.mode === "serious"
+                ? parsed.data.deadlineAt
+                : undefined,
+            status: resolvedStatus,
+          }),
+        )
+        .eq("id", listingId)
+        .eq("author_id", auth.userId)
+        .select("*")
+        .single<ConnectListingRow>();
+
+      if (updateError) {
+        return handleSupabaseError(
+          updateError,
+          "Could not update Connect listing.",
+        );
+      }
+
+      const listing = mapConnectListingRowToDomain(updatedRow);
+      recordSupabaseUserAudit({
+        category: "connect",
+        action: "connect.listing.update",
+        severity: "info",
+        actorId: auth.userId,
+        targetType: "connect_listing",
+        targetId: listing.id,
+        targetLabel: listing.title,
+        metadata: {
+          mode: listing.mode,
+          category: listing.category,
+          status: listing.status,
+          maxSlots: listing.maxSlots,
+        },
+      });
+
+      return ok(listing);
+    } catch (error) {
+      return handleSupabaseError(error, "Could not update Connect listing.");
+    }
+  }
+
+  async deleteListing(
+    listingId: EntityId,
+  ): Promise<ApiResponse<{ id: EntityId }>> {
+    try {
+      const auth = await requireAuthenticatedUserId();
+      if (!auth.ok) return auth.response;
+
+      const supabase = getSupabaseBrowserClient();
+      const { data: existing, error: fetchError } = await supabase
+        .from("connect_listings")
+        .select("*")
+        .eq("id", listingId)
+        .maybeSingle<ConnectListingRow>();
+
+      if (fetchError) {
+        return handleSupabaseError(fetchError, "Could not find this listing.");
+      }
+      if (!existing) {
+        return fail("NOT_FOUND", "Listing not found.");
+      }
+      if (existing.author_id !== auth.userId) {
+        return fail(
+          "FORBIDDEN",
+          "Only the listing creator can delete this listing.",
+        );
+      }
+
+      const { error: deleteError } = await supabase
+        .from("connect_listings")
+        .delete()
+        .eq("id", listingId)
+        .eq("author_id", auth.userId);
+
+      if (deleteError) {
+        return handleSupabaseError(
+          deleteError,
+          "Could not delete Connect listing.",
+        );
+      }
+
+      recordSupabaseUserAudit({
+        category: "connect",
+        action: "connect.listing.delete",
+        severity: "info",
+        actorId: auth.userId,
+        targetType: "connect_listing",
+        targetId: listingId,
+        targetLabel: existing.title,
+      });
+
+      return ok({ id: listingId });
+    } catch (error) {
+      return handleSupabaseError(error, "Could not delete Connect listing.");
     }
   }
 

@@ -1,22 +1,34 @@
+import { deleteImage } from "@/lib/media/media-adapter";
 import { getSupabaseBrowserClient } from "@/lib/supabase/browser";
 import {
   mapCommunityMembershipRowToDomain,
   mapCommunityMembershipToInsertRow,
   mapCommunityPostRowToDomain,
   mapCommunityPostToInsertRow,
+  mapCommunityPostToUpdateRow,
   mapCommunityRowToDomain,
+  mapCommunityToInsertRow,
+  mapCommunityToUpdateRow,
   type CommunityMembershipRow,
   type CommunityPostRow,
   type CommunityRow,
 } from "@/lib/supabase/mappers";
-import { createCommunityPostSchema } from "@/lib/validation";
+import {
+  createCommunityPostSchema,
+  createCommunitySchema,
+  updateCommunityPostSchema,
+  updateCommunitySchema,
+} from "@/lib/validation";
 import type {
   CommunityListFilters,
   CommunityMemberListFilters,
   CommunityPostListFilters,
+  CreateCommunityInput,
   CreateCommunityPostInput,
   ICommunityService,
   ToggleCommunityJoinResult,
+  UpdateCommunityInput,
+  UpdateCommunityPostInput,
 } from "@/services/contracts";
 import {
   fail,
@@ -39,6 +51,18 @@ import {
   recordSupabaseUserAudit,
   requireAuthenticatedUserId,
 } from "./helpers";
+
+function slugifyCommunityName(name: string): string {
+  const ascii = name
+    .trim()
+    .toLocaleLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 48);
+  return ascii.length >= 3
+    ? ascii
+    : `mu-group-${Date.now().toString(36).slice(-5)}`;
+}
 
 export class SupabaseCommunityService implements ICommunityService {
   async listCommunities(
@@ -137,6 +161,267 @@ export class SupabaseCommunityService implements ICommunityService {
       return ok(data ? mapCommunityRowToDomain(data) : null);
     } catch (error) {
       return handleSupabaseError(error, "Could not load this community.");
+    }
+  }
+
+  async createCommunity(
+    input: CreateCommunityInput,
+  ): Promise<ApiResponse<Community>> {
+    try {
+      const auth = await requireAuthenticatedUserId();
+      if (!auth.ok) return auth.response;
+
+      const parsed = createCommunitySchema.safeParse(input);
+      if (!parsed.success) {
+        return zodFail(parsed.error);
+      }
+
+      const supabase = getSupabaseBrowserClient();
+      const baseSlug = slugifyCommunityName(parsed.data.name);
+      let slug = baseSlug;
+
+      for (let attempt = 0; attempt < 5; attempt += 1) {
+        const { data: clash } = await supabase
+          .from("communities")
+          .select("id")
+          .eq("slug", slug)
+          .maybeSingle<{ id: string }>();
+        if (!clash) break;
+        slug = `${baseSlug}-${Math.random().toString(36).slice(2, 6)}`;
+      }
+
+      const { data: createdRow, error: createError } = await supabase
+        .from("communities")
+        .insert(
+          mapCommunityToInsertRow({
+            slug,
+            name: parsed.data.name,
+            description: parsed.data.description,
+            category: parsed.data.category,
+            coverImageUrl: parsed.data.coverImageUrl ?? null,
+            tags: parsed.data.tags,
+            createdBy: auth.userId,
+          }),
+        )
+        .select("*")
+        .single<CommunityRow>();
+
+      if (createError) {
+        return handleSupabaseError(
+          createError,
+          "Could not create this community.",
+        );
+      }
+
+      // Auto-enroll creator; try `'owner'` first (enabled by Migration 005) and fall back to `'member'`
+      const { error: ownerJoinErr } = await supabase
+        .from("community_memberships")
+        .insert(
+          mapCommunityMembershipToInsertRow({
+            communityId: createdRow.id,
+            userId: auth.userId,
+            role: "owner",
+          }),
+        );
+      if (ownerJoinErr) {
+        await supabase.from("community_memberships").insert(
+          mapCommunityMembershipToInsertRow({
+            communityId: createdRow.id,
+            userId: auth.userId,
+            role: "member",
+          }),
+        );
+      }
+
+      const { data: refreshed } = await supabase
+        .from("communities")
+        .select("*")
+        .eq("id", createdRow.id)
+        .maybeSingle<CommunityRow>();
+
+      const community = mapCommunityRowToDomain(
+        refreshed ?? {
+          ...createdRow,
+          member_count: Math.max(1, createdRow.member_count),
+        },
+      );
+
+      recordSupabaseUserAudit({
+        category: "community",
+        action: "community.create",
+        severity: "info",
+        actorId: auth.userId,
+        targetType: "community",
+        targetId: community.id,
+        targetLabel: community.name,
+        metadata: { category: community.category, slug: community.slug },
+      });
+
+      return ok(community);
+    } catch (error) {
+      return handleSupabaseError(error, "Could not create this community.");
+    }
+  }
+
+  async updateCommunity(
+    communityId: EntityId,
+    input: UpdateCommunityInput,
+  ): Promise<ApiResponse<Community>> {
+    try {
+      const auth = await requireAuthenticatedUserId();
+      if (!auth.ok) return auth.response;
+
+      const parsed = updateCommunitySchema.safeParse(input);
+      if (!parsed.success) {
+        return zodFail(parsed.error);
+      }
+
+      const supabase = getSupabaseBrowserClient();
+      const { data: existing, error: fetchError } = await supabase
+        .from("communities")
+        .select("*")
+        .eq("id", communityId)
+        .maybeSingle<CommunityRow>();
+
+      if (fetchError) {
+        return handleSupabaseError(
+          fetchError,
+          "Could not find this community.",
+        );
+      }
+      if (!existing) {
+        return fail("NOT_FOUND", "Community not found.");
+      }
+      if (existing.created_by !== auth.userId) {
+        return fail(
+          "FORBIDDEN",
+          "Only the community creator can edit this community.",
+        );
+      }
+
+      const { data: updatedRow, error: updateError } = await supabase
+        .from("communities")
+        .update(
+          mapCommunityToUpdateRow({
+            name: parsed.data.name,
+            description: parsed.data.description,
+            category: parsed.data.category,
+            coverImageUrl: parsed.data.coverImageUrl ?? null,
+            tags: parsed.data.tags,
+          }),
+        )
+        .eq("id", communityId)
+        .eq("created_by", auth.userId)
+        .select("*")
+        .single<CommunityRow>();
+
+      if (updateError) {
+        return handleSupabaseError(
+          updateError,
+          "Could not update this community.",
+        );
+      }
+
+      if (
+        existing.cover_image_url &&
+        existing.cover_image_url !== updatedRow.cover_image_url
+      ) {
+        void deleteImage(existing.cover_image_url);
+      }
+
+      const community = mapCommunityRowToDomain(updatedRow);
+      recordSupabaseUserAudit({
+        category: "community",
+        action: "community.update",
+        severity: "info",
+        actorId: auth.userId,
+        targetType: "community",
+        targetId: community.id,
+        targetLabel: community.name,
+        metadata: { category: community.category },
+      });
+
+      return ok(community);
+    } catch (error) {
+      return handleSupabaseError(error, "Could not update this community.");
+    }
+  }
+
+  async deleteCommunity(
+    communityId: EntityId,
+  ): Promise<ApiResponse<{ id: EntityId }>> {
+    try {
+      const auth = await requireAuthenticatedUserId();
+      if (!auth.ok) return auth.response;
+
+      const supabase = getSupabaseBrowserClient();
+      const { data: existing, error: fetchError } = await supabase
+        .from("communities")
+        .select("*")
+        .eq("id", communityId)
+        .maybeSingle<CommunityRow>();
+
+      if (fetchError) {
+        return handleSupabaseError(
+          fetchError,
+          "Could not find this community.",
+        );
+      }
+      if (!existing) {
+        return fail("NOT_FOUND", "Community not found.");
+      }
+      if (existing.created_by !== auth.userId) {
+        return fail(
+          "FORBIDDEN",
+          "Only the community creator can delete this community.",
+        );
+      }
+
+      const { data: postRows } = await supabase
+        .from("community_posts")
+        .select("image_url, image_urls")
+        .eq("community_id", communityId)
+        .returns<{ image_url: string | null; image_urls: string[] | null }[]>();
+
+      const { error: deleteError } = await supabase
+        .from("communities")
+        .delete()
+        .eq("id", communityId)
+        .eq("created_by", auth.userId);
+
+      if (deleteError) {
+        return handleSupabaseError(
+          deleteError,
+          "Could not delete this community.",
+        );
+      }
+
+      if (existing.cover_image_url) {
+        void deleteImage(existing.cover_image_url);
+      }
+      for (const row of postRows ?? []) {
+        const urls = new Set<string>([
+          ...(row.image_urls ?? []),
+          ...(row.image_url ? [row.image_url] : []),
+        ]);
+        for (const uri of urls) {
+          void deleteImage(uri);
+        }
+      }
+
+      recordSupabaseUserAudit({
+        category: "community",
+        action: "community.delete",
+        severity: "info",
+        actorId: auth.userId,
+        targetType: "community",
+        targetId: communityId,
+        targetLabel: existing.name,
+      });
+
+      return ok({ id: communityId });
+    } catch (error) {
+      return handleSupabaseError(error, "Could not delete this community.");
     }
   }
 
@@ -364,6 +649,145 @@ export class SupabaseCommunityService implements ICommunityService {
       return ok(post);
     } catch (error) {
       return handleSupabaseError(error, "Could not publish community post.");
+    }
+  }
+
+  async updatePost(
+    postId: EntityId,
+    input: UpdateCommunityPostInput,
+  ): Promise<ApiResponse<CommunityPost>> {
+    try {
+      const auth = await requireAuthenticatedUserId();
+      if (!auth.ok) return auth.response;
+
+      const parsed = updateCommunityPostSchema.safeParse(input);
+      if (!parsed.success) {
+        return zodFail(parsed.error);
+      }
+
+      const supabase = getSupabaseBrowserClient();
+      const { data: existing, error: fetchError } = await supabase
+        .from("community_posts")
+        .select("*")
+        .eq("id", postId)
+        .maybeSingle<CommunityPostRow>();
+
+      if (fetchError) {
+        return handleSupabaseError(fetchError, "Could not find this post.");
+      }
+      if (!existing) {
+        return fail("NOT_FOUND", "Community post not found.");
+      }
+      if (existing.author_id !== auth.userId) {
+        return fail("FORBIDDEN", "Only the post author can edit this post.");
+      }
+
+      const { data: updatedRow, error: updateError } = await supabase
+        .from("community_posts")
+        .update(
+          mapCommunityPostToUpdateRow({
+            title: parsed.data.title,
+            content: parsed.data.content,
+            imageUrls: parsed.data.imageUrls,
+            isPinned: Boolean(parsed.data.isPinned),
+          }),
+        )
+        .eq("id", postId)
+        .eq("author_id", auth.userId)
+        .select("*")
+        .single<CommunityPostRow>();
+
+      if (updateError) {
+        return handleSupabaseError(
+          updateError,
+          "Could not update community post.",
+        );
+      }
+
+      const prevDomain = mapCommunityPostRowToDomain(existing);
+      const nextUrlsSet = new Set(parsed.data.imageUrls);
+      for (const prevUrl of prevDomain.imageUrls) {
+        if (!nextUrlsSet.has(prevUrl)) {
+          void deleteImage(prevUrl);
+        }
+      }
+
+      const post = mapCommunityPostRowToDomain(updatedRow);
+      recordSupabaseUserAudit({
+        category: "community",
+        action: "community.post.update",
+        severity: "info",
+        actorId: auth.userId,
+        targetType: "community_post",
+        targetId: post.id,
+        targetLabel: post.title,
+        metadata: {
+          communityId: post.communityId,
+          imageCount: post.imageUrls.length,
+          isPinned: post.isPinned,
+        },
+      });
+
+      return ok(post);
+    } catch (error) {
+      return handleSupabaseError(error, "Could not update community post.");
+    }
+  }
+
+  async deletePost(postId: EntityId): Promise<ApiResponse<{ id: EntityId }>> {
+    try {
+      const auth = await requireAuthenticatedUserId();
+      if (!auth.ok) return auth.response;
+
+      const supabase = getSupabaseBrowserClient();
+      const { data: existing, error: fetchError } = await supabase
+        .from("community_posts")
+        .select("*")
+        .eq("id", postId)
+        .maybeSingle<CommunityPostRow>();
+
+      if (fetchError) {
+        return handleSupabaseError(fetchError, "Could not find this post.");
+      }
+      if (!existing) {
+        return fail("NOT_FOUND", "Community post not found.");
+      }
+      if (existing.author_id !== auth.userId) {
+        return fail("FORBIDDEN", "Only the post author can delete this post.");
+      }
+
+      const { error: deleteError } = await supabase
+        .from("community_posts")
+        .delete()
+        .eq("id", postId)
+        .eq("author_id", auth.userId);
+
+      if (deleteError) {
+        return handleSupabaseError(
+          deleteError,
+          "Could not delete community post.",
+        );
+      }
+
+      const prevDomain = mapCommunityPostRowToDomain(existing);
+      for (const uri of prevDomain.imageUrls) {
+        void deleteImage(uri);
+      }
+
+      recordSupabaseUserAudit({
+        category: "community",
+        action: "community.post.delete",
+        severity: "info",
+        actorId: auth.userId,
+        targetType: "community_post",
+        targetId: postId,
+        targetLabel: existing.title,
+        metadata: { communityId: existing.community_id },
+      });
+
+      return ok({ id: postId });
+    } catch (error) {
+      return handleSupabaseError(error, "Could not delete community post.");
     }
   }
 

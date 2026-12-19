@@ -48,6 +48,11 @@ export interface CreateEventInput {
   communityId?: EntityId;
 }
 
+/** Payload for editing an existing campus event hosted by the current student. */
+export interface UpdateEventInput extends CreateEventInput {
+  status?: EventStatus;
+}
+
 /**
  * Service contract for Campus Events Calendar & RSVPs (`/home` and `/communities/[slug]`).
  */
@@ -62,6 +67,15 @@ export interface IEventService {
 
   /** Publish a new campus event hosted by the current student. */
   createEvent(input: CreateEventInput): Promise<ApiResponse<CampusEvent>>;
+
+  /** Update an existing campus event (strictly restricted to the event host). */
+  updateEvent(
+    eventId: EntityId,
+    input: UpdateEventInput,
+  ): Promise<ApiResponse<CampusEvent>>;
+
+  /** Permanently delete a campus event and its linked RSVPs/chat (strictly restricted to the host). */
+  deleteEvent(eventId: EntityId): Promise<ApiResponse<{ id: EntityId }>>;
 
   /** Create or update the current student's RSVP status for an event. */
   toggleRsvp(

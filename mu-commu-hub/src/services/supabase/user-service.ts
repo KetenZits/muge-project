@@ -3,6 +3,7 @@ import { getSupabaseBrowserClient } from "@/lib/supabase/browser";
 import {
   mapGalleryItemRowToDomain,
   mapGalleryItemToInsertRow,
+  mapGalleryItemToUpdateRow,
   mapProfileRowToUserProfile,
   mapUserProfilePatchToRow,
   type GalleryItemRow,
@@ -11,11 +12,13 @@ import {
 import {
   addGalleryItemSchema,
   patchProfileSchema,
+  updateGalleryItemSchema,
   updateProfileSchema,
 } from "@/lib/validation";
 import type {
   AddGalleryItemInput,
   IUserService,
+  UpdateGalleryItemInput,
   UpdateProfileInput,
   UserSearchFilters,
 } from "@/services/contracts";
@@ -412,6 +415,85 @@ export class SupabaseUserService implements IUserService {
       return ok(item);
     } catch (error) {
       return handleSupabaseError(error, "Could not add gallery photo.");
+    }
+  }
+
+  async updateGalleryItem(
+    itemId: EntityId,
+    input: UpdateGalleryItemInput,
+  ): Promise<ApiResponse<GalleryItem>> {
+    try {
+      const auth = await requireAuthenticatedUserId();
+      if (!auth.ok) return auth.response;
+
+      const parsed = updateGalleryItemSchema.safeParse(input);
+      if (!parsed.success) {
+        return zodFail(parsed.error);
+      }
+
+      const supabase = getSupabaseBrowserClient();
+      const { data: existing, error: fetchError } = await supabase
+        .from("gallery_items")
+        .select("*")
+        .eq("id", itemId)
+        .maybeSingle<GalleryItemRow>();
+
+      if (fetchError) {
+        return handleSupabaseError(fetchError, "Could not find gallery photo.");
+      }
+      if (!existing) {
+        return fail("NOT_FOUND", "Gallery item not found.");
+      }
+      if (existing.user_id !== auth.userId) {
+        return fail(
+          "FORBIDDEN",
+          "You can only edit your own gallery photos.",
+        );
+      }
+
+      const { data: updatedRow, error: updateError } = await supabase
+        .from("gallery_items")
+        .update(
+          mapGalleryItemToUpdateRow({
+            imageUrl: parsed.data.imageUrl,
+            caption: parsed.data.caption,
+            tags: parsed.data.tags,
+          }),
+        )
+        .eq("id", itemId)
+        .eq("user_id", auth.userId)
+        .select("*")
+        .single<GalleryItemRow>();
+
+      if (updateError) {
+        return handleSupabaseError(
+          updateError,
+          "Could not update gallery photo.",
+        );
+      }
+
+      if (
+        parsed.data.imageUrl &&
+        existing.image_url !== parsed.data.imageUrl
+      ) {
+        void deleteImage(existing.image_url);
+      }
+
+      const item = mapGalleryItemRowToDomain(updatedRow);
+      recordSupabaseUserAudit({
+        category: "media",
+        action: "profile.gallery.update",
+        severity: "info",
+        actorId: auth.userId,
+        targetType: "gallery_item",
+        targetId: item.id,
+        targetLabel: item.caption || item.id,
+        metadata: { tagsCount: item.tags.length },
+      });
+
+      return ok(item);
+    } catch (error) {
+      return handleSupabaseError(error, "Could not update gallery photo.");
     }
   }
 

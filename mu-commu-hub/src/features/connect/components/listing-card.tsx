@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import {
   Briefcase,
   CalendarClock,
@@ -9,11 +10,17 @@ import {
   MapPin,
   Users,
 } from "lucide-react";
+import { toast } from "sonner";
+import { ConfirmDeleteDialog } from "@/components/shared/confirm-delete-dialog";
+import { CreatorActionMenu } from "@/components/shared/creator-action-menu";
 import { ModeBadge } from "@/components/shared/mode-badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useMediaUrl } from "@/hooks/use-media-url";
 import { useTranslation } from "@/hooks/use-translation";
 import { cn } from "@/lib/utils";
+import { connectService } from "@/services";
+import { useAuthStore } from "@/stores/auth-store";
+import { useUiStore } from "@/stores/ui-store";
 import type {
   ConnectListing,
   ConnectRequestStatus,
@@ -55,7 +62,34 @@ export function ConnectListingCard({
   onOpenDetail,
 }: ConnectListingCardProps) {
   const { t, locale } = useTranslation();
+  const currentUser = useAuthStore((s) => s.currentUser);
+  const openEditListingModal = useUiStore((s) => s.openEditListingModal);
+  const bumpDataRevision = useUiStore((s) => s.bumpDataRevision);
   const authorAvatarSrc = useMediaUrl(author?.avatarUrl);
+
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+
+  const isCreator = Boolean(
+    currentUser && currentUser.id === listing.authorId,
+  );
+
+  const handleConfirmDelete = async () => {
+    if (deleting) return;
+    setDeleting(true);
+    try {
+      const res = await connectService.deleteListing(listing.id);
+      if (!res.success) {
+        toast.error(res.error.message || t.creatorCrud.listingDeleteErrorToast);
+        return;
+      }
+      setDeleteDialogOpen(false);
+      bumpDataRevision();
+      toast.success(t.creatorCrud.listingDeletedToast);
+    } finally {
+      setDeleting(false);
+    }
+  };
 
   const isUnavailable = listing.status !== "open";
   const isFull =
@@ -136,6 +170,14 @@ export function ConnectListingCard({
                   {t.connect.statusOpen}
                 </span>
               )
+            )}
+            {isCreator && (
+              <CreatorActionMenu
+                testIdPrefix={`listing-actions-${listing.id}`}
+                onEdit={() => openEditListingModal(listing)}
+                onDelete={() => setDeleteDialogOpen(true)}
+                className="-mr-1.5"
+              />
             )}
           </div>
         </div>
@@ -300,6 +342,18 @@ export function ConnectListingCard({
           </button>
         </div>
       </div>
+
+      {isCreator && (
+        <ConfirmDeleteDialog
+          open={deleteDialogOpen}
+          onOpenChange={setDeleteDialogOpen}
+          title={t.creatorCrud.listingDeleteTitle}
+          description={t.creatorCrud.listingDeleteDescription}
+          targetLabel={listing.title}
+          isDeleting={deleting}
+          onConfirm={handleConfirmDelete}
+        />
+      )}
     </article>
   );
 }

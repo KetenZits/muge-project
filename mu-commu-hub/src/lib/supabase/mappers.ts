@@ -644,6 +644,18 @@ export function mapGalleryItemToInsertRow(item: {
   };
 }
 
+export function mapGalleryItemToUpdateRow(item: {
+  imageUrl?: string;
+  caption: string;
+  tags: string[];
+}): Partial<Pick<GalleryItemRow, "image_url" | "caption" | "tags">> {
+  return {
+    ...(item.imageUrl !== undefined ? { image_url: item.imageUrl } : {}),
+    caption: item.caption,
+    tags: [...item.tags],
+  };
+}
+
 export function mapCommunityRowToDomain(row: CommunityRow): Community {
   return {
     id: row.id,
@@ -654,6 +666,7 @@ export function mapCommunityRowToDomain(row: CommunityRow): Community {
     coverImageUrl: row.cover_image_url,
     memberCount: row.member_count,
     tags: toStringArray(row.tags),
+    createdBy: row.created_by ?? null,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -679,6 +692,25 @@ export function mapCommunityToInsertRow(input: {
     cover_image_url: input.coverImageUrl,
     tags: [...input.tags],
     created_by: input.createdBy,
+  };
+}
+
+export function mapCommunityToUpdateRow(input: {
+  name: string;
+  description: string;
+  category: CommunityCategory;
+  coverImageUrl?: string | null;
+  tags: string[];
+}): Pick<
+  CommunityRow,
+  "name" | "description" | "category" | "cover_image_url" | "tags"
+> {
+  return {
+    name: input.name,
+    description: input.description,
+    category: input.category,
+    cover_image_url: input.coverImageUrl ?? null,
+    tags: [...input.tags],
   };
 }
 
@@ -750,6 +782,25 @@ export function mapCommunityPostToInsertRow(input: {
     title: input.title,
     content: input.content,
     tags: input.tags ? [...input.tags] : [],
+    image_url: cleanUrls[0] ?? null,
+    image_urls: cleanUrls,
+    is_pinned: input.isPinned ?? false,
+  };
+}
+
+export function mapCommunityPostToUpdateRow(input: {
+  title: string;
+  content: string;
+  imageUrls: string[];
+  isPinned?: boolean;
+}): Pick<
+  CommunityPostRow,
+  "title" | "content" | "image_url" | "image_urls" | "is_pinned"
+> {
+  const cleanUrls = [...input.imageUrls];
+  return {
+    title: input.title,
+    content: input.content,
     image_url: cleanUrls[0] ?? null,
     image_urls: cleanUrls,
     is_pinned: input.isPinned ?? false,
@@ -895,6 +946,52 @@ export function mapEventToInsertRow(input: {
   };
 }
 
+export function mapEventToUpdateRow(input: {
+  title: string;
+  description: string;
+  mode: ActivityMode;
+  category: EventCategory;
+  location: string;
+  facultyScope: string;
+  startAt: ISODateString;
+  endAt: ISODateString;
+  maxParticipants?: number | null;
+  coverImageUrl?: string | null;
+  communityId?: EntityId;
+  status?: EventStatus;
+}): Partial<
+  Pick<
+    EventRow,
+    | "title"
+    | "description"
+    | "mode"
+    | "category"
+    | "location"
+    | "faculty_scope"
+    | "start_at"
+    | "end_at"
+    | "capacity"
+    | "cover_image_url"
+    | "community_id"
+    | "status"
+  >
+> {
+  return {
+    title: input.title,
+    description: input.description,
+    mode: input.mode,
+    category: input.category,
+    location: input.location,
+    faculty_scope: input.facultyScope || "all",
+    start_at: input.startAt,
+    end_at: input.endAt,
+    capacity: input.maxParticipants ?? null,
+    cover_image_url: input.coverImageUrl ?? null,
+    community_id: input.communityId ?? null,
+    ...(input.status !== undefined ? { status: input.status } : {}),
+  };
+}
+
 export function mapEventRsvpRowToDomain(row: EventRsvpRow): EventParticipation {
   return {
     id: row.id,
@@ -998,6 +1095,50 @@ export function mapConnectListingToInsertRow(input: {
     faculty_requirement: input.facultyRequirement ?? null,
     deadline_at: input.deadlineAt ?? null,
     status: input.status ?? "open",
+  };
+}
+
+export function mapConnectListingToUpdateRow(input: {
+  mode: ActivityMode;
+  category: ConnectCategory;
+  title: string;
+  description: string;
+  workMode: WorkMode;
+  location?: string;
+  maxSlots: number;
+  rolesNeeded?: string[];
+  skillsNeeded: string[];
+  facultyRequirement?: string;
+  deadlineAt?: ISODateString;
+  status: ConnectListingStatus;
+}): Pick<
+  ConnectListingRow,
+  | "mode"
+  | "category"
+  | "title"
+  | "description"
+  | "work_mode"
+  | "location"
+  | "max_slots"
+  | "roles_needed"
+  | "skills"
+  | "faculty_requirement"
+  | "deadline_at"
+  | "status"
+> {
+  return {
+    mode: input.mode,
+    category: input.category,
+    title: input.title,
+    description: input.description,
+    work_mode: input.workMode,
+    location: input.location ?? "",
+    max_slots: input.maxSlots,
+    roles_needed: input.rolesNeeded ? [...input.rolesNeeded] : [],
+    skills: [...input.skillsNeeded],
+    faculty_requirement: input.facultyRequirement ?? null,
+    deadline_at: input.deadlineAt ?? null,
+    status: input.status,
   };
 }
 

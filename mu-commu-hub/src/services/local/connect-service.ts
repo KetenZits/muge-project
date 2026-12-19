@@ -4,6 +4,7 @@ import { ensureSeeded } from "@/lib/seed/v7-seed";
 import {
   createConnectListingSchema,
   createConnectRequestSchema,
+  updateConnectListingSchema,
 } from "@/lib/validation";
 import type {
   ConnectListingFilters,
@@ -12,6 +13,7 @@ import type {
   MyListingsFilters,
   MyRequestsFilters,
   RequestToJoinInput,
+  UpdateConnectListingInput,
 } from "@/services/contracts";
 import type {
   ApiResponse,
@@ -205,6 +207,172 @@ export class LocalConnectService implements IConnectService {
       return ok(listing);
     } catch (error) {
       return handleServiceError(error, "Could not create Connect listing.");
+    }
+  }
+
+  async updateListing(
+    listingId: EntityId,
+    input: UpdateConnectListingInput,
+  ): Promise<ApiResponse<ConnectListing>> {
+    try {
+      await ensureSeeded();
+
+      const parsed = updateConnectListingSchema.safeParse(input);
+      if (!parsed.success) {
+        return zodFail(parsed.error);
+      }
+
+      const db = getV7Db();
+      const userId = getActiveDemoUserId();
+      const nowIso = new Date().toISOString();
+
+      let updated: ConnectListing | null = null;
+      let failure: ApiResponse<ConnectListing> | null = null;
+
+      await db.transaction("rw", db.connectListings, async () => {
+        const existing = await db.connectListings.get(listingId);
+        if (!existing) {
+          failure = fail("NOT_FOUND", "Listing not found.");
+          return;
+        }
+        if (existing.authorId !== userId) {
+          failure = fail(
+            "FORBIDDEN",
+            "Only the listing creator can edit this listing.",
+          );
+          return;
+        }
+        if (parsed.data.maxSlots < existing.filledSlots) {
+          failure = fail(
+            "VALIDATION_ERROR",
+            `Max slots cannot be lower than filled slots (${existing.filledSlots}).`,
+          );
+          return;
+        }
+
+        const resolvedStatus =
+          parsed.data.status === "closed"
+            ? "closed"
+            : parsed.data.maxSlots <= existing.filledSlots
+              ? "full"
+              : "open";
+
+        const nextListing: ConnectListing = {
+          ...existing,
+          mode: parsed.data.mode,
+          title: parsed.data.title,
+          description: parsed.data.description,
+          category: parsed.data.category,
+          rolesNeeded:
+            parsed.data.mode === "serious"
+              ? parsed.data.rolesNeeded
+              : undefined,
+          skillsNeeded: parsed.data.skillsNeeded,
+          facultyRequirement: parsed.data.facultyRequirement,
+          workMode: parsed.data.workMode,
+          location: parsed.data.location,
+          maxSlots: parsed.data.maxSlots,
+          deadlineAt:
+            parsed.data.mode === "serious" ? parsed.data.deadlineAt : undefined,
+          status: resolvedStatus,
+          updatedAt: nowIso,
+        };
+
+        await db.connectListings.put(nextListing);
+        updated = nextListing;
+      });
+
+      if (failure) return failure;
+      if (!updated) {
+        return fail("UNKNOWN_ERROR", "Could not update Connect listing.");
+      }
+
+      const finalListing: ConnectListing = updated;
+      recordAuditLogSafe({
+        category: "connect",
+        action: "connect.listing.update",
+        severity: "info",
+        actorId: userId,
+        targetType: "connect_listing",
+        targetId: finalListing.id,
+        targetLabel: finalListing.title,
+        metadata: {
+          mode: finalListing.mode,
+          category: finalListing.category,
+          status: finalListing.status,
+          maxSlots: finalListing.maxSlots,
+        },
+      });
+
+      return ok(finalListing);
+    } catch (error) {
+      return handleServiceError(error, "Could not update Connect listing.");
+    }
+  }
+
+  async deleteListing(
+    listingId: EntityId,
+  ): Promise<ApiResponse<{ id: EntityId }>> {
+    try {
+      await ensureSeeded();
+      const db = getV7Db();
+      const userId = getActiveDemoUserId();
+
+      let deletedTitle = listingId;
+      let failure: ApiResponse<{ id: EntityId }> | null = null;
+
+      await db.transaction(
+        "rw",
+        [db.connectListings, db.connectRequests, db.conversations, db.messages],
+        async () => {
+          const existing = await db.connectListings.get(listingId);
+          if (!existing) {
+            failure = fail("NOT_FOUND", "Listing not found.");
+            return;
+          }
+          if (existing.authorId !== userId) {
+            failure = fail(
+              "FORBIDDEN",
+              "Only the listing creator can delete this listing.",
+            );
+            return;
+          }
+
+          deletedTitle = existing.title;
+          await db.connectRequests
+            .where("listingId")
+            .equals(listingId)
+            .delete();
+
+          const linkedConvs = await db.conversations
+            .where("referenceId")
+            .equals(listingId)
+            .filter((c) => c.type === "team_group")
+            .toArray();
+          for (const conv of linkedConvs) {
+            await db.messages.where("conversationId").equals(conv.id).delete();
+            await db.conversations.delete(conv.id);
+          }
+
+          await db.connectListings.delete(listingId);
+        },
+      );
+
+      if (failure) return failure;
+
+      recordAuditLogSafe({
+        category: "connect",
+        action: "connect.listing.delete",
+        severity: "info",
+        actorId: userId,
+        targetType: "connect_listing",
+        targetId: listingId,
+        targetLabel: deletedTitle,
+      });
+
+      return ok({ id: listingId });
+    } catch (error) {
+      return handleServiceError(error, "Could not delete Connect listing.");
     }
   }
 

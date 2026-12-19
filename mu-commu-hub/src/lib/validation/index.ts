@@ -17,21 +17,31 @@ export {
 
 export {
   createEventSchema,
+  updateEventSchema,
   toggleRsvpSchema,
   type CreateEventSchemaInput,
+  type UpdateEventSchemaInput,
   type ToggleRsvpSchemaInput,
 } from "./event.schema";
 
 export {
   createConnectListingSchema,
+  updateConnectListingSchema,
   createConnectRequestSchema,
   type CreateConnectListingSchemaInput,
+  type UpdateConnectListingSchemaInput,
   type CreateConnectRequestSchemaInput,
 } from "./connect.schema";
 
 export {
+  createCommunitySchema,
+  updateCommunitySchema,
   createCommunityPostSchema,
+  updateCommunityPostSchema,
+  type CreateCommunitySchemaInput,
+  type UpdateCommunitySchemaInput,
   type CreateCommunityPostSchemaInput,
+  type UpdateCommunityPostSchemaInput,
 } from "./community.schema";
 
 export {
@@ -39,9 +49,11 @@ export {
   updateProfileSchema,
   patchProfileSchema,
   addGalleryItemSchema,
+  updateGalleryItemSchema,
   type UpdateProfileSchemaInput,
   type PatchProfileSchemaInput,
   type AddGalleryItemSchemaInput,
+  type UpdateGalleryItemSchemaInput,
 } from "./user.schema";
 
 export {

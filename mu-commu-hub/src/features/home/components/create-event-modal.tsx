@@ -31,12 +31,19 @@ import {
 import { cn } from "@/lib/utils";
 import {
   createEventSchema,
+  updateEventSchema,
   type CreateEventSchemaInput,
+  type UpdateEventSchemaInput,
 } from "@/lib/validation";
 import type { TranslationDictionary } from "@/locales";
 import { communityService, eventService } from "@/services";
 import { useUiStore } from "@/stores/ui-store";
-import type { ActivityMode, Community, EventCategory } from "@/types";
+import type {
+  ActivityMode,
+  CampusEvent,
+  Community,
+  EventCategory,
+} from "@/types";
 import {
   fromDateTimeLocalValue,
   getDefaultEventDateRange,
@@ -110,76 +117,66 @@ function localizeError(
   return rawMessage;
 }
 
-export function CreateEventModal() {
+function EventFormContent({
+  editingEvent,
+  defaultDate,
+  defaultCommunityId,
+  communities,
+  onClose,
+}: {
+  editingEvent: CampusEvent | null;
+  defaultDate: string | null;
+  defaultCommunityId: string | null;
+  communities: Community[];
+  onClose: () => void;
+}) {
   const router = useRouter();
   const { t } = useTranslation();
-
-  const activeCreateModal = useUiStore((s) => s.activeCreateModal);
-  const createEventDefaultDate = useUiStore((s) => s.createEventDefaultDate);
-  const createEventDefaultCommunityId = useUiStore(
-    (s) => s.createEventDefaultCommunityId,
-  );
-  const closeCreateModal = useUiStore((s) => s.closeCreateModal);
   const bumpDataRevision = useUiStore((s) => s.bumpDataRevision);
+  const isEditing = Boolean(editingEvent);
 
-  const isOpen = activeCreateModal === "event";
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [newlyUploadedUris, setNewlyUploadedUris] = useState<string[]>([]);
   const [uploadingImage, setUploadingImage] = useState(false);
-  const [communities, setCommunities] = useState<Community[]>([]);
+
+  const initialDefaults: CreateEventSchemaInput = editingEvent
+    ? {
+        title: editingEvent.title,
+        description: editingEvent.description,
+        mode: editingEvent.mode,
+        category: editingEvent.category,
+        coverImageUrl: editingEvent.coverImageUrl,
+        startAt: editingEvent.startAt,
+        endAt: editingEvent.endAt,
+        location: editingEvent.location,
+        facultyScope: editingEvent.facultyScope || "all",
+        maxParticipants: editingEvent.maxParticipants,
+        communityId: editingEvent.communityId ?? undefined,
+      }
+    : {
+        title: "",
+        description: "",
+        mode: "casual",
+        category: "sports",
+        coverImageUrl: null,
+        ...getDefaultEventDateRange(defaultDate),
+        location: "",
+        facultyScope: "all",
+        maxParticipants: 16,
+        communityId: defaultCommunityId ?? undefined,
+      };
 
   const {
     register,
     control,
     handleSubmit,
-    reset,
     setValue,
     getValues,
     formState: { errors, isSubmitting },
   } = useForm<CreateEventSchemaInput>({
-    resolver: zodResolver(createEventSchema),
-    defaultValues: {
-      title: "",
-      description: "",
-      mode: "casual",
-      category: "sports",
-      coverImageUrl: null,
-      ...getDefaultEventDateRange(null),
-      location: "",
-      facultyScope: "all",
-      maxParticipants: 16,
-      communityId: undefined,
-    },
+    resolver: zodResolver(isEditing ? updateEventSchema : createEventSchema),
+    defaultValues: initialDefaults,
   });
-
-  // Reset form cleanly whenever modal opens (with optional prefilled calendar date & community)
-  useEffect(() => {
-    if (!isOpen) return;
-    let cancelled = false;
-    const range = getDefaultEventDateRange(createEventDefaultDate);
-    reset({
-      title: "",
-      description: "",
-      mode: "casual",
-      category: "sports",
-      coverImageUrl: null,
-      startAt: range.startAt,
-      endAt: range.endAt,
-      location: "",
-      facultyScope: "all",
-      maxParticipants: 16,
-      communityId: createEventDefaultCommunityId ?? undefined,
-    });
-
-    void communityService.listCommunities({ pageSize: 50 }).then((res) => {
-      if (!cancelled && res.success) {
-        setCommunities(res.data.items);
-      }
-    });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [isOpen, createEventDefaultDate, createEventDefaultCommunityId, reset]);
 
   const selectedMode = useWatch({ control, name: "mode" });
   const coverImageUrl = useWatch({ control, name: "coverImageUrl" });
@@ -210,8 +207,16 @@ export function CreateEventModal() {
     try {
       const previous = getValues("coverImageUrl");
       const uploadedUri = await uploadImage(file, "event-covers");
+      setNewlyUploadedUris((prev) => [
+        ...prev.filter((u) => u !== previous),
+        uploadedUri,
+      ]);
       setValue("coverImageUrl", uploadedUri, { shouldValidate: true });
-      if (isManagedMediaUri(previous) && previous) {
+      if (
+        previous &&
+        newlyUploadedUris.includes(previous) &&
+        isManagedMediaUri(previous)
+      ) {
         void deleteImage(previous);
       }
     } catch (err) {
@@ -226,37 +231,57 @@ export function CreateEventModal() {
   const handleRemoveImage = () => {
     const previous = getValues("coverImageUrl");
     setValue("coverImageUrl", null, { shouldValidate: true });
-    if (isManagedMediaUri(previous) && previous) {
+    if (
+      previous &&
+      newlyUploadedUris.includes(previous) &&
+      isManagedMediaUri(previous)
+    ) {
+      setNewlyUploadedUris((prev) => prev.filter((u) => u !== previous));
       void deleteImage(previous);
     }
   };
 
-  const handleDialogClose = (open: boolean) => {
-    if (!open) {
-      const unsavedMedia = getValues("coverImageUrl");
-      if (isManagedMediaUri(unsavedMedia) && unsavedMedia) {
-        void deleteImage(unsavedMedia);
+  const handleCancel = () => {
+    for (const uri of newlyUploadedUris) {
+      if (isManagedMediaUri(uri)) {
+        void deleteImage(uri);
       }
-      closeCreateModal();
     }
+    setNewlyUploadedUris([]);
+    onClose();
   };
 
   const onSubmit = async (values: CreateEventSchemaInput) => {
-    const payload: CreateEventSchemaInput = {
+    const payload: UpdateEventSchemaInput = {
       ...values,
       communityId: values.communityId?.trim() ? values.communityId : undefined,
     };
+
+    if (editingEvent) {
+      const res = await eventService.updateEvent(editingEvent.id, payload);
+      if (!res.success) {
+        toast.error(res.error.message || t.creatorCrud.eventUpdateErrorToast);
+        return;
+      }
+      setNewlyUploadedUris([]);
+      bumpDataRevision();
+      onClose();
+      toast.success(t.creatorCrud.eventUpdatedToast);
+      return;
+    }
+
     const res = await eventService.createEvent(payload);
     if (!res.success) {
       toast.error(res.error.message || t.createEvent.createErrorToast);
       return;
     }
 
+    setNewlyUploadedUris([]);
     const created = res.data;
     const dateKey = toLocalDateKey(created.startAt);
-    const createdFromCommunity = Boolean(createEventDefaultCommunityId);
+    const createdFromCommunity = Boolean(defaultCommunityId);
     bumpDataRevision();
-    closeCreateModal();
+    onClose();
     toast.success(t.createEvent.createdToast);
     if (!createdFromCommunity) {
       router.push(
@@ -267,25 +292,11 @@ export function CreateEventModal() {
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={handleDialogClose}>
-      <DialogContent
-        data-testid="create-event-modal"
-        className="flex max-h-[90dvh] w-[calc(100%-1.5rem)] max-w-2xl flex-col gap-0 overflow-hidden rounded-[20px] border border-border-subtle bg-surface-card p-0 sm:max-w-2xl"
-      >
-        <DialogHeader className="shrink-0 border-b border-border-subtle px-5 py-4 pr-14 sm:px-6">
-          <DialogTitle className="text-lg font-bold tracking-tight text-ink">
-            {t.createEvent.modalTitle}
-          </DialogTitle>
-          <DialogDescription className="text-sm text-muted-ink">
-            {t.createEvent.modalDescription}
-          </DialogDescription>
-        </DialogHeader>
-
-        <form
-          onSubmit={handleSubmit(onSubmit)}
-          noValidate
-          className="flex min-h-0 flex-1 flex-col"
-        >
+    <form
+      onSubmit={handleSubmit(onSubmit)}
+      noValidate
+      className="flex min-h-0 flex-1 flex-col"
+    >
           <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-5 sm:px-6">
             {/* Dual-Mode Visual Selector */}
             <fieldset className="space-y-2">
@@ -737,7 +748,7 @@ export function CreateEventModal() {
           <DialogFooter className="m-0 shrink-0 flex-row items-center justify-end gap-2 rounded-none border-t border-border-subtle bg-canvas/60 px-5 py-3.5 sm:px-6">
             <button
               type="button"
-              onClick={() => handleDialogClose(false)}
+              onClick={handleCancel}
               className="inline-flex min-h-11 items-center justify-center rounded-[10px] border border-border-subtle bg-surface-card px-4 text-sm font-semibold text-ink transition-colors hover:bg-canvas dark:bg-[#18181B] dark:hover:bg-[#222227]"
             >
               {t.createEvent.cancel}
@@ -755,11 +766,84 @@ export function CreateEventModal() {
                 />
               )}
               <span>
-                {isSubmitting ? t.createEvent.submitting : t.createEvent.submit}
+                {isSubmitting
+                  ? isEditing
+                    ? t.creatorCrud.savingChanges
+                    : t.createEvent.submitting
+                  : isEditing
+                    ? t.creatorCrud.saveChanges
+                    : t.createEvent.submit}
               </span>
             </button>
           </DialogFooter>
         </form>
+  );
+}
+
+export function CreateEventModal() {
+  const { t } = useTranslation();
+
+  const activeCreateModal = useUiStore((s) => s.activeCreateModal);
+  const createEventDefaultDate = useUiStore((s) => s.createEventDefaultDate);
+  const createEventDefaultCommunityId = useUiStore(
+    (s) => s.createEventDefaultCommunityId,
+  );
+  const editingEvent = useUiStore((s) => s.editingEvent);
+  const closeCreateModal = useUiStore((s) => s.closeCreateModal);
+
+  const isOpen = activeCreateModal === "event";
+  const isEditing = Boolean(editingEvent);
+  const [communities, setCommunities] = useState<Community[]>([]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    let cancelled = false;
+    void communityService.listCommunities({ pageSize: 50 }).then((res) => {
+      if (!cancelled && res.success) {
+        setCommunities(res.data.items);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen]);
+
+  return (
+    <Dialog
+      open={isOpen}
+      onOpenChange={(open) => {
+        if (!open) closeCreateModal();
+      }}
+    >
+      <DialogContent
+        data-testid="create-event-modal"
+        className="flex max-h-[90dvh] w-[calc(100%-1.5rem)] max-w-2xl flex-col gap-0 overflow-hidden rounded-[20px] border border-border-subtle bg-surface-card p-0 sm:max-w-2xl"
+      >
+        <DialogHeader className="shrink-0 border-b border-border-subtle px-5 py-4 pr-14 sm:px-6">
+          <DialogTitle className="text-lg font-bold tracking-tight text-ink">
+            {isEditing ? t.creatorCrud.eventEditTitle : t.createEvent.modalTitle}
+          </DialogTitle>
+          <DialogDescription className="text-sm text-muted-ink">
+            {isEditing
+              ? t.creatorCrud.eventEditDescription
+              : t.createEvent.modalDescription}
+          </DialogDescription>
+        </DialogHeader>
+
+        {isOpen && (
+          <EventFormContent
+            key={
+              editingEvent
+                ? `edit-${editingEvent.id}-${editingEvent.updatedAt}`
+                : `create-${createEventDefaultDate ?? ""}-${createEventDefaultCommunityId ?? ""}`
+            }
+            editingEvent={editingEvent}
+            defaultDate={createEventDefaultDate}
+            defaultCommunityId={createEventDefaultCommunityId}
+            communities={communities}
+            onClose={closeCreateModal}
+          />
+        )}
       </DialogContent>
     </Dialog>
   );

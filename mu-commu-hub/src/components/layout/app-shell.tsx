@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import { ReportContentModal } from "@/components/shared/report-content-modal";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { CreateCommunityModal } from "@/features/communities/components/create-community-modal";
 import { CreateCommunityPostModal } from "@/features/communities/components/create-community-post-modal";
 import { CreateConnectListingModal } from "@/features/connect/components/create-connect-listing-modal";
 import { CreateEventModal } from "@/features/home/components/create-event-modal";
@@ -83,8 +84,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {/* Global Command Search Palette (⌘K / Ctrl+K) */}
         <GlobalSearchPalette />
 
-        {/* All 3 Global V7 Creation Modals */}
+        {/* Global V7 Creation & Edit Modals */}
         <CreateEventModal />
+        <CreateCommunityModal />
         <CreateCommunityPostModal />
         <CreateConnectListingModal />
 

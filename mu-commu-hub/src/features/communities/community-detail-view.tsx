@@ -12,12 +12,15 @@ import {
   LoaderCircle,
   MessageCircle,
   MessageSquarePlus,
+  Pencil,
   Pin,
   ShieldCheck,
+  Trash2,
   UserRound,
   Users,
 } from "lucide-react";
 import { toast } from "sonner";
+import { ConfirmDeleteDialog } from "@/components/shared/confirm-delete-dialog";
 import { EmptyState } from "@/components/shared/empty-state";
 import { PageSkeleton } from "@/components/shared/loading-skeleton";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -201,6 +204,7 @@ export function CommunityDetailView({ slug }: { slug: string }) {
   const dataRevision = useUiStore((s) => s.dataRevision);
   const bumpDataRevision = useUiStore((s) => s.bumpDataRevision);
   const openCreateModal = useUiStore((s) => s.openCreateModal);
+  const openEditCommunityModal = useUiStore((s) => s.openEditCommunityModal);
 
   const currentUserId = currentUser?.id ?? "u0";
   const currentUserAvatarSrc = useMediaUrl(currentUser?.avatarUrl);
@@ -211,6 +215,8 @@ export function CommunityDetailView({ slug }: { slug: string }) {
     () => new Set(),
   );
   const [messagingUserId, setMessagingUserId] = useState<EntityId | null>(null);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [deletingCommunity, setDeletingCommunity] = useState(false);
 
   const activeTab: CommunityTab =
     urlState.tab === "events" || urlState.tab === "members"
@@ -411,6 +417,28 @@ export function CommunityDetailView({ slug }: { slug: string }) {
     [router, t],
   );
 
+  const handleDeleteCommunity = useCallback(async () => {
+    if (!activeState?.community || deletingCommunity) return;
+    setDeletingCommunity(true);
+    try {
+      const res = await communityService.deleteCommunity(
+        activeState.community.id,
+      );
+      if (!res.success) {
+        toast.error(
+          res.error.message || t.creatorCrud.communityDeleteErrorToast,
+        );
+        return;
+      }
+      setDeleteDialogOpen(false);
+      bumpDataRevision();
+      toast.success(t.creatorCrud.communityDeletedToast);
+      router.replace("/communities");
+    } finally {
+      setDeletingCommunity(false);
+    }
+  }, [activeState, bumpDataRevision, deletingCommunity, router, t.creatorCrud]);
+
   // Loading state
   if (!activeState) {
     return <PageSkeleton cards={3} columns={2} hasMedia />;
@@ -448,6 +476,11 @@ export function CommunityDetailView({ slug }: { slug: string }) {
 
   const { community, isJoined, posts, events, members, usersById, goingEventIds } =
     activeState;
+  const isCommunityCreator = Boolean(
+    currentUser &&
+      community.createdBy &&
+      currentUser.id === community.createdBy,
+  );
 
   return (
     <div className="space-y-6">
@@ -558,6 +591,33 @@ export function CommunityDetailView({ slug }: { slug: string }) {
                 />
                 <span>{t.communities.newPost}</span>
               </button>
+
+              {isCommunityCreator && (
+                <>
+                  <button
+                    type="button"
+                    data-testid="community-detail-edit-btn"
+                    onClick={() => openEditCommunityModal(community)}
+                    aria-label={t.creatorCrud.edit}
+                    title={t.creatorCrud.edit}
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-[8px] border border-border-subtle bg-surface-card px-3.5 text-sm font-semibold text-ink transition-colors hover:border-brand-blue/40 hover:bg-brand-blue-tint hover:text-brand-blue dark:border-white/[0.10] dark:bg-[#18181B] dark:text-zinc-100 dark:hover:border-white/25 dark:hover:bg-[#222227]"
+                  >
+                    <Pencil className="size-4 shrink-0" aria-hidden="true" />
+                    <span>{t.creatorCrud.edit}</span>
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="community-detail-delete-btn"
+                    onClick={() => setDeleteDialogOpen(true)}
+                    aria-label={t.creatorCrud.delete}
+                    title={t.creatorCrud.delete}
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-[8px] border border-rose-200 bg-surface-card px-3.5 text-sm font-semibold text-rose-600 transition-colors hover:bg-rose-50 dark:border-rose-500/30 dark:bg-[#18181B] dark:text-rose-400 dark:hover:bg-rose-500/15"
+                  >
+                    <Trash2 className="size-4 shrink-0" aria-hidden="true" />
+                    <span>{t.creatorCrud.delete}</span>
+                  </button>
+                </>
+              )}
             </div>
           </div>
 
@@ -912,6 +972,18 @@ export function CommunityDetailView({ slug }: { slug: string }) {
             </div>
           )}
         </div>
+      )}
+
+      {isCommunityCreator && (
+        <ConfirmDeleteDialog
+          open={deleteDialogOpen}
+          onOpenChange={setDeleteDialogOpen}
+          title={t.creatorCrud.communityDeleteTitle}
+          description={t.creatorCrud.communityDeleteDescription}
+          targetLabel={community.name}
+          isDeleting={deletingCommunity}
+          onConfirm={handleDeleteCommunity}
+        />
       )}
     </div>
   );

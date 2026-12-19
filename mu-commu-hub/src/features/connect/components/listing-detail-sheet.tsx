@@ -16,13 +16,16 @@ import {
   Lock,
   MapPin,
   MessageCircle,
+  Pencil,
   Send,
   Share2,
+  Trash2,
   UserCheck,
   Users,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
+import { ConfirmDeleteDialog } from "@/components/shared/confirm-delete-dialog";
 import { ModeBadge } from "@/components/shared/mode-badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
@@ -82,9 +85,10 @@ export function ListingDetailSheet({
   const router = useRouter();
   const { t, locale } = useTranslation();
   const currentUser = useAuthStore((s) => s.currentUser);
+  const dataRevision = useUiStore((s) => s.dataRevision);
   const bumpDataRevision = useUiStore((s) => s.bumpDataRevision);
+  const openEditListingModal = useUiStore((s) => s.openEditListingModal);
   const openReportModal = useUiStore((s) => s.openReportModal);
-  const currentUserId = currentUser?.id ?? "u0";
 
   const [detail, setDetail] = useState<ResolvedListingDetail | null>(null);
   const [roleApplied, setRoleApplied] = useState("");
@@ -93,6 +97,8 @@ export function ListingDetailSheet({
   const [submitting, setSubmitting] = useState(false);
   const [withdrawing, setWithdrawing] = useState(false);
   const [messagingHost, setMessagingHost] = useState(false);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     if (!listingId) return;
@@ -120,7 +126,7 @@ export function ListingDetailSheet({
     return () => {
       cancelled = true;
     };
-  }, [listingId, refreshKey]);
+  }, [listingId, refreshKey, dataRevision]);
 
   const activeDetail = detail?.forId === listingId ? detail : null;
   const listing = activeDetail ? activeDetail.listing : (initialListing ?? null);
@@ -128,7 +134,9 @@ export function ListingDetailSheet({
   const loading = Boolean(listingId) && !activeDetail;
   const authorAvatarSrc = useMediaUrl(author?.avatarUrl);
 
-  const isOwnListing = listing ? listing.authorId === currentUserId : false;
+  const isOwnListing = Boolean(
+    currentUser && listing && listing.authorId === currentUser.id,
+  );
   const isFull =
     listing !== null &&
     (listing.status === "full" || listing.filledSlots >= listing.maxSlots);
@@ -162,6 +170,24 @@ export function ListingDetailSheet({
       }
     } finally {
       setMessagingHost(false);
+    }
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!listing || deleting) return;
+    setDeleting(true);
+    try {
+      const res = await connectService.deleteListing(listing.id);
+      if (!res.success) {
+        toast.error(res.error.message || t.creatorCrud.listingDeleteErrorToast);
+        return;
+      }
+      setDeleteDialogOpen(false);
+      onClose();
+      bumpDataRevision();
+      toast.success(t.creatorCrud.listingDeletedToast);
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -544,19 +570,42 @@ export function ListingDetailSheet({
                 {isOwnListing ? (
                   <div
                     data-testid="detail-own-listing-banner"
-                    className="flex items-start gap-3 rounded-[16px] border border-brand-blue/25 bg-brand-blue-tint/65 p-4 dark:border-white/[0.12] dark:bg-white/[0.05]"
+                    className="space-y-3 rounded-[16px] border border-brand-blue/25 bg-brand-blue-tint/65 p-4 dark:border-white/[0.12] dark:bg-white/[0.05]"
                   >
-                    <UserCheck
-                      className="mt-0.5 size-5 shrink-0 text-brand-blue dark:text-zinc-200"
-                      aria-hidden="true"
-                    />
-                    <div className="space-y-1">
-                      <p className="text-sm font-bold text-brand-blue dark:text-white">
-                        {t.connect.ownListingBannerTitle}
-                      </p>
-                      <p className="text-xs leading-relaxed text-ink/80">
-                        {t.connect.ownListingBannerDescription}
-                      </p>
+                    <div className="flex items-start gap-3">
+                      <UserCheck
+                        className="mt-0.5 size-5 shrink-0 text-brand-blue dark:text-zinc-200"
+                        aria-hidden="true"
+                      />
+                      <div className="space-y-1">
+                        <p className="text-sm font-bold text-brand-blue dark:text-white">
+                          {t.connect.ownListingBannerTitle}
+                        </p>
+                        <p className="text-xs leading-relaxed text-ink/80">
+                          {t.connect.ownListingBannerDescription}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
+                      <button
+                        type="button"
+                        data-testid="detail-edit-listing-btn"
+                        onClick={() => openEditListingModal(listing)}
+                        className="inline-flex min-h-11 items-center gap-1.5 rounded-[10px] border border-brand-blue/30 bg-surface-card px-4 text-xs font-semibold text-brand-blue transition-colors hover:bg-brand-blue hover:text-white dark:border-white/[0.14] dark:bg-[#18181B] dark:text-zinc-100 dark:hover:bg-white dark:hover:text-zinc-950 sm:text-sm"
+                      >
+                        <Pencil className="size-4 shrink-0" aria-hidden="true" />
+                        <span>{t.creatorCrud.edit}</span>
+                      </button>
+                      <button
+                        type="button"
+                        data-testid="detail-delete-listing-btn"
+                        onClick={() => setDeleteDialogOpen(true)}
+                        className="inline-flex min-h-11 items-center gap-1.5 rounded-[10px] border border-rose-200 bg-surface-card px-4 text-xs font-semibold text-rose-600 transition-colors hover:bg-rose-50 dark:border-rose-500/30 dark:bg-[#18181B] dark:text-rose-400 dark:hover:bg-rose-500/15 sm:text-sm"
+                      >
+                        <Trash2 className="size-4 shrink-0" aria-hidden="true" />
+                        <span>{t.creatorCrud.delete}</span>
+                      </button>
                     </div>
                   </div>
                 ) : activeRequest?.status === "pending" ? (
@@ -750,6 +799,18 @@ export function ListingDetailSheet({
                 )}
               </div>
             </div>
+
+            {isOwnListing && (
+              <ConfirmDeleteDialog
+                open={deleteDialogOpen}
+                onOpenChange={setDeleteDialogOpen}
+                title={t.creatorCrud.listingDeleteTitle}
+                description={t.creatorCrud.listingDeleteDescription}
+                targetLabel={listing.title}
+                isDeleting={deleting}
+                onConfirm={handleConfirmDelete}
+              />
+            )}
           </>
         )}
       </SheetContent>

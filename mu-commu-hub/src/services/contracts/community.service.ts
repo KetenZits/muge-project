@@ -40,9 +40,29 @@ export interface ToggleCommunityJoinResult {
   membership: CommunityMember | null;
 }
 
+/** Payload for creating a new cross-faculty interest community. */
+export interface CreateCommunityInput {
+  name: string;
+  description: string;
+  category: CommunityCategory;
+  coverImageUrl?: string | null;
+  tags: string[];
+}
+
+/** Payload for editing an existing community created by the current student. */
+export type UpdateCommunityInput = CreateCommunityInput;
+
 /** Payload for creating a structured community board post, validated by `createCommunityPostSchema`. */
 export interface CreateCommunityPostInput {
   communityId: EntityId;
+  title: string;
+  content: string;
+  imageUrls: string[];
+  isPinned?: boolean;
+}
+
+/** Payload for editing an existing community discussion post authored by the current student. */
+export interface UpdateCommunityPostInput {
   title: string;
   content: string;
   imageUrls: string[];
@@ -61,6 +81,22 @@ export interface ICommunityService {
   /** Retrieve a community by its URL slug. */
   getBySlug(slug: string): Promise<ApiResponse<Community | null>>;
 
+  /** Create a new interest community owned by the current student. */
+  createCommunity(
+    input: CreateCommunityInput,
+  ): Promise<ApiResponse<Community>>;
+
+  /** Update an existing interest community (strictly restricted to its creator). */
+  updateCommunity(
+    communityId: EntityId,
+    input: UpdateCommunityInput,
+  ): Promise<ApiResponse<Community>>;
+
+  /** Permanently delete an interest community (strictly restricted to its creator). */
+  deleteCommunity(
+    communityId: EntityId,
+  ): Promise<ApiResponse<{ id: EntityId }>>;
+
   /** Join or leave a community for the current student. */
   toggleJoin(
     communityId: EntityId,
@@ -76,6 +112,15 @@ export interface ICommunityService {
   createPost(
     input: CreateCommunityPostInput,
   ): Promise<ApiResponse<CommunityPost>>;
+
+  /** Update an existing community discussion post (strictly restricted to its author). */
+  updatePost(
+    postId: EntityId,
+    input: UpdateCommunityPostInput,
+  ): Promise<ApiResponse<CommunityPost>>;
+
+  /** Permanently delete a community discussion post (strictly restricted to its author). */
+  deletePost(postId: EntityId): Promise<ApiResponse<{ id: EntityId }>>;
 
   /** List community members with optional faculty and role filtering. */
   listMembers(

@@ -6,6 +6,7 @@ import {
   ChevronLeft,
   ChevronRight,
   LoaderCircle,
+  Pencil,
   Share2,
   Trash2,
   ZoomIn,
@@ -42,6 +43,7 @@ export interface GalleryLightboxProps {
   events: readonly CampusEvent[];
   listings: readonly ConnectListing[];
   onIndexChange: (nextIndex: number | null) => void;
+  onEdit?: (item: GalleryItem) => void;
   onDeleted: (deletedId: EntityId) => void;
 }
 
@@ -71,6 +73,7 @@ export function GalleryLightbox({
   events,
   listings,
   onIndexChange,
+  onEdit,
   onDeleted,
 }: GalleryLightboxProps) {
   const { t, locale } = useTranslation();
@@ -379,15 +382,33 @@ export function GalleryLightbox({
                       </button>
                     </>
                   ) : (
-                    <button
-                      type="button"
-                      data-testid="gallery-delete-btn"
-                      onClick={() => setConfirmingDelete(true)}
-                      className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[#E5EBF2] bg-white px-3 text-xs font-semibold text-destructive transition-colors hover:border-destructive/30 hover:bg-red-50 dark:border-white/[0.10] dark:bg-[#18181B] dark:text-rose-400 dark:hover:border-rose-500/40 dark:hover:bg-rose-500/15"
-                    >
-                      <Trash2 className="size-3.5 shrink-0" aria-hidden="true" />
-                      <span>{t.gallery.deletePhoto}</span>
-                    </button>
+                    <>
+                      {onEdit && (
+                        <button
+                          type="button"
+                          data-testid="gallery-edit-btn"
+                          onClick={() => {
+                            setConfirmingDelete(false);
+                            setZoomStepIdx(0);
+                            onIndexChange(null);
+                            onEdit(currentItem);
+                          }}
+                          className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[#E5EBF2] bg-white px-3 text-xs font-semibold text-slate-800 transition-colors hover:border-brand-blue/35 hover:bg-brand-blue-tint hover:text-brand-blue dark:border-white/[0.10] dark:bg-[#18181B] dark:text-zinc-200 dark:hover:border-white/25 dark:hover:bg-[#222227] dark:hover:text-white"
+                        >
+                          <Pencil className="size-3.5 shrink-0" aria-hidden="true" />
+                          <span>{t.creatorCrud.edit}</span>
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        data-testid="gallery-delete-btn"
+                        onClick={() => setConfirmingDelete(true)}
+                        className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[#E5EBF2] bg-white px-3 text-xs font-semibold text-destructive transition-colors hover:border-destructive/30 hover:bg-red-50 dark:border-white/[0.10] dark:bg-[#18181B] dark:text-rose-400 dark:hover:border-rose-500/40 dark:hover:bg-rose-500/15"
+                      >
+                        <Trash2 className="size-3.5 shrink-0" aria-hidden="true" />
+                        <span>{t.gallery.deletePhoto}</span>
+                      </button>
+                    </>
                   )}
                 </div>
               )}

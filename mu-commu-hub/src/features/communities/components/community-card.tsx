@@ -1,8 +1,12 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Check, GraduationCap, LoaderCircle, Users } from "lucide-react";
+import { toast } from "sonner";
+import { ConfirmDeleteDialog } from "@/components/shared/confirm-delete-dialog";
+import { CreatorActionMenu } from "@/components/shared/creator-action-menu";
 import {
   Avatar,
   AvatarFallback,
@@ -12,6 +16,9 @@ import {
 import { useMediaUrl } from "@/hooks/use-media-url";
 import { useTranslation } from "@/hooks/use-translation";
 import { cn } from "@/lib/utils";
+import { communityService } from "@/services";
+import { useAuthStore } from "@/stores/auth-store";
+import { useUiStore } from "@/stores/ui-store";
 import type { Community, UserProfile } from "@/types";
 
 export interface CommunityCardProps {
@@ -54,12 +61,41 @@ export function CommunityCard({
 }: CommunityCardProps) {
   const router = useRouter();
   const { t } = useTranslation();
+  const currentUser = useAuthStore((s) => s.currentUser);
+  const openEditCommunityModal = useUiStore((s) => s.openEditCommunityModal);
+  const bumpDataRevision = useUiStore((s) => s.bumpDataRevision);
   const coverSrc = useMediaUrl(community.coverImageUrl);
   const categoryLabel = t.communities.categories[community.category];
   const detailHref = `/communities/${community.slug}`;
 
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+
+  const isCreator = Boolean(
+    currentUser && community.createdBy && currentUser.id === community.createdBy,
+  );
+
   const handleCardClick = () => {
     router.push(detailHref);
+  };
+
+  const handleConfirmDelete = async () => {
+    if (deleting) return;
+    setDeleting(true);
+    try {
+      const res = await communityService.deleteCommunity(community.id);
+      if (!res.success) {
+        toast.error(
+          res.error.message || t.creatorCrud.communityDeleteErrorToast,
+        );
+        return;
+      }
+      setDeleteDialogOpen(false);
+      bumpDataRevision();
+      toast.success(t.creatorCrud.communityDeletedToast);
+    } finally {
+      setDeleting(false);
+    }
   };
 
   return (
@@ -94,12 +130,22 @@ export function CommunityCard({
             {categoryLabel}
           </span>
 
-          {isJoined && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-[var(--accent-communities)] px-2.5 py-1 text-xs font-semibold text-white shadow-xs dark:bg-white dark:text-zinc-950">
-              <Check className="size-3" aria-hidden="true" />
-              {t.communities.joinedBadge}
-            </span>
-          )}
+          <div className="flex items-center gap-1.5">
+            {isJoined && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-[var(--accent-communities)] px-2.5 py-1 text-xs font-semibold text-white shadow-xs dark:bg-white dark:text-zinc-950">
+                <Check className="size-3" aria-hidden="true" />
+                {t.communities.joinedBadge}
+              </span>
+            )}
+            {isCreator && (
+              <CreatorActionMenu
+                testIdPrefix={`community-actions-${community.id}`}
+                variant="overlay"
+                onEdit={() => openEditCommunityModal(community)}
+                onDelete={() => setDeleteDialogOpen(true)}
+              />
+            )}
+          </div>
         </div>
       </div>
 
@@ -193,6 +239,18 @@ export function CommunityCard({
           </button>
         </div>
       </div>
+
+      {isCreator && (
+        <ConfirmDeleteDialog
+          open={deleteDialogOpen}
+          onOpenChange={setDeleteDialogOpen}
+          title={t.creatorCrud.communityDeleteTitle}
+          description={t.creatorCrud.communityDeleteDescription}
+          targetLabel={community.name}
+          isDeleting={deleting}
+          onConfirm={handleConfirmDelete}
+        />
+      )}
     </article>
   );
 }

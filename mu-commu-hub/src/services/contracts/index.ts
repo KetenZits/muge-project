@@ -10,6 +10,7 @@ export type {
   UserSearchFilters,
   UpdateProfileInput,
   AddGalleryItemInput,
+  UpdateGalleryItemInput,
   IUserService,
 } from "./user.service";
 
@@ -17,6 +18,7 @@ export type {
   EventListFilters,
   EventParticipantsFilters,
   CreateEventInput,
+  UpdateEventInput,
   IEventService,
 } from "./event.service";
 
@@ -25,7 +27,10 @@ export type {
   CommunityPostListFilters,
   CommunityMemberListFilters,
   ToggleCommunityJoinResult,
+  CreateCommunityInput,
+  UpdateCommunityInput,
   CreateCommunityPostInput,
+  UpdateCommunityPostInput,
   ICommunityService,
 } from "./community.service";
 
@@ -34,6 +39,7 @@ export type {
   MyListingsFilters,
   MyRequestsFilters,
   CreateConnectListingInput,
+  UpdateConnectListingInput,
   RequestToJoinInput,
   IConnectService,
 } from "./connect.service";

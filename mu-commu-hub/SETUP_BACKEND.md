@@ -33,6 +33,8 @@ Open **SQL Editor → New Query** in Supabase Dashboard and run the two migratio
      - `chat-media` *(**private**, max 8 MB — participant-only signed URLs)*
 3. Copy and execute the full contents of [`supabase/migrations/004_service_role_grants.sql`](./supabase/migrations/004_service_role_grants.sql)
    - Explicitly grants `service_role` table, sequence, and function privileges across `public.*` so server-side Operations Console APIs (`/api/ops/*` and `system_settings`) never hit PostgreSQL `42501 permission denied`.
+4. Copy and execute the full contents of [`supabase/migrations/005_phase7_1_creator_crud_rls.sql`](./supabase/migrations/005_phase7_1_creator_crud_rls.sql)
+   - Enables creator-owned `DELETE` RLS on `public.communities` (`created_by = auth.uid()`), allows creators to insert their `'owner'` membership on community creation, ensures `authenticated` table privileges, and adds automatic cleanup triggers for orphaned `event_group` / `team_group` conversations when events or connect listings are deleted.
 
 ### Verification SQL · ตรวจสอบว่า Schema, RLS, Storage และ Realtime พร้อมใช้งาน
 

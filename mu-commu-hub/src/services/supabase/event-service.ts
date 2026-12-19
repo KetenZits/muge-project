@@ -1,3 +1,4 @@
+import { deleteImage } from "@/lib/media/media-adapter";
 import { getSupabaseBrowserClient } from "@/lib/supabase/browser";
 import {
   mapConversationToInsertRow,
@@ -5,16 +6,22 @@ import {
   mapEventRsvpRowToDomain,
   mapEventRsvpToInsertRow,
   mapEventToInsertRow,
+  mapEventToUpdateRow,
   type ConversationRow,
   type EventRow,
   type EventRsvpRow,
 } from "@/lib/supabase/mappers";
-import { createEventSchema, toggleRsvpSchema } from "@/lib/validation";
+import {
+  createEventSchema,
+  toggleRsvpSchema,
+  updateEventSchema,
+} from "@/lib/validation";
 import type {
   CreateEventInput,
   EventListFilters,
   EventParticipantsFilters,
   IEventService,
+  UpdateEventInput,
 } from "@/services/contracts";
 import {
   fail,
@@ -264,6 +271,180 @@ export class SupabaseEventService implements IEventService {
       return ok(event);
     } catch (error) {
       return handleSupabaseError(error, "Could not create this campus event.");
+    }
+  }
+
+  async updateEvent(
+    eventId: EntityId,
+    input: UpdateEventInput,
+  ): Promise<ApiResponse<CampusEvent>> {
+    try {
+      const auth = await requireAuthenticatedUserId();
+      if (!auth.ok) return auth.response;
+
+      const parsed = updateEventSchema.safeParse(input);
+      if (!parsed.success) {
+        return zodFail(parsed.error);
+      }
+
+      const supabase = getSupabaseBrowserClient();
+      const { data: existing, error: fetchError } = await supabase
+        .from("events")
+        .select("*")
+        .eq("id", eventId)
+        .maybeSingle<EventRow>();
+
+      if (fetchError) {
+        return handleSupabaseError(fetchError, "Could not find this event.");
+      }
+      if (!existing) {
+        return fail("NOT_FOUND", "Event not found.");
+      }
+      if (existing.host_id !== auth.userId) {
+        return fail(
+          "FORBIDDEN",
+          "Only the event creator can edit this event.",
+        );
+      }
+
+      const nextMax = parsed.data.maxParticipants ?? null;
+      if (nextMax !== null && nextMax < existing.current_participants_count) {
+        return fail(
+          "VALIDATION_ERROR",
+          `Capacity cannot be lower than current participants (${existing.current_participants_count}).`,
+        );
+      }
+
+      const { data: updatedRow, error: updateError } = await supabase
+        .from("events")
+        .update(
+          mapEventToUpdateRow({
+            title: parsed.data.title,
+            description: parsed.data.description,
+            mode: parsed.data.mode,
+            category: parsed.data.category,
+            location: parsed.data.location,
+            facultyScope: parsed.data.facultyScope,
+            startAt: parsed.data.startAt,
+            endAt: parsed.data.endAt,
+            maxParticipants: nextMax,
+            coverImageUrl: parsed.data.coverImageUrl ?? null,
+            communityId: parsed.data.communityId,
+            status: parsed.data.status,
+          }),
+        )
+        .eq("id", eventId)
+        .eq("host_id", auth.userId)
+        .select("*")
+        .single<EventRow>();
+
+      if (updateError) {
+        return handleSupabaseError(
+          updateError,
+          "Could not update this campus event.",
+        );
+      }
+
+      // Best-effort sync of linked event group conversation title
+      if (existing.title !== updatedRow.title) {
+        if (existing.group_conversation_id) {
+          void supabase
+            .from("conversations")
+            .update({ title: updatedRow.title })
+            .eq("id", existing.group_conversation_id);
+        } else {
+          void supabase
+            .from("conversations")
+            .update({ title: updatedRow.title })
+            .eq("type", "event_group")
+            .eq("reference_id", eventId);
+        }
+      }
+
+      if (
+        existing.cover_image_url &&
+        existing.cover_image_url !== updatedRow.cover_image_url
+      ) {
+        void deleteImage(existing.cover_image_url);
+      }
+
+      const event = mapEventRowToDomain(updatedRow);
+      recordSupabaseUserAudit({
+        category: "event",
+        action: "event.update",
+        severity: "info",
+        actorId: auth.userId,
+        targetType: "event",
+        targetId: event.id,
+        targetLabel: event.title,
+        metadata: {
+          mode: event.mode,
+          category: event.category,
+          maxParticipants: event.maxParticipants,
+        },
+      });
+
+      return ok(event);
+    } catch (error) {
+      return handleSupabaseError(error, "Could not update this campus event.");
+    }
+  }
+
+  async deleteEvent(eventId: EntityId): Promise<ApiResponse<{ id: EntityId }>> {
+    try {
+      const auth = await requireAuthenticatedUserId();
+      if (!auth.ok) return auth.response;
+
+      const supabase = getSupabaseBrowserClient();
+      const { data: existing, error: fetchError } = await supabase
+        .from("events")
+        .select("*")
+        .eq("id", eventId)
+        .maybeSingle<EventRow>();
+
+      if (fetchError) {
+        return handleSupabaseError(fetchError, "Could not find this event.");
+      }
+      if (!existing) {
+        return fail("NOT_FOUND", "Event not found.");
+      }
+      if (existing.host_id !== auth.userId) {
+        return fail(
+          "FORBIDDEN",
+          "Only the event creator can delete this event.",
+        );
+      }
+
+      const { error: deleteError } = await supabase
+        .from("events")
+        .delete()
+        .eq("id", eventId)
+        .eq("host_id", auth.userId);
+
+      if (deleteError) {
+        return handleSupabaseError(
+          deleteError,
+          "Could not delete this campus event.",
+        );
+      }
+
+      if (existing.cover_image_url) {
+        void deleteImage(existing.cover_image_url);
+      }
+
+      recordSupabaseUserAudit({
+        category: "event",
+        action: "event.delete",
+        severity: "info",
+        actorId: auth.userId,
+        targetType: "event",
+        targetId: eventId,
+        targetLabel: existing.title,
+      });
+
+      return ok({ id: eventId });
+    } catch (error) {
+      return handleSupabaseError(error, "Could not delete this campus event.");
     }
   }
 

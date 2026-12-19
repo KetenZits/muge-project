@@ -52,6 +52,11 @@ export interface CreateConnectListingInput {
   deadlineAt?: ISODateString;
 }
 
+/** Payload for editing an existing Connect listing authored by the current student. */
+export interface UpdateConnectListingInput extends CreateConnectListingInput {
+  status?: ConnectListingStatus;
+}
+
 /** Payload for requesting to join a Connect listing. */
 export interface RequestToJoinInput {
   listingId: EntityId;
@@ -78,6 +83,15 @@ export interface IConnectService {
   createListing(
     input: CreateConnectListingInput,
   ): Promise<ApiResponse<ConnectListing>>;
+
+  /** Update an existing Connect listing (strictly restricted to the listing author). */
+  updateListing(
+    listingId: EntityId,
+    input: UpdateConnectListingInput,
+  ): Promise<ApiResponse<ConnectListing>>;
+
+  /** Permanently delete a Connect listing and its join requests (strictly restricted to the author). */
+  deleteListing(listingId: EntityId): Promise<ApiResponse<{ id: EntityId }>>;
 
   /** Submit a join request to a listing on behalf of the current student. */
   requestToJoin(

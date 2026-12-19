@@ -97,12 +97,15 @@ export function CreateCommunityPostModal() {
   const createPostDefaultCommunityId = useUiStore(
     (s) => s.createPostDefaultCommunityId,
   );
+  const editingPost = useUiStore((s) => s.editingPost);
   const closeCreateModal = useUiStore((s) => s.closeCreateModal);
   const bumpDataRevision = useUiStore((s) => s.bumpDataRevision);
   const currentUser = useAuthStore((s) => s.currentUser);
 
   const isOpen = activeCreateModal === "post";
+  const isEditing = Boolean(editingPost);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [newlyUploadedUris, setNewlyUploadedUris] = useState<string[]>([]);
   const [communities, setCommunities] = useState<Community[]>([]);
   const [uploadingImage, setUploadingImage] = useState(false);
 
@@ -141,6 +144,18 @@ export function CreateCommunityPostModal() {
       const all = allRes.success ? allRes.data.items : [];
       const joined = joinedRes.success ? joinedRes.data.items : [];
       setCommunities(all);
+      setNewlyUploadedUris([]);
+
+      if (editingPost) {
+        reset({
+          communityId: editingPost.communityId,
+          title: editingPost.title,
+          content: editingPost.content,
+          imageUrls: [...editingPost.imageUrls],
+          isPinned: editingPost.isPinned,
+        });
+        return;
+      }
 
       const defaultId =
         createPostDefaultCommunityId ||
@@ -160,7 +175,7 @@ export function CreateCommunityPostModal() {
     return () => {
       cancelled = true;
     };
-  }, [isOpen, createPostDefaultCommunityId, currentUser?.id, reset]);
+  }, [isOpen, createPostDefaultCommunityId, editingPost, currentUser?.id, reset]);
 
   const titleValue = useWatch({ control, name: "title" }) ?? "";
   const contentValue = useWatch({ control, name: "content" }) ?? "";
@@ -192,6 +207,7 @@ export function CreateCommunityPostModal() {
         const uri = await uploadImage(file, "gallery");
         addedUris.push(uri);
       }
+      setNewlyUploadedUris((prev) => [...prev, ...addedUris]);
       setValue("imageUrls", [...current, ...addedUris], {
         shouldValidate: true,
       });
@@ -209,30 +225,55 @@ export function CreateCommunityPostModal() {
     const removed = current[index];
     const next = current.filter((_, idx) => idx !== index);
     setValue("imageUrls", next, { shouldValidate: true });
-    if (removed && isManagedMediaUri(removed)) {
+    if (
+      removed &&
+      newlyUploadedUris.includes(removed) &&
+      isManagedMediaUri(removed)
+    ) {
+      setNewlyUploadedUris((prev) => prev.filter((u) => u !== removed));
       void deleteImage(removed);
     }
   };
 
   const handleDialogClose = (open: boolean) => {
     if (!open) {
-      const unsaved = getValues("imageUrls") ?? [];
-      for (const uri of unsaved) {
+      for (const uri of newlyUploadedUris) {
         if (isManagedMediaUri(uri)) {
           void deleteImage(uri);
         }
       }
+      setNewlyUploadedUris([]);
       closeCreateModal();
     }
   };
 
   const onSubmit = async (values: CreateCommunityPostSchemaInput) => {
+    if (editingPost) {
+      const res = await communityService.updatePost(editingPost.id, {
+        title: values.title,
+        content: values.content,
+        imageUrls: values.imageUrls,
+        isPinned: values.isPinned,
+      });
+      if (!res.success) {
+        toast.error(res.error.message || t.creatorCrud.postUpdateErrorToast);
+        return;
+      }
+
+      setNewlyUploadedUris([]);
+      bumpDataRevision();
+      closeCreateModal();
+      toast.success(t.creatorCrud.postUpdatedToast);
+      return;
+    }
+
     const res = await communityService.createPost(values);
     if (!res.success) {
       toast.error(res.error.message || t.createPost.createErrorToast);
       return;
     }
 
+    setNewlyUploadedUris([]);
     const targetCommunity = communities.find((c) => c.id === values.communityId);
     bumpDataRevision();
     closeCreateModal();
@@ -256,10 +297,12 @@ export function CreateCommunityPostModal() {
       >
         <DialogHeader className="shrink-0 border-b border-border-subtle px-5 py-4 pr-14 sm:px-6">
           <DialogTitle className="text-lg font-bold tracking-tight text-ink">
-            {t.createPost.modalTitle}
+            {isEditing ? t.creatorCrud.postEditTitle : t.createPost.modalTitle}
           </DialogTitle>
           <DialogDescription className="text-sm text-muted-ink">
-            {t.createPost.modalDescription}
+            {isEditing
+              ? t.creatorCrud.postEditDescription
+              : t.createPost.modalDescription}
           </DialogDescription>
         </DialogHeader>
 
@@ -280,9 +323,10 @@ export function CreateCommunityPostModal() {
               <select
                 id="create-post-community"
                 data-testid="create-post-community"
+                disabled={isEditing}
                 aria-invalid={Boolean(errors.communityId)}
                 {...register("communityId")}
-                className="min-h-11 w-full rounded-[8px] border border-input bg-surface-card px-3 text-sm text-ink focus:border-[var(--accent-communities)] dark:border-white/[0.12] dark:bg-[#18181B] dark:focus:border-white/40"
+                className="min-h-11 w-full rounded-[8px] border border-input bg-surface-card px-3 text-sm text-ink focus:border-[var(--accent-communities)] disabled:opacity-70 dark:border-white/[0.12] dark:bg-[#18181B] dark:focus:border-white/40"
               >
                 {communities.map((comm) => (
                   <option key={comm.id} value={comm.id}>
@@ -472,7 +516,13 @@ export function CreateCommunityPostModal() {
                 />
               )}
               <span>
-                {isSubmitting ? t.createPost.submitting : t.createPost.submit}
+                {isSubmitting
+                  ? isEditing
+                    ? t.creatorCrud.savingChanges
+                    : t.createPost.submitting
+                  : isEditing
+                    ? t.creatorCrud.saveChanges
+                    : t.createPost.submit}
               </span>
             </button>
           </DialogFooter>

@@ -31,6 +31,8 @@ export interface Community {
   coverImageUrl: string | null;
   memberCount: number;
   tags: string[];
+  /** Creator user profile ID (`null` / omitted for seeded official campus communities). */
+  createdBy?: EntityId | null;
   createdAt: ISODateString;
   updatedAt: ISODateString;
 }

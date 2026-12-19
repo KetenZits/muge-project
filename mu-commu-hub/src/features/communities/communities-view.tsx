@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   AlertCircle,
   MessageSquarePlus,
+  Plus,
   RotateCcw,
   Users,
 } from "lucide-react";
@@ -229,15 +230,26 @@ export function CommunitiesView() {
         title={t.pages.communities.title}
         subtitle={t.pages.communities.subtitle}
         actions={
-          <button
-            type="button"
-            data-testid="communities-new-post-btn"
-            onClick={() => openCreateModal("post")}
-            className="inline-flex min-h-11 items-center gap-2 rounded-[10px] bg-[var(--accent-communities)] px-4 text-sm font-semibold text-white transition-colors hover:opacity-90 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 dark:hover:opacity-100"
-          >
-            <MessageSquarePlus className="size-4 shrink-0" aria-hidden="true" />
-            <span>{t.communities.newPost}</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              data-testid="communities-create-btn"
+              onClick={() => openCreateModal("community")}
+              className="inline-flex min-h-11 items-center gap-2 rounded-[10px] border border-border-subtle bg-surface-card px-4 text-sm font-semibold text-ink transition-colors hover:border-[var(--accent-communities)]/45 hover:bg-[var(--tint-communities)]/45 hover:text-[var(--accent-communities-text)] dark:border-white/[0.12] dark:bg-[#18181B] dark:text-zinc-100 dark:hover:border-white/25 dark:hover:bg-[#222227]"
+            >
+              <Plus className="size-4 shrink-0" aria-hidden="true" />
+              <span>{t.creatorCrud.communityCreateCta}</span>
+            </button>
+            <button
+              type="button"
+              data-testid="communities-new-post-btn"
+              onClick={() => openCreateModal("post")}
+              className="inline-flex min-h-11 items-center gap-2 rounded-[10px] bg-[var(--accent-communities)] px-4 text-sm font-semibold text-white transition-colors hover:opacity-90 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 dark:hover:opacity-100"
+            >
+              <MessageSquarePlus className="size-4 shrink-0" aria-hidden="true" />
+              <span>{t.communities.newPost}</span>
+            </button>
+          </div>
         }
       />
 

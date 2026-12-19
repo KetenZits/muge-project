@@ -1,12 +1,18 @@
+import { deleteImageBlob, isBlobDbUri } from "@/lib/db/media-store";
 import { getV7Db } from "@/lib/db/v7-db";
 import { getActiveDemoUserId } from "@/lib/db/v7-session";
 import { ensureSeeded } from "@/lib/seed/v7-seed";
-import { createEventSchema, toggleRsvpSchema } from "@/lib/validation";
+import {
+  createEventSchema,
+  toggleRsvpSchema,
+  updateEventSchema,
+} from "@/lib/validation";
 import type {
   CreateEventInput,
   EventListFilters,
   EventParticipantsFilters,
   IEventService,
+  UpdateEventInput,
 } from "@/services/contracts";
 import type {
   ApiResponse,
@@ -224,6 +230,201 @@ export class LocalEventService implements IEventService {
       return ok(event);
     } catch (error) {
       return handleServiceError(error, "Could not create this campus event.");
+    }
+  }
+
+  async updateEvent(
+    eventId: EntityId,
+    input: UpdateEventInput,
+  ): Promise<ApiResponse<CampusEvent>> {
+    try {
+      await ensureSeeded();
+
+      const parsed = updateEventSchema.safeParse(input);
+      if (!parsed.success) {
+        return zodFail(parsed.error);
+      }
+
+      const db = getV7Db();
+      const userId = getActiveDemoUserId();
+      const nowIso = new Date().toISOString();
+
+      let updatedEvent: CampusEvent | null = null;
+      let previousCoverToDelete: string | null = null;
+      let failure: ApiResponse<CampusEvent> | null = null;
+
+      await db.transaction("rw", [db.events, db.conversations], async () => {
+        const existing = await db.events.get(eventId);
+        if (!existing) {
+          failure = fail("NOT_FOUND", "Event not found.");
+          return;
+        }
+        if (existing.hostId !== userId) {
+          failure = fail(
+            "FORBIDDEN",
+            "Only the event creator can edit this event.",
+          );
+          return;
+        }
+
+        const nextMax = parsed.data.maxParticipants ?? null;
+        if (nextMax !== null && nextMax < existing.currentParticipantsCount) {
+          failure = fail(
+            "VALIDATION_ERROR",
+            `Capacity cannot be lower than current participants (${existing.currentParticipantsCount}).`,
+          );
+          return;
+        }
+
+        const nextCover = parsed.data.coverImageUrl ?? null;
+        if (
+          existing.coverImageUrl &&
+          existing.coverImageUrl !== nextCover &&
+          isBlobDbUri(existing.coverImageUrl)
+        ) {
+          previousCoverToDelete = existing.coverImageUrl;
+        }
+
+        const nextEvent: CampusEvent = {
+          ...existing,
+          title: parsed.data.title,
+          description: parsed.data.description,
+          mode: parsed.data.mode,
+          category: parsed.data.category,
+          coverImageUrl: nextCover,
+          startAt: parsed.data.startAt,
+          endAt: parsed.data.endAt,
+          location: parsed.data.location,
+          facultyScope: parsed.data.facultyScope,
+          maxParticipants: nextMax,
+          ...(parsed.data.communityId
+            ? { communityId: parsed.data.communityId }
+            : { communityId: undefined }),
+          ...(parsed.data.status ? { status: parsed.data.status } : {}),
+          updatedAt: nowIso,
+        };
+
+        await db.events.put(nextEvent);
+
+        // Keep linked event group conversation title synced when renamed
+        if (existing.title !== nextEvent.title) {
+          const linkedConv = await db.conversations
+            .where("referenceId")
+            .equals(eventId)
+            .filter((c) => c.type === "event_group")
+            .first();
+          if (linkedConv) {
+            await db.conversations.update(linkedConv.id, {
+              title: nextEvent.title,
+              updatedAt: nowIso,
+            });
+          }
+        }
+
+        updatedEvent = nextEvent;
+      });
+
+      if (failure) return failure;
+      if (!updatedEvent) {
+        return fail("UNKNOWN_ERROR", "Could not update this campus event.");
+      }
+
+      if (previousCoverToDelete) {
+        await deleteImageBlob(previousCoverToDelete);
+      }
+
+      const finalEvent: CampusEvent = updatedEvent;
+      recordAuditLogSafe({
+        category: "event",
+        action: "event.update",
+        severity: "info",
+        actorId: userId,
+        targetType: "event",
+        targetId: finalEvent.id,
+        targetLabel: finalEvent.title,
+        metadata: {
+          mode: finalEvent.mode,
+          category: finalEvent.category,
+          maxParticipants: finalEvent.maxParticipants,
+        },
+      });
+
+      return ok(finalEvent);
+    } catch (error) {
+      return handleServiceError(error, "Could not update this campus event.");
+    }
+  }
+
+  async deleteEvent(eventId: EntityId): Promise<ApiResponse<{ id: EntityId }>> {
+    try {
+      await ensureSeeded();
+      const db = getV7Db();
+      const userId = getActiveDemoUserId();
+
+      let deletedTitle = eventId;
+      let coverToDelete: string | null = null;
+      let failure: ApiResponse<{ id: EntityId }> | null = null;
+
+      await db.transaction(
+        "rw",
+        [db.events, db.eventParticipations, db.conversations, db.messages],
+        async () => {
+          const existing = await db.events.get(eventId);
+          if (!existing) {
+            failure = fail("NOT_FOUND", "Event not found.");
+            return;
+          }
+          if (existing.hostId !== userId) {
+            failure = fail(
+              "FORBIDDEN",
+              "Only the event creator can delete this event.",
+            );
+            return;
+          }
+
+          deletedTitle = existing.title;
+          if (existing.coverImageUrl && isBlobDbUri(existing.coverImageUrl)) {
+            coverToDelete = existing.coverImageUrl;
+          }
+
+          await db.eventParticipations
+            .where("eventId")
+            .equals(eventId)
+            .delete();
+
+          const linkedConvs = await db.conversations
+            .where("referenceId")
+            .equals(eventId)
+            .filter((c) => c.type === "event_group")
+            .toArray();
+          for (const conv of linkedConvs) {
+            await db.messages.where("conversationId").equals(conv.id).delete();
+            await db.conversations.delete(conv.id);
+          }
+
+          await db.events.delete(eventId);
+        },
+      );
+
+      if (failure) return failure;
+
+      if (coverToDelete) {
+        await deleteImageBlob(coverToDelete);
+      }
+
+      recordAuditLogSafe({
+        category: "event",
+        action: "event.delete",
+        severity: "info",
+        actorId: userId,
+        targetType: "event",
+        targetId: eventId,
+        targetLabel: deletedTitle,
+      });
+
+      return ok({ id: eventId });
+    } catch (error) {
+      return handleServiceError(error, "Could not delete this campus event.");
     }
   }
 

@@ -25,12 +25,19 @@ import {
   SERIOUS_CONNECT_CATEGORIES,
   WORK_MODES,
   createConnectListingSchema,
+  updateConnectListingSchema,
   type CreateConnectListingSchemaInput,
+  type UpdateConnectListingSchemaInput,
 } from "@/lib/validation";
 import type { TranslationDictionary } from "@/locales";
 import { connectService } from "@/services";
 import { useUiStore } from "@/stores/ui-store";
-import type { ActivityMode, ConnectCategory } from "@/types";
+import type {
+  ActivityMode,
+  ConnectCategory,
+  ConnectListing,
+  ConnectListingStatus,
+} from "@/types";
 
 const SALAYA_SPOTS = [
   "Salaya Sports Complex",
@@ -100,17 +107,27 @@ function localizeListingError(
 
 function CreateConnectListingForm({
   initialMode,
+  editingListing,
   onClose,
 }: {
   initialMode: ActivityMode;
+  editingListing: ConnectListing | null;
   onClose: () => void;
 }) {
   const router = useRouter();
   const { t } = useTranslation();
   const bumpDataRevision = useUiStore((s) => s.bumpDataRevision);
+  const isEditing = Boolean(editingListing);
 
-  const [skillsText, setSkillsText] = useState("");
-  const [rolesText, setRolesText] = useState("");
+  const [skillsText, setSkillsText] = useState(
+    editingListing ? editingListing.skillsNeeded.join(", ") : "",
+  );
+  const [rolesText, setRolesText] = useState(
+    editingListing?.rolesNeeded ? editingListing.rolesNeeded.join(", ") : "",
+  );
+  const [listingStatus, setListingStatus] = useState<ConnectListingStatus>(
+    editingListing?.status ?? "open",
+  );
 
   const {
     register,
@@ -120,21 +137,43 @@ function CreateConnectListingForm({
     getValues,
     formState: { errors, isSubmitting },
   } = useForm<CreateConnectListingSchemaInput>({
-    resolver: zodResolver(createConnectListingSchema),
-    defaultValues: {
-      mode: initialMode,
-      title: "",
-      description: "",
-      category: initialMode === "serious" ? "hackathon" : "sports_fitness",
-      rolesNeeded: initialMode === "serious" ? [] : undefined,
-      skillsNeeded: [],
-      facultyRequirement: undefined,
-      workMode: initialMode === "serious" ? "hybrid" : "onsite",
-      location: "",
-      maxSlots: 4,
-      deadlineAt:
-        initialMode === "serious" ? defaultSeriousDeadlineIso() : undefined,
-    },
+    resolver: zodResolver(
+      isEditing ? updateConnectListingSchema : createConnectListingSchema,
+    ),
+    defaultValues: editingListing
+      ? {
+          mode: editingListing.mode,
+          title: editingListing.title,
+          description: editingListing.description,
+          category: editingListing.category,
+          rolesNeeded:
+            editingListing.mode === "serious"
+              ? (editingListing.rolesNeeded ?? [])
+              : undefined,
+          skillsNeeded: editingListing.skillsNeeded,
+          facultyRequirement: editingListing.facultyRequirement ?? undefined,
+          workMode: editingListing.workMode,
+          location: editingListing.location ?? "",
+          maxSlots: editingListing.maxSlots,
+          deadlineAt:
+            editingListing.mode === "serious"
+              ? (editingListing.deadlineAt ?? defaultSeriousDeadlineIso())
+              : undefined,
+        }
+      : {
+          mode: initialMode,
+          title: "",
+          description: "",
+          category: initialMode === "serious" ? "hackathon" : "sports_fitness",
+          rolesNeeded: initialMode === "serious" ? [] : undefined,
+          skillsNeeded: [],
+          facultyRequirement: undefined,
+          workMode: initialMode === "serious" ? "hybrid" : "onsite",
+          location: "",
+          maxSlots: 4,
+          deadlineAt:
+            initialMode === "serious" ? defaultSeriousDeadlineIso() : undefined,
+        },
   });
 
   const selectedMode = useWatch({ control, name: "mode" });
@@ -171,14 +210,28 @@ function CreateConnectListingForm({
   };
 
   const onSubmit = async (values: CreateConnectListingSchemaInput) => {
-    const payload: CreateConnectListingSchemaInput = {
+    const payload: UpdateConnectListingSchemaInput = {
       ...values,
       facultyRequirement:
         values.facultyRequirement && values.facultyRequirement !== "all"
           ? values.facultyRequirement
           : undefined,
       location: values.location?.trim() || undefined,
+      ...(isEditing ? { status: listingStatus } : {}),
     };
+
+    if (editingListing) {
+      const res = await connectService.updateListing(editingListing.id, payload);
+      if (!res.success) {
+        toast.error(res.error.message || t.creatorCrud.listingUpdateErrorToast);
+        return;
+      }
+
+      bumpDataRevision();
+      onClose();
+      toast.success(t.creatorCrud.listingUpdatedToast);
+      return;
+    }
 
     const res = await connectService.createListing(payload);
     if (!res.success) {
@@ -589,6 +642,32 @@ function CreateConnectListingForm({
             </p>
           )}
         </div>
+
+        {/* Status selector in Edit mode */}
+        {isEditing && (
+          <div className="space-y-1.5">
+            <label
+              htmlFor="edit-listing-status"
+              className="block text-sm font-semibold text-ink"
+            >
+              {t.creatorCrud.listingStatusLabel}
+            </label>
+            <select
+              id="edit-listing-status"
+              data-testid="edit-listing-status"
+              value={listingStatus === "closed" ? "closed" : "open"}
+              onChange={(e) =>
+                setListingStatus(
+                  e.target.value === "closed" ? "closed" : "open",
+                )
+              }
+              className="min-h-11 w-full rounded-[8px] border border-input bg-surface-card px-3 text-sm text-ink focus:border-[var(--accent-connect)] dark:border-white/[0.12] dark:bg-[#18181B] dark:focus:border-white/40 sm:max-w-[240px]"
+            >
+              <option value="open">{t.connect.statusOpen}</option>
+              <option value="closed">{t.connect.statusClosed}</option>
+            </select>
+          </div>
+        )}
       </div>
 
       <DialogFooter className="m-0 shrink-0 flex-row items-center justify-end gap-2 rounded-none border-t border-border-subtle bg-canvas/60 px-5 py-3.5 dark:bg-[#0D0D10] sm:px-6">
@@ -609,7 +688,13 @@ function CreateConnectListingForm({
             <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
           )}
           <span>
-            {isSubmitting ? t.createListing.submitting : t.createListing.submit}
+            {isSubmitting
+              ? isEditing
+                ? t.creatorCrud.savingChanges
+                : t.createListing.submitting
+              : isEditing
+                ? t.creatorCrud.saveChanges
+                : t.createListing.submit}
           </span>
         </button>
       </DialogFooter>
@@ -621,9 +706,11 @@ export function CreateConnectListingModal() {
   const { t } = useTranslation();
   const activeCreateModal = useUiStore((s) => s.activeCreateModal);
   const defaultMode = useUiStore((s) => s.createListingDefaultMode);
+  const editingListing = useUiStore((s) => s.editingListing);
   const closeCreateModal = useUiStore((s) => s.closeCreateModal);
 
   const isOpen = activeCreateModal === "listing";
+  const isEditing = Boolean(editingListing);
 
   return (
     <Dialog
@@ -638,16 +725,26 @@ export function CreateConnectListingModal() {
       >
         <DialogHeader className="shrink-0 border-b border-border-subtle px-5 py-4 pr-14 sm:px-6">
           <DialogTitle className="text-lg font-bold tracking-tight text-ink">
-            {t.createListing.modalTitle}
+            {isEditing
+              ? t.creatorCrud.listingEditTitle
+              : t.createListing.modalTitle}
           </DialogTitle>
           <DialogDescription className="text-sm text-muted-ink">
-            {t.createListing.modalDescription}
+            {isEditing
+              ? t.creatorCrud.listingEditDescription
+              : t.createListing.modalDescription}
           </DialogDescription>
         </DialogHeader>
 
         {isOpen && (
           <CreateConnectListingForm
-            initialMode={defaultMode ?? "casual"}
+            key={
+              editingListing
+                ? `edit-${editingListing.id}-${editingListing.updatedAt}`
+                : `create-${defaultMode ?? "casual"}`
+            }
+            initialMode={editingListing?.mode ?? defaultMode ?? "casual"}
+            editingListing={editingListing}
             onClose={closeCreateModal}
           />
         )}

@@ -5,11 +5,13 @@ import { ensureSeeded } from "@/lib/seed/v7-seed";
 import {
   addGalleryItemSchema,
   patchProfileSchema,
+  updateGalleryItemSchema,
   updateProfileSchema,
 } from "@/lib/validation";
 import type {
   AddGalleryItemInput,
   IUserService,
+  UpdateGalleryItemInput,
   UpdateProfileInput,
   UserSearchFilters,
 } from "@/services/contracts";
@@ -351,6 +353,68 @@ export class LocalUserService implements IUserService {
       return ok(item);
     } catch (error) {
       return handleServiceError(error, "Could not add gallery photo.");
+    }
+  }
+
+  async updateGalleryItem(
+    itemId: EntityId,
+    input: UpdateGalleryItemInput,
+  ): Promise<ApiResponse<GalleryItem>> {
+    try {
+      await ensureSeeded();
+
+      const parsed = updateGalleryItemSchema.safeParse(input);
+      if (!parsed.success) {
+        return zodFail(parsed.error);
+      }
+
+      const db = getV7Db();
+      const userId = getActiveDemoUserId();
+
+      const existing = await db.galleryItems.get(itemId);
+      if (!existing) {
+        return fail("NOT_FOUND", "Gallery item not found.");
+      }
+      if (existing.userId !== userId) {
+        return fail(
+          "FORBIDDEN",
+          "You can only edit your own gallery photos.",
+        );
+      }
+
+      const nextImageUrl = parsed.data.imageUrl ?? existing.imageUrl;
+      const previousToDelete =
+        existing.imageUrl !== nextImageUrl && isBlobDbUri(existing.imageUrl)
+          ? existing.imageUrl
+          : null;
+
+      const updated: GalleryItem = {
+        ...existing,
+        imageUrl: nextImageUrl,
+        caption: parsed.data.caption,
+        tags: parsed.data.tags,
+        updatedAt: new Date().toISOString(),
+      };
+
+      await db.galleryItems.put(updated);
+      if (previousToDelete) {
+        await deleteImageBlob(previousToDelete);
+      }
+
+      recordAuditLogSafe({
+        category: "media",
+        action: "profile.gallery.update",
+        severity: "info",
+        actorId: userId,
+        targetType: "gallery_item",
+        targetId: updated.id,
+        targetLabel: updated.caption || updated.id,
+        metadata: { tagsCount: updated.tags.length },
+      });
+
+      return ok(updated);
+    } catch (error) {
+      return handleServiceError(error, "Could not update gallery photo.");
     }
   }
 

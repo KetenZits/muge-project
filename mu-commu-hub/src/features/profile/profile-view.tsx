@@ -120,6 +120,8 @@ export function ProfileView({ username }: ProfileViewProps) {
 
   const [editOpen, setEditOpen] = useState(false);
   const [addPhotoOpen, setAddPhotoOpen] = useState(false);
+  const [editingGalleryItem, setEditingGalleryItem] =
+    useState<GalleryItem | null>(null);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const [messagingBusy, setMessagingBusy] = useState(false);
   const [rsvpBusyIds, setRsvpBusyIds] = useState<Set<EntityId>>(() => new Set());
@@ -1058,6 +1060,14 @@ export function ProfileView({ username }: ProfileViewProps) {
         events={events}
         listings={listings}
         onIndexChange={setLightboxIndex}
+        onEdit={
+          isOwnProfile
+            ? (item) => {
+                setEditingGalleryItem(item);
+                setAddPhotoOpen(true);
+              }
+            : undefined
+        }
         onDeleted={(deletedId) =>
           setGalleryItems((prev) => prev.filter((item) => item.id !== deletedId))
         }
@@ -1074,9 +1084,20 @@ export function ProfileView({ username }: ProfileViewProps) {
           />
           <AddGalleryPhotoModal
             open={addPhotoOpen}
-            onOpenChange={setAddPhotoOpen}
+            editingItem={editingGalleryItem}
+            onOpenChange={(open) => {
+              setAddPhotoOpen(open);
+              if (!open) setEditingGalleryItem(null);
+            }}
             onAdded={(newItem) =>
               setGalleryItems((prev) => [newItem, ...prev])
+            }
+            onUpdated={(updatedItem) =>
+              setGalleryItems((prev) =>
+                prev.map((item) =>
+                  item.id === updatedItem.id ? updatedItem : item,
+                ),
+              )
             }
           />
         </>

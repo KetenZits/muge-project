@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type {
   AddGalleryItemInput,
+  UpdateGalleryItemInput,
   UpdateProfileInput,
 } from "@/services/contracts";
 import {
@@ -137,3 +138,31 @@ type _AssertAddGalleryMatchesContract =
   AddGalleryItemSchemaInput extends AddGalleryItemInput ? true : never;
 const _addGalleryContractCheck: _AssertAddGalleryMatchesContract = true;
 void _addGalleryContractCheck;
+
+/** Shared Zod schema for editing caption/tags (and optional photo swap) on a gallery item. */
+export const updateGalleryItemSchema = z.object({
+  imageUrl: safeImageUrlSchema.optional(),
+  caption: z
+    .string()
+    .trim()
+    .max(300, "Caption must be 300 characters or fewer"),
+  tags: z
+    .array(
+      z
+        .string()
+        .trim()
+        .min(1, "Tag cannot be empty")
+        .max(30, "Tag must be 30 characters or fewer"),
+    )
+    .max(8, "Add up to 8 tags")
+    .refine((tags) => !hasDuplicateStrings(tags), "Remove duplicate tags"),
+});
+
+export type UpdateGalleryItemSchemaInput = z.infer<
+  typeof updateGalleryItemSchema
+>;
+
+type _AssertUpdateGalleryMatchesContract =
+  UpdateGalleryItemSchemaInput extends UpdateGalleryItemInput ? true : never;
+const _updateGalleryContractCheck: _AssertUpdateGalleryMatchesContract = true;
+void _updateGalleryContractCheck;

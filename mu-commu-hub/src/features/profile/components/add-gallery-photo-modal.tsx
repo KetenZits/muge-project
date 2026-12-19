@@ -18,7 +18,7 @@ import {
   isManagedMediaUri,
   uploadImage,
 } from "@/lib/media/media-adapter";
-import { addGalleryItemSchema } from "@/lib/validation";
+import { addGalleryItemSchema, updateGalleryItemSchema } from "@/lib/validation";
 import { userService } from "@/services";
 import { useUiStore } from "@/stores/ui-store";
 import type { GalleryItem } from "@/types";
@@ -27,6 +27,8 @@ export interface AddGalleryPhotoModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onAdded: (item: GalleryItem) => void;
+  editingItem?: GalleryItem | null;
+  onUpdated?: (item: GalleryItem) => void;
 }
 
 function parseTags(raw: string): string[] {
@@ -45,19 +47,27 @@ function parseTags(raw: string): string[] {
 }
 
 function AddGalleryPhotoForm({
+  editingItem,
   onClose,
   onAdded,
+  onUpdated,
 }: {
+  editingItem?: GalleryItem | null;
   onClose: () => void;
   onAdded: (item: GalleryItem) => void;
+  onUpdated?: (item: GalleryItem) => void;
 }) {
   const { t } = useTranslation();
   const bumpDataRevision = useUiStore((s) => s.bumpDataRevision);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const newlyUploadedUrisRef = useRef<Set<string>>(new Set());
+  const isEditing = Boolean(editingItem);
 
-  const [imageUri, setImageUri] = useState<string>("");
-  const [caption, setCaption] = useState("");
-  const [tagsText, setTagsText] = useState("");
+  const [imageUri, setImageUri] = useState<string>(editingItem?.imageUrl ?? "");
+  const [caption, setCaption] = useState(editingItem?.caption ?? "");
+  const [tagsText, setTagsText] = useState(
+    editingItem ? editingItem.tags.join(", ") : "",
+  );
   const [uploading, setUploading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -74,8 +84,14 @@ function AddGalleryPhotoForm({
     try {
       const previous = imageUri;
       const nextUri = await uploadImage(file, "gallery");
+      newlyUploadedUrisRef.current.add(nextUri);
       setImageUri(nextUri);
-      if (previous && isManagedMediaUri(previous)) {
+      if (
+        previous &&
+        newlyUploadedUrisRef.current.has(previous) &&
+        isManagedMediaUri(previous)
+      ) {
+        newlyUploadedUrisRef.current.delete(previous);
         void deleteImage(previous);
       }
     } catch (err) {
@@ -88,9 +104,12 @@ function AddGalleryPhotoForm({
   };
 
   const handleCancel = () => {
-    if (imageUri && isManagedMediaUri(imageUri)) {
-      void deleteImage(imageUri);
+    for (const uri of newlyUploadedUrisRef.current) {
+      if (isManagedMediaUri(uri)) {
+        void deleteImage(uri);
+      }
     }
+    newlyUploadedUrisRef.current.clear();
     onClose();
   };
 
@@ -98,6 +117,44 @@ function AddGalleryPhotoForm({
     e.preventDefault();
     if (!imageUri) {
       setError(t.gallery.photoRequiredError);
+      return;
+    }
+
+    if (editingItem) {
+      const payload = {
+        imageUrl: imageUri,
+        caption: caption.trim(),
+        tags: parseTags(tagsText),
+      };
+      const parsed = updateGalleryItemSchema.safeParse(payload);
+      if (!parsed.success) {
+        setError(
+          parsed.error.issues[0]?.message ?? t.creatorCrud.galleryUpdateErrorToast,
+        );
+        return;
+      }
+
+      setSubmitting(true);
+      setError(null);
+      try {
+        const res = await userService.updateGalleryItem(
+          editingItem.id,
+          parsed.data,
+        );
+        if (!res.success) {
+          setError(res.error.message || t.creatorCrud.galleryUpdateErrorToast);
+          toast.error(res.error.message || t.creatorCrud.galleryUpdateErrorToast);
+          return;
+        }
+
+        newlyUploadedUrisRef.current.clear();
+        onUpdated?.(res.data);
+        bumpDataRevision();
+        onClose();
+        toast.success(t.creatorCrud.galleryUpdatedToast);
+      } finally {
+        setSubmitting(false);
+      }
       return;
     }
 
@@ -123,6 +180,7 @@ function AddGalleryPhotoForm({
         return;
       }
 
+      newlyUploadedUrisRef.current.clear();
       onAdded(res.data);
       bumpDataRevision();
       onClose();
@@ -270,7 +328,13 @@ function AddGalleryPhotoForm({
             <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
           )}
           <span>
-            {submitting ? t.gallery.publishingPhoto : t.gallery.publishPhoto}
+            {submitting
+              ? isEditing
+                ? t.creatorCrud.savingChanges
+                : t.gallery.publishingPhoto
+              : isEditing
+                ? t.creatorCrud.saveChanges
+                : t.gallery.publishPhoto}
           </span>
         </button>
       </DialogFooter>
@@ -282,8 +346,11 @@ export function AddGalleryPhotoModal({
   open,
   onOpenChange,
   onAdded,
+  editingItem = null,
+  onUpdated,
 }: AddGalleryPhotoModalProps) {
   const { t } = useTranslation();
+  const isEditing = Boolean(editingItem);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -293,17 +360,26 @@ export function AddGalleryPhotoModal({
       >
         <DialogHeader className="shrink-0 border-b border-border-subtle px-5 py-4 pr-14 sm:px-6">
           <DialogTitle className="text-lg font-bold tracking-tight text-ink">
-            {t.gallery.modalTitle}
+            {isEditing ? t.creatorCrud.galleryEditTitle : t.gallery.modalTitle}
           </DialogTitle>
           <DialogDescription className="text-sm text-muted-ink">
-            {t.gallery.modalDescription}
+            {isEditing
+              ? t.creatorCrud.galleryEditDescription
+              : t.gallery.modalDescription}
           </DialogDescription>
         </DialogHeader>
 
         {open && (
           <AddGalleryPhotoForm
+            key={
+              editingItem
+                ? `edit-gal-${editingItem.id}-${editingItem.updatedAt}`
+                : "add-gal"
+            }
+            editingItem={editingItem}
             onClose={() => onOpenChange(false)}
             onAdded={onAdded}
+            onUpdated={onUpdated}
           />
         )}
       </DialogContent>

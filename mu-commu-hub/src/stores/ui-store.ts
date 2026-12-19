@@ -17,11 +17,20 @@ import {
   type ThemePreference,
 } from "@/lib/theme-cookie";
 import { adminService } from "@/services";
-import type { ActivityMode, EntityId, Locale, ReportTargetType } from "@/types";
+import type {
+  ActivityMode,
+  CampusEvent,
+  Community,
+  CommunityPost,
+  ConnectListing,
+  EntityId,
+  Locale,
+  ReportTargetType,
+} from "@/types";
 
 export { DEFAULT_LOCALE, DEFAULT_THEME };
 
-export type CreateModalKind = "event" | "listing" | "post" | null;
+export type CreateModalKind = "event" | "listing" | "post" | "community" | null;
 
 export interface OpenCreateModalOptions {
   defaultDate?: string | null;
@@ -45,6 +54,10 @@ export interface UiState {
   createEventDefaultCommunityId: string | null;
   createPostDefaultCommunityId: string | null;
   createListingDefaultMode: ActivityMode | null;
+  editingEvent: CampusEvent | null;
+  editingListing: ConnectListing | null;
+  editingPost: CommunityPost | null;
+  editingCommunity: Community | null;
   searchPaletteOpen: boolean;
   reportTarget: ReportModalTarget | null;
   dataRevision: number;
@@ -58,6 +71,10 @@ export interface UiState {
     kind: Exclude<CreateModalKind, null>,
     options?: OpenCreateModalOptions,
   ) => void;
+  openEditEventModal: (event: CampusEvent) => void;
+  openEditListingModal: (listing: ConnectListing) => void;
+  openEditPostModal: (post: CommunityPost) => void;
+  openEditCommunityModal: (community: Community) => void;
   closeCreateModal: () => void;
   setSearchPaletteOpen: (open: boolean) => void;
   openReportModal: (target: ReportModalTarget) => void;
@@ -76,6 +93,10 @@ export const useUiStore = create<UiState>()(
       createEventDefaultCommunityId: null,
       createPostDefaultCommunityId: null,
       createListingDefaultMode: null,
+      editingEvent: null,
+      editingListing: null,
+      editingPost: null,
+      editingCommunity: null,
       searchPaletteOpen: false,
       reportTarget: null,
       dataRevision: 0,
@@ -177,6 +198,58 @@ export const useUiStore = create<UiState>()(
             kind === "post" ? (options?.defaultCommunityId ?? null) : null,
           createListingDefaultMode:
             kind === "listing" ? (options?.defaultListingMode ?? null) : null,
+          editingEvent: null,
+          editingListing: null,
+          editingPost: null,
+          editingCommunity: null,
+        }),
+      openEditEventModal: (event) =>
+        set({
+          activeCreateModal: "event",
+          createEventDefaultDate: null,
+          createEventDefaultCommunityId: null,
+          createPostDefaultCommunityId: null,
+          createListingDefaultMode: null,
+          editingEvent: event,
+          editingListing: null,
+          editingPost: null,
+          editingCommunity: null,
+        }),
+      openEditListingModal: (listing) =>
+        set({
+          activeCreateModal: "listing",
+          createEventDefaultDate: null,
+          createEventDefaultCommunityId: null,
+          createPostDefaultCommunityId: null,
+          createListingDefaultMode: listing.mode,
+          editingEvent: null,
+          editingListing: listing,
+          editingPost: null,
+          editingCommunity: null,
+        }),
+      openEditPostModal: (post) =>
+        set({
+          activeCreateModal: "post",
+          createEventDefaultDate: null,
+          createEventDefaultCommunityId: null,
+          createPostDefaultCommunityId: post.communityId,
+          createListingDefaultMode: null,
+          editingEvent: null,
+          editingListing: null,
+          editingPost: post,
+          editingCommunity: null,
+        }),
+      openEditCommunityModal: (community) =>
+        set({
+          activeCreateModal: "community",
+          createEventDefaultDate: null,
+          createEventDefaultCommunityId: null,
+          createPostDefaultCommunityId: null,
+          createListingDefaultMode: null,
+          editingEvent: null,
+          editingListing: null,
+          editingPost: null,
+          editingCommunity: community,
         }),
       closeCreateModal: () =>
         set({
@@ -185,6 +258,10 @@ export const useUiStore = create<UiState>()(
           createEventDefaultCommunityId: null,
           createPostDefaultCommunityId: null,
           createListingDefaultMode: null,
+          editingEvent: null,
+          editingListing: null,
+          editingPost: null,
+          editingCommunity: null,
         }),
       setSearchPaletteOpen: (open) => set({ searchPaletteOpen: open }),
       openReportModal: (target) => set({ reportTarget: target }),

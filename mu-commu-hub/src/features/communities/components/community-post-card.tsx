@@ -3,10 +3,14 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Flag, Heart, MessageCircle, Pin } from "lucide-react";
+import { toast } from "sonner";
+import { ConfirmDeleteDialog } from "@/components/shared/confirm-delete-dialog";
+import { CreatorActionMenu } from "@/components/shared/creator-action-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useMediaUrl } from "@/hooks/use-media-url";
 import { useTranslation } from "@/hooks/use-translation";
 import { cn } from "@/lib/utils";
+import { communityService } from "@/services";
 import { useAuthStore } from "@/stores/auth-store";
 import { useUiStore } from "@/stores/ui-store";
 import type { CommunityPost, Locale, UserProfile } from "@/types";
@@ -81,13 +85,34 @@ function PostImageTile({
 export function CommunityPostCard({ post, author }: CommunityPostCardProps) {
   const { t, locale } = useTranslation();
   const currentUser = useAuthStore((s) => s.currentUser);
+  const openEditPostModal = useUiStore((s) => s.openEditPostModal);
   const openReportModal = useUiStore((s) => s.openReportModal);
-  const currentUserId = currentUser?.id ?? "u0";
+  const bumpDataRevision = useUiStore((s) => s.bumpDataRevision);
   const authorAvatarSrc = useMediaUrl(author?.avatarUrl);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
+  const isCreator = Boolean(currentUser && currentUser.id === post.authorId);
   const visibleImages = post.imageUrls.slice(0, 4);
   const timestamp = formatPostTimestamp(post.createdAt, locale);
+
+  const handleConfirmDelete = async () => {
+    if (deleting) return;
+    setDeleting(true);
+    try {
+      const res = await communityService.deletePost(post.id);
+      if (!res.success) {
+        toast.error(res.error.message || t.creatorCrud.postDeleteErrorToast);
+        return;
+      }
+      setDeleteDialogOpen(false);
+      bumpDataRevision();
+      toast.success(t.creatorCrud.postDeletedToast);
+    } finally {
+      setDeleting(false);
+    }
+  };
 
   return (
     <article
@@ -145,12 +170,21 @@ export function CommunityPostCard({ post, author }: CommunityPostCardProps) {
           </time>
         )}
 
-        {post.isPinned && (
-          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[var(--tint-communities)] px-2.5 py-1 text-xs font-semibold text-[var(--accent-communities-text)]">
-            <Pin className="size-3 shrink-0" aria-hidden="true" />
-            {t.communityDetail.pinnedBadge}
-          </span>
-        )}
+        <div className="flex shrink-0 items-center gap-1.5">
+          {post.isPinned && (
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[var(--tint-communities)] px-2.5 py-1 text-xs font-semibold text-[var(--accent-communities-text)]">
+              <Pin className="size-3 shrink-0" aria-hidden="true" />
+              {t.communityDetail.pinnedBadge}
+            </span>
+          )}
+          {isCreator && (
+            <CreatorActionMenu
+              testIdPrefix={`post-actions-${post.id}`}
+              onEdit={() => openEditPostModal(post)}
+              onDelete={() => setDeleteDialogOpen(true)}
+            />
+          )}
+        </div>
       </div>
 
       {/* Post Title & Content */}
@@ -202,7 +236,7 @@ export function CommunityPostCard({ post, author }: CommunityPostCardProps) {
           {post.commentCount} {t.communityDetail.commentsUnit}
         </span>
 
-        {post.authorId !== currentUserId && (
+        {!isCreator && currentUser && (
           <button
             type="button"
             data-testid={`report-post-${post.id}`}
@@ -229,6 +263,18 @@ export function CommunityPostCard({ post, author }: CommunityPostCardProps) {
         altPrefix={post.title}
         onIndexChange={setLightboxIndex}
       />
+
+      {isCreator && (
+        <ConfirmDeleteDialog
+          open={deleteDialogOpen}
+          onOpenChange={setDeleteDialogOpen}
+          title={t.creatorCrud.postDeleteTitle}
+          description={t.creatorCrud.postDeleteDescription}
+          targetLabel={post.title}
+          isDeleting={deleting}
+          onConfirm={handleConfirmDelete}
+        />
+      )}
     </article>
   );
 }
