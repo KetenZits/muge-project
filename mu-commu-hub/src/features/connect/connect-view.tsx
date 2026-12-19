@@ -52,6 +52,8 @@ const CONNECT_URL_DEFAULTS = {
 
 const VALID_CATEGORY_SET = new Set<string>(CONNECT_CATEGORIES);
 const VALID_WORK_MODE_SET = new Set<string>(WORK_MODES);
+const LISTINGS_PAGE_SIZE = 24;
+const PEOPLE_PAGE_SIZE = 24;
 
 function norm(s: string): string {
   return s.trim().normalize("NFC").toLocaleLowerCase();
@@ -77,6 +79,12 @@ export function ConnectView() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [retryCount, setRetryCount] = useState(0);
+  const [listingsPage, setListingsPage] = useState(1);
+  const [hasMoreListings, setHasMoreListings] = useState(false);
+  const [loadingMoreListings, setLoadingMoreListings] = useState(false);
+  const [usersPage, setUsersPage] = useState(1);
+  const [hasMoreUsers, setHasMoreUsers] = useState(false);
+  const [loadingMoreUsers, setLoadingMoreUsers] = useState(false);
   const [detailRefreshKey, setDetailRefreshKey] = useState(0);
   const [withdrawingId, setWithdrawingId] = useState<EntityId | null>(null);
   const [messagingUserId, setMessagingUserId] = useState<EntityId | null>(null);
@@ -111,10 +119,18 @@ export function ConnectView() {
       setLoadError(null);
       const [allListingsRes, myListingsRes, myRequestsRes, usersRes] =
         await Promise.all([
-          connectService.listListings({ pageSize: 100, sortBy: "newest" }),
-          connectService.getMyListings({ pageSize: 50 }),
-          connectService.getMyRequests({ pageSize: 50 }),
-          userService.searchUsers({ pageSize: 100, sortBy: "relevance" }),
+          connectService.listListings({
+            page: 1,
+            pageSize: LISTINGS_PAGE_SIZE,
+            sortBy: "newest",
+          }),
+          connectService.getMyListings({ pageSize: 30 }),
+          connectService.getMyRequests({ pageSize: 30 }),
+          userService.searchUsers({
+            page: 1,
+            pageSize: PEOPLE_PAGE_SIZE,
+            sortBy: "relevance",
+          }),
         ]);
       if (cancelled) return;
 
@@ -124,10 +140,33 @@ export function ConnectView() {
         return;
       }
 
-      setListings(allListingsRes.data.items);
+      const loadedListings = allListingsRes.data.items;
+      const loadedUsers = usersRes.success ? usersRes.data.items : [];
+      const existingUserIds = new Set(loadedUsers.map((u) => u.id));
+      const missingAuthorIds = [
+        ...new Set(
+          loadedListings
+            .map((l) => l.authorId)
+            .filter((id) => !existingUserIds.has(id)),
+        ),
+      ];
+      let mergedUsers = loadedUsers;
+      if (missingAuthorIds.length > 0) {
+        const extraRes = await userService.getByIds(missingAuthorIds);
+        if (cancelled) return;
+        if (extraRes.success) {
+          mergedUsers = [...loadedUsers, ...extraRes.data];
+        }
+      }
+
+      setListings(loadedListings);
+      setListingsPage(1);
+      setHasMoreListings(allListingsRes.data.hasMore);
       setMyListings(myListingsRes.success ? myListingsRes.data.items : []);
       setMyRequests(myRequestsRes.success ? myRequestsRes.data.items : []);
-      setUsers(usersRes.success ? usersRes.data.items : []);
+      setUsers(mergedUsers);
+      setUsersPage(1);
+      setHasMoreUsers(usersRes.success ? usersRes.data.hasMore : false);
       setLoading(false);
     })();
 
@@ -145,6 +184,70 @@ export function ConnectView() {
     () => new Map<EntityId, ConnectListing>(listings.map((l) => [l.id, l])),
     [listings],
   );
+
+  const handleLoadMoreListings = useCallback(async () => {
+    if (loadingMoreListings || !hasMoreListings) return;
+    setLoadingMoreListings(true);
+    try {
+      const nextPage = listingsPage + 1;
+      const res = await connectService.listListings({
+        page: nextPage,
+        pageSize: LISTINGS_PAGE_SIZE,
+        sortBy: "newest",
+      });
+      if (!res.success) return;
+
+      const nextItems = res.data.items;
+      const missingAuthorIds = [
+        ...new Set(
+          nextItems
+            .map((l) => l.authorId)
+            .filter((id) => !usersById.has(id)),
+        ),
+      ];
+      if (missingAuthorIds.length > 0) {
+        const extraRes = await userService.getByIds(missingAuthorIds);
+        if (extraRes.success) {
+          setUsers((prev) => {
+            const seen = new Set(prev.map((u) => u.id));
+            return [...prev, ...extraRes.data.filter((u) => !seen.has(u.id))];
+          });
+        }
+      }
+
+      setListings((prev) => {
+        const seen = new Set(prev.map((l) => l.id));
+        return [...prev, ...nextItems.filter((l) => !seen.has(l.id))];
+      });
+      setListingsPage(nextPage);
+      setHasMoreListings(res.data.hasMore);
+    } finally {
+      setLoadingMoreListings(false);
+    }
+  }, [hasMoreListings, listingsPage, loadingMoreListings, usersById]);
+
+  const handleLoadMoreUsers = useCallback(async () => {
+    if (loadingMoreUsers || !hasMoreUsers) return;
+    setLoadingMoreUsers(true);
+    try {
+      const nextPage = usersPage + 1;
+      const res = await userService.searchUsers({
+        page: nextPage,
+        pageSize: PEOPLE_PAGE_SIZE,
+        sortBy: "relevance",
+      });
+      if (!res.success) return;
+
+      setUsers((prev) => {
+        const seen = new Set(prev.map((u) => u.id));
+        return [...prev, ...res.data.items.filter((u) => !seen.has(u.id))];
+      });
+      setUsersPage(nextPage);
+      setHasMoreUsers(res.data.hasMore);
+    } finally {
+      setLoadingMoreUsers(false);
+    }
+  }, [hasMoreUsers, loadingMoreUsers, usersPage]);
 
   // Latest active request (pending/accepted preferred over withdrawn) per listing
   const myRequestByListingId = useMemo(() => {
@@ -510,6 +613,32 @@ export function ConnectView() {
                 );
               })}
             </div>
+
+            {hasMoreListings && (
+              <div className="flex justify-center pt-2">
+                <button
+                  type="button"
+                  data-testid="connect-listings-load-more-btn"
+                  disabled={loadingMoreListings}
+                  onClick={() => {
+                    void handleLoadMoreListings();
+                  }}
+                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-border-subtle bg-surface-card px-5 text-sm font-semibold text-ink transition-colors hover:border-[var(--accent-connect)]/45 hover:bg-[var(--tint-connect)]/40 disabled:opacity-60 dark:border-white/[0.12] dark:bg-[#18181B] dark:text-zinc-100 dark:hover:border-white/25 dark:hover:bg-[#222227]"
+                >
+                  {loadingMoreListings && (
+                    <LoaderCircle
+                      className="size-4 animate-spin"
+                      aria-hidden="true"
+                    />
+                  )}
+                  <span>
+                    {loadingMoreListings
+                      ? t.common.loadingMore
+                      : t.common.loadMore}
+                  </span>
+                </button>
+              </div>
+            )}
           </section>
         )
       ) : activeTab === "people" ? (
@@ -554,6 +683,32 @@ export function ConnectView() {
                 />
               ))}
             </div>
+
+            {hasMoreUsers && (
+              <div className="flex justify-center pt-2">
+                <button
+                  type="button"
+                  data-testid="connect-people-load-more-btn"
+                  disabled={loadingMoreUsers}
+                  onClick={() => {
+                    void handleLoadMoreUsers();
+                  }}
+                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-border-subtle bg-surface-card px-5 text-sm font-semibold text-ink transition-colors hover:border-[var(--accent-connect)]/45 hover:bg-[var(--tint-connect)]/40 disabled:opacity-60 dark:border-white/[0.12] dark:bg-[#18181B] dark:text-zinc-100 dark:hover:border-white/25 dark:hover:bg-[#222227]"
+                >
+                  {loadingMoreUsers && (
+                    <LoaderCircle
+                      className="size-4 animate-spin"
+                      aria-hidden="true"
+                    />
+                  )}
+                  <span>
+                    {loadingMoreUsers
+                      ? t.common.loadingMore
+                      : t.common.loadMore}
+                  </span>
+                </button>
+              </div>
+            )}
           </section>
         )
       ) : (

@@ -8,6 +8,7 @@ import type {
   MarkConversationReadResult,
   MessageListFilters,
   SendMessageInput,
+  UnreadCountsResult,
 } from "@/services/contracts";
 import type {
   ApiResponse,
@@ -86,6 +87,33 @@ export class LocalChatService implements IChatService {
         (a, b) => Date.parse(b.lastMessageAt) - Date.parse(a.lastMessageAt),
       );
 
+      // Attach compact lastMessagePreview in one batched query so sidebar never needs N+1 message fetches
+      const convIds = conversations.map((c) => c.id);
+      if (convIds.length > 0) {
+        const allConvMsgs = await db.messages
+          .where("conversationId")
+          .anyOf(convIds)
+          .toArray();
+        const latestByConv = new Map<EntityId, Message>();
+        for (const msg of allConvMsgs) {
+          const prev = latestByConv.get(msg.conversationId);
+          if (!prev || Date.parse(msg.createdAt) >= Date.parse(prev.createdAt)) {
+            latestByConv.set(msg.conversationId, msg);
+          }
+        }
+        conversations = conversations.map((conv) => {
+          if (conv.lastMessagePreview) return conv;
+          const latest = latestByConv.get(conv.id);
+          if (!latest) return conv;
+          const preview = latest.content.trim()
+            ? latest.content.trim().slice(0, 120)
+            : latest.imageUrl
+              ? "[Photo]"
+              : "";
+          return preview ? { ...conv, lastMessagePreview: preview } : conv;
+        });
+      }
+
       return ok(paginate(conversations, filters));
     } catch (error) {
       return handleServiceError(error, "Could not load conversations.");
@@ -125,9 +153,58 @@ export class LocalChatService implements IChatService {
       }
 
       rows.sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt));
-      return ok(paginate(rows, filters));
+
+      const pageSize = Math.max(1, Math.min(200, filters?.pageSize ?? 40));
+      const total = rows.length;
+      const startIdx = Math.max(0, total - pageSize);
+      const recentSlice = rows.slice(startIdx);
+
+      return ok({
+        items: recentSlice,
+        total,
+        page: 1,
+        pageSize,
+        hasMore: startIdx > 0,
+      });
     } catch (error) {
       return handleServiceError(error, "Could not load messages.");
+    }
+  }
+
+  async getUnreadCounts(): Promise<ApiResponse<UnreadCountsResult>> {
+    try {
+      await ensureSeeded();
+      const db = getV7Db();
+      const userId = getActiveDemoUserId();
+
+      const conversations = await db.conversations
+        .where("participantIds")
+        .equals(userId)
+        .toArray();
+
+      if (conversations.length === 0) {
+        return ok({ total: 0, byConversationId: {} });
+      }
+
+      const convIds = conversations.map((c) => c.id);
+      const msgs = await db.messages
+        .where("conversationId")
+        .anyOf(convIds)
+        .toArray();
+
+      let total = 0;
+      const byConversationId: Record<EntityId, number> = {};
+      for (const msg of msgs) {
+        if (msg.senderId !== userId && !msg.readByIds.includes(userId)) {
+          total += 1;
+          byConversationId[msg.conversationId] =
+            (byConversationId[msg.conversationId] ?? 0) + 1;
+        }
+      }
+
+      return ok({ total, byConversationId });
+    } catch (error) {
+      return handleServiceError(error, "Could not load unread message counts.");
     }
   }
 
@@ -179,9 +256,16 @@ export class LocalChatService implements IChatService {
             readByIds: [senderId],
           };
 
+          const preview = parsed.data.content.trim()
+            ? parsed.data.content.trim().slice(0, 120)
+            : parsed.data.imageUrl
+              ? "[Photo]"
+              : "";
+
           await db.messages.put(message);
           await db.conversations.update(conversation.id, {
             lastMessageAt: nowIso,
+            ...(preview ? { lastMessagePreview: preview } : {}),
             updatedAt: nowIso,
           });
 

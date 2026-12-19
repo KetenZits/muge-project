@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useRef } from "react";
+import type { RealtimeChannel } from "@supabase/supabase-js";
 import { isSupabaseMode } from "@/lib/config/data-mode";
 import { getSupabaseBrowserClient } from "@/lib/supabase/browser";
 import { useAuthStore } from "@/stores/auth-store";
@@ -8,6 +9,50 @@ import { useUiStore } from "@/stores/ui-store";
 import type { EntityId } from "@/types";
 
 const REALTIME_DEBOUNCE_MS = 120;
+
+interface RealtimeSubscriber {
+  onEvent: () => void;
+  bumpRevision: boolean;
+}
+
+interface SharedChannelEntry {
+  channel: RealtimeChannel;
+  subscribers: Set<RealtimeSubscriber>;
+  timer: ReturnType<typeof setTimeout> | null;
+}
+
+/**
+ * Module-level ref-counted channel registry keyed by `mu-chat:${userId}:${scopeKey}`.
+ * Prevents duplicate Supabase Realtime channels for the same user/room across sibling
+ * hooks or React Strict Mode remounts, and strictly calls `supabase.removeChannel(...)`
+ * as soon as the final subscriber unmounts.
+ */
+const sharedChannels = new Map<string, SharedChannelEntry>();
+
+function notifyChannelSubscribers(channelKey: string): void {
+  const entry = sharedChannels.get(channelKey);
+  if (!entry) return;
+
+  if (entry.timer !== null) {
+    clearTimeout(entry.timer);
+  }
+  entry.timer = setTimeout(() => {
+    entry.timer = null;
+    const liveEntry = sharedChannels.get(channelKey);
+    if (!liveEntry || liveEntry.subscribers.size === 0) return;
+
+    let shouldBumpRevision = false;
+    for (const sub of liveEntry.subscribers) {
+      sub.onEvent();
+      if (sub.bumpRevision) {
+        shouldBumpRevision = true;
+      }
+    }
+    if (shouldBumpRevision) {
+      useUiStore.getState().bumpDataRevision();
+    }
+  }, REALTIME_DEBOUNCE_MS);
+}
 
 export interface UseChatRealtimeOptions {
   /** Optional active conversation ID for scoped live message inserts. */
@@ -21,10 +66,12 @@ export interface UseChatRealtimeOptions {
 }
 
 /**
- * Live Supabase Realtime subscription hook for `public.messages` & `public.conversations`.
+ * Live Supabase Realtime subscription hook strictly for active Chat/Messages
+ * (`public.messages` & `public.conversations`). Never used for Likes, Follows, or feeds.
  *
  * - Complete no-op when `isSupabaseMode()` is `false` (zero overhead in local Dexie mode).
- * - Debounces rapid bursts (~120ms) and tears down channels cleanly on unmount / user change
+ * - Deduplicates channels by `(currentUserId, activeConversationId)` via ref-counting.
+ * - Debounces rapid bursts (~120ms) and tears down channels cleanly on unmount / room change
  *   via `supabase.removeChannel(channel)` (React 19 Strict Mode safe).
  */
 export function useChatRealtime(options: UseChatRealtimeOptions = {}): void {
@@ -35,7 +82,6 @@ export function useChatRealtime(options: UseChatRealtimeOptions = {}): void {
     enabled = true,
   } = options;
 
-  const instanceId = useId();
   const currentUserId = useAuthStore((s) => s.currentUser?.id ?? null);
   const onEventRef = useRef(onEvent);
 
@@ -49,78 +95,84 @@ export function useChatRealtime(options: UseChatRealtimeOptions = {}): void {
     }
 
     const supabase = getSupabaseBrowserClient();
-    let timer: ReturnType<typeof setTimeout> | null = null;
-    let disposed = false;
-
-    const scheduleNotify = () => {
-      if (disposed) return;
-      if (timer !== null) {
-        clearTimeout(timer);
-      }
-      timer = setTimeout(() => {
-        timer = null;
-        if (disposed) return;
-        onEventRef.current?.();
-        if (bumpRevision) {
-          useUiStore.getState().bumpDataRevision();
-        }
-      }, REALTIME_DEBOUNCE_MS);
-    };
-
     const scopeKey = activeConversationId
       ? `thread:${activeConversationId}`
       : "global";
-    const channelName = `mu-chat:${currentUserId}:${scopeKey}:${instanceId}`;
+    const channelName = `mu-chat:${currentUserId}:${scopeKey}`;
 
-    const messageSubscriptionConfig = activeConversationId
-      ? ({
-          event: "INSERT",
-          schema: "public",
-          table: "messages",
-          filter: `conversation_id=eq.${activeConversationId}`,
-        } as const)
-      : ({
-          event: "INSERT",
-          schema: "public",
-          table: "messages",
-        } as const);
+    const subscriber: RealtimeSubscriber = {
+      onEvent: () => {
+        onEventRef.current?.();
+      },
+      bumpRevision,
+    };
 
-    const channel = supabase
-      .channel(channelName)
-      .on("postgres_changes", messageSubscriptionConfig, () => {
-        scheduleNotify();
-      })
-      .on(
-        "postgres_changes",
-        {
-          event: "INSERT",
-          schema: "public",
-          table: "conversations",
-        },
-        () => {
-          scheduleNotify();
-        },
-      )
-      .on(
-        "postgres_changes",
-        {
-          event: "UPDATE",
-          schema: "public",
-          table: "conversations",
-        },
-        () => {
-          scheduleNotify();
-        },
-      )
-      .subscribe();
+    let entry = sharedChannels.get(channelName);
+    if (!entry) {
+      const messageSubscriptionConfig = activeConversationId
+        ? ({
+            event: "INSERT",
+            schema: "public",
+            table: "messages",
+            filter: `conversation_id=eq.${activeConversationId}`,
+          } as const)
+        : ({
+            event: "INSERT",
+            schema: "public",
+            table: "messages",
+          } as const);
+
+      const channel = supabase
+        .channel(channelName)
+        .on("postgres_changes", messageSubscriptionConfig, () => {
+          notifyChannelSubscribers(channelName);
+        })
+        .on(
+          "postgres_changes",
+          {
+            event: "INSERT",
+            schema: "public",
+            table: "conversations",
+          },
+          () => {
+            notifyChannelSubscribers(channelName);
+          },
+        )
+        .on(
+          "postgres_changes",
+          {
+            event: "UPDATE",
+            schema: "public",
+            table: "conversations",
+          },
+          () => {
+            notifyChannelSubscribers(channelName);
+          },
+        )
+        .subscribe();
+
+      entry = {
+        channel,
+        subscribers: new Set<RealtimeSubscriber>(),
+        timer: null,
+      };
+      sharedChannels.set(channelName, entry);
+    }
+
+    entry.subscribers.add(subscriber);
 
     return () => {
-      disposed = true;
-      if (timer !== null) {
-        clearTimeout(timer);
-        timer = null;
+      const currentEntry = sharedChannels.get(channelName);
+      if (!currentEntry) return;
+      currentEntry.subscribers.delete(subscriber);
+      if (currentEntry.subscribers.size === 0) {
+        if (currentEntry.timer !== null) {
+          clearTimeout(currentEntry.timer);
+          currentEntry.timer = null;
+        }
+        sharedChannels.delete(channelName);
+        void supabase.removeChannel(currentEntry.channel);
       }
-      void supabase.removeChannel(channel);
     };
-  }, [activeConversationId, bumpRevision, currentUserId, enabled, instanceId]);
+  }, [activeConversationId, bumpRevision, currentUserId, enabled]);
 }

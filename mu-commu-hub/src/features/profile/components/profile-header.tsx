@@ -225,7 +225,11 @@ export function ProfileHeader({
               <div className="relative w-fit shrink-0">
                 <Avatar className="-mt-10 size-20 ring-4 ring-white shadow-sm dark:ring-[#121216] lg:mt-0 lg:size-16 lg:ring-2 lg:ring-brand-blue-tint dark:lg:ring-white/[0.12]">
                   {avatarSrc && (
-                    <AvatarImage src={avatarSrc} alt={profile.displayName} />
+                    <AvatarImage
+                      src={avatarSrc}
+                      alt={profile.displayName}
+                      loading="eager"
+                    />
                   )}
                   <AvatarFallback className="bg-brand-blue-tint text-lg font-bold text-brand-blue dark:text-zinc-200">
                     {getInitials(profile.displayName)}

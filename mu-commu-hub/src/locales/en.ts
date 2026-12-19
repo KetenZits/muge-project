@@ -48,6 +48,8 @@ export const en: TranslationDictionary = {
     emptyDescription:
       "Once local seed data is wired in Phase 2 and feature views launch in Phase 3, live items will appear here.",
     loading: "Loading...",
+    loadMore: "Load more",
+    loadingMore: "Loading more...",
     languageLabel: "Language",
     accountMenuLabel: "Account menu",
     placeholderUserLabel: "Demo Student",
@@ -916,6 +918,8 @@ export const en: TranslationDictionary = {
     noSharedPhotos: "No photos shared in this chat yet.",
     viewFullProfile: "View full profile",
     infoDemoFooter: "Local demo messages are stored in this browser.",
+    loadOlderMessages: "Load older messages",
+    loadingOlderMessages: "Loading older messages...",
   },
   searchPalette: {
     title: "Global Search",

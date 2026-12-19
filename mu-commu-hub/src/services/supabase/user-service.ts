@@ -53,6 +53,19 @@ import {
   requireAuthenticatedUserId,
 } from "./helpers";
 
+const PROFILE_FULL_COLUMNS =
+  "id, username, display_name, email, avatar_url, bio, faculty, major, year, interests, skills, open_to, social_links, preferred_locale, role, moderation_status, onboarded, show_follow_lists, created_at, updated_at";
+
+const PROFILE_DIRECTORY_COLUMNS =
+  "id, username, display_name, avatar_url, bio, faculty, major, year, interests, skills, open_to, created_at, updated_at";
+
+const GALLERY_ITEM_COLUMNS =
+  "id, user_id, image_url, caption, tags, created_at, updated_at";
+
+const GALLERY_COMMENT_COLUMNS = "id, photo_id, user_id, content, created_at";
+
+const MAX_DIRECTORY_SCAN_LIMIT = 200;
+
 function computeRelevanceScore(
   candidate: UserProfile,
   viewer: UserProfile | null,
@@ -91,7 +104,7 @@ export class SupabaseUserService implements IUserService {
       const supabase = getSupabaseBrowserClient();
       const { data, error } = await supabase
         .from("profiles")
-        .select("*")
+        .select(PROFILE_FULL_COLUMNS)
         .eq("id", userId)
         .maybeSingle<ProfileRow>();
 
@@ -114,7 +127,7 @@ export class SupabaseUserService implements IUserService {
       const supabase = getSupabaseBrowserClient();
       const { data, error } = await supabase
         .from("profiles")
-        .select("*")
+        .select(PROFILE_FULL_COLUMNS)
         .ilike("username", normalized)
         .maybeSingle<ProfileRow>();
 
@@ -135,7 +148,7 @@ export class SupabaseUserService implements IUserService {
       const supabase = getSupabaseBrowserClient();
       const { data, error } = await supabase
         .from("profiles")
-        .select("*")
+        .select(PROFILE_DIRECTORY_COLUMNS)
         .in("id", uniqueIds)
         .returns<ProfileRow[]>();
 
@@ -162,9 +175,75 @@ export class SupabaseUserService implements IUserService {
       const supabase = getSupabaseBrowserClient();
       const viewerId = await getAuthenticatedUserId();
 
-      let queryBuilder = supabase.from("profiles").select("*");
+      const query = filters?.query?.trim() ?? "";
+      const faculty = filters?.faculty?.trim() ?? "";
+      const major = filters?.major?.trim() ?? "";
+      const interest = filters?.interest?.trim() ?? "";
+      const skill = filters?.skill?.trim() ?? "";
+      const openTo = filters?.openTo;
+      const sortBy = filters?.sortBy ?? "relevance";
+
+      const page = Math.max(1, Math.floor(filters?.page ?? 1));
+      const pageSize = Math.max(
+        1,
+        Math.min(100, Math.floor(filters?.pageSize ?? 24)),
+      );
+      const needsClientFilteringOrRelevance =
+        Boolean(
+          query ||
+            (faculty && faculty !== "all") ||
+            major ||
+            interest ||
+            skill,
+        ) || sortBy === "relevance";
+
+      if (!needsClientFilteringOrRelevance) {
+        const offset = (page - 1) * pageSize;
+        let pagedQuery = supabase
+          .from("profiles")
+          .select(PROFILE_DIRECTORY_COLUMNS, { count: "exact" });
+
+        if (typeof filters?.year === "number") {
+          pagedQuery = pagedQuery.eq("year", filters.year);
+        }
+        if (openTo) {
+          pagedQuery = pagedQuery.contains("open_to", [openTo]);
+        }
+        if (sortBy === "newest") {
+          pagedQuery = pagedQuery.order("created_at", { ascending: false });
+        } else {
+          pagedQuery = pagedQuery.order("display_name", { ascending: true });
+        }
+
+        const { data, count, error } = await pagedQuery
+          .range(offset, offset + pageSize - 1)
+          .returns<ProfileRow[]>();
+
+        if (error) {
+          return handleSupabaseError(error, "Could not search students.");
+        }
+
+        const items = (data ?? []).map(mapProfileRowToUserProfile);
+        const total = count ?? offset + items.length;
+        return ok({
+          items,
+          total,
+          page,
+          pageSize,
+          hasMore: offset + items.length < total,
+        });
+      }
+
+      let queryBuilder = supabase
+        .from("profiles")
+        .select(PROFILE_DIRECTORY_COLUMNS)
+        .order("created_at", { ascending: false })
+        .limit(MAX_DIRECTORY_SCAN_LIMIT);
       if (typeof filters?.year === "number") {
         queryBuilder = queryBuilder.eq("year", filters.year);
+      }
+      if (openTo) {
+        queryBuilder = queryBuilder.contains("open_to", [openTo]);
       }
 
       const { data, error } = await queryBuilder.returns<ProfileRow[]>();
@@ -176,13 +255,6 @@ export class SupabaseUserService implements IUserService {
       const viewer = viewerId
         ? (allUsers.find((u) => u.id === viewerId) ?? null)
         : null;
-
-      const query = filters?.query?.trim() ?? "";
-      const faculty = filters?.faculty?.trim() ?? "";
-      const major = filters?.major?.trim() ?? "";
-      const interest = filters?.interest?.trim() ?? "";
-      const skill = filters?.skill?.trim() ?? "";
-      const openTo = filters?.openTo;
 
       const filtered = allUsers.filter((user) => {
         if (
@@ -227,7 +299,6 @@ export class SupabaseUserService implements IUserService {
         return true;
       });
 
-      const sortBy = filters?.sortBy ?? "relevance";
       const sorted = [...filtered].sort((a, b) => {
         if (sortBy === "name_asc") {
           return a.displayName.localeCompare(b.displayName);
@@ -240,7 +311,7 @@ export class SupabaseUserService implements IUserService {
         return diff !== 0 ? diff : a.displayName.localeCompare(b.displayName);
       });
 
-      return ok(paginate(sorted, filters));
+      return ok(paginate(sorted, { page, pageSize }));
     } catch (error) {
       return handleSupabaseError(error, "Could not search students.");
     }
@@ -261,7 +332,7 @@ export class SupabaseUserService implements IUserService {
       const supabase = getSupabaseBrowserClient();
       const { data: existingRow, error: fetchError } = await supabase
         .from("profiles")
-        .select("*")
+        .select(PROFILE_FULL_COLUMNS)
         .eq("id", auth.userId)
         .maybeSingle<ProfileRow>();
 
@@ -335,7 +406,7 @@ export class SupabaseUserService implements IUserService {
         .from("profiles")
         .update(rowPatch)
         .eq("id", auth.userId)
-        .select("*")
+        .select(PROFILE_FULL_COLUMNS)
         .single<ProfileRow>();
 
       if (updateError) {
@@ -343,6 +414,15 @@ export class SupabaseUserService implements IUserService {
       }
 
       const finalProfile = mapProfileRowToUserProfile(updatedRow);
+
+      // Best-effort cleanup of replaced or removed avatar in Supabase Storage
+      if (
+        parsedPatch.data.avatarUrl !== undefined &&
+        existing.avatarUrl &&
+        existing.avatarUrl !== finalProfile.avatarUrl
+      ) {
+        void deleteImage(existing.avatarUrl);
+      }
       recordSupabaseUserAudit({
         category: "profile",
         action: "profile.update",
@@ -367,12 +447,20 @@ export class SupabaseUserService implements IUserService {
     pagination?: PaginationParams,
   ): Promise<ApiResponse<PaginatedResult<GalleryItem>>> {
     try {
+      const page = Math.max(1, Math.floor(pagination?.page ?? 1));
+      const pageSize = Math.max(
+        1,
+        Math.min(100, Math.floor(pagination?.pageSize ?? 24)),
+      );
+      const offset = (page - 1) * pageSize;
+
       const supabase = getSupabaseBrowserClient();
-      const { data, error } = await supabase
+      const { data, count, error } = await supabase
         .from("gallery_items")
-        .select("*")
+        .select(GALLERY_ITEM_COLUMNS, { count: "exact" })
         .eq("user_id", userId)
         .order("created_at", { ascending: false })
+        .range(offset, offset + pageSize - 1)
         .returns<GalleryItemRow[]>();
 
       if (error) {
@@ -380,7 +468,14 @@ export class SupabaseUserService implements IUserService {
       }
 
       const items = (data ?? []).map(mapGalleryItemRowToDomain);
-      return ok(paginate(items, pagination));
+      const total = count ?? offset + items.length;
+      return ok({
+        items,
+        total,
+        page,
+        pageSize,
+        hasMore: offset + items.length < total,
+      });
     } catch (error) {
       return handleSupabaseError(error, "Could not load gallery items.");
     }
@@ -409,7 +504,7 @@ export class SupabaseUserService implements IUserService {
       const { data, error } = await supabase
         .from("gallery_items")
         .insert(insertRow)
-        .select("*")
+        .select(GALLERY_ITEM_COLUMNS)
         .single<GalleryItemRow>();
 
       if (error) {
@@ -450,7 +545,7 @@ export class SupabaseUserService implements IUserService {
       const supabase = getSupabaseBrowserClient();
       const { data: existing, error: fetchError } = await supabase
         .from("gallery_items")
-        .select("*")
+        .select(GALLERY_ITEM_COLUMNS)
         .eq("id", itemId)
         .maybeSingle<GalleryItemRow>();
 
@@ -478,7 +573,7 @@ export class SupabaseUserService implements IUserService {
         )
         .eq("id", itemId)
         .eq("user_id", auth.userId)
-        .select("*")
+        .select(GALLERY_ITEM_COLUMNS)
         .single<GalleryItemRow>();
 
       if (updateError) {
@@ -523,9 +618,9 @@ export class SupabaseUserService implements IUserService {
       const supabase = getSupabaseBrowserClient();
       const { data: existing, error: fetchError } = await supabase
         .from("gallery_items")
-        .select("*")
+        .select("id, user_id, image_url, caption")
         .eq("id", itemId)
-        .maybeSingle<GalleryItemRow>();
+        .maybeSingle<Pick<GalleryItemRow, "id" | "user_id" | "image_url" | "caption">>();
 
       if (fetchError) {
         return handleSupabaseError(fetchError, "Could not find gallery photo.");
@@ -965,7 +1060,7 @@ export class SupabaseUserService implements IUserService {
           : Promise.resolve({ data: null, error: null }),
         supabase
           .from("gallery_comments")
-          .select("*", { count: "exact" })
+          .select(GALLERY_COMMENT_COLUMNS, { count: "exact" })
           .eq("photo_id", photoId)
           .order("created_at", { ascending: true })
           .range(offset, offset + limit - 1)
@@ -1064,7 +1159,7 @@ export class SupabaseUserService implements IUserService {
           user_id: auth.userId,
           content: parsed.data.content,
         })
-        .select("*")
+        .select(GALLERY_COMMENT_COLUMNS)
         .single<GalleryCommentRow>();
 
       if (insertError) {

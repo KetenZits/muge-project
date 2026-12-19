@@ -26,12 +26,42 @@ const BUCKET_MAX_BYTES: Record<MediaBucket, number> = {
   "chat-media": 8 * 1024 * 1024, // 8 MB
 };
 
-const BUCKET_MAX_DIMENSION: Record<MediaBucket, number> = {
-  avatars: 768,
-  gallery: 1600,
-  "event-covers": 1600,
-  "chat-media": 1600,
+interface BucketCompressionProfile {
+  maxDimension: number;
+  quality: number;
+  targetMaxBytes: number;
+  stepDownTriggerBytes: number;
+}
+
+const BUCKET_COMPRESSION_PROFILES: Record<MediaBucket, BucketCompressionProfile> = {
+  avatars: {
+    maxDimension: 512,
+    quality: 0.8,
+    targetMaxBytes: 80 * 1024, // < 80 KB target
+    stepDownTriggerBytes: 80 * 1024,
+  },
+  gallery: {
+    maxDimension: 1440,
+    quality: 0.78,
+    targetMaxBytes: 150 * 1024, // < 150 KB target
+    stepDownTriggerBytes: 180 * 1024, // step down when > 180 KB
+  },
+  "event-covers": {
+    maxDimension: 1440,
+    quality: 0.78,
+    targetMaxBytes: 150 * 1024,
+    stepDownTriggerBytes: 180 * 1024,
+  },
+  "chat-media": {
+    maxDimension: 1440,
+    quality: 0.78,
+    targetMaxBytes: 150 * 1024,
+    stepDownTriggerBytes: 180 * 1024,
+  },
 };
+
+/** 1-year immutable CDN/browser Cache-Control for UUID-named uploaded objects. */
+const IMMUTABLE_STORAGE_CACHE_CONTROL = "31536000";
 
 function isAllowedMime(mime: string): boolean {
   return (ALLOWED_MEDIA_MIME_TYPES as readonly string[]).includes(mime);
@@ -157,9 +187,12 @@ export async function uploadImage(
     throw new Error("Please sign in to upload images.");
   }
 
+  const profile = BUCKET_COMPRESSION_PROFILES[bucket];
   const compressed = await compressImageInBrowser(file, {
-    maxDimension: BUCKET_MAX_DIMENSION[bucket],
-    quality: bucket === "avatars" ? 0.84 : 0.82,
+    maxDimension: profile.maxDimension,
+    quality: profile.quality,
+    targetMaxBytes: profile.targetMaxBytes,
+    stepDownTriggerBytes: profile.stepDownTriggerBytes,
     forceReencode: true,
   });
 
@@ -179,7 +212,7 @@ export async function uploadImage(
     .from(bucket)
     .upload(objectPath, compressed.blob, {
       contentType: mimeType,
-      cacheControl: "3600",
+      cacheControl: IMMUTABLE_STORAGE_CACHE_CONTROL,
       upsert: false,
     });
 

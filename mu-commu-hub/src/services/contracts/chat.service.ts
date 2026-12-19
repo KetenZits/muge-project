@@ -35,6 +35,12 @@ export interface MarkConversationReadResult {
   readAt: ISODateString;
 }
 
+/** Lightweight aggregate unread message counts across all conversations (eliminates N+1 thread scans). */
+export interface UnreadCountsResult {
+  total: number;
+  byConversationId: Record<EntityId, number>;
+}
+
 /**
  * Service contract for Direct Messages & Auto-Provisioned Activity/Team Group Chats (`/messages`).
  */
@@ -44,11 +50,14 @@ export interface IChatService {
     filters?: ConversationListFilters,
   ): Promise<ApiResponse<PaginatedResult<Conversation>>>;
 
-  /** Retrieve messages within a conversation thread. */
+  /** Retrieve bounded recent messages (or older scrollback page via `before`) within a thread. */
   getMessages(
     conversationId: EntityId,
     filters?: MessageListFilters,
   ): Promise<ApiResponse<PaginatedResult<Message>>>;
+
+  /** Compute unread message totals per conversation in a single lightweight query. */
+  getUnreadCounts(): Promise<ApiResponse<UnreadCountsResult>>;
 
   /** Send a text and/or image message into a conversation. */
   sendMessage(input: SendMessageInput): Promise<ApiResponse<Message>>;

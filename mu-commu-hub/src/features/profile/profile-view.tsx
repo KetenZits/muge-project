@@ -315,13 +315,13 @@ export function ProfileView({ username }: ProfileViewProps) {
         setAllDemoUsers(allUsersRes.data.items);
       }
 
-      // Resolve event hosts, community sample members, and gallery like/comment counts in parallel
-      const [memberLists, galleryCountsRes] = await Promise.all([
-        Promise.all(
-          loadedCommunities.map((comm) =>
-            communityService.listMembers(comm.id, { pageSize: 30 }),
-          ),
-        ),
+      // Resolve event hosts, batched community members, and gallery like/comment counts in parallel (zero N+1)
+      const [membersMapRes, galleryCountsRes] = await Promise.all([
+        loadedCommunities.length > 0
+          ? communityService.listMembersByCommunityIds(
+              loadedCommunities.map((comm) => comm.id),
+            )
+          : Promise.resolve(null),
         loadedGallery.length > 0
           ? userService.getGalleryInteractionCounts(
               loadedGallery.map((item) => item.id),
@@ -336,13 +336,16 @@ export function ProfileView({ username }: ProfileViewProps) {
           : {},
       );
 
+      const membersByCommunityId =
+        membersMapRes && membersMapRes.success ? membersMapRes.data : {};
+
       const userIdsToFetch = new Set<EntityId>();
       mergedEvents.forEach((ev) => userIdsToFetch.add(ev.hostId));
-      memberLists.forEach((res) => {
-        if (res.success) {
-          res.data.items.forEach((m) => userIdsToFetch.add(m.userId));
+      for (const comm of loadedCommunities) {
+        for (const m of membersByCommunityId[comm.id] ?? []) {
+          userIdsToFetch.add(m.userId);
         }
-      });
+      }
 
       const fetchedUsersRes =
         userIdsToFetch.size > 0
@@ -358,19 +361,16 @@ export function ProfileView({ username }: ProfileViewProps) {
       setEventHostsById(usersById);
 
       const socialMap = new Map<EntityId, CommunitySocialMeta>();
-      loadedCommunities.forEach((comm, idx) => {
-        const res = memberLists[idx];
-        const memberUsers = res?.success
-          ? res.data.items
-              .map((m) => usersById.get(m.userId))
-              .filter((u): u is UserProfile => Boolean(u))
-          : [];
+      for (const comm of loadedCommunities) {
+        const memberUsers = (membersByCommunityId[comm.id] ?? [])
+          .map((m) => usersById.get(m.userId))
+          .filter((u): u is UserProfile => Boolean(u));
         const facultySet = new Set(memberUsers.map((u) => u.faculty));
         socialMap.set(comm.id, {
           sampleMembers: memberUsers.slice(0, 4),
           facultyCount: Math.max(1, facultySet.size),
         });
-      });
+      }
       setCommunitySocialMeta(socialMap);
       setLoading(false);
     })();

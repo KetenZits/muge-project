@@ -225,6 +225,7 @@ export class LocalUserService implements IUserService {
       const userId = getActiveDemoUserId();
 
       let updatedProfile: UserProfile | null = null;
+      let previousAvatarToDelete: string | null = null;
       let validationFailure: ApiResponse<UserProfile> | null = null;
 
       await db.transaction("rw", db.users, async () => {
@@ -267,13 +268,22 @@ export class LocalUserService implements IUserService {
         const { onboarded: _onboarded, ...cleanProfileData } = fullCheck.data;
         void _onboarded;
 
+        const nextAvatarUrl =
+          cleanProfileData.avatarUrl !== undefined
+            ? cleanProfileData.avatarUrl
+            : existing.avatarUrl;
+        if (
+          existing.avatarUrl &&
+          existing.avatarUrl !== nextAvatarUrl &&
+          isBlobDbUri(existing.avatarUrl)
+        ) {
+          previousAvatarToDelete = existing.avatarUrl;
+        }
+
         const next: UserProfile = {
           ...existing,
           ...cleanProfileData,
-          avatarUrl:
-            cleanProfileData.avatarUrl !== undefined
-              ? cleanProfileData.avatarUrl
-              : existing.avatarUrl,
+          avatarUrl: nextAvatarUrl,
           socialLinks: cleanProfileData.socialLinks ?? existing.socialLinks,
           showFollowLists:
             cleanProfileData.showFollowLists ?? existing.showFollowLists ?? true,
@@ -287,6 +297,9 @@ export class LocalUserService implements IUserService {
       if (validationFailure) return validationFailure;
       if (!updatedProfile) {
         return fail("NOT_FOUND", "Current user profile could not be found.");
+      }
+      if (previousAvatarToDelete) {
+        void deleteImageBlob(previousAvatarToDelete);
       }
       const finalProfile: UserProfile = updatedProfile;
       recordAuditLogSafe({

@@ -21,6 +21,8 @@ export interface Conversation {
   referenceId?: EntityId;
   participantIds: EntityId[];
   lastMessageAt: ISODateString;
+  /** Compact snippet of the most recent message for fast sidebar rendering without N+1 message fetches. */
+  lastMessagePreview?: string;
   createdAt: ISODateString;
   updatedAt: ISODateString;
 }

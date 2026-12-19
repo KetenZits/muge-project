@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -8,7 +8,9 @@ import {
   CalendarDays,
   Check,
   CheckCheck,
+  ChevronUp,
   Info,
+  Loader2,
   MessageCircle,
   Users,
 } from "lucide-react";
@@ -38,6 +40,9 @@ export interface ChatThreadProps {
   currentUserId: EntityId;
   usersById: ReadonlyMap<EntityId, UserProfile>;
   draftText: string;
+  hasMoreOlder?: boolean;
+  loadingOlder?: boolean;
+  onLoadOlder?: () => void;
   onBack: () => void;
   onDraftChange: (conversationId: EntityId, text: string) => void;
   onMessageSent: (message: Message) => void;
@@ -121,6 +126,7 @@ function MessageAttachmentImage({
         src={resolved}
         alt={alt}
         loading="lazy"
+        decoding="async"
         className="max-h-64 w-auto max-w-full object-cover transition-transform duration-200 group-hover:scale-[1.02] motion-reduce:transition-none"
       />
     </button>
@@ -133,12 +139,20 @@ export function ChatThread({
   currentUserId,
   usersById,
   draftText,
+  hasMoreOlder = false,
+  loadingOlder = false,
+  onLoadOlder,
   onBack,
   onDraftChange,
   onMessageSent,
 }: ChatThreadProps) {
   const { t, locale } = useTranslation();
+  const timelineRef = useRef<HTMLDivElement | null>(null);
   const bottomRef = useRef<HTMLDivElement | null>(null);
+  const pendingScrollRestoreRef = useRef<{
+    scrollHeight: number;
+    scrollTop: number;
+  } | null>(null);
   const [lightboxImageSrc, setLightboxImageSrc] = useState<string | null>(null);
   const [infoOpen, setInfoOpen] = useState(false);
 
@@ -208,7 +222,25 @@ export function ChatThread({
     });
   }, [messages]);
 
+  const firstMessageId = messages.length > 0 ? messages[0]?.id ?? null : null;
+  const lastMessageId =
+    messages.length > 0 ? messages[messages.length - 1]?.id ?? null : null;
+
+  // Preserve visual scroll anchor when prepending older messages
+  useLayoutEffect(() => {
+    const pending = pendingScrollRestoreRef.current;
+    const container = timelineRef.current;
+    if (!pending || !container) return;
+    pendingScrollRestoreRef.current = null;
+    const delta = container.scrollHeight - pending.scrollHeight;
+    if (delta > 0) {
+      container.scrollTop = pending.scrollTop + delta;
+    }
+  }, [firstMessageId, messages.length]);
+
+  // Only auto-scroll to bottom when opening a conversation or receiving/sending a new bottom message
   useEffect(() => {
+    if (!lastMessageId) return;
     const prefersReduced =
       typeof window !== "undefined" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -216,7 +248,19 @@ export function ChatThread({
       behavior: prefersReduced ? "auto" : "smooth",
       block: "end",
     });
-  }, [conversation.id, messages.length]);
+  }, [conversation.id, lastMessageId]);
+
+  const handleLoadOlderClick = () => {
+    if (!onLoadOlder || loadingOlder) return;
+    const container = timelineRef.current;
+    if (container) {
+      pendingScrollRestoreRef.current = {
+        scrollHeight: container.scrollHeight,
+        scrollTop: container.scrollTop,
+      };
+    }
+    onLoadOlder();
+  };
 
   return (
     <div className="flex h-full min-h-0 min-w-0 flex-1 overflow-hidden bg-white dark:bg-[#09090B]">
@@ -340,6 +384,7 @@ export function ChatThread({
 
         {/* Crisp Scrollable Message Timeline */}
         <div
+          ref={timelineRef}
           data-testid="chat-messages-timeline"
           className="min-h-0 flex-1 overflow-y-auto bg-white px-4 py-5 dark:bg-[#09090B] sm:px-6"
         >
@@ -354,6 +399,31 @@ export function ChatThread({
             </div>
           ) : (
             <div className="mx-auto flex w-full max-w-4xl flex-col">
+              {hasMoreOlder && onLoadOlder && (
+                <div className="mb-4 flex justify-center">
+                  <button
+                    type="button"
+                    data-testid="chat-load-older-btn"
+                    disabled={loadingOlder}
+                    onClick={handleLoadOlderClick}
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[#E5EBF2] bg-white px-4 text-xs font-semibold text-slate-700 shadow-2xs transition-colors hover:border-[#17468C]/35 hover:bg-[#F8FAFC] hover:text-[#17468C] disabled:opacity-60 dark:border-white/[0.10] dark:bg-[#141418] dark:text-zinc-200 dark:hover:border-white/25 dark:hover:bg-[#1C1C22] dark:hover:text-white"
+                  >
+                    {loadingOlder ? (
+                      <Loader2
+                        className="size-3.5 animate-spin"
+                        aria-hidden="true"
+                      />
+                    ) : (
+                      <ChevronUp className="size-3.5" aria-hidden="true" />
+                    )}
+                    <span>
+                      {loadingOlder
+                        ? t.messages.loadingOlderMessages
+                        : t.messages.loadOlderMessages}
+                    </span>
+                  </button>
+                </div>
+              )}
               {groupedMessages.map(
                 ({ msg, showDateDivider, isGroupStart, isGroupEnd }, idx) => {
                   const isOwn = msg.senderId === currentUserId;

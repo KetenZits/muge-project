@@ -45,58 +45,90 @@ import {
   requireAuthenticatedUserId,
 } from "./helpers";
 
+const EVENT_COLUMNS =
+  "id, title, description, mode, category, location, faculty_scope, start_at, end_at, capacity, current_participants_count, status, cover_image_url, tags, host_id, community_id, group_conversation_id, created_at, updated_at";
+
+const EVENT_RSVP_COLUMNS =
+  "id, event_id, user_id, status, joined_at, created_at, updated_at";
+
+const MAX_EVENT_SCAN_LIMIT = 200;
+
 export class SupabaseEventService implements IEventService {
   async listEvents(
     filters?: EventListFilters,
   ): Promise<ApiResponse<PaginatedResult<CampusEvent>>> {
     try {
       const supabase = getSupabaseBrowserClient();
-      let queryBuilder = supabase.from("events").select("*");
+      const search = filters?.search?.trim() ?? "";
+      const facultyScope = filters?.facultyScope?.trim() ?? "";
+      const sortBy = filters?.sortBy ?? "startAt_asc";
+      const page = Math.max(1, Math.floor(filters?.page ?? 1));
+      const pageSize = Math.max(
+        1,
+        Math.min(100, Math.floor(filters?.pageSize ?? 24)),
+      );
 
-      if (filters?.mode) {
-        queryBuilder = queryBuilder.eq("mode", filters.mode);
-      }
-      if (filters?.category) {
-        queryBuilder = queryBuilder.eq("category", filters.category);
-      }
-      if (filters?.communityId) {
-        queryBuilder = queryBuilder.eq("community_id", filters.communityId);
-      }
-      if (filters?.hostId) {
-        queryBuilder = queryBuilder.eq("host_id", filters.hostId);
-      }
-      if (filters?.status) {
-        queryBuilder = queryBuilder.eq("status", filters.status);
+      const hasFuzzyClientFilter = Boolean(
+        search ||
+          (facultyScope && facultyScope.toLocaleLowerCase() !== "all"),
+      );
+
+      const buildQuery = (withCount: boolean) => {
+        let qb = supabase
+          .from("events")
+          .select(EVENT_COLUMNS, withCount ? { count: "exact" } : undefined);
+        if (filters?.mode) qb = qb.eq("mode", filters.mode);
+        if (filters?.category) qb = qb.eq("category", filters.category);
+        if (filters?.communityId) qb = qb.eq("community_id", filters.communityId);
+        if (filters?.hostId) qb = qb.eq("host_id", filters.hostId);
+        if (filters?.status) qb = qb.eq("status", filters.status);
+        if (filters?.startFrom) qb = qb.gte("end_at", filters.startFrom);
+        if (filters?.startTo) qb = qb.lte("start_at", filters.startTo);
+
+        if (sortBy === "startAt_desc") {
+          return qb.order("start_at", { ascending: false });
+        }
+        if (sortBy === "popular") {
+          return qb
+            .order("current_participants_count", { ascending: false })
+            .order("start_at", { ascending: true });
+        }
+        if (sortBy === "newest") {
+          return qb.order("created_at", { ascending: false });
+        }
+        return qb.order("start_at", { ascending: true });
+      };
+
+      if (!hasFuzzyClientFilter) {
+        const offset = (page - 1) * pageSize;
+        const { data, count, error } = await buildQuery(true)
+          .range(offset, offset + pageSize - 1)
+          .returns<EventRow[]>();
+
+        if (error) {
+          return handleSupabaseError(error, "Could not load campus events.");
+        }
+
+        const items = (data ?? []).map(mapEventRowToDomain);
+        const total = count ?? offset + items.length;
+        return ok({
+          items,
+          total,
+          page,
+          pageSize,
+          hasMore: offset + items.length < total,
+        });
       }
 
-      const { data, error } = await queryBuilder.returns<EventRow[]>();
+      const { data, error } = await buildQuery(false)
+        .limit(MAX_EVENT_SCAN_LIMIT)
+        .returns<EventRow[]>();
       if (error) {
         return handleSupabaseError(error, "Could not load campus events.");
       }
 
       const all = (data ?? []).map(mapEventRowToDomain);
-      const startFromMs = filters?.startFrom
-        ? Date.parse(filters.startFrom)
-        : null;
-      const startToMs = filters?.startTo ? Date.parse(filters.startTo) : null;
-      const search = filters?.search?.trim() ?? "";
-      const facultyScope = filters?.facultyScope?.trim() ?? "";
-
       const filtered = all.filter((event) => {
-        if (
-          startFromMs !== null &&
-          !Number.isNaN(startFromMs) &&
-          Date.parse(event.endAt) < startFromMs
-        ) {
-          return false;
-        }
-        if (
-          startToMs !== null &&
-          !Number.isNaN(startToMs) &&
-          Date.parse(event.startAt) > startToMs
-        ) {
-          return false;
-        }
         if (
           facultyScope &&
           facultyScope.toLocaleLowerCase() !== "all" &&
@@ -123,24 +155,7 @@ export class SupabaseEventService implements IEventService {
         return true;
       });
 
-      const sortBy = filters?.sortBy ?? "startAt_asc";
-      const sorted = [...filtered].sort((a, b) => {
-        if (sortBy === "startAt_desc") {
-          return Date.parse(b.startAt) - Date.parse(a.startAt);
-        }
-        if (sortBy === "popular") {
-          return (
-            b.currentParticipantsCount - a.currentParticipantsCount ||
-            Date.parse(a.startAt) - Date.parse(b.startAt)
-          );
-        }
-        if (sortBy === "newest") {
-          return Date.parse(b.createdAt) - Date.parse(a.createdAt);
-        }
-        return Date.parse(a.startAt) - Date.parse(b.startAt);
-      });
-
-      return ok(paginate(sorted, filters));
+      return ok(paginate(filtered, { page, pageSize }));
     } catch (error) {
       return handleSupabaseError(error, "Could not load campus events.");
     }
@@ -153,7 +168,7 @@ export class SupabaseEventService implements IEventService {
       const supabase = getSupabaseBrowserClient();
       const { data, error } = await supabase
         .from("events")
-        .select("*")
+        .select(EVENT_COLUMNS)
         .eq("id", eventId)
         .maybeSingle<EventRow>();
 
@@ -191,8 +206,8 @@ export class SupabaseEventService implements IEventService {
             participantIds: [auth.userId],
           }),
         )
-        .select("*")
-        .single<ConversationRow>();
+        .select("id")
+        .single<Pick<ConversationRow, "id">>();
 
       if (createdConv?.id) {
         groupConversationId = createdConv.id;
@@ -218,7 +233,7 @@ export class SupabaseEventService implements IEventService {
             groupConversationId,
           }),
         )
-        .select("*")
+        .select(EVENT_COLUMNS)
         .single<EventRow>();
 
       if (createError) {
@@ -241,7 +256,7 @@ export class SupabaseEventService implements IEventService {
 
       const { data: refreshed } = await supabase
         .from("events")
-        .select("*")
+        .select(EVENT_COLUMNS)
         .eq("id", createdRow.id)
         .maybeSingle<EventRow>();
 
@@ -290,9 +305,21 @@ export class SupabaseEventService implements IEventService {
       const supabase = getSupabaseBrowserClient();
       const { data: existing, error: fetchError } = await supabase
         .from("events")
-        .select("*")
+        .select(
+          "id, title, host_id, current_participants_count, group_conversation_id, cover_image_url",
+        )
         .eq("id", eventId)
-        .maybeSingle<EventRow>();
+        .maybeSingle<
+          Pick<
+            EventRow,
+            | "id"
+            | "title"
+            | "host_id"
+            | "current_participants_count"
+            | "group_conversation_id"
+            | "cover_image_url"
+          >
+        >();
 
       if (fetchError) {
         return handleSupabaseError(fetchError, "Could not find this event.");
@@ -335,7 +362,7 @@ export class SupabaseEventService implements IEventService {
         )
         .eq("id", eventId)
         .eq("host_id", auth.userId)
-        .select("*")
+        .select(EVENT_COLUMNS)
         .single<EventRow>();
 
       if (updateError) {
@@ -398,9 +425,9 @@ export class SupabaseEventService implements IEventService {
       const supabase = getSupabaseBrowserClient();
       const { data: existing, error: fetchError } = await supabase
         .from("events")
-        .select("*")
+        .select("id, title, host_id, cover_image_url")
         .eq("id", eventId)
-        .maybeSingle<EventRow>();
+        .maybeSingle<Pick<EventRow, "id" | "title" | "host_id" | "cover_image_url">>();
 
       if (fetchError) {
         return handleSupabaseError(fetchError, "Could not find this event.");
@@ -562,7 +589,7 @@ export class SupabaseEventService implements IEventService {
           }),
           { onConflict: "event_id,user_id" },
         )
-        .select("*")
+        .select(EVENT_RSVP_COLUMNS)
         .single<EventRsvpRow>();
 
       if (upsertError) {
@@ -591,10 +618,17 @@ export class SupabaseEventService implements IEventService {
     filters?: EventParticipantsFilters,
   ): Promise<ApiResponse<PaginatedResult<EventParticipation>>> {
     try {
+      const page = Math.max(1, Math.floor(filters?.page ?? 1));
+      const pageSize = Math.max(
+        1,
+        Math.min(100, Math.floor(filters?.pageSize ?? 50)),
+      );
+      const offset = (page - 1) * pageSize;
+
       const supabase = getSupabaseBrowserClient();
       let queryBuilder = supabase
         .from("event_rsvps")
-        .select("*")
+        .select(EVENT_RSVP_COLUMNS, { count: "exact" })
         .eq("event_id", eventId)
         .order("joined_at", { ascending: true });
 
@@ -602,13 +636,22 @@ export class SupabaseEventService implements IEventService {
         queryBuilder = queryBuilder.eq("status", filters.status);
       }
 
-      const { data, error } = await queryBuilder.returns<EventRsvpRow[]>();
+      const { data, count, error } = await queryBuilder
+        .range(offset, offset + pageSize - 1)
+        .returns<EventRsvpRow[]>();
       if (error) {
         return handleSupabaseError(error, "Could not load event participants.");
       }
 
       const items = (data ?? []).map(mapEventRsvpRowToDomain);
-      return ok(paginate(items, filters));
+      const total = count ?? offset + items.length;
+      return ok({
+        items,
+        total,
+        page,
+        pageSize,
+        hasMore: offset + items.length < total,
+      });
     } catch (error) {
       return handleSupabaseError(error, "Could not load event participants.");
     }
@@ -647,7 +690,7 @@ export class SupabaseEventService implements IEventService {
 
       const { data: eventRows, error: eventError } = await supabase
         .from("events")
-        .select("*")
+        .select(EVENT_COLUMNS)
         .in("id", eventIds)
         .order("start_at", { ascending: true })
         .returns<EventRow[]>();

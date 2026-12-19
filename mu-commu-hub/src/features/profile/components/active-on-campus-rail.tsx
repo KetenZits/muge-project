@@ -71,6 +71,7 @@ function EventThumb({
         src={resolved}
         alt={alt}
         loading="lazy"
+        decoding="async"
         className="size-12 shrink-0 rounded-[6px] border border-[#E5EBF2] object-cover dark:border-white/[0.08]"
       />
     );

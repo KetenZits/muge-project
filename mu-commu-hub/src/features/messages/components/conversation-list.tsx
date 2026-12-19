@@ -3,6 +3,7 @@
 import {
   CalendarDays,
   Image as ImageIcon,
+  Loader2,
   MessageCircle,
   Search,
   SquarePen,
@@ -46,6 +47,9 @@ export interface ConversationListProps {
   onSearchChange: (query: string) => void;
   onSelectConversation: (conversationId: EntityId) => void;
   onOpenNewChat: () => void;
+  hasMoreConversations?: boolean;
+  loadingMoreConversations?: boolean;
+  onLoadMoreConversations?: () => void;
 }
 
 function getInitials(name: string): string {
@@ -81,6 +85,10 @@ function ConversationRow({
     t.messages.dateYesterday,
   );
 
+  const isPhotoOnlyPreview = lastMessage
+    ? Boolean(lastMessage.imageUrl && !lastMessage.content)
+    : conversation.lastMessagePreview === "[Photo]";
+
   const previewText = lastMessage
     ? lastMessage.content
       ? lastMessage.senderId === currentUserId
@@ -89,7 +97,11 @@ function ConversationRow({
       : lastMessage.imageUrl
         ? `${lastMessage.senderId === currentUserId ? `${t.messages.youPrefix}: ` : ""}${t.messages.photoPreview}`
         : t.messages.noMessagesYet
-    : t.messages.noMessagesYet;
+    : conversation.lastMessagePreview
+      ? conversation.lastMessagePreview === "[Photo]"
+        ? t.messages.photoPreview
+        : conversation.lastMessagePreview
+      : t.messages.noMessagesYet;
 
   return (
     <button
@@ -208,7 +220,7 @@ function ConversationRow({
                     : "text-slate-500 dark:text-zinc-400",
                 )}
               >
-                {lastMessage?.imageUrl && !lastMessage.content && (
+                {isPhotoOnlyPreview && (
                   <ImageIcon className="size-3.5 shrink-0" aria-hidden="true" />
                 )}
                 <span className="truncate">{previewText}</span>
@@ -253,6 +265,9 @@ export function ConversationList({
   onSearchChange,
   onSelectConversation,
   onOpenNewChat,
+  hasMoreConversations = false,
+  loadingMoreConversations = false,
+  onLoadMoreConversations,
 }: ConversationListProps) {
   const { t } = useTranslation();
 
@@ -404,6 +419,26 @@ export function ConversationList({
                 onSelect={() => onSelectConversation(item.conversation.id)}
               />
             ))}
+            {hasMoreConversations && onLoadMoreConversations && (
+              <div className="pt-2 pb-1 text-center">
+                <button
+                  type="button"
+                  data-testid="messages-load-more-conversations-btn"
+                  disabled={loadingMoreConversations}
+                  onClick={onLoadMoreConversations}
+                  className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full border border-[#E5EBF2] bg-white px-4 text-xs font-semibold text-slate-700 transition-colors hover:border-[#17468C]/35 hover:text-[#17468C] disabled:opacity-60 dark:border-white/[0.10] dark:bg-[#18181B] dark:text-zinc-200 dark:hover:border-white/25 dark:hover:text-white"
+                >
+                  {loadingMoreConversations && (
+                    <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+                  )}
+                  <span>
+                    {loadingMoreConversations
+                      ? t.common.loadingMore
+                      : t.common.loadMore}
+                  </span>
+                </button>
+              </div>
+            )}
           </div>
         )}
       </div>

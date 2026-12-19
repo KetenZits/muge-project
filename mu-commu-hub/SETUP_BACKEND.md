@@ -39,6 +39,8 @@ Open **SQL Editor → New Query** in Supabase Dashboard and run the two migratio
    - Adds `show_follow_lists` privacy setting on `public.profiles`, creates the `public.user_follows` table with privacy-enforced RLS, and provisions `public.get_follow_counts(uuid)` and `public.get_follow_list(uuid, text)` RPCs.
 6. Copy and execute the full contents of [`supabase/migrations/007_phase7_3_gallery_interactions.sql`](./supabase/migrations/007_phase7_3_gallery_interactions.sql)
    - Creates `public.gallery_likes` and `public.gallery_comments` referencing `public.gallery_items(id)` with author/photo-owner delete RLS and the Egress-friendly `public.get_gallery_interaction_counts(uuid[])` batch helper.
+7. Copy and execute the full contents of [`supabase/migrations/008_phase8_performance_indexes.sql`](./supabase/migrations/008_phase8_performance_indexes.sql)
+   - Additive `CREATE INDEX IF NOT EXISTS` performance indexes for bounded feed pagination, chat scrollback history, unread containment scans, batched community member lookups, and creator ownership filters.
 
 ### Verification SQL · ตรวจสอบว่า Schema, RLS, Storage และ Realtime พร้อมใช้งาน
 

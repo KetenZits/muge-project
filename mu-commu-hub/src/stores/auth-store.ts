@@ -111,8 +111,15 @@ let initInFlight: Promise<void> | null = null;
 let syncInFlight: Promise<UserProfile | null> | null = null;
 let supabaseListenerAttached = false;
 let lastFocusSyncAtMs = 0;
+let lastSyncedUserId: string | null = null;
+let lastProfileSyncAtMs = 0;
+const profileFetchInFlight = new Map<string, Promise<LoadedSupabaseProfile>>();
 
 const FOCUS_SYNC_MIN_INTERVAL_MS = 4_000;
+const INITIAL_SYNC_DEDUP_MS = 3_000;
+
+const PROFILE_SESSION_COLUMNS =
+  "id, username, display_name, email, avatar_url, bio, faculty, major, year, interests, skills, open_to, social_links, preferred_locale, role, moderation_status, onboarded, show_follow_lists, created_at, updated_at";
 
 function clearPersistedClientAuthCache(): void {
   if (typeof window === "undefined") return;
@@ -148,24 +155,34 @@ async function bestEffortLockServerVault(): Promise<void> {
 async function fetchSupabaseProfile(
   userId: string,
 ): Promise<LoadedSupabaseProfile> {
-  const supabase = getSupabaseBrowserClient();
-  const { data, error } = await supabase
-    .from("profiles")
-    .select("*")
-    .eq("id", userId)
-    .maybeSingle<ProfileRow>();
+  const existing = profileFetchInFlight.get(userId);
+  if (existing) return existing;
 
-  if (error || !data) {
-    return { profile: null, onboarded: false, suspended: false };
-  }
+  const request = (async (): Promise<LoadedSupabaseProfile> => {
+    const supabase = getSupabaseBrowserClient();
+    const { data, error } = await supabase
+      .from("profiles")
+      .select(PROFILE_SESSION_COLUMNS)
+      .eq("id", userId)
+      .maybeSingle<ProfileRow>();
 
-  const profile = mapProfileRowToUserProfile(data);
-  const suspended = profile.moderationStatus === "suspended";
-  return {
-    profile,
-    onboarded: Boolean(data.onboarded),
-    suspended,
-  };
+    if (error || !data) {
+      return { profile: null, onboarded: false, suspended: false };
+    }
+
+    const profile = mapProfileRowToUserProfile(data);
+    const suspended = profile.moderationStatus === "suspended";
+    return {
+      profile,
+      onboarded: Boolean(data.onboarded),
+      suspended,
+    };
+  })().finally(() => {
+    profileFetchInFlight.delete(userId);
+  });
+
+  profileFetchInFlight.set(userId, request);
+  return request;
 }
 
 function classifySignInError(message: string): SignInErrorCode {
@@ -254,7 +271,24 @@ function sleep(ms: number): Promise<void> {
 }
 
 export const useAuthStore = create<AuthState>((set, get) => {
-  const syncSupabaseSession = async (): Promise<UserProfile | null> => {
+  const syncSupabaseSession = async (options?: {
+    force?: boolean;
+    expectedUserId?: string;
+  }): Promise<UserProfile | null> => {
+    const force = options?.force ?? false;
+    const expectedUserId = options?.expectedUserId;
+
+    // Deduplicate redundant `INITIAL_SESSION` / `SIGNED_IN` profile fetches right after mount or sign-in
+    if (
+      !force &&
+      expectedUserId &&
+      lastSyncedUserId === expectedUserId &&
+      get().currentUser?.id === expectedUserId &&
+      Date.now() - lastProfileSyncAtMs < INITIAL_SYNC_DEDUP_MS
+    ) {
+      return get().currentUser;
+    }
+
     if (syncInFlight) return syncInFlight;
 
     syncInFlight = (async (): Promise<UserProfile | null> => {
@@ -265,6 +299,8 @@ export const useAuthStore = create<AuthState>((set, get) => {
       } = await supabase.auth.getUser();
 
       if (error || !user) {
+        lastSyncedUserId = null;
+        lastProfileSyncAtMs = 0;
         set({
           currentUser: null,
           isOnboarded: false,
@@ -278,6 +314,8 @@ export const useAuthStore = create<AuthState>((set, get) => {
       // Always fetch the freshest `role` and `moderation_status` directly from `public.profiles`
       const loaded = await fetchSupabaseProfile(user.id);
       if (loaded.suspended) {
+        lastSyncedUserId = null;
+        lastProfileSyncAtMs = 0;
         clearConsoleUnlockSession();
         clearPersistedClientAuthCache();
         await bestEffortLockServerVault();
@@ -301,6 +339,11 @@ export const useAuthStore = create<AuthState>((set, get) => {
           (prevUser.role !== loaded.profile.role ||
             prevUser.moderationStatus !== loaded.profile.moderationStatus),
       );
+
+      if (loaded.profile) {
+        lastSyncedUserId = loaded.profile.id;
+        lastProfileSyncAtMs = Date.now();
+      }
 
       set({
         currentUser: loaded.profile,
@@ -329,6 +372,8 @@ export const useAuthStore = create<AuthState>((set, get) => {
     const supabase = getSupabaseBrowserClient();
     supabase.auth.onAuthStateChange((event, session) => {
       if (event === "SIGNED_OUT" || !session?.user) {
+        lastSyncedUserId = null;
+        lastProfileSyncAtMs = 0;
         clearConsoleUnlockSession();
         set({
           currentUser: null,
@@ -339,13 +384,13 @@ export const useAuthStore = create<AuthState>((set, get) => {
         return;
       }
 
-      if (
-        event === "INITIAL_SESSION" ||
-        event === "SIGNED_IN" ||
-        event === "TOKEN_REFRESHED" ||
-        event === "USER_UPDATED"
-      ) {
-        void syncSupabaseSession();
+      if (event === "INITIAL_SESSION" || event === "SIGNED_IN") {
+        void syncSupabaseSession({ expectedUserId: session.user.id });
+        return;
+      }
+
+      if (event === "TOKEN_REFRESHED" || event === "USER_UPDATED") {
+        void syncSupabaseSession({ force: true });
       }
     });
 
@@ -355,7 +400,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
       const now = Date.now();
       if (now - lastFocusSyncAtMs < FOCUS_SYNC_MIN_INTERVAL_MS) return;
       lastFocusSyncAtMs = now;
-      void syncSupabaseSession();
+      void syncSupabaseSession({ force: true });
     };
 
     window.addEventListener("focus", handleVisibilityOrFocusSync);
@@ -370,7 +415,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
       try {
         if (isSupabaseMode()) {
           attachSupabaseAuthListener();
-          await syncSupabaseSession();
+          await syncSupabaseSession({ force: true });
           return;
         }
 
@@ -425,7 +470,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
       set({ isLoading: true, error: null });
       try {
         if (isSupabaseMode()) {
-          return await syncSupabaseSession();
+          return await syncSupabaseSession({ force: true });
         }
         const res = await userService.getCurrentUser();
         if (res.success) {
@@ -490,6 +535,11 @@ export const useAuthStore = create<AuthState>((set, get) => {
             suspendedNotice: true,
           });
           return { ok: false, errorCode: "ACCOUNT_SUSPENDED" };
+        }
+
+        if (loaded.profile) {
+          lastSyncedUserId = loaded.profile.id;
+          lastProfileSyncAtMs = Date.now();
         }
 
         set({
@@ -574,6 +624,10 @@ export const useAuthStore = create<AuthState>((set, get) => {
         }
 
         const loaded = await fetchSupabaseProfile(data.user.id);
+        if (loaded.profile) {
+          lastSyncedUserId = loaded.profile.id;
+          lastProfileSyncAtMs = Date.now();
+        }
         set({
           currentUser: loaded.profile,
           isOnboarded: loaded.onboarded,
@@ -645,6 +699,11 @@ export const useAuthStore = create<AuthState>((set, get) => {
             suspendedNotice: true,
           });
           return { ok: false, errorCode: "ACCOUNT_SUSPENDED" };
+        }
+
+        if (loaded.profile) {
+          lastSyncedUserId = loaded.profile.id;
+          lastProfileSyncAtMs = Date.now();
         }
 
         set({
@@ -719,6 +778,8 @@ export const useAuthStore = create<AuthState>((set, get) => {
 
       set({ isLoading: true, error: null, suspendedNotice: false });
       try {
+        lastSyncedUserId = null;
+        lastProfileSyncAtMs = 0;
         clearPersistedClientAuthCache();
         await bestEffortLockServerVault();
         const supabase = getSupabaseBrowserClient();

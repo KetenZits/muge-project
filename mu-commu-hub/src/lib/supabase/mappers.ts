@@ -51,7 +51,7 @@ export interface ProfileRow {
   id: string;
   username: string;
   display_name: string;
-  email: string;
+  email?: string;
   avatar_url: string | null;
   bio: string;
   faculty: string;
@@ -60,11 +60,11 @@ export interface ProfileRow {
   interests: string[];
   skills: string[];
   open_to: string[];
-  social_links: Record<string, unknown> | null;
-  preferred_locale: string;
-  role: string;
-  moderation_status: string;
-  onboarded: boolean;
+  social_links?: Record<string, unknown> | null;
+  preferred_locale?: string;
+  role?: string;
+  moderation_status?: string;
+  onboarded?: boolean;
   show_follow_lists?: boolean;
   created_at: string;
   updated_at: string;
@@ -569,7 +569,7 @@ export function mapProfileRowToUserProfile(row: ProfileRow): UserProfile {
     id: row.id,
     username: row.username,
     displayName: row.display_name,
-    email: row.email,
+    email: row.email ?? "",
     avatarUrl: row.avatar_url,
     bio: row.bio ?? "",
     faculty: row.faculty ?? "",
@@ -841,6 +841,9 @@ export function mapConversationRowToDomain(row: ConversationRow): Conversation {
   }
   if (row.reference_id) {
     conversation.referenceId = row.reference_id;
+  }
+  if (row.last_message_preview) {
+    conversation.lastMessagePreview = row.last_message_preview;
   }
   return conversation;
 }

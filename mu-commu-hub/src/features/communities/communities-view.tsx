@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   AlertCircle,
+  LoaderCircle,
   MessageSquarePlus,
   Plus,
   RotateCcw,
@@ -34,6 +35,7 @@ const COMMUNITIES_URL_DEFAULTS = {
 };
 
 const VALID_CATEGORY_SET = new Set<string>(COMMUNITY_CATEGORIES);
+const COMMUNITIES_PAGE_SIZE = 24;
 
 interface CommunitySocialMeta {
   sampleMembers: UserProfile[];
@@ -69,6 +71,9 @@ export function CommunitiesView() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [retryCount, setRetryCount] = useState(0);
+  const [page, setPage] = useState(1);
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [busyIds, setBusyIds] = useState<Set<EntityId>>(() => new Set());
 
   const currentUserId = currentUser?.id ?? "u0";
@@ -88,7 +93,11 @@ export function CommunitiesView() {
     void (async () => {
       setLoadError(null);
       const [allRes, joinedRes] = await Promise.all([
-        communityService.listCommunities({ pageSize: 50, sortBy: "popular" }),
+        communityService.listCommunities({
+          page: 1,
+          pageSize: COMMUNITIES_PAGE_SIZE,
+          sortBy: "popular",
+        }),
         communityService.listCommunities({
           memberId: currentUserId,
           pageSize: 50,
@@ -107,32 +116,41 @@ export function CommunitiesView() {
         joinedRes.success ? joinedRes.data.items.map((c) => c.id) : [],
       );
 
-      // Resolve member rosters across communities & batch-fetch users once
-      const memberLists = await Promise.all(
-        loadedCommunities.map((comm) =>
-          communityService.listMembers(comm.id, { pageSize: 50 }),
-        ),
-      );
+      // Single batched membership query across all loaded communities (eliminates N+1)
+      const membersMapRes =
+        loadedCommunities.length > 0
+          ? await communityService.listMembersByCommunityIds(
+              loadedCommunities.map((c) => c.id),
+            )
+          : null;
       if (cancelled) return;
 
-      const allUserIds = new Set<EntityId>();
-      memberLists.forEach((res) => {
-        if (res.success) {
-          res.data.items.forEach((m) => allUserIds.add(m.userId));
-        }
-      });
+      const membersByCommunityId =
+        membersMapRes && membersMapRes.success ? membersMapRes.data : {};
 
-      const usersRes = await userService.getByIds([...allUserIds]);
+      const allUserIds = new Set<EntityId>();
+      for (const comm of loadedCommunities) {
+        for (const m of membersByCommunityId[comm.id] ?? []) {
+          allUserIds.add(m.userId);
+        }
+      }
+
+      const usersRes =
+        allUserIds.size > 0
+          ? await userService.getByIds([...allUserIds])
+          : null;
       if (cancelled) return;
 
       const userById = new Map<EntityId, UserProfile>(
-        (usersRes.success ? usersRes.data : []).map((u) => [u.id, u]),
+        (usersRes && usersRes.success ? usersRes.data : []).map((u) => [
+          u.id,
+          u,
+        ]),
       );
 
       const metaMap = new Map<EntityId, CommunitySocialMeta>();
-      loadedCommunities.forEach((comm, idx) => {
-        const membersRes = memberLists[idx];
-        const members = membersRes?.success ? membersRes.data.items : [];
+      for (const comm of loadedCommunities) {
+        const members = membersByCommunityId[comm.id] ?? [];
         const resolvedUsers = members
           .map((m) => userById.get(m.userId))
           .filter((u): u is UserProfile => u !== undefined);
@@ -141,9 +159,11 @@ export function CommunitiesView() {
           sampleMembers: resolvedUsers.slice(0, 3),
           facultyCount: faculties.size,
         });
-      });
+      }
 
       setCommunities(loadedCommunities);
+      setPage(1);
+      setHasMore(allRes.data.hasMore);
       setJoinedIds(myJoinedSet);
       setSocialMetaById(metaMap);
       setLoading(false);
@@ -176,6 +196,67 @@ export function CommunitiesView() {
   const handleClearFilters = useCallback(() => {
     setUrlState({ q: "", category: "all", joined: "" });
   }, [setUrlState]);
+
+  const handleLoadMore = useCallback(async () => {
+    if (loadingMore || !hasMore) return;
+    setLoadingMore(true);
+    try {
+      const nextPage = page + 1;
+      const res = await communityService.listCommunities({
+        page: nextPage,
+        pageSize: COMMUNITIES_PAGE_SIZE,
+        sortBy: "popular",
+      });
+      if (!res.success) return;
+
+      const nextItems = res.data.items;
+      const membersMapRes =
+        nextItems.length > 0
+          ? await communityService.listMembersByCommunityIds(
+              nextItems.map((c) => c.id),
+            )
+          : null;
+      const membersByComm =
+        membersMapRes && membersMapRes.success ? membersMapRes.data : {};
+
+      const userIds = new Set<EntityId>();
+      for (const comm of nextItems) {
+        for (const m of membersByComm[comm.id] ?? []) {
+          userIds.add(m.userId);
+        }
+      }
+      const usersRes =
+        userIds.size > 0 ? await userService.getByIds([...userIds]) : null;
+      const userById = new Map<EntityId, UserProfile>(
+        (usersRes && usersRes.success ? usersRes.data : []).map((u) => [
+          u.id,
+          u,
+        ]),
+      );
+
+      setCommunities((prev) => {
+        const seen = new Set(prev.map((c) => c.id));
+        return [...prev, ...nextItems.filter((c) => !seen.has(c.id))];
+      });
+      setSocialMetaById((prev) => {
+        const next = new Map(prev);
+        for (const comm of nextItems) {
+          const resolved = (membersByComm[comm.id] ?? [])
+            .map((m) => userById.get(m.userId))
+            .filter((u): u is UserProfile => u !== undefined);
+          next.set(comm.id, {
+            sampleMembers: resolved.slice(0, 3),
+            facultyCount: new Set(resolved.map((u) => u.faculty)).size,
+          });
+        }
+        return next;
+      });
+      setPage(nextPage);
+      setHasMore(res.data.hasMore);
+    } finally {
+      setLoadingMore(false);
+    }
+  }, [hasMore, loadingMore, page]);
 
   const handleToggleJoin = useCallback(
     async (community: Community) => {
@@ -347,6 +428,30 @@ export function CommunitiesView() {
               );
             })}
           </div>
+
+          {hasMore && (
+            <div className="flex justify-center pt-2">
+              <button
+                type="button"
+                data-testid="communities-load-more-btn"
+                disabled={loadingMore}
+                onClick={() => {
+                  void handleLoadMore();
+                }}
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-border-subtle bg-surface-card px-5 text-sm font-semibold text-ink transition-colors hover:border-[var(--accent-communities)]/45 hover:bg-[var(--tint-communities)]/40 disabled:opacity-60 dark:border-white/[0.12] dark:bg-[#18181B] dark:text-zinc-100 dark:hover:border-white/25 dark:hover:bg-[#222227]"
+              >
+                {loadingMore && (
+                  <LoaderCircle
+                    className="size-4 animate-spin"
+                    aria-hidden="true"
+                  />
+                )}
+                <span>
+                  {loadingMore ? t.common.loadingMore : t.common.loadMore}
+                </span>
+              </button>
+            </div>
+          )}
         </section>
       )}
     </div>

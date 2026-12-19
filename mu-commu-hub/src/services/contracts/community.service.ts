@@ -127,4 +127,9 @@ export interface ICommunityService {
     communityId: EntityId,
     filters?: CommunityMemberListFilters,
   ): Promise<ApiResponse<PaginatedResult<CommunityMember>>>;
+
+  /** Batch-fetch memberships for multiple communities in one query (prevents N+1 loops). */
+  listMembersByCommunityIds(
+    communityIds: EntityId[],
+  ): Promise<ApiResponse<Record<EntityId, CommunityMember[]>>>;
 }

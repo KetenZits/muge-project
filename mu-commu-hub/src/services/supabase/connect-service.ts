@@ -43,29 +43,86 @@ import {
   requireAuthenticatedUserId,
 } from "./helpers";
 
+const CONNECT_LISTING_COLUMNS =
+  "id, author_id, mode, category, title, description, work_mode, location, max_slots, filled_slots, roles_needed, skills, faculty_requirement, deadline_at, status, created_at, updated_at";
+
+const CONNECT_REQUEST_COLUMNS =
+  "id, listing_id, requester_id, role, message, status, created_at, updated_at";
+
+const MAX_LISTING_SCAN_LIMIT = 200;
+
 export class SupabaseConnectService implements IConnectService {
   async listListings(
     filters?: ConnectListingFilters,
   ): Promise<ApiResponse<PaginatedResult<ConnectListing>>> {
     try {
       const supabase = getSupabaseBrowserClient();
-      let queryBuilder = supabase.from("connect_listings").select("*");
+      const page = Math.max(1, Math.floor(filters?.page ?? 1));
+      const pageSize = Math.max(
+        1,
+        Math.min(100, Math.floor(filters?.pageSize ?? 24)),
+      );
+      const faculty = filters?.faculty?.trim() ?? "";
+      const search = filters?.search?.trim() ?? "";
+      const skill = filters?.skill?.trim() ?? "";
+      const sortBy = filters?.sortBy ?? "newest";
 
-      if (filters?.mode) {
-        queryBuilder = queryBuilder.eq("mode", filters.mode);
+      const hasFuzzyClientFilter =
+        Boolean(
+          search ||
+            skill ||
+            (faculty && faculty.toLocaleLowerCase() !== "all"),
+        ) || sortBy === "slots_remaining";
+
+      const buildQuery = (withCount: boolean) => {
+        let qb = supabase
+          .from("connect_listings")
+          .select(
+            CONNECT_LISTING_COLUMNS,
+            withCount ? { count: "exact" } : undefined,
+          );
+        if (filters?.mode) qb = qb.eq("mode", filters.mode);
+        if (filters?.category) qb = qb.eq("category", filters.category);
+        if (filters?.workMode) qb = qb.eq("work_mode", filters.workMode);
+        if (filters?.status) qb = qb.eq("status", filters.status);
+        if (filters?.authorId) qb = qb.eq("author_id", filters.authorId);
+        return qb;
+      };
+
+      if (!hasFuzzyClientFilter) {
+        const offset = (page - 1) * pageSize;
+        let queryBuilder = buildQuery(true);
+
+        if (sortBy === "deadline_soon") {
+          queryBuilder = queryBuilder.order("deadline_at", {
+            ascending: true,
+            nullsFirst: false,
+          });
+        } else {
+          queryBuilder = queryBuilder.order("created_at", { ascending: false });
+        }
+
+        const { data, count, error } = await queryBuilder
+          .range(offset, offset + pageSize - 1)
+          .returns<ConnectListingRow[]>();
+        if (error) {
+          return handleSupabaseError(error, "Could not load Connect listings.");
+        }
+
+        const items = (data ?? []).map(mapConnectListingRowToDomain);
+        const total = count ?? offset + items.length;
+        return ok({
+          items,
+          total,
+          page,
+          pageSize,
+          hasMore: offset + items.length < total,
+        });
       }
-      if (filters?.category) {
-        queryBuilder = queryBuilder.eq("category", filters.category);
-      }
-      if (filters?.workMode) {
-        queryBuilder = queryBuilder.eq("work_mode", filters.workMode);
-      }
-      if (filters?.status) {
-        queryBuilder = queryBuilder.eq("status", filters.status);
-      }
-      if (filters?.authorId) {
-        queryBuilder = queryBuilder.eq("author_id", filters.authorId);
-      }
+
+      const queryBuilder = buildQuery(false)
+        .order("created_at", { ascending: false })
+        .limit(MAX_LISTING_SCAN_LIMIT);
 
       const { data, error } = await queryBuilder.returns<ConnectListingRow[]>();
       if (error) {
@@ -73,7 +130,6 @@ export class SupabaseConnectService implements IConnectService {
       }
 
       const allListings = (data ?? []).map(mapConnectListingRowToDomain);
-      const faculty = filters?.faculty?.trim() ?? "";
 
       const userFacultyById = new Map<string, string>();
       if (
@@ -92,9 +148,6 @@ export class SupabaseConnectService implements IConnectService {
           userFacultyById.set(row.id, row.faculty);
         }
       }
-
-      const search = filters?.search?.trim() ?? "";
-      const skill = filters?.skill?.trim() ?? "";
 
       const filtered = allListings.filter((listing) => {
         if (faculty && faculty.toLocaleLowerCase() !== "all") {
@@ -139,7 +192,6 @@ export class SupabaseConnectService implements IConnectService {
         return true;
       });
 
-      const sortBy = filters?.sortBy ?? "newest";
       const sorted = [...filtered].sort((a, b) => {
         if (sortBy === "deadline_soon") {
           const aTime = a.deadlineAt
@@ -158,7 +210,7 @@ export class SupabaseConnectService implements IConnectService {
         return Date.parse(b.createdAt) - Date.parse(a.createdAt);
       });
 
-      return ok(paginate(sorted, filters));
+      return ok(paginate(sorted, { page, pageSize }));
     } catch (error) {
       return handleSupabaseError(error, "Could not load Connect listings.");
     }
@@ -171,7 +223,7 @@ export class SupabaseConnectService implements IConnectService {
       const supabase = getSupabaseBrowserClient();
       const { data, error } = await supabase
         .from("connect_listings")
-        .select("*")
+        .select(CONNECT_LISTING_COLUMNS)
         .eq("id", listingId)
         .maybeSingle<ConnectListingRow>();
 
@@ -217,7 +269,7 @@ export class SupabaseConnectService implements IConnectService {
             status: parsed.data.maxSlots <= 1 ? "full" : "open",
           }),
         )
-        .select("*")
+        .select(CONNECT_LISTING_COLUMNS)
         .single<ConnectListingRow>();
 
       if (error) {
@@ -262,9 +314,11 @@ export class SupabaseConnectService implements IConnectService {
       const supabase = getSupabaseBrowserClient();
       const { data: existing, error: fetchError } = await supabase
         .from("connect_listings")
-        .select("*")
+        .select("id, author_id, filled_slots, title")
         .eq("id", listingId)
-        .maybeSingle<ConnectListingRow>();
+        .maybeSingle<
+          Pick<ConnectListingRow, "id" | "author_id" | "filled_slots" | "title">
+        >();
 
       if (fetchError) {
         return handleSupabaseError(fetchError, "Could not find this listing.");
@@ -318,7 +372,7 @@ export class SupabaseConnectService implements IConnectService {
         )
         .eq("id", listingId)
         .eq("author_id", auth.userId)
-        .select("*")
+        .select(CONNECT_LISTING_COLUMNS)
         .single<ConnectListingRow>();
 
       if (updateError) {
@@ -361,9 +415,11 @@ export class SupabaseConnectService implements IConnectService {
       const supabase = getSupabaseBrowserClient();
       const { data: existing, error: fetchError } = await supabase
         .from("connect_listings")
-        .select("*")
+        .select("id, author_id, filled_slots, title")
         .eq("id", listingId)
-        .maybeSingle<ConnectListingRow>();
+        .maybeSingle<
+          Pick<ConnectListingRow, "id" | "author_id" | "filled_slots" | "title">
+        >();
 
       if (fetchError) {
         return handleSupabaseError(fetchError, "Could not find this listing.");
@@ -460,7 +516,7 @@ export class SupabaseConnectService implements IConnectService {
 
       const { data: existing, error: existingError } = await supabase
         .from("connect_requests")
-        .select("*")
+        .select(CONNECT_REQUEST_COLUMNS)
         .eq("listing_id", parsed.data.listingId)
         .eq("requester_id", auth.userId)
         .maybeSingle<ConnectRequestRow>();
@@ -493,7 +549,7 @@ export class SupabaseConnectService implements IConnectService {
             status: "pending",
           })
           .eq("id", existing.id)
-          .select("*")
+          .select(CONNECT_REQUEST_COLUMNS)
           .single<ConnectRequestRow>();
 
         if (updateError) {
@@ -514,7 +570,7 @@ export class SupabaseConnectService implements IConnectService {
               message: parsed.data.message,
             }),
           )
-          .select("*")
+          .select(CONNECT_REQUEST_COLUMNS)
           .single<ConnectRequestRow>();
 
         if (insertError) {
@@ -565,9 +621,9 @@ export class SupabaseConnectService implements IConnectService {
       const supabase = getSupabaseBrowserClient();
       const { data: existing, error: fetchError } = await supabase
         .from("connect_requests")
-        .select("*")
+        .select("id, requester_id, status")
         .eq("id", requestId)
-        .maybeSingle<ConnectRequestRow>();
+        .maybeSingle<Pick<ConnectRequestRow, "id" | "requester_id" | "status">>();
 
       if (fetchError) {
         return handleSupabaseError(
@@ -595,7 +651,7 @@ export class SupabaseConnectService implements IConnectService {
         .from("connect_requests")
         .update({ status: "withdrawn" })
         .eq("id", requestId)
-        .select("*")
+        .select(CONNECT_REQUEST_COLUMNS)
         .single<ConnectRequestRow>();
 
       if (updateError) {
@@ -630,10 +686,17 @@ export class SupabaseConnectService implements IConnectService {
       const auth = await requireAuthenticatedUserId();
       if (!auth.ok) return auth.response;
 
+      const page = Math.max(1, Math.floor(filters?.page ?? 1));
+      const pageSize = Math.max(
+        1,
+        Math.min(100, Math.floor(filters?.pageSize ?? 24)),
+      );
+      const offset = (page - 1) * pageSize;
+
       const supabase = getSupabaseBrowserClient();
       let queryBuilder = supabase
         .from("connect_listings")
-        .select("*")
+        .select(CONNECT_LISTING_COLUMNS, { count: "exact" })
         .eq("author_id", auth.userId)
         .order("created_at", { ascending: false });
 
@@ -644,13 +707,22 @@ export class SupabaseConnectService implements IConnectService {
         queryBuilder = queryBuilder.eq("status", filters.status);
       }
 
-      const { data, error } = await queryBuilder.returns<ConnectListingRow[]>();
+      const { data, count, error } = await queryBuilder
+        .range(offset, offset + pageSize - 1)
+        .returns<ConnectListingRow[]>();
       if (error) {
         return handleSupabaseError(error, "Could not load your listings.");
       }
 
-      const rows = (data ?? []).map(mapConnectListingRowToDomain);
-      return ok(paginate(rows, filters));
+      const items = (data ?? []).map(mapConnectListingRowToDomain);
+      const total = count ?? offset + items.length;
+      return ok({
+        items,
+        total,
+        page,
+        pageSize,
+        hasMore: offset + items.length < total,
+      });
     } catch (error) {
       return handleSupabaseError(error, "Could not load your listings.");
     }
@@ -663,10 +735,17 @@ export class SupabaseConnectService implements IConnectService {
       const auth = await requireAuthenticatedUserId();
       if (!auth.ok) return auth.response;
 
+      const page = Math.max(1, Math.floor(filters?.page ?? 1));
+      const pageSize = Math.max(
+        1,
+        Math.min(100, Math.floor(filters?.pageSize ?? 30)),
+      );
+      const offset = (page - 1) * pageSize;
+
       const supabase = getSupabaseBrowserClient();
       let queryBuilder = supabase
         .from("connect_requests")
-        .select("*")
+        .select(CONNECT_REQUEST_COLUMNS, { count: "exact" })
         .eq("requester_id", auth.userId)
         .order("created_at", { ascending: false });
 
@@ -674,13 +753,22 @@ export class SupabaseConnectService implements IConnectService {
         queryBuilder = queryBuilder.eq("status", filters.status);
       }
 
-      const { data, error } = await queryBuilder.returns<ConnectRequestRow[]>();
+      const { data, count, error } = await queryBuilder
+        .range(offset, offset + pageSize - 1)
+        .returns<ConnectRequestRow[]>();
       if (error) {
         return handleSupabaseError(error, "Could not load your join requests.");
       }
 
-      const rows = (data ?? []).map(mapConnectRequestRowToDomain);
-      return ok(paginate(rows, filters));
+      const items = (data ?? []).map(mapConnectRequestRowToDomain);
+      const total = count ?? offset + items.length;
+      return ok({
+        items,
+        total,
+        page,
+        pageSize,
+        hasMore: offset + items.length < total,
+      });
     } catch (error) {
       return handleSupabaseError(error, "Could not load your join requests.");
     }

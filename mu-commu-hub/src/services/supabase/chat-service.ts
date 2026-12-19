@@ -14,6 +14,7 @@ import type {
   MarkConversationReadResult,
   MessageListFilters,
   SendMessageInput,
+  UnreadCountsResult,
 } from "@/services/contracts";
 import {
   fail,
@@ -36,6 +37,12 @@ import {
   requireAuthenticatedUserId,
 } from "./helpers";
 
+const CONVERSATION_COLUMNS =
+  "id, type, title, reference_id, participant_ids, last_message_at, last_message_preview, created_at, updated_at";
+
+const MESSAGE_COLUMNS =
+  "id, conversation_id, sender_id, body, image_url, read_by_ids, created_at, updated_at";
+
 export class SupabaseChatService implements IChatService {
   async listConversations(
     filters?: ConversationListFilters,
@@ -44,12 +51,51 @@ export class SupabaseChatService implements IChatService {
       const auth = await requireAuthenticatedUserId();
       if (!auth.ok) return auth.response;
 
+      const page = Math.max(1, Math.floor(filters?.page ?? 1));
+      const pageSize = Math.max(
+        1,
+        Math.min(100, Math.floor(filters?.pageSize ?? 30)),
+      );
+      const search = filters?.search?.trim() ?? "";
+
       const supabase = getSupabaseBrowserClient();
+
+      if (!search) {
+        const offset = (page - 1) * pageSize;
+        let queryBuilder = supabase
+          .from("conversations")
+          .select(CONVERSATION_COLUMNS, { count: "exact" })
+          .contains("participant_ids", [auth.userId])
+          .order("last_message_at", { ascending: false });
+
+        if (filters?.type) {
+          queryBuilder = queryBuilder.eq("type", filters.type);
+        }
+
+        const { data, count, error } = await queryBuilder
+          .range(offset, offset + pageSize - 1)
+          .returns<ConversationRow[]>();
+        if (error) {
+          return handleSupabaseError(error, "Could not load conversations.");
+        }
+
+        const items = (data ?? []).map(mapConversationRowToDomain);
+        const total = count ?? offset + items.length;
+        return ok({
+          items,
+          total,
+          page,
+          pageSize,
+          hasMore: offset + items.length < total,
+        });
+      }
+
       let queryBuilder = supabase
         .from("conversations")
-        .select("*")
+        .select(CONVERSATION_COLUMNS)
         .contains("participant_ids", [auth.userId])
-        .order("last_message_at", { ascending: false });
+        .order("last_message_at", { ascending: false })
+        .limit(100);
 
       if (filters?.type) {
         queryBuilder = queryBuilder.eq("type", filters.type);
@@ -61,8 +107,7 @@ export class SupabaseChatService implements IChatService {
       }
 
       let rows = data ?? [];
-      const search = filters?.search?.trim() ?? "";
-      if (search && rows.length > 0) {
+      if (rows.length > 0) {
         const participantIdSet = new Set<string>();
         for (const row of rows) {
           for (const pid of row.participant_ids) {
@@ -95,7 +140,7 @@ export class SupabaseChatService implements IChatService {
       }
 
       const conversations = rows.map(mapConversationRowToDomain);
-      return ok(paginate(conversations, filters));
+      return ok(paginate(conversations, { page, pageSize }));
     } catch (error) {
       return handleSupabaseError(error, "Could not load conversations.");
     }
@@ -108,6 +153,11 @@ export class SupabaseChatService implements IChatService {
     try {
       const auth = await requireAuthenticatedUserId();
       if (!auth.ok) return auth.response;
+
+      const pageSize = Math.max(
+        1,
+        Math.min(100, Math.floor(filters?.pageSize ?? 40)),
+      );
 
       const supabase = getSupabaseBrowserClient();
       const { data: conv, error: convError } = await supabase
@@ -129,11 +179,13 @@ export class SupabaseChatService implements IChatService {
         );
       }
 
+      // Bounded descending fetch of the latest `pageSize` rows (+1 sentinel for `hasMore`), then reverse to chronological order
       let queryBuilder = supabase
         .from("messages")
-        .select("*")
+        .select(MESSAGE_COLUMNS)
         .eq("conversation_id", conversationId)
-        .order("created_at", { ascending: true });
+        .order("created_at", { ascending: false })
+        .limit(pageSize + 1);
 
       if (filters?.before) {
         queryBuilder = queryBuilder.lt("created_at", filters.before);
@@ -144,10 +196,79 @@ export class SupabaseChatService implements IChatService {
         return handleSupabaseError(error, "Could not load messages.");
       }
 
-      const messages = (data ?? []).map(mapMessageRowToDomain);
-      return ok(paginate(messages, filters));
+      const fetched = data ?? [];
+      const hasMore = fetched.length > pageSize;
+      const sliced = hasMore ? fetched.slice(0, pageSize) : fetched;
+      const messages = sliced.reverse().map(mapMessageRowToDomain);
+
+      return ok({
+        items: messages,
+        total: messages.length,
+        page: 1,
+        pageSize,
+        hasMore,
+      });
     } catch (error) {
       return handleSupabaseError(error, "Could not load messages.");
+    }
+  }
+
+  async getUnreadCounts(): Promise<ApiResponse<UnreadCountsResult>> {
+    try {
+      const auth = await requireAuthenticatedUserId();
+      if (!auth.ok) return auth.response;
+
+      const supabase = getSupabaseBrowserClient();
+      const { data: convRows, error: convError } = await supabase
+        .from("conversations")
+        .select("id")
+        .contains("participant_ids", [auth.userId])
+        .limit(100)
+        .returns<{ id: string }[]>();
+
+      if (convError) {
+        return handleSupabaseError(
+          convError,
+          "Could not load unread message counts.",
+        );
+      }
+
+      const convIds = (convRows ?? []).map((row) => row.id);
+      if (convIds.length === 0) {
+        return ok({ total: 0, byConversationId: {} });
+      }
+
+      // Single lightweight ID-only query across all conversations (zero message bodies transferred)
+      const { data: unreadRows, error: unreadError } = await supabase
+        .from("messages")
+        .select("conversation_id")
+        .in("conversation_id", convIds)
+        .neq("sender_id", auth.userId)
+        .not("read_by_ids", "cs", `{${auth.userId}}`)
+        .limit(500)
+        .returns<{ conversation_id: string }[]>();
+
+      if (unreadError) {
+        return handleSupabaseError(
+          unreadError,
+          "Could not load unread message counts.",
+        );
+      }
+
+      const byConversationId: Record<EntityId, number> = {};
+      let total = 0;
+      for (const row of unreadRows ?? []) {
+        total += 1;
+        byConversationId[row.conversation_id] =
+          (byConversationId[row.conversation_id] ?? 0) + 1;
+      }
+
+      return ok({ total, byConversationId });
+    } catch (error) {
+      return handleSupabaseError(
+        error,
+        "Could not load unread message counts.",
+      );
     }
   }
 
@@ -196,7 +317,7 @@ export class SupabaseChatService implements IChatService {
             readByIds: [auth.userId],
           }),
         )
-        .select("*")
+        .select(MESSAGE_COLUMNS)
         .single<MessageRow>();
 
       if (error) {
@@ -258,7 +379,7 @@ export class SupabaseChatService implements IChatService {
 
       const { data: existingList, error: existingError } = await supabase
         .from("conversations")
-        .select("*")
+        .select(CONVERSATION_COLUMNS)
         .eq("type", "direct")
         .contains("participant_ids", [auth.userId, targetUserId])
         .returns<ConversationRow[]>();
@@ -289,7 +410,7 @@ export class SupabaseChatService implements IChatService {
             participantIds: [auth.userId, targetUserId],
           }),
         )
-        .select("*")
+        .select(CONVERSATION_COLUMNS)
         .single<ConversationRow>();
 
       if (createError) {
@@ -333,7 +454,7 @@ export class SupabaseChatService implements IChatService {
       const supabase = getSupabaseBrowserClient();
       const { data: existing, error: existingError } = await supabase
         .from("conversations")
-        .select("*")
+        .select(CONVERSATION_COLUMNS)
         .eq("type", type)
         .eq("reference_id", referenceId)
         .contains("participant_ids", [auth.userId])
@@ -373,7 +494,7 @@ export class SupabaseChatService implements IChatService {
           if (eventRow.group_conversation_id) {
             const { data: linkedConv } = await supabase
               .from("conversations")
-              .select("*")
+              .select(CONVERSATION_COLUMNS)
               .eq("id", eventRow.group_conversation_id)
               .maybeSingle<ConversationRow>();
 
@@ -405,7 +526,7 @@ export class SupabaseChatService implements IChatService {
             participantIds: [...participants],
           }),
         )
-        .select("*")
+        .select(CONVERSATION_COLUMNS)
         .single<ConversationRow>();
 
       if (createError) {

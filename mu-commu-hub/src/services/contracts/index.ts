@@ -49,6 +49,7 @@ export type {
   MessageListFilters,
   SendMessageInput,
   MarkConversationReadResult,
+  UnreadCountsResult,
   IChatService,
 } from "./chat.service";
 

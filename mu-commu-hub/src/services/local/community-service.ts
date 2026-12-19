@@ -732,4 +732,42 @@ export class LocalCommunityService implements ICommunityService {
       return handleServiceError(error, "Could not load community members.");
     }
   }
+
+  async listMembersByCommunityIds(
+    communityIds: EntityId[],
+  ): Promise<ApiResponse<Record<EntityId, CommunityMember[]>>> {
+    try {
+      await ensureSeeded();
+      const uniqueIds = [...new Set(communityIds.filter(Boolean))];
+      const grouped: Record<EntityId, CommunityMember[]> = {};
+      for (const id of uniqueIds) {
+        grouped[id] = [];
+      }
+      if (uniqueIds.length === 0) return ok(grouped);
+
+      const db = getV7Db();
+      const rows = await db.communityMembers
+        .where("communityId")
+        .anyOf(uniqueIds)
+        .toArray();
+
+      for (const member of rows) {
+        const list = grouped[member.communityId];
+        if (list) list.push(member);
+      }
+
+      for (const id of uniqueIds) {
+        grouped[id].sort((a, b) => {
+          if (a.role !== b.role) {
+            return a.role === "moderator" ? -1 : 1;
+          }
+          return Date.parse(a.joinedAt) - Date.parse(b.joinedAt);
+        });
+      }
+
+      return ok(grouped);
+    } catch (error) {
+      return handleServiceError(error, "Could not load community members.");
+    }
+  }
 }

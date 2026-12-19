@@ -48,6 +48,8 @@ export const th: TranslationDictionary = {
     emptyDescription:
       "เมื่อเชื่อมต่อฐานข้อมูลจำลองใน Phase 2 และเปิดฟีเจอร์ใน Phase 3 รายการจริงจะแสดงที่นี่",
     loading: "กำลังโหลด...",
+    loadMore: "โหลดเพิ่มเติม",
+    loadingMore: "กำลังโหลดเพิ่ม...",
     languageLabel: "ภาษา",
     accountMenuLabel: "เมนูบัญชีผู้ใช้",
     placeholderUserLabel: "นักศึกษาตัวอย่าง",
@@ -913,6 +915,8 @@ export const th: TranslationDictionary = {
     noSharedPhotos: "ยังไม่มีรูปภาพที่แชร์ในแชตนี้",
     viewFullProfile: "ดูโปรไฟล์เต็ม",
     infoDemoFooter: "ข้อความตัวอย่างทั้งหมดจัดเก็บไว้ในเบราว์เซอร์นี้",
+    loadOlderMessages: "โหลดข้อความเก่าเพิ่มเติม",
+    loadingOlderMessages: "กำลังโหลดข้อความเก่า...",
   },
   searchPalette: {
     title: "ค้นหาทั่วทั้งแพลตฟอร์ม",

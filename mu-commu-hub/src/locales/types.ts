@@ -57,6 +57,8 @@ export interface TranslationDictionary {
     emptyTitle: string;
     emptyDescription: string;
     loading: string;
+    loadMore: string;
+    loadingMore: string;
     languageLabel: string;
     accountMenuLabel: string;
     placeholderUserLabel: string;
@@ -843,6 +845,8 @@ export interface TranslationDictionary {
     noSharedPhotos: string;
     viewFullProfile: string;
     infoDemoFooter: string;
+    loadOlderMessages: string;
+    loadingOlderMessages: string;
   };
   searchPalette: {
     title: string;

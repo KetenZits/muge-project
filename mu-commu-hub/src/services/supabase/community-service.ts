@@ -64,12 +64,31 @@ function slugifyCommunityName(name: string): string {
     : `mu-group-${Date.now().toString(36).slice(-5)}`;
 }
 
+const COMMUNITY_COLUMNS =
+  "id, slug, name, description, category, cover_image_url, member_count, tags, created_by, created_at, updated_at";
+
+const COMMUNITY_POST_COLUMNS =
+  "id, community_id, author_id, title, content, tags, image_url, image_urls, is_pinned, like_count, comment_count, created_at, updated_at";
+
+const COMMUNITY_MEMBERSHIP_COLUMNS =
+  "id, community_id, user_id, role, joined_at, created_at, updated_at";
+
+const MAX_COMMUNITY_SCAN_LIMIT = 200;
+
 export class SupabaseCommunityService implements ICommunityService {
   async listCommunities(
     filters?: CommunityListFilters,
   ): Promise<ApiResponse<PaginatedResult<Community>>> {
     try {
       const supabase = getSupabaseBrowserClient();
+      const page = Math.max(1, Math.floor(filters?.page ?? 1));
+      const pageSize = Math.max(
+        1,
+        Math.min(100, Math.floor(filters?.pageSize ?? 24)),
+      );
+      const sortBy = filters?.sortBy ?? "popular";
+      const search = filters?.search?.trim() ?? "";
+      const tag = filters?.tag?.trim() ?? "";
 
       let memberCommunityIds: string[] | null = null;
       if (filters?.memberId) {
@@ -84,27 +103,59 @@ export class SupabaseCommunityService implements ICommunityService {
         }
         memberCommunityIds = (memberships ?? []).map((m) => m.community_id);
         if (memberCommunityIds.length === 0) {
-          return ok(paginate<Community>([], filters));
+          return ok(paginate<Community>([], { page, pageSize }));
         }
       }
 
-      let queryBuilder = supabase.from("communities").select("*");
-      if (memberCommunityIds) {
-        queryBuilder = queryBuilder.in("id", memberCommunityIds);
-      }
-      if (filters?.category) {
-        queryBuilder = queryBuilder.eq("category", filters.category);
+      const hasFuzzyClientFilter = Boolean(search || tag);
+
+      const buildQuery = (withCount: boolean) => {
+        let qb = supabase
+          .from("communities")
+          .select(COMMUNITY_COLUMNS, withCount ? { count: "exact" } : undefined);
+        if (memberCommunityIds) qb = qb.in("id", memberCommunityIds);
+        if (filters?.category) qb = qb.eq("category", filters.category);
+        if (sortBy === "name_asc") {
+          qb = qb.order("name", { ascending: true });
+        } else if (sortBy === "newest") {
+          qb = qb.order("created_at", { ascending: false });
+        } else {
+          qb = qb
+            .order("member_count", { ascending: false })
+            .order("name", { ascending: true });
+        }
+        return qb;
+      };
+
+      if (!hasFuzzyClientFilter) {
+        const offset = (page - 1) * pageSize;
+        const { data, count, error } = await buildQuery(true)
+          .range(offset, offset + pageSize - 1)
+          .returns<CommunityRow[]>();
+
+        if (error) {
+          return handleSupabaseError(error, "Could not load communities.");
+        }
+
+        const items = (data ?? []).map(mapCommunityRowToDomain);
+        const total = count ?? offset + items.length;
+        return ok({
+          items,
+          total,
+          page,
+          pageSize,
+          hasMore: offset + items.length < total,
+        });
       }
 
-      const { data, error } = await queryBuilder.returns<CommunityRow[]>();
+      const { data, error } = await buildQuery(false)
+        .limit(MAX_COMMUNITY_SCAN_LIMIT)
+        .returns<CommunityRow[]>();
       if (error) {
         return handleSupabaseError(error, "Could not load communities.");
       }
 
       const all = (data ?? []).map(mapCommunityRowToDomain);
-      const search = filters?.search?.trim() ?? "";
-      const tag = filters?.tag?.trim() ?? "";
-
       const filtered = all.filter((community) => {
         if (tag && !community.tags.some((t) => matchesText(t, tag))) {
           return false;
@@ -126,18 +177,7 @@ export class SupabaseCommunityService implements ICommunityService {
         return true;
       });
 
-      const sortBy = filters?.sortBy ?? "popular";
-      const sorted = [...filtered].sort((a, b) => {
-        if (sortBy === "name_asc") {
-          return a.name.localeCompare(b.name);
-        }
-        if (sortBy === "newest") {
-          return Date.parse(b.createdAt) - Date.parse(a.createdAt);
-        }
-        return b.memberCount - a.memberCount || a.name.localeCompare(b.name);
-      });
-
-      return ok(paginate(sorted, filters));
+      return ok(paginate(filtered, { page, pageSize }));
     } catch (error) {
       return handleSupabaseError(error, "Could not load communities.");
     }
@@ -151,7 +191,7 @@ export class SupabaseCommunityService implements ICommunityService {
       const supabase = getSupabaseBrowserClient();
       const { data, error } = await supabase
         .from("communities")
-        .select("*")
+        .select(COMMUNITY_COLUMNS)
         .eq("slug", normalized)
         .maybeSingle<CommunityRow>();
 
@@ -203,7 +243,7 @@ export class SupabaseCommunityService implements ICommunityService {
             createdBy: auth.userId,
           }),
         )
-        .select("*")
+        .select(COMMUNITY_COLUMNS)
         .single<CommunityRow>();
 
       if (createError) {
@@ -235,7 +275,7 @@ export class SupabaseCommunityService implements ICommunityService {
 
       const { data: refreshed } = await supabase
         .from("communities")
-        .select("*")
+        .select(COMMUNITY_COLUMNS)
         .eq("id", createdRow.id)
         .maybeSingle<CommunityRow>();
 
@@ -279,9 +319,11 @@ export class SupabaseCommunityService implements ICommunityService {
       const supabase = getSupabaseBrowserClient();
       const { data: existing, error: fetchError } = await supabase
         .from("communities")
-        .select("*")
+        .select("id, name, created_by, cover_image_url")
         .eq("id", communityId)
-        .maybeSingle<CommunityRow>();
+        .maybeSingle<
+          Pick<CommunityRow, "id" | "name" | "created_by" | "cover_image_url">
+        >();
 
       if (fetchError) {
         return handleSupabaseError(
@@ -312,7 +354,7 @@ export class SupabaseCommunityService implements ICommunityService {
         )
         .eq("id", communityId)
         .eq("created_by", auth.userId)
-        .select("*")
+        .select(COMMUNITY_COLUMNS)
         .single<CommunityRow>();
 
       if (updateError) {
@@ -357,9 +399,11 @@ export class SupabaseCommunityService implements ICommunityService {
       const supabase = getSupabaseBrowserClient();
       const { data: existing, error: fetchError } = await supabase
         .from("communities")
-        .select("*")
+        .select("id, name, created_by, cover_image_url")
         .eq("id", communityId)
-        .maybeSingle<CommunityRow>();
+        .maybeSingle<
+          Pick<CommunityRow, "id" | "name" | "created_by" | "cover_image_url">
+        >();
 
       if (fetchError) {
         return handleSupabaseError(
@@ -451,7 +495,7 @@ export class SupabaseCommunityService implements ICommunityService {
 
       const { data: existing, error: existError } = await supabase
         .from("community_memberships")
-        .select("*")
+        .select(COMMUNITY_MEMBERSHIP_COLUMNS)
         .eq("community_id", communityId)
         .eq("user_id", auth.userId)
         .maybeSingle<CommunityMembershipRow>();
@@ -491,7 +535,7 @@ export class SupabaseCommunityService implements ICommunityService {
               role: "member",
             }),
           )
-          .select("*")
+          .select(COMMUNITY_MEMBERSHIP_COLUMNS)
           .single<CommunityMembershipRow>();
 
         if (insError) {
@@ -538,44 +582,72 @@ export class SupabaseCommunityService implements ICommunityService {
   ): Promise<ApiResponse<PaginatedResult<CommunityPost>>> {
     try {
       const supabase = getSupabaseBrowserClient();
-      let queryBuilder = supabase
-        .from("community_posts")
-        .select("*")
-        .eq("community_id", communityId);
+      const page = Math.max(1, Math.floor(filters?.page ?? 1));
+      const pageSize = Math.max(
+        1,
+        Math.min(100, Math.floor(filters?.pageSize ?? 24)),
+      );
+      const search = filters?.search?.trim() ?? "";
+      const sortBy = filters?.sortBy ?? "pinned_first";
 
-      if (filters?.pinnedOnly) {
-        queryBuilder = queryBuilder.eq("is_pinned", true);
+      const buildPostsQuery = (withCount: boolean) => {
+        let qb = supabase
+          .from("community_posts")
+          .select(
+            COMMUNITY_POST_COLUMNS,
+            withCount ? { count: "exact" } : undefined,
+          )
+          .eq("community_id", communityId);
+
+        if (filters?.pinnedOnly) {
+          qb = qb.eq("is_pinned", true);
+        }
+
+        if (sortBy === "popular") {
+          return qb
+            .order("like_count", { ascending: false })
+            .order("created_at", { ascending: false });
+        }
+        if (sortBy === "newest") {
+          return qb.order("created_at", { ascending: false });
+        }
+        return qb
+          .order("is_pinned", { ascending: false })
+          .order("created_at", { ascending: false });
+      };
+
+      if (!search) {
+        const offset = (page - 1) * pageSize;
+        const { data, count, error } = await buildPostsQuery(true)
+          .range(offset, offset + pageSize - 1)
+          .returns<CommunityPostRow[]>();
+        if (error) {
+          return handleSupabaseError(error, "Could not load community posts.");
+        }
+
+        const items = (data ?? []).map(mapCommunityPostRowToDomain);
+        const total = count ?? offset + items.length;
+        return ok({
+          items,
+          total,
+          page,
+          pageSize,
+          hasMore: offset + items.length < total,
+        });
       }
 
-      const { data, error } = await queryBuilder.returns<CommunityPostRow[]>();
+      const { data, error } = await buildPostsQuery(false)
+        .limit(MAX_COMMUNITY_SCAN_LIMIT)
+        .returns<CommunityPostRow[]>();
       if (error) {
         return handleSupabaseError(error, "Could not load community posts.");
       }
 
-      let posts = (data ?? []).map(mapCommunityPostRowToDomain);
+      const posts = (data ?? [])
+        .map(mapCommunityPostRowToDomain)
+        .filter((post) => matchesAnyText([post.title, post.content], search));
 
-      const search = filters?.search?.trim() ?? "";
-      if (search) {
-        posts = posts.filter((post) =>
-          matchesAnyText([post.title, post.content], search),
-        );
-      }
-
-      const sortBy = filters?.sortBy ?? "pinned_first";
-      posts.sort((a, b) => {
-        if (sortBy === "pinned_first" && a.isPinned !== b.isPinned) {
-          return a.isPinned ? -1 : 1;
-        }
-        if (sortBy === "popular") {
-          return (
-            b.likeCount - a.likeCount ||
-            Date.parse(b.createdAt) - Date.parse(a.createdAt)
-          );
-        }
-        return Date.parse(b.createdAt) - Date.parse(a.createdAt);
-      });
-
-      return ok(paginate(posts, filters));
+      return ok(paginate(posts, { page, pageSize }));
     } catch (error) {
       return handleSupabaseError(error, "Could not load community posts.");
     }
@@ -622,7 +694,7 @@ export class SupabaseCommunityService implements ICommunityService {
             isPinned: Boolean(parsed.data.isPinned),
           }),
         )
-        .select("*")
+        .select(COMMUNITY_POST_COLUMNS)
         .single<CommunityPostRow>();
 
       if (error) {
@@ -668,7 +740,7 @@ export class SupabaseCommunityService implements ICommunityService {
       const supabase = getSupabaseBrowserClient();
       const { data: existing, error: fetchError } = await supabase
         .from("community_posts")
-        .select("*")
+        .select(COMMUNITY_POST_COLUMNS)
         .eq("id", postId)
         .maybeSingle<CommunityPostRow>();
 
@@ -694,7 +766,7 @@ export class SupabaseCommunityService implements ICommunityService {
         )
         .eq("id", postId)
         .eq("author_id", auth.userId)
-        .select("*")
+        .select(COMMUNITY_POST_COLUMNS)
         .single<CommunityPostRow>();
 
       if (updateError) {
@@ -742,7 +814,7 @@ export class SupabaseCommunityService implements ICommunityService {
       const supabase = getSupabaseBrowserClient();
       const { data: existing, error: fetchError } = await supabase
         .from("community_posts")
-        .select("*")
+        .select(COMMUNITY_POST_COLUMNS)
         .eq("id", postId)
         .maybeSingle<CommunityPostRow>();
 
@@ -797,10 +869,18 @@ export class SupabaseCommunityService implements ICommunityService {
   ): Promise<ApiResponse<PaginatedResult<CommunityMember>>> {
     try {
       const supabase = getSupabaseBrowserClient();
-      const { data, error } = await supabase
+      let queryBuilder = supabase
         .from("community_memberships")
-        .select("*")
+        .select(COMMUNITY_MEMBERSHIP_COLUMNS)
         .eq("community_id", communityId)
+        .order("joined_at", { ascending: true });
+
+      if (filters?.role) {
+        queryBuilder = queryBuilder.eq("role", filters.role);
+      }
+
+      const { data, error } = await queryBuilder
+        .limit(MAX_COMMUNITY_SCAN_LIMIT)
         .returns<CommunityMembershipRow[]>();
 
       if (error) {
@@ -808,10 +888,6 @@ export class SupabaseCommunityService implements ICommunityService {
       }
 
       let members = (data ?? []).map(mapCommunityMembershipRowToDomain);
-
-      if (filters?.role) {
-        members = members.filter((m) => m.role === filters.role);
-      }
 
       const faculty = filters?.faculty?.trim() ?? "";
       if (faculty && faculty.toLocaleLowerCase() !== "all" && members.length > 0) {
@@ -838,6 +914,50 @@ export class SupabaseCommunityService implements ICommunityService {
       });
 
       return ok(paginate(members, filters));
+    } catch (error) {
+      return handleSupabaseError(error, "Could not load community members.");
+    }
+  }
+
+  async listMembersByCommunityIds(
+    communityIds: EntityId[],
+  ): Promise<ApiResponse<Record<EntityId, CommunityMember[]>>> {
+    try {
+      const uniqueIds = [...new Set(communityIds.filter(Boolean))];
+      const grouped: Record<EntityId, CommunityMember[]> = {};
+      for (const id of uniqueIds) {
+        grouped[id] = [];
+      }
+      if (uniqueIds.length === 0) return ok(grouped);
+
+      const supabase = getSupabaseBrowserClient();
+      const { data, error } = await supabase
+        .from("community_memberships")
+        .select(COMMUNITY_MEMBERSHIP_COLUMNS)
+        .in("community_id", uniqueIds)
+        .order("joined_at", { ascending: true })
+        .returns<CommunityMembershipRow[]>();
+
+      if (error) {
+        return handleSupabaseError(error, "Could not load community members.");
+      }
+
+      for (const row of data ?? []) {
+        const mapped = mapCommunityMembershipRowToDomain(row);
+        const bucket = grouped[mapped.communityId];
+        if (bucket) bucket.push(mapped);
+      }
+
+      for (const id of uniqueIds) {
+        grouped[id].sort((a, b) => {
+          if (a.role !== b.role) {
+            return a.role === "moderator" ? -1 : 1;
+          }
+          return Date.parse(a.joinedAt) - Date.parse(b.joinedAt);
+        });
+      }
+
+      return ok(grouped);
     } catch (error) {
       return handleSupabaseError(error, "Could not load community members.");
     }

@@ -2,7 +2,7 @@ import { getV7Db, isIndexedDbAvailable } from "./v7-db";
 
 export const BLOB_DB_URI_PREFIX = "blob-db://";
 export const MAX_MEDIA_BYTES = 8 * 1024 * 1024; // 8 MB
-export const MAX_MEDIA_DIMENSION = 1600;
+export const MAX_MEDIA_DIMENSION = 1440;
 export const ALLOWED_MEDIA_MIME_TYPES = [
   "image/jpeg",
   "image/png",
@@ -35,6 +35,11 @@ function createMediaId(): string {
 export interface CompressImageOptions {
   maxDimension?: number;
   quality?: number;
+  /** Optional target maximum byte size (triggers adaptive WebP quality step-down). */
+  targetMaxBytes?: number;
+  /** Optional threshold above which adaptive quality step-down activates (defaults to `targetMaxBytes`). */
+  stepDownTriggerBytes?: number;
+  minQuality?: number;
   forceReencode?: boolean;
 }
 
@@ -52,7 +57,10 @@ export async function compressImageInBrowser(
   }
 
   const maxDimension = options?.maxDimension ?? MAX_MEDIA_DIMENSION;
-  const quality = options?.quality ?? 0.85;
+  const initialQuality = options?.quality ?? 0.78;
+  const targetMaxBytes = options?.targetMaxBytes;
+  const triggerBytes = options?.stepDownTriggerBytes ?? targetMaxBytes;
+  const minQuality = options?.minQuality ?? 0.48;
   const forceReencode = options?.forceReencode ?? false;
 
   let bitmap: ImageBitmap | null = null;
@@ -61,32 +69,66 @@ export async function compressImageInBrowser(
     const { width: origW, height: origH } = bitmap;
 
     const scale = Math.min(1, maxDimension / Math.max(origW, origH, 1));
-    const targetW = Math.max(1, Math.round(origW * scale));
-    const targetH = Math.max(1, Math.round(origH * scale));
+    let targetW = Math.max(1, Math.round(origW * scale));
+    let targetH = Math.max(1, Math.round(origH * scale));
 
     const canvas = document.createElement("canvas");
-    canvas.width = targetW;
-    canvas.height = targetH;
+    const renderAtSize = (w: number, h: number): CanvasRenderingContext2D | null => {
+      canvas.width = w;
+      canvas.height = h;
+      const context = canvas.getContext("2d");
+      if (!context || !bitmap) return null;
+      context.clearRect(0, 0, w, h);
+      context.drawImage(bitmap, 0, 0, w, h);
+      return context;
+    };
 
-    const ctx = canvas.getContext("2d");
+    const ctx = renderAtSize(targetW, targetH);
     if (!ctx) {
       return { blob: file, mimeType: file.type, width: origW, height: origH };
     }
-
-    ctx.drawImage(bitmap, 0, 0, targetW, targetH);
 
     const encode = (mime: string, q: number) =>
       new Promise<Blob | null>((resolve) => {
         canvas.toBlob((result) => resolve(result), mime, q);
       });
 
-    let encoded = await encode("image/webp", quality);
-    if (!encoded) {
-      encoded = await encode("image/jpeg", quality);
+    let preferredMime = "image/webp";
+    let encoded = await encode(preferredMime, initialQuality);
+    if (!encoded || encoded.type !== "image/webp") {
+      preferredMime = "image/jpeg";
+      encoded = await encode(preferredMime, initialQuality);
     }
 
     if (!encoded) {
       return { blob: file, mimeType: file.type, width: origW, height: origH };
+    }
+
+    // Adaptive quality step-down to protect Supabase 1 GB Storage & 5 GB Egress quotas
+    if (
+      targetMaxBytes &&
+      triggerBytes &&
+      encoded.size > triggerBytes
+    ) {
+      let q = initialQuality - 0.08;
+      while (encoded.size > targetMaxBytes && q >= minQuality) {
+        const candidate = await encode(preferredMime, Number(q.toFixed(2)));
+        if (!candidate) break;
+        encoded = candidate;
+        q -= 0.08;
+      }
+
+      // Final gentle resize pass if a very dense photo still exceeds target budget
+      if (encoded.size > triggerBytes && Math.max(targetW, targetH) > 768) {
+        targetW = Math.max(1, Math.round(targetW * 0.8));
+        targetH = Math.max(1, Math.round(targetH * 0.8));
+        if (renderAtSize(targetW, targetH)) {
+          const resized = await encode(preferredMime, Math.max(minQuality, 0.62));
+          if (resized && resized.size < encoded.size) {
+            encoded = resized;
+          }
+        }
+      }
     }
 
     // Keep original if compression made a small file larger and dimensions didn't shrink

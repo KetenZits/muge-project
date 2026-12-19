@@ -7,6 +7,7 @@ import {
   CalendarPlus,
   ChevronDown,
   ChevronUp,
+  LoaderCircle,
   RotateCcw,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -47,6 +48,7 @@ const HOME_URL_DEFAULTS = {
 };
 
 const VALID_CATEGORY_SET = new Set<string>(EVENT_CATEGORIES);
+const EVENTS_PAGE_SIZE = 24;
 
 function matchesSearch(event: CampusEvent, host: UserProfile | undefined, query: string): boolean {
   const needle = query.trim().normalize("NFC").toLocaleLowerCase();
@@ -84,6 +86,9 @@ export function HomeView() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [retryCount, setRetryCount] = useState(0);
+  const [eventsPage, setEventsPage] = useState(1);
+  const [hasMoreEvents, setHasMoreEvents] = useState(false);
+  const [loadingMoreEvents, setLoadingMoreEvents] = useState(false);
   const [busyEventIds, setBusyEventIds] = useState<Set<EntityId>>(
     () => new Set(),
   );
@@ -139,7 +144,11 @@ export function HomeView() {
     void (async () => {
       setLoadError(null);
       const [eventsRes, userEventsRes] = await Promise.all([
-        eventService.listEvents({ pageSize: 100, sortBy: "startAt_asc" }),
+        eventService.listEvents({
+          page: 1,
+          pageSize: EVENTS_PAGE_SIZE,
+          sortBy: "startAt_asc",
+        }),
         eventService.listUserEvents(currentUserId, "going"),
       ]);
       if (cancelled) return;
@@ -156,14 +165,20 @@ export function HomeView() {
       );
 
       const hostIds = [...new Set(loadedEvents.map((e) => e.hostId))];
-      const hostsRes = await userService.getByIds(hostIds);
+      const hostsRes =
+        hostIds.length > 0 ? await userService.getByIds(hostIds) : null;
       if (cancelled) return;
 
       const hostMap = new Map<EntityId, UserProfile>(
-        (hostsRes.success ? hostsRes.data : []).map((u) => [u.id, u]),
+        (hostsRes && hostsRes.success ? hostsRes.data : []).map((u) => [
+          u.id,
+          u,
+        ]),
       );
 
       setEvents(loadedEvents);
+      setEventsPage(1);
+      setHasMoreEvents(eventsRes.data.hasMore);
       setGoingEventIds(goingIds);
       setHostsById(hostMap);
       setLoading(false);
@@ -252,6 +267,48 @@ export function HomeView() {
       mine: "",
     });
   }, [setUrlState]);
+
+  const handleLoadMoreEvents = useCallback(async () => {
+    if (loadingMoreEvents || !hasMoreEvents) return;
+    setLoadingMoreEvents(true);
+    try {
+      const nextPage = eventsPage + 1;
+      const res = await eventService.listEvents({
+        page: nextPage,
+        pageSize: EVENTS_PAGE_SIZE,
+        sortBy: "startAt_asc",
+      });
+      if (!res.success) return;
+
+      const nextEvents = res.data.items;
+      const missingHostIds = [
+        ...new Set(
+          nextEvents
+            .map((ev) => ev.hostId)
+            .filter((id) => !hostsById.has(id)),
+        ),
+      ];
+      if (missingHostIds.length > 0) {
+        const hostsRes = await userService.getByIds(missingHostIds);
+        if (hostsRes.success) {
+          setHostsById((prev) => {
+            const next = new Map(prev);
+            hostsRes.data.forEach((u) => next.set(u.id, u));
+            return next;
+          });
+        }
+      }
+
+      setEvents((prev) => {
+        const seen = new Set(prev.map((e) => e.id));
+        return [...prev, ...nextEvents.filter((e) => !seen.has(e.id))];
+      });
+      setEventsPage(nextPage);
+      setHasMoreEvents(res.data.hasMore);
+    } finally {
+      setLoadingMoreEvents(false);
+    }
+  }, [eventsPage, hasMoreEvents, hostsById, loadingMoreEvents]);
 
   const handleToggleRsvp = useCallback(
     async (event: CampusEvent, nextStatus: EventParticipationStatus) => {
@@ -622,6 +679,30 @@ export function HomeView() {
                 </section>
               )}
             </>
+          )}
+
+          {hasMoreEvents && !loading && !loadError && (
+            <div className="flex justify-center pt-2">
+              <button
+                type="button"
+                data-testid="home-load-more-btn"
+                disabled={loadingMoreEvents}
+                onClick={() => {
+                  void handleLoadMoreEvents();
+                }}
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-border-subtle bg-surface-card px-5 text-sm font-semibold text-ink transition-colors hover:border-brand-blue/40 hover:bg-brand-blue-tint/40 disabled:opacity-60 dark:border-white/[0.12] dark:bg-[#18181B] dark:text-zinc-100 dark:hover:border-white/25 dark:hover:bg-[#222227]"
+              >
+                {loadingMoreEvents && (
+                  <LoaderCircle
+                    className="size-4 animate-spin"
+                    aria-hidden="true"
+                  />
+                )}
+                <span>
+                  {loadingMoreEvents ? t.common.loadingMore : t.common.loadMore}
+                </span>
+              </button>
+            </div>
           )}
         </div>
       </div>
