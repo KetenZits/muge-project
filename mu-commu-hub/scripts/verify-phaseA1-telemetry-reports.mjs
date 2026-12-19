@@ -104,10 +104,9 @@ try {
     }
   });
 
-  assert.equal(
-    dbCheck.idbInfo.version,
-    30,
-    "IndexedDB mu-connect-v7 must be Dexie v3 (native IDB version 30)",
+  assert.ok(
+    dbCheck.idbInfo.version >= 30,
+    `IndexedDB mu-connect-v7 must be Dexie v3+ (native IDB version >= 30), got ${dbCheck.idbInfo.version}`,
   );
   assert.ok(
     dbCheck.idbInfo.stores.includes("auditLogs"),

@@ -1,13 +1,15 @@
 import type {
   ApiResponse,
   EntityId,
+  FollowCounts,
+  FollowListResult,
+  GalleryItem,
   Locale,
   OpenToOption,
   PaginatedResult,
   PaginationParams,
   SocialLinks,
   UserProfile,
-  GalleryItem,
 } from "@/types";
 
 /** Query parameters for cross-faculty student discovery on `/connect`. */
@@ -36,6 +38,7 @@ export interface UpdateProfileInput {
   socialLinks?: SocialLinks;
   preferredLocale?: Locale;
   onboarded?: boolean;
+  showFollowLists?: boolean;
 }
 
 /** Payload for adding a photo to a student's visual profile gallery. */
@@ -91,4 +94,27 @@ export interface IUserService {
 
   /** Delete an existing photo item owned by the current student. */
   deleteGalleryItem(itemId: EntityId): Promise<ApiResponse<{ id: EntityId }>>;
+
+  /** Follow another student profile as the currently authenticated student. */
+  followUser(targetUserId: EntityId): Promise<ApiResponse<{ following: true }>>;
+
+  /** Unfollow a student profile as the currently authenticated student. */
+  unfollowUser(
+    targetUserId: EntityId,
+  ): Promise<ApiResponse<{ following: false }>>;
+
+  /** Check whether the currently authenticated student follows `targetUserId`. */
+  isFollowing(targetUserId: EntityId): Promise<ApiResponse<boolean>>;
+
+  /** Fetch aggregate follower and following counts for a user (accurate even when lists are private). */
+  getFollowCounts(userId: EntityId): Promise<ApiResponse<FollowCounts>>;
+
+  /** Fetch a user's Followers list, respecting their `showFollowLists` privacy preference. */
+  getFollowers(userId: EntityId): Promise<ApiResponse<FollowListResult>>;
+
+  /** Fetch a user's Following list, respecting their `showFollowLists` privacy preference. */
+  getFollowing(userId: EntityId): Promise<ApiResponse<FollowListResult>>;
+
+  /** Fetch the IDs followed by `userId` (used for fast follow-button state in modals). */
+  getFollowingIds(userId: EntityId): Promise<ApiResponse<EntityId[]>>;
 }

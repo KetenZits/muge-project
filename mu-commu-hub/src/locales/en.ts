@@ -549,6 +549,27 @@ export const en: TranslationDictionary = {
     statEvents: "Events",
     statCommunities: "Communities",
     statListings: "Listings",
+    statFollowers: "Followers",
+    statFollowing: "Following",
+    follow: "Follow",
+    following: "Following",
+    unfollow: "Unfollow",
+    followSuccessToast: "You are now following this student.",
+    unfollowSuccessToast: "Unfollowed student.",
+    followErrorToast: "Could not update follow status.",
+    followModalTitle: "Campus Connections",
+    followModalDescription: "View students following and followed by this profile.",
+    followListsPrivateTitle: "This user's follow lists are private",
+    followListsPrivateDescription:
+      "Follower and following lists are hidden by this student's privacy settings.",
+    noFollowersYet: "No followers yet",
+    noFollowersYetDescription:
+      "Students who follow this profile will appear here.",
+    noFollowingYet: "Not following anyone yet",
+    noFollowingYetDescription:
+      "Students followed by this profile will appear here.",
+    loadingFollowList: "Loading list...",
+    closeModal: "Close",
     editProfile: "Edit Profile",
     addPhoto: "Add Photo",
     settingsBtn: "Settings",
@@ -797,6 +818,19 @@ export const en: TranslationDictionary = {
     signOutCta: "Sign Out",
     signingOutCta: "Signing out...",
     signedOutToast: "Signed out cleanly.",
+    privacyCardTitle: "Privacy",
+    privacyCardDescription:
+      "Control who can view your campus connections on your profile.",
+    showFollowListsLabel: "Show Followers & Following lists",
+    showFollowListsDescription:
+      "Allow other students to see who follows you and who you follow.",
+    privacyVisibleBadge: "Visible to others",
+    privacyPrivateBadge: "Only you",
+    privacyUpdatedPublicToast:
+      "Your Followers & Following lists are now visible to others.",
+    privacyUpdatedPrivateToast:
+      "Your Followers & Following lists are now private.",
+    privacyUpdateErrorToast: "Could not update privacy setting.",
   },
   messages: {
     newChat: "New Chat",

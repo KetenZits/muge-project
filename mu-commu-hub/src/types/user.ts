@@ -55,8 +55,34 @@ export interface UserProfile {
   role?: UserRole;
   /** Optional moderation standing; defaults to `'active'` when undefined. */
   moderationStatus?: "active" | "warned" | "suspended";
+  /** Privacy preference controlling whether other students can view Followers / Following lists. Defaults to `true`. */
+  showFollowLists?: boolean;
   createdAt: ISODateString;
   updatedAt: ISODateString;
+}
+
+/**
+ * Directed student follow relationship (table: `user_follows`).
+ * Composite unique key: `(followerId, followingId)` with `followerId !== followingId`.
+ */
+export interface UserFollow {
+  id: EntityId;
+  followerId: EntityId;
+  followingId: EntityId;
+  createdAt: ISODateString;
+}
+
+/** Aggregate follower and following counts for a profile (always accurate even when lists are private). */
+export interface FollowCounts {
+  followersCount: number;
+  followingCount: number;
+}
+
+/** Privacy-aware response when loading a profile's Followers or Following list. */
+export interface FollowListResult {
+  isPrivate: boolean;
+  items: UserProfile[];
+  total: number;
 }
 
 /**

@@ -94,6 +94,7 @@ export const updateProfileSchema = z.object({
   socialLinks: socialLinksSchema.optional(),
   preferredLocale: z.enum(LOCALES).optional(),
   onboarded: z.boolean().optional(),
+  showFollowLists: z.boolean().optional(),
 });
 
 export type UpdateProfileSchemaInput = z.infer<typeof updateProfileSchema>;

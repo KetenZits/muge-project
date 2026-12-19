@@ -23,12 +23,13 @@ import type {
   GalleryItem,
   ISODateString,
   Message,
+  UserFollow,
   UserProfile,
   UserRole,
 } from "@/types";
 import { buildSeedAuditLogs, buildSeedReports } from "./v7-telemetry-seed";
 
-export const V7_SEED_VERSION = "v7.3.0";
+export const V7_SEED_VERSION = "v7.4.0";
 
 /** Canonical seeded RBAC role assignments for local demo accounts. */
 export const SEED_DEFAULT_ROLE_BY_ID: Readonly<Record<string, UserRole>> = {
@@ -84,6 +85,7 @@ export interface V7SeedSnapshot {
   messages: Message[];
   auditLogs: AuditLogEntry[];
   reports: ContentReport[];
+  userFollows: UserFollow[];
 }
 
 export interface V7DatabaseCounts {
@@ -102,6 +104,7 @@ export interface V7DatabaseCounts {
   auditLogs: number;
   reports: number;
   systemSettings: number;
+  userFollows: number;
 }
 
 /**
@@ -2029,9 +2032,35 @@ export function buildV7SeedData(now: Date = new Date()): V7SeedSnapshot {
   const auditLogs = buildSeedAuditLogs(users, now);
   const reports = buildSeedReports(now);
 
+  const followPairs: readonly [EntityId, EntityId, number][] = [
+    ["u1", "u0", -8],
+    ["u3", "u0", -6],
+    ["u5", "u0", -3],
+    ["u0", "u1", -7],
+    ["u0", "u4", -4],
+    ["u1", "u2", -9],
+    ["u3", "u2", -5],
+    ["u4", "u2", -2],
+    ["u2", "u1", -8],
+    ["u2", "u5", -3],
+    ["u4", "u1", -6],
+    ["u6", "u1", -4],
+    ["u7", "u3", -5],
+  ];
+
+  const userFollows: UserFollow[] = followPairs.map(
+    ([followerId, followingId, dayOffset], idx) => ({
+      id: `uf_${followerId}_${followingId}`,
+      followerId,
+      followingId,
+      createdAt: relDate(now, dayOffset, 10 + (idx % 8), 15),
+    }),
+  );
+
   const usersWithRoles: UserProfile[] = users.map((user) => ({
     ...user,
     role: user.role ?? SEED_DEFAULT_ROLE_BY_ID[user.id] ?? "user",
+    showFollowLists: user.showFollowLists ?? true,
   }));
 
   return {
@@ -2048,6 +2077,7 @@ export function buildV7SeedData(now: Date = new Date()): V7SeedSnapshot {
     messages,
     auditLogs,
     reports,
+    userFollows,
   };
 }
 
@@ -2078,6 +2108,7 @@ async function writeSeedTransaction(clearMediaBlobs: boolean): Promise<void> {
       db.auditLogs,
       db.reports,
       db.systemSettings,
+      db.userFollows,
       db.meta,
     ],
     async () => {
@@ -2096,6 +2127,7 @@ async function writeSeedTransaction(clearMediaBlobs: boolean): Promise<void> {
         db.auditLogs.clear(),
         db.reports.clear(),
         db.systemSettings.clear(),
+        db.userFollows.clear(),
         clearMediaBlobs ? db.mediaBlobs.clear() : Promise.resolve(),
       ]);
 
@@ -2113,6 +2145,7 @@ async function writeSeedTransaction(clearMediaBlobs: boolean): Promise<void> {
         db.messages.bulkPut(snapshot.messages),
         db.auditLogs.bulkPut(snapshot.auditLogs),
         db.reports.bulkPut(snapshot.reports),
+        db.userFollows.bulkPut(snapshot.userFollows),
         db.systemSettings.put({
           key: CONSOLE_SECURITY_SETTING_KEY,
           value: defaultConsoleSecurity,
@@ -2150,11 +2183,12 @@ export async function ensureSeeded(): Promise<void> {
     }
 
     if (userCount > 0) {
-      // Non-breaking v1/v2 -> v3 upgrade: preserve all existing user tables
-      const [auditCount, reportCount, existingUsers, existingSec] =
+      // Non-breaking v1/v2/v3 -> v4 upgrade: preserve all existing user tables
+      const [auditCount, reportCount, followCount, existingUsers, existingSec] =
         await Promise.all([
           db.auditLogs.count(),
           db.reports.count(),
+          db.userFollows.count(),
           db.users.toArray(),
           db.systemSettings.get(CONSOLE_SECURITY_SETTING_KEY),
         ]);
@@ -2163,26 +2197,46 @@ export async function ensureSeeded(): Promise<void> {
       const defaultConsoleSecurity = existingSec
         ? null
         : await buildDefaultConsoleSecurityConfig(nowIso);
+      const upgradeSnapshot = followCount === 0 ? buildV7SeedData(now) : null;
 
-      const usersNeedingRoles: UserProfile[] = existingUsers
-        .filter((u) => !u.role)
+      const usersNeedingBackfill: UserProfile[] = existingUsers
+        .filter((u) => !u.role || u.showFollowLists === undefined)
         .map((u) => ({
           ...u,
-          role: SEED_DEFAULT_ROLE_BY_ID[u.id] ?? "user",
+          role: u.role ?? SEED_DEFAULT_ROLE_BY_ID[u.id] ?? "user",
+          showFollowLists: u.showFollowLists ?? true,
         }));
 
       await db.transaction(
         "rw",
-        [db.users, db.auditLogs, db.reports, db.systemSettings, db.meta],
+        [
+          db.users,
+          db.auditLogs,
+          db.reports,
+          db.userFollows,
+          db.systemSettings,
+          db.meta,
+        ],
         async () => {
-          if (usersNeedingRoles.length > 0) {
-            await db.users.bulkPut(usersNeedingRoles);
+          if (usersNeedingBackfill.length > 0) {
+            await db.users.bulkPut(usersNeedingBackfill);
           }
           if (auditCount === 0) {
             await db.auditLogs.bulkPut(buildSeedAuditLogs(existingUsers, now));
           }
           if (reportCount === 0) {
             await db.reports.bulkPut(buildSeedReports(now));
+          }
+          if (followCount === 0 && upgradeSnapshot) {
+            const existingUserIds = new Set(existingUsers.map((u) => u.id));
+            const validFollows = upgradeSnapshot.userFollows.filter(
+              (f) =>
+                existingUserIds.has(f.followerId) &&
+                existingUserIds.has(f.followingId),
+            );
+            if (validFollows.length > 0) {
+              await db.userFollows.bulkPut(validFollows);
+            }
           }
           if (defaultConsoleSecurity) {
             await db.systemSettings.put({
@@ -2250,6 +2304,7 @@ export async function getV7DatabaseCounts(): Promise<V7DatabaseCounts> {
     auditLogs,
     reports,
     systemSettings,
+    userFollows,
   ] = await Promise.all([
     db.users.count(),
     db.galleryItems.count(),
@@ -2266,6 +2321,7 @@ export async function getV7DatabaseCounts(): Promise<V7DatabaseCounts> {
     db.auditLogs.count(),
     db.reports.count(),
     db.systemSettings.count(),
+    db.userFollows.count(),
   ]);
 
   return {
@@ -2284,5 +2340,6 @@ export async function getV7DatabaseCounts(): Promise<V7DatabaseCounts> {
     auditLogs,
     reports,
     systemSettings,
+    userFollows,
   };
 }

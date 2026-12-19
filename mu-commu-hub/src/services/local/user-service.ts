@@ -18,9 +18,12 @@ import type {
 import type {
   ApiResponse,
   EntityId,
+  FollowCounts,
+  FollowListResult,
   GalleryItem,
   PaginatedResult,
   PaginationParams,
+  UserFollow,
   UserProfile,
 } from "@/types";
 import { recordAuditLogSafe } from "./audit-writer";
@@ -243,6 +246,10 @@ export class LocalUserService implements IUserService {
               : existing.socialLinks,
           preferredLocale:
             parsedPatch.data.preferredLocale ?? existing.preferredLocale,
+          showFollowLists:
+            parsedPatch.data.showFollowLists !== undefined
+              ? parsedPatch.data.showFollowLists
+              : (existing.showFollowLists ?? true),
         };
 
         const fullCheck = updateProfileSchema.safeParse(mergedEditable);
@@ -262,6 +269,8 @@ export class LocalUserService implements IUserService {
               ? cleanProfileData.avatarUrl
               : existing.avatarUrl,
           socialLinks: cleanProfileData.socialLinks ?? existing.socialLinks,
+          showFollowLists:
+            cleanProfileData.showFollowLists ?? existing.showFollowLists ?? true,
           updatedAt: new Date().toISOString(),
         };
 
@@ -450,6 +459,221 @@ export class LocalUserService implements IUserService {
       return ok({ id: itemId });
     } catch (error) {
       return handleServiceError(error, "Could not delete gallery photo.");
+    }
+  }
+
+  async followUser(
+    targetUserId: EntityId,
+  ): Promise<ApiResponse<{ following: true }>> {
+    try {
+      await ensureSeeded();
+      const db = getV7Db();
+      const followerId = getActiveDemoUserId();
+
+      if (!targetUserId || targetUserId === followerId) {
+        return fail("INVALID_INPUT", "You cannot follow yourself.");
+      }
+
+      const target = await db.users.get(targetUserId);
+      if (!target) {
+        return fail("NOT_FOUND", "Student profile not found.");
+      }
+
+      const existing = await db.userFollows
+        .where("[followerId+followingId]")
+        .equals([followerId, targetUserId])
+        .first();
+
+      if (!existing) {
+        const record: UserFollow = {
+          id: `uf_${followerId}_${targetUserId}`,
+          followerId,
+          followingId: targetUserId,
+          createdAt: new Date().toISOString(),
+        };
+        await db.userFollows.put(record);
+        recordAuditLogSafe({
+          category: "profile",
+          action: "profile.follow",
+          severity: "info",
+          actorId: followerId,
+          targetType: "user",
+          targetId: targetUserId,
+          targetLabel: target.displayName,
+        });
+      }
+
+      return ok({ following: true });
+    } catch (error) {
+      return handleServiceError(error, "Could not follow this student.");
+    }
+  }
+
+  async unfollowUser(
+    targetUserId: EntityId,
+  ): Promise<ApiResponse<{ following: false }>> {
+    try {
+      await ensureSeeded();
+      const db = getV7Db();
+      const followerId = getActiveDemoUserId();
+
+      if (!targetUserId || targetUserId === followerId) {
+        return ok({ following: false });
+      }
+
+      const existing = await db.userFollows
+        .where("[followerId+followingId]")
+        .equals([followerId, targetUserId])
+        .first();
+
+      if (existing) {
+        await db.userFollows.delete(existing.id);
+        const target = await db.users.get(targetUserId);
+        recordAuditLogSafe({
+          category: "profile",
+          action: "profile.unfollow",
+          severity: "info",
+          actorId: followerId,
+          targetType: "user",
+          targetId: targetUserId,
+          targetLabel: target?.displayName ?? targetUserId,
+        });
+      }
+
+      return ok({ following: false });
+    } catch (error) {
+      return handleServiceError(error, "Could not unfollow this student.");
+    }
+  }
+
+  async isFollowing(targetUserId: EntityId): Promise<ApiResponse<boolean>> {
+    try {
+      await ensureSeeded();
+      const followerId = getActiveDemoUserId();
+      if (!targetUserId || targetUserId === followerId) {
+        return ok(false);
+      }
+
+      const db = getV7Db();
+      const existing = await db.userFollows
+        .where("[followerId+followingId]")
+        .equals([followerId, targetUserId])
+        .first();
+
+      return ok(Boolean(existing));
+    } catch (error) {
+      return handleServiceError(error, "Could not check follow status.");
+    }
+  }
+
+  async getFollowCounts(userId: EntityId): Promise<ApiResponse<FollowCounts>> {
+    try {
+      await ensureSeeded();
+      if (!userId) {
+        return ok({ followersCount: 0, followingCount: 0 });
+      }
+
+      const db = getV7Db();
+      const [followersCount, followingCount] = await Promise.all([
+        db.userFollows.where("followingId").equals(userId).count(),
+        db.userFollows.where("followerId").equals(userId).count(),
+      ]);
+
+      return ok({ followersCount, followingCount });
+    } catch (error) {
+      return handleServiceError(error, "Could not load follow counts.");
+    }
+  }
+
+  async getFollowers(userId: EntityId): Promise<ApiResponse<FollowListResult>> {
+    try {
+      await ensureSeeded();
+      const db = getV7Db();
+      const viewerId = getActiveDemoUserId();
+      const target = await db.users.get(userId);
+      if (!target) {
+        return ok({ isPrivate: false, items: [], total: 0 });
+      }
+
+      if (target.showFollowLists === false && viewerId !== userId) {
+        return ok({ isPrivate: true, items: [], total: 0 });
+      }
+
+      const rows = await db.userFollows
+        .where("followingId")
+        .equals(userId)
+        .toArray();
+      rows.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+
+      const ids = rows.map((row) => row.followerId);
+      const usersRes = await this.getByIds(ids);
+      if (!usersRes.success) return usersRes;
+
+      return ok({
+        isPrivate: false,
+        items: usersRes.data,
+        total: usersRes.data.length,
+      });
+    } catch (error) {
+      return handleServiceError(error, "Could not load followers list.");
+    }
+  }
+
+  async getFollowing(userId: EntityId): Promise<ApiResponse<FollowListResult>> {
+    try {
+      await ensureSeeded();
+      const db = getV7Db();
+      const viewerId = getActiveDemoUserId();
+      const target = await db.users.get(userId);
+      if (!target) {
+        return ok({ isPrivate: false, items: [], total: 0 });
+      }
+
+      if (target.showFollowLists === false && viewerId !== userId) {
+        return ok({ isPrivate: true, items: [], total: 0 });
+      }
+
+      const rows = await db.userFollows
+        .where("followerId")
+        .equals(userId)
+        .toArray();
+      rows.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+
+      const ids = rows.map((row) => row.followingId);
+      const usersRes = await this.getByIds(ids);
+      if (!usersRes.success) return usersRes;
+
+      return ok({
+        isPrivate: false,
+        items: usersRes.data,
+        total: usersRes.data.length,
+      });
+    } catch (error) {
+      return handleServiceError(error, "Could not load following list.");
+    }
+  }
+
+  async getFollowingIds(userId: EntityId): Promise<ApiResponse<EntityId[]>> {
+    try {
+      await ensureSeeded();
+      if (!userId) return ok([]);
+
+      const db = getV7Db();
+      const viewerId = getActiveDemoUserId();
+      if (viewerId !== userId) {
+        const target = await db.users.get(userId);
+        if (target?.showFollowLists === false) {
+          return ok([]);
+        }
+      }
+
+      const rows = await db.userFollows
+        .where("followerId")
+        .equals(userId)
+        .toArray();
+      return ok(rows.map((row) => row.followingId));
+    } catch (error) {
+      return handleServiceError(error, "Could not load following IDs.");
     }
   }
 }

@@ -14,6 +14,7 @@ import type {
   GalleryItem,
   ISODateString,
   Message,
+  UserFollow,
   UserProfile,
 } from "@/types";
 
@@ -59,6 +60,7 @@ export class MuConnectV7Database extends Dexie {
   auditLogs!: EntityTable<AuditLogEntry, "id">;
   reports!: EntityTable<ContentReport, "id">;
   systemSettings!: EntityTable<SystemSettingRecord, "key">;
+  userFollows!: EntityTable<UserFollow, "id">;
 
   constructor() {
     super(V7_DB_NAME);
@@ -121,6 +123,29 @@ export class MuConnectV7Database extends Dexie {
       reports:
         "id, status, priority, targetType, targetId, reporterId, targetOwnerId, reason, createdAt",
       systemSettings: "key",
+    });
+
+    this.version(4).stores({
+      users: "id, &username, faculty, year",
+      galleryItems: "id, userId, createdAt",
+      events: "id, startAt, mode, category, hostId, communityId, status",
+      eventParticipations: "id, [eventId+userId], eventId, userId, status",
+      communities: "id, &slug, category",
+      communityMembers: "id, [communityId+userId], communityId, userId",
+      communityPosts: "id, communityId, authorId, isPinned, createdAt",
+      connectListings:
+        "id, mode, category, authorId, workMode, status, deadlineAt, createdAt",
+      connectRequests: "id, [listingId+requesterId], listingId, requesterId, status",
+      conversations: "id, type, referenceId, *participantIds, lastMessageAt",
+      messages: "id, conversationId, senderId, createdAt",
+      mediaBlobs: "id, createdAt",
+      meta: "key",
+      auditLogs:
+        "id, timestamp, category, action, severity, actorId, targetType, targetId",
+      reports:
+        "id, status, priority, targetType, targetId, reporterId, targetOwnerId, reason, createdAt",
+      systemSettings: "key",
+      userFollows: "id, &[followerId+followingId], followerId, followingId, createdAt",
     });
   }
 }

@@ -17,6 +17,8 @@ import {
   Settings,
   Share2,
   Sparkles,
+  UserCheck,
+  UserPlus,
   type LucideIcon,
 } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -25,6 +27,7 @@ import { useTranslation } from "@/hooks/use-translation";
 import { cn } from "@/lib/utils";
 import { useUiStore } from "@/stores/ui-store";
 import type { GalleryItem, OpenToOption, UserProfile } from "@/types";
+import type { FollowListTab } from "./follow-list-modal";
 import { ProfileShowcaseSlideshow } from "./profile-showcase-slideshow";
 
 export type ProfileTab =
@@ -42,11 +45,15 @@ export interface ProfileHeaderProps {
   stats: {
     photos: number;
     events: number;
-    communities: number;
-    listings: number;
+    followers: number;
+    following: number;
   };
+  isFollowing: boolean;
+  isFollowBusy: boolean;
   isMessaging: boolean;
   onSelectTab: (tab: ProfileTab) => void;
+  onOpenFollowList: (tab: FollowListTab) => void;
+  onToggleFollow: () => void;
   onOpenPhoto: (index: number) => void;
   onOpenEdit: () => void;
   onOpenAddPhoto: () => void;
@@ -102,8 +109,12 @@ export function ProfileHeader({
   isOwnProfile,
   galleryItems,
   stats,
+  isFollowing,
+  isFollowBusy,
   isMessaging,
   onSelectTab,
+  onOpenFollowList,
+  onToggleFollow,
   onOpenPhoto,
   onOpenEdit,
   onOpenAddPhoto,
@@ -114,6 +125,7 @@ export function ProfileHeader({
   const openReportModal = useUiStore((s) => s.openReportModal);
   const avatarSrc = useMediaUrl(profile.avatarUrl);
   const [bioExpanded, setBioExpanded] = useState(false);
+  const [followHovered, setFollowHovered] = useState(false);
 
   const viewerInterests = new Set(
     (viewer?.interests ?? []).map((i) => i.toLocaleLowerCase()),
@@ -152,18 +164,35 @@ export function ProfileHeader({
   );
 
   const statItems: readonly {
-    tab: Exclude<ProfileTab, "settings">;
+    key: "gallery" | "events" | "followers" | "following";
     label: string;
     value: number;
+    onClick: () => void;
   }[] = [
-    { tab: "gallery", label: t.profile.statPhotos, value: stats.photos },
-    { tab: "events", label: t.profile.statEvents, value: stats.events },
     {
-      tab: "communities",
-      label: t.profile.statCommunities,
-      value: stats.communities,
+      key: "gallery",
+      label: t.profile.statPhotos,
+      value: stats.photos,
+      onClick: () => onSelectTab("gallery"),
     },
-    { tab: "listings", label: t.profile.statListings, value: stats.listings },
+    {
+      key: "events",
+      label: t.profile.statEvents,
+      value: stats.events,
+      onClick: () => onSelectTab("events"),
+    },
+    {
+      key: "followers",
+      label: t.profile.statFollowers,
+      value: stats.followers,
+      onClick: () => onOpenFollowList("followers"),
+    },
+    {
+      key: "following",
+      label: t.profile.statFollowing,
+      value: stats.following,
+      onClick: () => onOpenFollowList("following"),
+    },
   ];
 
   const hasBio = Boolean(profile.bio && profile.bio.trim());
@@ -385,13 +414,16 @@ export function ProfileHeader({
             >
               {statItems.map((stat) => (
                 <button
-                  key={stat.tab}
+                  key={stat.key}
                   type="button"
-                  data-testid={`profile-stat-${stat.tab}`}
-                  onClick={() => onSelectTab(stat.tab)}
+                  data-testid={`profile-stat-${stat.key}`}
+                  onClick={stat.onClick}
                   className="flex min-h-11 min-w-0 flex-col items-center justify-center px-1.5 py-2.5 text-center transition-colors hover:bg-slate-50 dark:hover:bg-[#222227]"
                 >
-                  <span className="text-base leading-tight font-bold tabular-nums text-slate-900 dark:text-zinc-50">
+                  <span
+                    data-testid={`profile-stat-${stat.key}-value`}
+                    className="text-base leading-tight font-bold tabular-nums text-slate-900 dark:text-zinc-50"
+                  >
                     {stat.value}
                   </span>
                   <span className="mt-0.5 max-w-full truncate text-[11px] font-medium text-slate-500 dark:text-zinc-400">
@@ -437,10 +469,52 @@ export function ProfileHeader({
                 <>
                   <button
                     type="button"
+                    data-testid="profile-follow-btn"
+                    data-following={isFollowing ? "true" : "false"}
+                    aria-pressed={isFollowing}
+                    disabled={isFollowBusy}
+                    onMouseEnter={() => setFollowHovered(true)}
+                    onMouseLeave={() => setFollowHovered(false)}
+                    onClick={onToggleFollow}
+                    className={cn(
+                      "inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-full px-4 text-sm font-semibold transition-colors disabled:opacity-60",
+                      isFollowing
+                        ? followHovered
+                          ? "border border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-500/40 dark:bg-rose-500/15 dark:text-rose-300"
+                          : "border border-[#D4E2F4] bg-[#F8FBFF] text-[#17468C] dark:border-white/[0.14] dark:bg-[#18181B] dark:text-zinc-100"
+                        : "bg-[#17468C] text-white hover:bg-[#0F3672] dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200",
+                    )}
+                  >
+                    {isFollowBusy ? (
+                      <LoaderCircle
+                        className="size-4 animate-spin"
+                        aria-hidden="true"
+                      />
+                    ) : isFollowing ? (
+                      <UserCheck
+                        className="size-4 shrink-0"
+                        aria-hidden="true"
+                      />
+                    ) : (
+                      <UserPlus
+                        className="size-4 shrink-0"
+                        aria-hidden="true"
+                      />
+                    )}
+                    <span className="truncate">
+                      {isFollowing
+                        ? followHovered
+                          ? t.profile.unfollow
+                          : t.profile.following
+                        : t.profile.follow}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
                     data-testid="profile-message-btn"
                     disabled={isMessaging}
                     onClick={onMessage}
-                    className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-full bg-[#17468C] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#0F3672] disabled:opacity-60 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
+                    className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-full border border-[#D4E2F4] bg-[#EEF4FC] px-4 text-sm font-semibold text-[#17468C] transition-colors hover:bg-[#E1ECFA] disabled:opacity-60 dark:border-white/[0.10] dark:bg-[#18181B] dark:text-zinc-100 dark:hover:bg-[#222227]"
                   >
                     {isMessaging ? (
                       <LoaderCircle
@@ -459,10 +533,11 @@ export function ProfileHeader({
                     type="button"
                     data-testid="profile-share-btn"
                     onClick={onShare}
-                    className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-full bg-slate-100 px-4 text-sm font-semibold text-slate-800 transition-colors hover:bg-slate-200/80 dark:border dark:border-white/[0.10] dark:bg-[#18181B] dark:text-zinc-200 dark:hover:bg-[#222227]"
+                    aria-label={t.profile.shareProfile}
+                    title={t.profile.shareProfile}
+                    className="inline-flex min-h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#E5EBF2] bg-white text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900 dark:border-white/[0.10] dark:bg-[#18181B] dark:text-zinc-300 dark:hover:bg-[#222227] dark:hover:text-white"
                   >
-                    <Share2 className="size-4 shrink-0" aria-hidden="true" />
-                    <span className="truncate">{t.profile.shareProfile}</span>
+                    <Share2 className="size-4" aria-hidden="true" />
                   </button>
                   <button
                     type="button"

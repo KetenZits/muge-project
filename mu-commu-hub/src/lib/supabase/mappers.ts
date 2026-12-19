@@ -65,6 +65,7 @@ export interface ProfileRow {
   role: string;
   moderation_status: string;
   onboarded: boolean;
+  show_follow_lists?: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -567,6 +568,7 @@ export function mapProfileRowToUserProfile(row: ProfileRow): UserProfile {
     preferredLocale: coerceEnum(row.preferred_locale, LOCALE_SET, "th"),
     role: coerceEnum(row.role, USER_ROLE_SET, "user"),
     moderationStatus: coerceEnum(row.moderation_status, MODERATION_STATUS_SET, "active"),
+    showFollowLists: row.show_follow_lists ?? true,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -589,6 +591,7 @@ export function mapUserProfilePatchToRow(
       | "openTo"
       | "socialLinks"
       | "preferredLocale"
+      | "showFollowLists"
     >
   > & { onboarded?: boolean },
 ): Partial<Omit<ProfileRow, "id" | "role" | "moderation_status" | "created_at" | "updated_at">> {
@@ -614,6 +617,9 @@ export function mapUserProfilePatchToRow(
     out.preferred_locale = patch.preferredLocale;
   }
   if (patch.onboarded !== undefined) out.onboarded = patch.onboarded;
+  if (patch.showFollowLists !== undefined) {
+    out.show_follow_lists = patch.showFollowLists;
+  }
 
   return out;
 }

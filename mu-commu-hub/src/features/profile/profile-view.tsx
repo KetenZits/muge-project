@@ -10,6 +10,7 @@ import {
   Compass,
   Globe,
   LoaderCircle,
+  Lock,
   LogOut,
   Mail,
   Palette,
@@ -54,6 +55,10 @@ import type {
 import { ActiveOnCampusRail } from "./components/active-on-campus-rail";
 import { AddGalleryPhotoModal } from "./components/add-gallery-photo-modal";
 import { EditProfileDialog } from "./components/edit-profile-dialog";
+import {
+  FollowListModal,
+  type FollowListTab,
+} from "./components/follow-list-modal";
 import { GalleryLightbox } from "./components/gallery-lightbox";
 import { ProfileGallery } from "./components/profile-gallery";
 import { ProfileHeader, type ProfileTab } from "./components/profile-header";
@@ -86,6 +91,7 @@ export function ProfileView({ username }: ProfileViewProps) {
 
   const currentUser = useAuthStore((s) => s.currentUser);
   const authInitialized = useAuthStore((s) => s.isInitialized);
+  const refreshCurrentUser = useAuthStore((s) => s.refreshCurrentUser);
   const switchDemoUser = useAuthStore((s) => s.switchDemoUser);
   const resetDemoData = useAuthStore((s) => s.resetDemoData);
   const signOut = useAuthStore((s) => s.signOut);
@@ -113,6 +119,19 @@ export function ProfileView({ username }: ProfileViewProps) {
     Map<EntityId, CommunitySocialMeta>
   >(() => new Map());
   const [allDemoUsers, setAllDemoUsers] = useState<UserProfile[]>([]);
+  const [followersCount, setFollowersCount] = useState(0);
+  const [followingCount, setFollowingCount] = useState(0);
+  const [isFollowingProfile, setIsFollowingProfile] = useState(false);
+  const [viewerFollowingIds, setViewerFollowingIds] = useState<Set<EntityId>>(
+    () => new Set(),
+  );
+  const [followBusyIds, setFollowBusyIds] = useState<Set<EntityId>>(
+    () => new Set(),
+  );
+  const [followModalOpen, setFollowModalOpen] = useState(false);
+  const [followModalTab, setFollowModalTab] =
+    useState<FollowListTab>("followers");
+  const [privacyBusy, setPrivacyBusy] = useState(false);
 
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -169,7 +188,7 @@ export function ProfileView({ username }: ProfileViewProps) {
       }
 
       setProfile(loadedProfile);
-      const viewerId = currentUser?.id ?? "u0";
+      const viewerId = currentUser?.id ?? (supabaseMode ? "" : "u0");
       const viewingSelf = Boolean(currentUser && currentUser.id === loadedProfile.id);
 
       const [
@@ -182,11 +201,16 @@ export function ProfileView({ username }: ProfileViewProps) {
         joinedCommunitiesRes,
         viewerCommunitiesRes,
         allUsersRes,
+        followCountsRes,
+        isFollowingRes,
+        viewerFollowingRes,
       ] = await Promise.all([
         userService.getGallery(loadedProfile.id, { pageSize: 60 }),
         eventService.listUserEvents(loadedProfile.id, "going"),
         eventService.listEvents({ hostId: loadedProfile.id, pageSize: 50 }),
-        eventService.listUserEvents(viewerId, "going"),
+        viewerId
+          ? eventService.listUserEvents(viewerId, "going")
+          : Promise.resolve(null),
         connectService.listListings({
           authorId: loadedProfile.id,
           pageSize: 50,
@@ -197,15 +221,43 @@ export function ProfileView({ username }: ProfileViewProps) {
           memberId: loadedProfile.id,
           pageSize: 50,
         }),
-        communityService.listCommunities({ memberId: viewerId, pageSize: 50 }),
+        viewerId
+          ? communityService.listCommunities({
+              memberId: viewerId,
+              pageSize: 50,
+            })
+          : Promise.resolve(null),
         viewingSelf
           ? userService.searchUsers({ pageSize: 50, sortBy: "name_asc" })
+          : Promise.resolve(null),
+        userService.getFollowCounts(loadedProfile.id),
+        viewingSelf || !viewerId
+          ? Promise.resolve(null)
+          : userService.isFollowing(loadedProfile.id),
+        viewerId
+          ? userService.getFollowingIds(viewerId)
           : Promise.resolve(null),
       ]);
 
       if (cancelled) return;
 
       setGalleryItems(galleryRes.success ? galleryRes.data.items : []);
+      setFollowersCount(
+        followCountsRes.success ? followCountsRes.data.followersCount : 0,
+      );
+      setFollowingCount(
+        followCountsRes.success ? followCountsRes.data.followingCount : 0,
+      );
+      setIsFollowingProfile(
+        Boolean(isFollowingRes && isFollowingRes.success && isFollowingRes.data),
+      );
+      setViewerFollowingIds(
+        new Set(
+          viewerFollowingRes && viewerFollowingRes.success
+            ? viewerFollowingRes.data
+            : [],
+        ),
+      );
 
       // Merge joined + hosted events without duplicates
       const mergedEventsMap = new Map<EntityId, CampusEvent>();
@@ -224,7 +276,9 @@ export function ProfileView({ username }: ProfileViewProps) {
 
       setViewerGoingEventIds(
         new Set(
-          viewerGoingRes.success ? viewerGoingRes.data.map((ev) => ev.id) : [],
+          viewerGoingRes && viewerGoingRes.success
+            ? viewerGoingRes.data.map((ev) => ev.id)
+            : [],
         ),
       );
 
@@ -246,7 +300,7 @@ export function ProfileView({ username }: ProfileViewProps) {
       setCommunities(loadedCommunities);
       setViewerJoinedCommunityIds(
         new Set(
-          viewerCommunitiesRes.success
+          viewerCommunitiesRes && viewerCommunitiesRes.success
             ? viewerCommunitiesRes.data.items.map((c) => c.id)
             : [],
         ),
@@ -306,7 +360,7 @@ export function ProfileView({ username }: ProfileViewProps) {
     return () => {
       cancelled = true;
     };
-  }, [username, authInitialized, currentUser, dataRevision, retryCount]);
+  }, [username, authInitialized, currentUser, supabaseMode, dataRevision, retryCount]);
 
   const handleSelectTab = useCallback(
     (tab: ProfileTab) => {
@@ -314,6 +368,124 @@ export function ProfileView({ username }: ProfileViewProps) {
     },
     [setUrlState],
   );
+
+  const handleOpenFollowList = useCallback((tab: FollowListTab) => {
+    setFollowModalTab(tab);
+    setFollowModalOpen(true);
+  }, []);
+
+  const handleToggleFollowUser = useCallback(
+    async (targetUser: UserProfile) => {
+      if (!profile) return;
+      const viewerId = currentUser?.id ?? null;
+      if (viewerId && targetUser.id === viewerId) return;
+      if (followBusyIds.has(targetUser.id)) return;
+
+      const isTargetCurrentProfile =
+        targetUser.id === profile.id && !isOwnProfile;
+      const currentlyFollowing = isTargetCurrentProfile
+        ? isFollowingProfile
+        : viewerFollowingIds.has(targetUser.id);
+      const delta = currentlyFollowing ? -1 : 1;
+
+      setFollowBusyIds((prev) => new Set(prev).add(targetUser.id));
+
+      // Optimistic UI update (Zero Realtime overhead)
+      setViewerFollowingIds((prev) => {
+        const next = new Set(prev);
+        if (currentlyFollowing) next.delete(targetUser.id);
+        else next.add(targetUser.id);
+        return next;
+      });
+      if (isTargetCurrentProfile) {
+        setIsFollowingProfile(!currentlyFollowing);
+        setFollowersCount((prev) => Math.max(0, prev + delta));
+      } else if (isOwnProfile) {
+        setFollowingCount((prev) => Math.max(0, prev + delta));
+      }
+
+      try {
+        const res = currentlyFollowing
+          ? await userService.unfollowUser(targetUser.id)
+          : await userService.followUser(targetUser.id);
+
+        if (!res.success) {
+          // Roll back optimistic state on error
+          setViewerFollowingIds((prev) => {
+            const next = new Set(prev);
+            if (currentlyFollowing) next.add(targetUser.id);
+            else next.delete(targetUser.id);
+            return next;
+          });
+          if (isTargetCurrentProfile) {
+            setIsFollowingProfile(currentlyFollowing);
+            setFollowersCount((prev) => Math.max(0, prev - delta));
+          } else if (isOwnProfile) {
+            setFollowingCount((prev) => Math.max(0, prev - delta));
+          }
+          toast.error(res.error.message || t.profile.followErrorToast);
+          return;
+        }
+
+        toast.success(
+          currentlyFollowing
+            ? t.profile.unfollowSuccessToast
+            : t.profile.followSuccessToast,
+        );
+      } finally {
+        setFollowBusyIds((prev) => {
+          const next = new Set(prev);
+          next.delete(targetUser.id);
+          return next;
+        });
+      }
+    },
+    [
+      profile,
+      currentUser?.id,
+      followBusyIds,
+      isOwnProfile,
+      isFollowingProfile,
+      viewerFollowingIds,
+      t.profile,
+    ],
+  );
+
+  const handleToggleShowFollowLists = useCallback(async () => {
+    if (!profile || !isOwnProfile || privacyBusy) return;
+    const prevValue = profile.showFollowLists ?? true;
+    const nextValue = !prevValue;
+
+    setPrivacyBusy(true);
+    setProfile((prev) =>
+      prev ? { ...prev, showFollowLists: nextValue } : prev,
+    );
+
+    try {
+      const res = await userService.updateProfile({
+        showFollowLists: nextValue,
+      });
+      if (!res.success) {
+        setProfile((prev) =>
+          prev ? { ...prev, showFollowLists: prevValue } : prev,
+        );
+        toast.error(
+          res.error.message || t.profileSettings.privacyUpdateErrorToast,
+        );
+        return;
+      }
+
+      setProfile(res.data);
+      await refreshCurrentUser();
+      toast.success(
+        nextValue
+          ? t.profileSettings.privacyUpdatedPublicToast
+          : t.profileSettings.privacyUpdatedPrivateToast,
+      );
+    } finally {
+      setPrivacyBusy(false);
+    }
+  }, [profile, isOwnProfile, privacyBusy, refreshCurrentUser, t.profileSettings]);
 
   const handleMessagePeer = useCallback(async () => {
     if (!profile || messagingBusy) return;
@@ -565,11 +737,17 @@ export function ProfileView({ username }: ProfileViewProps) {
         stats={{
           photos: galleryItems.length,
           events: events.length,
-          communities: communities.length,
-          listings: listings.length,
+          followers: followersCount,
+          following: followingCount,
         }}
+        isFollowing={isFollowingProfile}
+        isFollowBusy={followBusyIds.has(profile.id)}
         isMessaging={messagingBusy}
         onSelectTab={handleSelectTab}
+        onOpenFollowList={handleOpenFollowList}
+        onToggleFollow={() => {
+          void handleToggleFollowUser(profile);
+        }}
         onOpenPhoto={setLightboxIndex}
         onOpenEdit={() => setEditOpen(true)}
         onOpenAddPhoto={() => setAddPhotoOpen(true)}
@@ -872,184 +1050,281 @@ export function ProfileView({ username }: ProfileViewProps) {
             </div>
           </div>
 
-          {supabaseMode ? (
-            /* Authenticated Account & Session Card (Supabase Mode) */
+          <div className="space-y-4">
+            {/* Privacy Settings Card */}
             <div
-              data-testid="settings-account-session-card"
-              className="flex flex-col justify-between space-y-5 rounded-card border border-border-subtle bg-surface-card p-5"
+              data-testid="profile-privacy-card"
+              className="space-y-4 rounded-card border border-border-subtle bg-surface-card p-5"
             >
-              <div className="space-y-4">
+              <div className="flex items-start justify-between gap-3">
                 <div className="flex items-start gap-3">
                   <div className="flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-brand-blue-tint text-brand-blue dark:bg-white/[0.08] dark:text-zinc-200">
-                    <ShieldCheck className="size-5" aria-hidden="true" />
+                    <Lock className="size-5" aria-hidden="true" />
                   </div>
                   <div className="space-y-1">
                     <h2 className="text-base font-bold text-ink">
-                      {t.profileSettings.accountSessionTitle}
+                      {t.profileSettings.privacyCardTitle}
                     </h2>
                     <p className="text-sm text-muted-ink">
-                      {t.profileSettings.accountSessionDescription}
+                      {t.profileSettings.privacyCardDescription}
+                    </p>
+                  </div>
+                </div>
+                <span
+                  data-testid="settings-follow-privacy-badge"
+                  className={cn(
+                    "inline-flex shrink-0 items-center rounded-full border px-2.5 py-1 text-[11px] font-semibold",
+                    (profile.showFollowLists ?? true)
+                      ? "border-[#D4E2F4] bg-[#EEF4FC] text-[#17468C] dark:border-white/[0.12] dark:bg-white/[0.08] dark:text-zinc-200"
+                      : "border-amber-200 bg-amber-50 text-amber-800 dark:border-white/[0.14] dark:bg-[#18181B] dark:text-zinc-300",
+                  )}
+                >
+                  {(profile.showFollowLists ?? true)
+                    ? t.profileSettings.privacyVisibleBadge
+                    : t.profileSettings.privacyPrivateBadge}
+                </span>
+              </div>
+
+              <div className="flex items-center justify-between gap-4 rounded-[12px] border border-border-subtle bg-canvas px-4 py-3.5 dark:border-white/[0.08] dark:bg-[#18181B]">
+                <div className="min-w-0 space-y-0.5">
+                  <p className="text-sm font-semibold text-ink">
+                    {t.profileSettings.showFollowListsLabel}
+                  </p>
+                  <p className="text-xs leading-relaxed text-muted-ink">
+                    {t.profileSettings.showFollowListsDescription}
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={profile.showFollowLists ?? true}
+                  aria-label={t.profileSettings.showFollowListsLabel}
+                  data-testid="settings-show-follow-lists-toggle"
+                  disabled={privacyBusy}
+                  onClick={() => {
+                    void handleToggleShowFollowLists();
+                  }}
+                  className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-full px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/30 disabled:opacity-60 dark:focus-visible:ring-white/30"
+                >
+                  <span
+                    className={cn(
+                      "relative inline-flex h-6 w-11 items-center rounded-full transition-colors",
+                      (profile.showFollowLists ?? true)
+                        ? "bg-[#17468C] dark:bg-white"
+                        : "bg-slate-300 dark:bg-zinc-700",
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        "inline-block size-4.5 rounded-full bg-white shadow-xs transition-transform dark:bg-zinc-950",
+                        (profile.showFollowLists ?? true)
+                          ? "translate-x-5.5"
+                          : "translate-x-1 dark:bg-zinc-300",
+                      )}
+                    />
+                  </span>
+                </button>
+              </div>
+            </div>
+
+            {supabaseMode ? (
+              /* Authenticated Account & Session Card (Supabase Mode) */
+              <div
+                data-testid="settings-account-session-card"
+                className="flex flex-col justify-between space-y-5 rounded-card border border-border-subtle bg-surface-card p-5"
+              >
+                <div className="space-y-4">
+                  <div className="flex items-start gap-3">
+                    <div className="flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-brand-blue-tint text-brand-blue dark:bg-white/[0.08] dark:text-zinc-200">
+                      <ShieldCheck className="size-5" aria-hidden="true" />
+                    </div>
+                    <div className="space-y-1">
+                      <h2 className="text-base font-bold text-ink">
+                        {t.profileSettings.accountSessionTitle}
+                      </h2>
+                      <p className="text-sm text-muted-ink">
+                        {t.profileSettings.accountSessionDescription}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-border-subtle bg-canvas px-3.5 py-3 dark:border-white/[0.08] dark:bg-[#18181B]">
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <Mail
+                        className="size-4 shrink-0 text-muted-ink"
+                        aria-hidden="true"
+                      />
+                      <div className="min-w-0">
+                        <p className="text-[11px] font-medium text-muted-ink">
+                          {t.profileSettings.signedInEmailLabel}
+                        </p>
+                        <p
+                          data-testid="settings-account-email"
+                          className="truncate text-sm font-semibold text-ink"
+                        >
+                          {profile.email}
+                        </p>
+                      </div>
+                    </div>
+                    <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 dark:border-emerald-500/25 dark:bg-emerald-500/10 dark:text-emerald-300">
+                      <span
+                        className="size-1.5 rounded-full bg-emerald-500"
+                        aria-hidden="true"
+                      />
+                      {t.profileSettings.activeSessionBadge}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex flex-col gap-3 border-t border-border-subtle pt-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="space-y-0.5">
+                    <p className="text-sm font-semibold text-ink">
+                      {t.profileSettings.signOutLabel}
+                    </p>
+                    <p className="text-xs text-muted-ink">
+                      {t.profileSettings.signOutDescription}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    data-testid="settings-sign-out-btn"
+                    disabled={signingOut}
+                    onClick={() => {
+                      void handleSignOut();
+                    }}
+                    className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-[10px] border border-destructive/35 bg-destructive/5 px-4 text-sm font-semibold text-destructive transition-colors hover:bg-destructive/10 disabled:opacity-60"
+                  >
+                    {signingOut ? (
+                      <LoaderCircle
+                        className="size-4 animate-spin"
+                        aria-hidden="true"
+                      />
+                    ) : (
+                      <LogOut className="size-4" aria-hidden="true" />
+                    )}
+                    <span>
+                      {signingOut
+                        ? t.profileSettings.signingOutCta
+                        : t.profileSettings.signOutCta}
+                    </span>
+                  </button>
+                </div>
+              </div>
+            ) : (
+              /* Local Demo Controls Card */
+              <div className="space-y-4 rounded-card border border-border-subtle bg-surface-card p-5">
+                <div className="flex items-start gap-3">
+                  <div className="flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-brand-gold-tint text-brand-gold-text">
+                    <UserCheck className="size-5" aria-hidden="true" />
+                  </div>
+                  <div className="space-y-1">
+                    <h2 className="text-base font-bold text-ink">
+                      {t.profileSettings.demoCardTitle}
+                    </h2>
+                    <p className="text-sm text-muted-ink">
+                      {t.profileSettings.demoCardDescription}
                     </p>
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-border-subtle bg-canvas px-3.5 py-3 dark:border-white/[0.08] dark:bg-[#18181B]">
-                  <div className="flex min-w-0 items-center gap-2.5">
-                    <Mail
-                      className="size-4 shrink-0 text-muted-ink"
-                      aria-hidden="true"
-                    />
-                    <div className="min-w-0">
-                      <p className="text-[11px] font-medium text-muted-ink">
-                        {t.profileSettings.signedInEmailLabel}
-                      </p>
-                      <p
-                        data-testid="settings-account-email"
-                        className="truncate text-sm font-semibold text-ink"
-                      >
-                        {profile.email}
-                      </p>
-                    </div>
-                  </div>
-                  <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 dark:border-emerald-500/25 dark:bg-emerald-500/10 dark:text-emerald-300">
-                    <span
-                      className="size-1.5 rounded-full bg-emerald-500"
-                      aria-hidden="true"
-                    />
-                    {t.profileSettings.activeSessionBadge}
-                  </span>
-                </div>
-              </div>
-
-              <div className="flex flex-col gap-3 border-t border-border-subtle pt-4 sm:flex-row sm:items-center sm:justify-between">
-                <div className="space-y-0.5">
-                  <p className="text-sm font-semibold text-ink">
-                    {t.profileSettings.signOutLabel}
-                  </p>
-                  <p className="text-xs text-muted-ink">
-                    {t.profileSettings.signOutDescription}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  data-testid="settings-sign-out-btn"
-                  disabled={signingOut}
-                  onClick={() => {
-                    void handleSignOut();
-                  }}
-                  className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-[10px] border border-destructive/35 bg-destructive/5 px-4 text-sm font-semibold text-destructive transition-colors hover:bg-destructive/10 disabled:opacity-60"
-                >
-                  {signingOut ? (
-                    <LoaderCircle
-                      className="size-4 animate-spin"
-                      aria-hidden="true"
-                    />
-                  ) : (
-                    <LogOut className="size-4" aria-hidden="true" />
-                  )}
-                  <span>
-                    {signingOut
-                      ? t.profileSettings.signingOutCta
-                      : t.profileSettings.signOutCta}
-                  </span>
-                </button>
-              </div>
-            </div>
-          ) : (
-            /* Local Demo Controls Card */
-            <div className="space-y-4 rounded-card border border-border-subtle bg-surface-card p-5">
-              <div className="flex items-start gap-3">
-                <div className="flex size-10 shrink-0 items-center justify-center rounded-[10px] bg-brand-gold-tint text-brand-gold-text">
-                  <UserCheck className="size-5" aria-hidden="true" />
-                </div>
-                <div className="space-y-1">
-                  <h2 className="text-base font-bold text-ink">
-                    {t.profileSettings.demoCardTitle}
-                  </h2>
-                  <p className="text-sm text-muted-ink">
-                    {t.profileSettings.demoCardDescription}
-                  </p>
-                </div>
-              </div>
-
-              {/* Switch Demo Student */}
-              <div className="space-y-1.5">
-                <label
-                  htmlFor="settings-switch-user-select"
-                  className="block text-sm font-semibold text-ink"
-                >
-                  {t.profileSettings.switchStudentLabel}
-                </label>
-                <select
-                  id="settings-switch-user-select"
-                  data-testid="settings-switch-user-select"
-                  disabled={switchingDemo || allDemoUsers.length === 0}
-                  value={currentUser?.id ?? profile.id}
-                  onChange={(e) => {
-                    void handleSwitchDemoStudent(e.target.value);
-                  }}
-                  className="min-h-11 w-full rounded-[8px] border border-input bg-surface-card px-3.5 text-sm text-ink focus:border-brand-blue disabled:opacity-60 dark:border-white/[0.12] dark:bg-[#18181B] dark:focus:border-white/40"
-                >
-                  {allDemoUsers.length === 0 ? (
-                    <option value={profile.id}>
-                      {profile.displayName} (@{profile.username})
-                    </option>
-                  ) : (
-                    allDemoUsers.map((student) => (
-                      <option key={student.id} value={student.id}>
-                        {student.displayName} (@{student.username}) —{" "}
-                        {student.faculty}
+                {/* Switch Demo Student */}
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="settings-switch-user-select"
+                    className="block text-sm font-semibold text-ink"
+                  >
+                    {t.profileSettings.switchStudentLabel}
+                  </label>
+                  <select
+                    id="settings-switch-user-select"
+                    data-testid="settings-switch-user-select"
+                    disabled={switchingDemo || allDemoUsers.length === 0}
+                    value={currentUser?.id ?? profile.id}
+                    onChange={(e) => {
+                      void handleSwitchDemoStudent(e.target.value);
+                    }}
+                    className="min-h-11 w-full rounded-[8px] border border-input bg-surface-card px-3.5 text-sm text-ink focus:border-brand-blue disabled:opacity-60 dark:border-white/[0.12] dark:bg-[#18181B] dark:focus:border-white/40"
+                  >
+                    {allDemoUsers.length === 0 ? (
+                      <option value={profile.id}>
+                        {profile.displayName} (@{profile.username})
                       </option>
-                    ))
-                  )}
-                </select>
-                <p className="text-xs text-muted-ink">
-                  {t.profileSettings.switchStudentHint}
+                    ) : (
+                      allDemoUsers.map((student) => (
+                        <option key={student.id} value={student.id}>
+                          {student.displayName} (@{student.username}) —{" "}
+                          {student.faculty}
+                        </option>
+                      ))
+                    )}
+                  </select>
+                  <p className="text-xs text-muted-ink">
+                    {t.profileSettings.switchStudentHint}
+                  </p>
+                </div>
+
+                {/* Reset Demo Data */}
+                <div className="flex flex-col gap-3 border-t border-border-subtle pt-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="space-y-0.5">
+                    <p className="text-sm font-semibold text-ink">
+                      {t.profileSettings.resetCardLabel}
+                    </p>
+                    <p className="text-xs text-muted-ink">
+                      {t.profileSettings.resetCardDescription}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    data-testid="settings-reset-demo-btn"
+                    disabled={resettingDemo}
+                    onClick={() => {
+                      void handleResetDemo();
+                    }}
+                    className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-[8px] border border-destructive/35 bg-destructive/5 px-4 text-sm font-semibold text-destructive transition-colors hover:bg-destructive/10 disabled:opacity-60"
+                  >
+                    {resettingDemo ? (
+                      <LoaderCircle
+                        className="size-4 animate-spin"
+                        aria-hidden="true"
+                      />
+                    ) : (
+                      <RotateCcw className="size-4" aria-hidden="true" />
+                    )}
+                    <span>
+                      {resettingDemo
+                        ? t.actions.resettingDemoData
+                        : t.actions.resetDemoData}
+                    </span>
+                  </button>
+                </div>
+
+                <p className="rounded-[8px] bg-canvas px-3.5 py-2.5 text-xs leading-relaxed text-muted-ink dark:bg-[#18181B]">
+                  {t.common.independentDemoNotice}
                 </p>
               </div>
-
-              {/* Reset Demo Data */}
-              <div className="flex flex-col gap-3 border-t border-border-subtle pt-4 sm:flex-row sm:items-center sm:justify-between">
-                <div className="space-y-0.5">
-                  <p className="text-sm font-semibold text-ink">
-                    {t.profileSettings.resetCardLabel}
-                  </p>
-                  <p className="text-xs text-muted-ink">
-                    {t.profileSettings.resetCardDescription}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  data-testid="settings-reset-demo-btn"
-                  disabled={resettingDemo}
-                  onClick={() => {
-                    void handleResetDemo();
-                  }}
-                  className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-[8px] border border-destructive/35 bg-destructive/5 px-4 text-sm font-semibold text-destructive transition-colors hover:bg-destructive/10 disabled:opacity-60"
-                >
-                  {resettingDemo ? (
-                    <LoaderCircle
-                      className="size-4 animate-spin"
-                      aria-hidden="true"
-                    />
-                  ) : (
-                    <RotateCcw className="size-4" aria-hidden="true" />
-                  )}
-                  <span>
-                    {resettingDemo
-                      ? t.actions.resettingDemoData
-                      : t.actions.resetDemoData}
-                  </span>
-                </button>
-              </div>
-
-              <p className="rounded-[8px] bg-canvas px-3.5 py-2.5 text-xs leading-relaxed text-muted-ink dark:bg-[#18181B]">
-                {t.common.independentDemoNotice}
-              </p>
-            </div>
-          )}
+            )}
+          </div>
         </section>
       )}
+
+      {/* Followers / Following Modal */}
+      <FollowListModal
+        open={followModalOpen}
+        activeTab={followModalTab}
+        profile={profile}
+        viewerId={currentUser?.id ?? null}
+        isOwnProfile={isOwnProfile}
+        followersCount={followersCount}
+        followingCount={followingCount}
+        viewerFollowingIds={viewerFollowingIds}
+        busyUserIds={followBusyIds}
+        onTabChange={setFollowModalTab}
+        onOpenChange={setFollowModalOpen}
+        onToggleFollowUser={(targetUser) => {
+          void handleToggleFollowUser(targetUser);
+        }}
+      />
 
       {/* Split-Screen Editorial Lightbox (Shared by Showcase Slideshow & Gallery Grid) */}
       <GalleryLightbox

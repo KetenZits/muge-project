@@ -148,7 +148,10 @@ try {
     };
   });
 
-  assert.equal(seedAudit.idbCheck.version, 30, "Dexie v3 must be native IDB v30");
+  assert.ok(
+    seedAudit.idbCheck.version >= 30,
+    `Dexie v3+ must be native IDB >= 30, got ${seedAudit.idbCheck.version}`,
+  );
   assert.ok(seedAudit.idbCheck.stores.includes("systemSettings"));
   assert.equal(seedAudit.counts.systemSettings, 1);
   assert.equal(seedAudit.roles.u0, "admin");

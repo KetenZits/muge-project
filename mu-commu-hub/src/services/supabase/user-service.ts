@@ -33,6 +33,8 @@ import {
 import type {
   ApiResponse,
   EntityId,
+  FollowCounts,
+  FollowListResult,
   GalleryItem,
   PaginatedResult,
   PaginationParams,
@@ -268,7 +270,12 @@ export class SupabaseUserService implements IUserService {
       const patchKeys = Object.keys(parsedPatch.data);
       const isLightweightPatchOnly =
         patchKeys.length > 0 &&
-        patchKeys.every((k) => k === "onboarded" || k === "preferredLocale");
+        patchKeys.every(
+          (k) =>
+            k === "onboarded" ||
+            k === "preferredLocale" ||
+            k === "showFollowLists",
+        );
 
       // Validate full profile invariants whenever core identity/profile fields are edited
       if (!isLightweightPatchOnly) {
@@ -293,6 +300,9 @@ export class SupabaseUserService implements IUserService {
             parsedPatch.data.preferredLocale ?? existing.preferredLocale,
           ...(parsedPatch.data.onboarded !== undefined
             ? { onboarded: parsedPatch.data.onboarded }
+            : {}),
+          ...(parsedPatch.data.showFollowLists !== undefined
+            ? { showFollowLists: parsedPatch.data.showFollowLists }
             : {}),
         };
 
@@ -546,6 +556,247 @@ export class SupabaseUserService implements IUserService {
       return ok({ id: itemId });
     } catch (error) {
       return handleSupabaseError(error, "Could not delete gallery photo.");
+    }
+  }
+
+  async followUser(
+    targetUserId: EntityId,
+  ): Promise<ApiResponse<{ following: true }>> {
+    try {
+      const auth = await requireAuthenticatedUserId();
+      if (!auth.ok) return auth.response;
+
+      if (!targetUserId || targetUserId === auth.userId) {
+        return fail("INVALID_INPUT", "You cannot follow yourself.");
+      }
+
+      const supabase = getSupabaseBrowserClient();
+      const { error } = await supabase.from("user_follows").insert({
+        follower_id: auth.userId,
+        following_id: targetUserId,
+      });
+
+      if (error && error.code !== "23505") {
+        return handleSupabaseError(error, "Could not follow this student.");
+      }
+
+      if (!error) {
+        recordSupabaseUserAudit({
+          category: "profile",
+          action: "profile.follow",
+          severity: "info",
+          actorId: auth.userId,
+          targetType: "user",
+          targetId: targetUserId,
+        });
+      }
+
+      return ok({ following: true });
+    } catch (error) {
+      return handleSupabaseError(error, "Could not follow this student.");
+    }
+  }
+
+  async unfollowUser(
+    targetUserId: EntityId,
+  ): Promise<ApiResponse<{ following: false }>> {
+    try {
+      const auth = await requireAuthenticatedUserId();
+      if (!auth.ok) return auth.response;
+
+      if (!targetUserId || targetUserId === auth.userId) {
+        return ok({ following: false });
+      }
+
+      const supabase = getSupabaseBrowserClient();
+      const { error } = await supabase
+        .from("user_follows")
+        .delete()
+        .eq("follower_id", auth.userId)
+        .eq("following_id", targetUserId);
+
+      if (error) {
+        return handleSupabaseError(error, "Could not unfollow this student.");
+      }
+
+      recordSupabaseUserAudit({
+        category: "profile",
+        action: "profile.unfollow",
+        severity: "info",
+        actorId: auth.userId,
+        targetType: "user",
+        targetId: targetUserId,
+      });
+
+      return ok({ following: false });
+    } catch (error) {
+      return handleSupabaseError(error, "Could not unfollow this student.");
+    }
+  }
+
+  async isFollowing(targetUserId: EntityId): Promise<ApiResponse<boolean>> {
+    try {
+      const viewerId = await getAuthenticatedUserId();
+      if (!viewerId || !targetUserId || viewerId === targetUserId) {
+        return ok(false);
+      }
+
+      const supabase = getSupabaseBrowserClient();
+      const { data, error } = await supabase
+        .from("user_follows")
+        .select("following_id")
+        .eq("follower_id", viewerId)
+        .eq("following_id", targetUserId)
+        .maybeSingle<{ following_id: string }>();
+
+      if (error) {
+        return handleSupabaseError(error, "Could not check follow status.");
+      }
+
+      return ok(Boolean(data));
+    } catch (error) {
+      return handleSupabaseError(error, "Could not check follow status.");
+    }
+  }
+
+  async getFollowCounts(userId: EntityId): Promise<ApiResponse<FollowCounts>> {
+    try {
+      if (!userId) {
+        return ok({ followersCount: 0, followingCount: 0 });
+      }
+
+      const supabase = getSupabaseBrowserClient();
+      const { data, error } = await supabase.rpc("get_follow_counts", {
+        target_user_id: userId,
+      });
+
+      if (error) {
+        return handleSupabaseError(error, "Could not load follow counts.");
+      }
+
+      const row = Array.isArray(data)
+        ? (data[0] as
+            | {
+                followers_count?: number | string;
+                following_count?: number | string;
+              }
+            | undefined)
+        : (data as {
+            followers_count?: number | string;
+            following_count?: number | string;
+          } | null);
+
+      return ok({
+        followersCount: Number(row?.followers_count ?? 0) || 0,
+        followingCount: Number(row?.following_count ?? 0) || 0,
+      });
+    } catch (error) {
+      return handleSupabaseError(error, "Could not load follow counts.");
+    }
+  }
+
+  private async fetchFollowList(
+    userId: EntityId,
+    listType: "followers" | "following",
+  ): Promise<ApiResponse<FollowListResult>> {
+    try {
+      if (!userId) {
+        return ok({ isPrivate: false, items: [], total: 0 });
+      }
+
+      const supabase = getSupabaseBrowserClient();
+      const viewerId = await getAuthenticatedUserId();
+
+      const { data: targetRow, error: targetError } = await supabase
+        .from("profiles")
+        .select("id, show_follow_lists")
+        .eq("id", userId)
+        .maybeSingle<{ id: string; show_follow_lists?: boolean }>();
+
+      if (targetError) {
+        return handleSupabaseError(
+          targetError,
+          "Could not check follow list privacy.",
+        );
+      }
+      if (!targetRow) {
+        return ok({ isPrivate: false, items: [], total: 0 });
+      }
+
+      if (targetRow.show_follow_lists === false && viewerId !== userId) {
+        return ok({ isPrivate: true, items: [], total: 0 });
+      }
+
+      const { data: rpcRows, error: rpcError } = await supabase.rpc(
+        "get_follow_list",
+        {
+          target_user_id: userId,
+          list_type: listType,
+        },
+      );
+
+      if (rpcError) {
+        return handleSupabaseError(
+          rpcError,
+          listType === "followers"
+            ? "Could not load followers list."
+            : "Could not load following list.",
+        );
+      }
+
+      const listRows = Array.isArray(rpcRows)
+        ? (rpcRows as { user_id: string; followed_at: string }[])
+        : [];
+
+      const orderedIds = listRows.map((row) => row.user_id).filter(Boolean);
+      if (orderedIds.length === 0) {
+        return ok({ isPrivate: false, items: [], total: 0 });
+      }
+
+      const usersRes = await this.getByIds(orderedIds);
+      if (!usersRes.success) return usersRes;
+
+      return ok({
+        isPrivate: false,
+        items: usersRes.data,
+        total: usersRes.data.length,
+      });
+    } catch (error) {
+      return handleSupabaseError(
+        error,
+        listType === "followers"
+          ? "Could not load followers list."
+          : "Could not load following list.",
+      );
+    }
+  }
+
+  async getFollowers(userId: EntityId): Promise<ApiResponse<FollowListResult>> {
+    return this.fetchFollowList(userId, "followers");
+  }
+
+  async getFollowing(userId: EntityId): Promise<ApiResponse<FollowListResult>> {
+    return this.fetchFollowList(userId, "following");
+  }
+
+  async getFollowingIds(userId: EntityId): Promise<ApiResponse<EntityId[]>> {
+    try {
+      if (!userId) return ok([]);
+
+      const supabase = getSupabaseBrowserClient();
+      const { data, error } = await supabase
+        .from("user_follows")
+        .select("following_id")
+        .eq("follower_id", userId)
+        .returns<{ following_id: string }[]>();
+
+      if (error) {
+        return handleSupabaseError(error, "Could not load following IDs.");
+      }
+
+      return ok((data ?? []).map((row) => row.following_id));
+    } catch (error) {
+      return handleSupabaseError(error, "Could not load following IDs.");
     }
   }
 }

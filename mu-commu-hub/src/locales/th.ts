@@ -549,6 +549,27 @@ export const th: TranslationDictionary = {
     statEvents: "กิจกรรม",
     statCommunities: "กลุ่ม",
     statListings: "โพสต์หาทีม",
+    statFollowers: "ผู้ติดตาม",
+    statFollowing: "กำลังติดตาม",
+    follow: "ติดตาม",
+    following: "กำลังติดตาม",
+    unfollow: "เลิกติดตาม",
+    followSuccessToast: "ติดตามนักศึกษาคนนี้แล้ว",
+    unfollowSuccessToast: "เลิกติดตามเรียบร้อยแล้ว",
+    followErrorToast: "ไม่สามารถอัปเดตสถานะการติดตามได้",
+    followModalTitle: "ผู้ติดตามและกำลังติดตาม",
+    followModalDescription: "ดูรายชื่อนักศึกษาที่เชื่อมต่อกับโปรไฟล์นี้",
+    followListsPrivateTitle: "ผู้ใช้ตั้งค่ารายชื่อผู้ติดตามเป็นส่วนตัว",
+    followListsPrivateDescription:
+      "รายชื่อผู้ติดตามและกำลังติดตามถูกซ่อนไว้ตามการตั้งค่าความเป็นส่วนตัวของเจ้าของโปรไฟล์",
+    noFollowersYet: "ยังไม่มีผู้ติดตาม",
+    noFollowersYetDescription:
+      "เมื่อมีเพื่อนนักศึกษามหิดลกดติดตามโปรไฟล์นี้ รายชื่อจะแสดงที่นี่",
+    noFollowingYet: "ยังไม่ได้ติดตามใคร",
+    noFollowingYetDescription:
+      "รายชื่อนักศึกษาที่โปรไฟล์นี้กำลังติดตามจะแสดงที่นี่",
+    loadingFollowList: "กำลังโหลดรายชื่อ...",
+    closeModal: "ปิด",
     editProfile: "แก้ไขโปรไฟล์",
     addPhoto: "เพิ่มรูปภาพ",
     settingsBtn: "ตั้งค่า",
@@ -794,6 +815,19 @@ export const th: TranslationDictionary = {
     signOutCta: "ออกจากระบบ",
     signingOutCta: "กำลังออกจากระบบ...",
     signedOutToast: "ออกจากระบบเรียบร้อยแล้ว",
+    privacyCardTitle: "ความเป็นส่วนตัว",
+    privacyCardDescription:
+      "จัดการสิทธิ์การมองเห็นรายชื่อการเชื่อมต่อบนโปรไฟล์ของคุณ",
+    showFollowListsLabel: "แสดงรายชื่อผู้ติดตามและกำลังติดตาม",
+    showFollowListsDescription:
+      "อนุญาตให้นักศึกษาคนอื่นดูรายชื่อผู้ติดตามและคนที่คุณกำลังติดตามได้",
+    privacyVisibleBadge: "แสดงต่อผู้อื่น",
+    privacyPrivateBadge: "เฉพาะคุณ",
+    privacyUpdatedPublicToast:
+      "เปิดแสดงรายชื่อผู้ติดตามและกำลังติดตามต่อผู้อื่นแล้ว",
+    privacyUpdatedPrivateToast:
+      "ตั้งค่ารายชื่อผู้ติดตามและกำลังติดตามเป็นส่วนตัวแล้ว",
+    privacyUpdateErrorToast: "ไม่สามารถบันทึกการตั้งค่าความเป็นส่วนตัวได้",
   },
   messages: {
     newChat: "แชตใหม่",

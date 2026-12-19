@@ -20,6 +20,9 @@ export type {
   OpenToOption,
   SocialLinks,
   UserProfile,
+  UserFollow,
+  FollowCounts,
+  FollowListResult,
   GalleryItem,
 } from "./user";
 
