@@ -32,9 +32,9 @@ export function MobileBottomNav() {
   return (
     <nav
       aria-label="Mobile navigation"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-border-subtle bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md dark:bg-[#0D0D10]/95 lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-900/[0.08] bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md dark:border-white/[0.08] dark:bg-[#111114]/95 lg:hidden"
     >
-      <ul className="mx-auto grid max-w-xl grid-cols-5 px-1 py-1">
+      <ul className="mx-auto grid max-w-xl grid-cols-5 px-2 pt-0 pb-1">
         {CORE_NAV_ITEMS.map((item) => {
           const Icon = item.icon;
           const active = isNavItemActive(pathname, item);
@@ -53,32 +53,33 @@ export function MobileBottomNav() {
                 }
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "relative flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 text-center transition-colors",
+                  "relative flex min-h-12 flex-col items-center justify-center gap-1 rounded-[8px] px-1 pt-2 pb-1 text-center transition-colors duration-150",
                   active
-                    ? item.accentTextClass
-                    : "text-muted-ink hover:text-ink",
+                    ? "text-slate-900 dark:text-[#FAFAFA]"
+                    : "text-slate-500 hover:text-slate-900 dark:text-[#85858B] dark:hover:text-[#FAFAFA]",
                 )}
               >
                 {active && (
                   <span
                     aria-hidden="true"
-                    className={cn(
-                      "absolute top-0 h-0.5 w-7 rounded-full",
-                      item.dotClass,
-                    )}
+                    className="absolute inset-x-3 top-0 h-[2px] rounded-full bg-[#17468C] dark:bg-[#FAFAFA]"
                   />
                 )}
-                <span
-                  className={cn(
-                    "relative flex h-7 w-10 items-center justify-center rounded-full transition-colors",
-                    active && item.accentBgClass,
-                  )}
-                >
-                  <Icon className="size-[18px]" aria-hidden="true" />
+                <span className="relative flex h-6 w-8 items-center justify-center rounded-[6px]">
+                  <Icon
+                    className={cn(
+                      "size-4",
+                      active
+                        ? "text-[#17468C] dark:text-[#FAFAFA]"
+                        : "text-current",
+                    )}
+                    strokeWidth={1.5}
+                    aria-hidden="true"
+                  />
                   {showUnread && (
                     <span
                       data-testid="mobile-nav-unread-badge"
-                      className="absolute -top-1 -right-0.5 inline-flex h-[16px] min-w-[16px] items-center justify-center rounded-full bg-[var(--accent-messages)] px-1 text-[10px] font-bold leading-none tabular-nums text-white ring-2 ring-white dark:bg-white dark:text-zinc-950 dark:ring-[#0D0D10]"
+                      className="absolute -top-1.5 -right-2 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-[6px] bg-[#17468C] px-1 text-xs font-medium leading-none tabular-nums text-white ring-2 ring-white dark:bg-[#FAFAFA] dark:text-[#09090B] dark:ring-[#111114]"
                     >
                       {unreadBadgeText}
                     </span>
@@ -86,8 +87,8 @@ export function MobileBottomNav() {
                 </span>
                 <span
                   className={cn(
-                    "max-w-full truncate text-[11px] leading-tight",
-                    active ? "font-semibold" : "font-medium",
+                    "max-w-full truncate text-xs leading-4",
+                    active ? "font-medium" : "font-normal",
                   )}
                 >
                   {label}

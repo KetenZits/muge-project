@@ -68,9 +68,9 @@ function formatCompactEventDate(iso: string, locale: Locale): string {
 function SearchPersonAvatar({ user }: { user: UserProfile }) {
   const src = useMediaUrl(user.avatarUrl);
   return (
-    <Avatar className="size-8 shrink-0 ring-1 ring-border-subtle">
+    <Avatar className="size-8 shrink-0 ring-1 ring-slate-900/[0.08] dark:ring-white/[0.10]">
       {src && <AvatarImage src={src} alt={user.displayName} />}
-      <AvatarFallback className="bg-brand-gold-tint text-[11px] font-bold text-brand-gold-text">
+      <AvatarFallback className="bg-[#EEF3FA] text-xs font-medium text-[#17468C] dark:bg-[#18181B] dark:text-zinc-200">
         {getInitials(user.displayName)}
       </AvatarFallback>
     </Avatar>
@@ -92,10 +92,10 @@ const EMPTY_RESULTS: SearchResultsState = {
 };
 
 const ITEM_CLASS =
-  "flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-[10px] px-3 py-2 text-sm text-ink transition-colors aria-selected:bg-brand-blue-tint aria-selected:text-brand-blue data-[selected=true]:bg-brand-blue-tint data-[selected=true]:text-brand-blue dark:aria-selected:bg-white/[0.09] dark:aria-selected:text-white dark:data-[selected=true]:bg-white/[0.09] dark:data-[selected=true]:text-white";
+  "flex min-h-10 cursor-pointer items-center justify-between gap-3 rounded-[8px] px-3 py-2 text-sm font-normal text-slate-800 transition-colors duration-150 aria-selected:bg-[#F4F6F9] aria-selected:text-slate-900 data-[selected=true]:bg-[#F4F6F9] data-[selected=true]:text-slate-900 dark:text-zinc-200 dark:aria-selected:bg-[#18181B] dark:aria-selected:text-[#FAFAFA] dark:data-[selected=true]:bg-[#18181B] dark:data-[selected=true]:text-[#FAFAFA]";
 
 const GROUP_CLASS =
-  "[&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:pt-3 [&_[cmdk-group-heading]]:pb-1.5 [&_[cmdk-group-heading]]:text-[11px] [&_[cmdk-group-heading]]:font-bold [&_[cmdk-group-heading]]:tracking-wide [&_[cmdk-group-heading]]:text-muted-ink";
+  "[&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:pt-3 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:text-xs [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-slate-500 dark:[&_[cmdk-group-heading]]:text-[#85858B]";
 
 function GlobalSearchPaletteBody({ onClose }: { onClose: () => void }) {
   const router = useRouter();
@@ -114,7 +114,6 @@ function GlobalSearchPaletteBody({ onClose }: { onClose: () => void }) {
   const [results, setResults] = useState<SearchResultsState>(EMPTY_RESULTS);
   const lastLoggedQueryRef = useRef<string>("");
 
-  // Debounce search input cleanly
   useEffect(() => {
     const timer = window.setTimeout(() => {
       setDebouncedQuery(query.trim());
@@ -122,7 +121,6 @@ function GlobalSearchPaletteBody({ onClose }: { onClose: () => void }) {
     return () => window.clearTimeout(timer);
   }, [query]);
 
-  // Fetch either default Highlights or cross-domain search results strictly via Service Layer
   useEffect(() => {
     let cancelled = false;
 
@@ -173,7 +171,6 @@ function GlobalSearchPaletteBody({ onClose }: { onClose: () => void }) {
     };
   }, [debouncedQuery]);
 
-  // Record debounced search telemetry once typing settles (>= 2 chars)
   useEffect(() => {
     const trimmed = debouncedQuery.trim();
     if (trimmed.length < 2 || loading) return;
@@ -277,12 +274,13 @@ function GlobalSearchPaletteBody({ onClose }: { onClose: () => void }) {
       shouldFilter={false}
       loop
       label={t.searchPalette.title}
-      className="flex max-h-[80dvh] flex-col overflow-hidden bg-surface-card"
+      className="flex max-h-[80dvh] flex-col overflow-hidden bg-white dark:bg-[#111114]"
     >
       {/* Top Search Bar */}
-      <div className="flex shrink-0 items-center gap-2 border-b border-border-subtle px-3.5 py-2">
+      <div className="flex shrink-0 items-center gap-3 border-b border-slate-900/[0.08] px-4 py-2 dark:border-white/[0.08]">
         <Search
-          className="size-4 shrink-0 text-brand-blue"
+          className="size-4 shrink-0 text-slate-500 dark:text-[#85858B]"
+          strokeWidth={1.5}
           aria-hidden="true"
         />
         <Command.Input
@@ -297,23 +295,23 @@ function GlobalSearchPaletteBody({ onClose }: { onClose: () => void }) {
           data-testid="search-palette-input"
           placeholder={t.searchPalette.placeholder}
           aria-label={t.searchPalette.placeholder}
-          className="min-h-11 min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-muted-ink"
+          className="h-10 min-w-0 flex-1 bg-transparent text-sm text-slate-900 outline-none placeholder:text-slate-400 dark:text-[#FAFAFA] dark:placeholder:text-[#85858B]"
         />
         {query && (
           <button
             type="button"
             onClick={() => setQuery("")}
             aria-label={t.actions.close}
-            className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl text-muted-ink hover:bg-canvas hover:text-ink"
+            className="inline-flex size-8 shrink-0 items-center justify-center rounded-[8px] text-slate-500 transition-colors duration-150 hover:bg-[#F4F6F9] hover:text-slate-900 dark:text-[#85858B] dark:hover:bg-[#18181B] dark:hover:text-[#FAFAFA]"
           >
-            <X className="size-4" aria-hidden="true" />
+            <X className="size-4" strokeWidth={1.5} aria-hidden="true" />
           </button>
         )}
         <button
           type="button"
           onClick={onClose}
           aria-label={t.actions.close}
-          className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl border border-border-subtle bg-canvas px-2.5 text-xs font-semibold text-muted-ink hover:text-ink"
+          className="inline-flex h-8 shrink-0 items-center justify-center rounded-[6px] border border-slate-900/[0.08] bg-[#F4F6F9] px-2 text-xs font-medium text-slate-500 transition-colors duration-150 hover:text-slate-900 dark:border-white/[0.08] dark:bg-[#18181B] dark:text-[#85858B] dark:hover:text-[#FAFAFA]"
         >
           Esc
         </button>
@@ -325,8 +323,12 @@ function GlobalSearchPaletteBody({ onClose }: { onClose: () => void }) {
         className="min-h-0 flex-1 overflow-y-auto px-2 pb-3"
       >
         {loading && hasQuery && (
-          <div className="flex items-center justify-center gap-2 py-8 text-sm text-muted-ink">
-            <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+          <div className="flex items-center justify-center gap-2 py-8 text-sm text-slate-500 dark:text-[#85858B]">
+            <LoaderCircle
+              className="size-4 animate-spin"
+              strokeWidth={1.5}
+              aria-hidden="true"
+            />
             <span>{t.searchPalette.loading}</span>
           </div>
         )}
@@ -347,12 +349,13 @@ function GlobalSearchPaletteBody({ onClose }: { onClose: () => void }) {
                 }}
                 className={ITEM_CLASS}
               >
-                <span className="flex min-w-0 items-center gap-2.5">
+                <span className="flex min-w-0 items-center gap-3">
                   <CalendarPlus
-                    className="size-4 shrink-0 text-brand-blue"
+                    className="size-4 shrink-0 text-slate-500 dark:text-[#85858B]"
+                    strokeWidth={1.5}
                     aria-hidden="true"
                   />
-                  <span className="truncate font-medium">
+                  <span className="truncate font-normal">
                     {t.searchPalette.actionCreateEvent}
                   </span>
                 </span>
@@ -367,12 +370,13 @@ function GlobalSearchPaletteBody({ onClose }: { onClose: () => void }) {
                 }}
                 className={ITEM_CLASS}
               >
-                <span className="flex min-w-0 items-center gap-2.5">
+                <span className="flex min-w-0 items-center gap-3">
                   <MessageSquarePlus
-                    className="size-4 shrink-0 text-[var(--accent-communities)]"
+                    className="size-4 shrink-0 text-slate-500 dark:text-[#85858B]"
+                    strokeWidth={1.5}
                     aria-hidden="true"
                   />
-                  <span className="truncate font-medium">
+                  <span className="truncate font-normal">
                     {t.searchPalette.actionCreatePost}
                   </span>
                 </span>
@@ -387,12 +391,13 @@ function GlobalSearchPaletteBody({ onClose }: { onClose: () => void }) {
                 }}
                 className={ITEM_CLASS}
               >
-                <span className="flex min-w-0 items-center gap-2.5">
+                <span className="flex min-w-0 items-center gap-3">
                   <Compass
-                    className="size-4 shrink-0 text-[var(--accent-connect)]"
+                    className="size-4 shrink-0 text-slate-500 dark:text-[#85858B]"
+                    strokeWidth={1.5}
                     aria-hidden="true"
                   />
-                  <span className="truncate font-medium">
+                  <span className="truncate font-normal">
                     {t.searchPalette.actionCreateListing}
                   </span>
                 </span>
@@ -407,16 +412,17 @@ function GlobalSearchPaletteBody({ onClose }: { onClose: () => void }) {
                 }}
                 className={ITEM_CLASS}
               >
-                <span className="flex min-w-0 items-center gap-2.5">
+                <span className="flex min-w-0 items-center gap-3">
                   <Globe
-                    className="size-4 shrink-0 text-muted-ink"
+                    className="size-4 shrink-0 text-slate-500 dark:text-[#85858B]"
+                    strokeWidth={1.5}
                     aria-hidden="true"
                   />
-                  <span className="truncate font-medium">
+                  <span className="truncate font-normal">
                     {t.searchPalette.actionSwitchLanguage}
                   </span>
                 </span>
-                <span className="rounded-md bg-canvas px-2 py-0.5 text-xs font-semibold text-muted-ink">
+                <span className="rounded-[6px] border border-slate-900/[0.08] bg-[#F4F6F9] px-2 py-0.5 text-xs font-medium text-slate-500 dark:border-white/[0.08] dark:bg-[#18181B] dark:text-[#85858B]">
                   {locale.toUpperCase()}
                 </span>
               </Command.Item>
@@ -430,23 +436,25 @@ function GlobalSearchPaletteBody({ onClose }: { onClose: () => void }) {
                 }}
                 className={ITEM_CLASS}
               >
-                <span className="flex min-w-0 items-center gap-2.5">
+                <span className="flex min-w-0 items-center gap-3">
                   {resolvedTheme === "dark" ? (
                     <Sun
-                      className="size-4 shrink-0 text-zinc-200"
+                      className="size-4 shrink-0 text-slate-500 dark:text-[#85858B]"
+                      strokeWidth={1.5}
                       aria-hidden="true"
                     />
                   ) : (
                     <Moon
-                      className="size-4 shrink-0 text-muted-ink"
+                      className="size-4 shrink-0 text-slate-500 dark:text-[#85858B]"
+                      strokeWidth={1.5}
                       aria-hidden="true"
                     />
                   )}
-                  <span className="truncate font-medium">
+                  <span className="truncate font-normal">
                     {t.searchPalette.actionSwitchTheme}
                   </span>
                 </span>
-                <span className="rounded-md bg-canvas px-2 py-0.5 text-xs font-semibold text-muted-ink">
+                <span className="rounded-[6px] border border-slate-900/[0.08] bg-[#F4F6F9] px-2 py-0.5 text-xs font-medium text-slate-500 dark:border-white/[0.08] dark:bg-[#18181B] dark:text-[#85858B]">
                   {resolvedTheme === "dark" ? t.theme.dark : t.theme.light}
                 </span>
               </Command.Item>
@@ -457,12 +465,13 @@ function GlobalSearchPaletteBody({ onClose }: { onClose: () => void }) {
                 onSelect={() => navigateAndClose("/messages")}
                 className={ITEM_CLASS}
               >
-                <span className="flex min-w-0 items-center gap-2.5">
+                <span className="flex min-w-0 items-center gap-3">
                   <MessageCircle
-                    className="size-4 shrink-0 text-[var(--accent-messages)]"
+                    className="size-4 shrink-0 text-slate-500 dark:text-[#85858B]"
+                    strokeWidth={1.5}
                     aria-hidden="true"
                   />
-                  <span className="truncate font-medium">
+                  <span className="truncate font-normal">
                     {t.searchPalette.actionOpenMessages}
                   </span>
                 </span>
@@ -484,15 +493,16 @@ function GlobalSearchPaletteBody({ onClose }: { onClose: () => void }) {
                     }
                     className={ITEM_CLASS}
                   >
-                    <span className="flex min-w-0 items-center gap-2.5">
+                    <span className="flex min-w-0 items-center gap-3">
                       <CalendarDays
-                        className="size-4 shrink-0 text-brand-blue"
+                        className="size-4 shrink-0 text-slate-500 dark:text-[#85858B]"
+                        strokeWidth={1.5}
                         aria-hidden="true"
                       />
                       <span className="truncate font-medium">{ev.title}</span>
                     </span>
                     <span className="flex shrink-0 items-center gap-2">
-                      <span className="hidden text-xs tabular-nums text-muted-ink sm:inline">
+                      <span className="hidden text-xs tabular-nums text-slate-500 dark:text-[#85858B] sm:inline">
                         {formatCompactEventDate(ev.startAt, locale)}
                       </span>
                       <ModeBadge mode={ev.mode} size="sm" />
@@ -519,14 +529,15 @@ function GlobalSearchPaletteBody({ onClose }: { onClose: () => void }) {
                     }
                     className={ITEM_CLASS}
                   >
-                    <span className="flex min-w-0 items-center gap-2.5">
+                    <span className="flex min-w-0 items-center gap-3">
                       <Users
-                        className="size-4 shrink-0 text-[var(--accent-communities)]"
+                        className="size-4 shrink-0 text-slate-500 dark:text-[#85858B]"
+                        strokeWidth={1.5}
                         aria-hidden="true"
                       />
                       <span className="truncate font-medium">{comm.name}</span>
                     </span>
-                    <span className="shrink-0 text-xs tabular-nums text-muted-ink">
+                    <span className="shrink-0 text-xs tabular-nums text-slate-500 dark:text-[#85858B]">
                       {comm.memberCount} {t.communities.membersUnit}
                     </span>
                   </Command.Item>
@@ -543,13 +554,14 @@ function GlobalSearchPaletteBody({ onClose }: { onClose: () => void }) {
             className="flex flex-col items-center justify-center px-4 py-10 text-center"
           >
             <Search
-              className="mb-2.5 size-7 text-muted-ink/70"
+              className="mb-3 size-6 text-slate-400 dark:text-[#85858B]"
+              strokeWidth={1.5}
               aria-hidden="true"
             />
-            <p className="text-sm font-semibold text-ink">
+            <p className="text-sm font-medium text-slate-900 dark:text-[#FAFAFA]">
               {t.searchPalette.emptyTitle}
             </p>
-            <p className="mt-1 max-w-xs text-xs text-muted-ink">
+            <p className="mt-1 max-w-xs text-xs font-normal text-slate-500 dark:text-[#85858B]">
               {t.searchPalette.emptyDescription}
             </p>
           </div>
@@ -572,16 +584,17 @@ function GlobalSearchPaletteBody({ onClose }: { onClose: () => void }) {
                     }
                     className={ITEM_CLASS}
                   >
-                    <span className="flex min-w-0 items-center gap-2.5">
+                    <span className="flex min-w-0 items-center gap-3">
                       <CalendarDays
-                        className="size-4 shrink-0 text-brand-blue"
+                        className="size-4 shrink-0 text-slate-500 dark:text-[#85858B]"
+                        strokeWidth={1.5}
                         aria-hidden="true"
                       />
                       <span className="min-w-0">
                         <span className="block truncate font-medium">
                           {ev.title}
                         </span>
-                        <span className="block truncate text-xs text-muted-ink">
+                        <span className="block truncate text-xs font-normal text-slate-500 dark:text-[#85858B]">
                           {formatCompactEventDate(ev.startAt, locale)} ·{" "}
                           {ev.location}
                         </span>
@@ -610,21 +623,22 @@ function GlobalSearchPaletteBody({ onClose }: { onClose: () => void }) {
                     }
                     className={ITEM_CLASS}
                   >
-                    <span className="flex min-w-0 items-center gap-2.5">
+                    <span className="flex min-w-0 items-center gap-3">
                       <Users
-                        className="size-4 shrink-0 text-[var(--accent-communities)]"
+                        className="size-4 shrink-0 text-slate-500 dark:text-[#85858B]"
+                        strokeWidth={1.5}
                         aria-hidden="true"
                       />
                       <span className="min-w-0">
                         <span className="block truncate font-medium">
                           {comm.name}
                         </span>
-                        <span className="block truncate text-xs text-muted-ink">
+                        <span className="block truncate text-xs font-normal text-slate-500 dark:text-[#85858B]">
                           {t.communities.categories[comm.category]}
                         </span>
                       </span>
                     </span>
-                    <span className="shrink-0 text-xs tabular-nums text-muted-ink">
+                    <span className="shrink-0 text-xs tabular-nums text-slate-500 dark:text-[#85858B]">
                       {comm.memberCount} {t.communities.membersUnit}
                     </span>
                   </Command.Item>
@@ -649,16 +663,17 @@ function GlobalSearchPaletteBody({ onClose }: { onClose: () => void }) {
                     }
                     className={ITEM_CLASS}
                   >
-                    <span className="flex min-w-0 items-center gap-2.5">
+                    <span className="flex min-w-0 items-center gap-3">
                       <Compass
-                        className="size-4 shrink-0 text-[var(--accent-connect)]"
+                        className="size-4 shrink-0 text-slate-500 dark:text-[#85858B]"
+                        strokeWidth={1.5}
                         aria-hidden="true"
                       />
                       <span className="min-w-0">
                         <span className="block truncate font-medium">
                           {listing.title}
                         </span>
-                        <span className="block truncate text-xs text-muted-ink">
+                        <span className="block truncate text-xs font-normal text-slate-500 dark:text-[#85858B]">
                           {t.connect.categories[listing.category]} ·{" "}
                           {listing.status === "open"
                             ? t.connect.statusOpen
@@ -691,13 +706,13 @@ function GlobalSearchPaletteBody({ onClose }: { onClose: () => void }) {
                     }
                     className={ITEM_CLASS}
                   >
-                    <span className="flex min-w-0 items-center gap-2.5">
+                    <span className="flex min-w-0 items-center gap-3">
                       <SearchPersonAvatar user={person} />
                       <span className="min-w-0">
                         <span className="block truncate font-medium">
                           {person.displayName}
                         </span>
-                        <span className="block truncate text-xs text-muted-ink">
+                        <span className="block truncate text-xs font-normal text-slate-500 dark:text-[#85858B]">
                           @{person.username} · {person.faculty} ·{" "}
                           {t.common.yearPrefix} {person.year}
                         </span>
@@ -712,28 +727,28 @@ function GlobalSearchPaletteBody({ onClose }: { onClose: () => void }) {
       </Command.List>
 
       {/* Keyboard Hints Footer */}
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-border-subtle bg-canvas/70 px-4 py-2.5 text-[11px] text-muted-ink">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-slate-900/[0.08] bg-[#F4F6F9]/60 px-4 py-2 text-xs text-slate-500 dark:border-white/[0.08] dark:bg-[#18181B]/60 dark:text-[#85858B]">
         <div className="flex flex-wrap items-center gap-3">
           <span className="inline-flex items-center gap-1">
-            <kbd className="rounded border border-border-subtle bg-surface-card px-1.5 py-0.5 font-sans font-semibold text-ink">
+            <kbd className="rounded-[6px] border border-slate-900/[0.08] bg-white px-1.5 py-0.5 font-sans text-xs font-medium text-slate-700 dark:border-white/[0.08] dark:bg-[#111114] dark:text-zinc-300">
               ↑↓
             </kbd>
             {t.searchPalette.hintNavigate}
           </span>
           <span className="inline-flex items-center gap-1">
-            <kbd className="rounded border border-border-subtle bg-surface-card px-1.5 py-0.5 font-sans font-semibold text-ink">
+            <kbd className="rounded-[6px] border border-slate-900/[0.08] bg-white px-1.5 py-0.5 font-sans text-xs font-medium text-slate-700 dark:border-white/[0.08] dark:bg-[#111114] dark:text-zinc-300">
               ↵
             </kbd>
             {t.searchPalette.hintOpen}
           </span>
           <span className="inline-flex items-center gap-1">
-            <kbd className="rounded border border-border-subtle bg-surface-card px-1.5 py-0.5 font-sans font-semibold text-ink">
+            <kbd className="rounded-[6px] border border-slate-900/[0.08] bg-white px-1.5 py-0.5 font-sans text-xs font-medium text-slate-700 dark:border-white/[0.08] dark:bg-[#111114] dark:text-zinc-300">
               Esc
             </kbd>
             {t.searchPalette.hintClose}
           </span>
         </div>
-        <span className="font-semibold text-brand-blue dark:text-[#FAFAFA]">
+        <span className="font-medium text-slate-700 dark:text-zinc-300">
           MU Connect
         </span>
       </div>
@@ -751,7 +766,7 @@ export function GlobalSearchPalette() {
       <DialogContent
         showCloseButton={false}
         data-testid="search-palette"
-        className="w-[calc(100%-1.5rem)] max-w-xl gap-0 overflow-hidden rounded-[18px] border border-border-subtle bg-surface-card p-0 shadow-2xl sm:max-w-xl"
+        className="w-[calc(100%-1.5rem)] max-w-xl gap-0 overflow-hidden rounded-[16px] border border-slate-900/[0.08] bg-white p-0 shadow-[0_12px_32px_rgba(15,23,42,0.12)] dark:border-white/[0.08] dark:bg-[#111114] dark:shadow-none sm:max-w-xl"
       >
         <DialogHeader className="sr-only">
           <DialogTitle>{t.searchPalette.title}</DialogTitle>

@@ -37,7 +37,6 @@ export function CampusCalendar({
 }: CampusCalendarProps) {
   const { t, locale, isHydrated } = useTranslation();
 
-  // Compute todayKey only after hydration to avoid server/client timezone mismatch
   const todayKey = useMemo(
     () => (isHydrated ? toLocalDateKey(new Date()) : ""),
     [isHydrated],
@@ -99,7 +98,11 @@ export function CampusCalendar({
     }
   };
 
-  const handleCellClick = (cellDateKey: string, cellYear: number, cellMonth: number) => {
+  const handleCellClick = (
+    cellDateKey: string,
+    cellYear: number,
+    cellMonth: number,
+  ) => {
     if (selectedDate === cellDateKey) {
       onSelectDate("");
       return;
@@ -114,13 +117,13 @@ export function CampusCalendar({
     <section
       aria-label={t.pages.home.title}
       data-testid="campus-calendar"
-      className="rounded-[20px] border border-border-subtle bg-surface-card p-4 sm:p-5"
+      className="rounded-[16px] border border-slate-900/[0.08] bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-white/[0.08] dark:bg-[#111114] dark:shadow-none sm:p-5"
     >
       {/* Header Controls */}
       <div className="flex items-center justify-between gap-2 pb-4">
         <h2
           data-testid="calendar-month-label"
-          className="min-w-0 truncate text-base font-bold tracking-tight text-ink sm:text-lg"
+          className="min-w-0 truncate text-base font-medium text-slate-900 dark:text-[#FAFAFA] sm:text-lg"
         >
           {monthLabel}
         </h2>
@@ -129,7 +132,7 @@ export function CampusCalendar({
           <button
             type="button"
             onClick={onJumpToday}
-            className="inline-flex min-h-11 items-center rounded-[8px] border border-border-subtle bg-canvas px-3 text-xs font-semibold text-ink transition-colors hover:border-brand-blue/40 hover:bg-brand-blue-tint hover:text-brand-blue dark:bg-[#18181B] dark:hover:border-white/20 dark:hover:bg-[#222227] dark:hover:text-white"
+            className="inline-flex h-9 items-center rounded-[8px] border border-slate-900/[0.08] bg-[#F4F6F9] px-3 text-xs font-medium text-slate-700 transition-colors duration-150 hover:bg-[#E9EEF5] hover:text-slate-900 dark:border-white/[0.08] dark:bg-[#18181B] dark:text-zinc-200 dark:hover:bg-[#222226] dark:hover:text-[#FAFAFA]"
           >
             {t.calendar.today}
           </button>
@@ -137,17 +140,25 @@ export function CampusCalendar({
             type="button"
             onClick={handlePrevMonth}
             aria-label={t.calendar.previousMonth}
-            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-[8px] border border-border-subtle bg-surface-card text-muted-ink transition-colors hover:bg-canvas hover:text-ink dark:bg-[#18181B] dark:hover:bg-[#222227]"
+            className="inline-flex size-9 items-center justify-center rounded-[8px] border border-slate-900/[0.08] bg-white text-slate-600 transition-colors duration-150 hover:bg-[#F4F6F9] hover:text-slate-900 dark:border-white/[0.08] dark:bg-[#18181B] dark:text-zinc-300 dark:hover:bg-[#222226] dark:hover:text-[#FAFAFA]"
           >
-            <ChevronLeft className="size-4" aria-hidden="true" />
+            <ChevronLeft
+              className="size-4"
+              strokeWidth={1.5}
+              aria-hidden="true"
+            />
           </button>
           <button
             type="button"
             onClick={handleNextMonth}
             aria-label={t.calendar.nextMonth}
-            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-[8px] border border-border-subtle bg-surface-card text-muted-ink transition-colors hover:bg-canvas hover:text-ink dark:bg-[#18181B] dark:hover:bg-[#222227]"
+            className="inline-flex size-9 items-center justify-center rounded-[8px] border border-slate-900/[0.08] bg-white text-slate-600 transition-colors duration-150 hover:bg-[#F4F6F9] hover:text-slate-900 dark:border-white/[0.08] dark:bg-[#18181B] dark:text-zinc-300 dark:hover:bg-[#222226] dark:hover:text-[#FAFAFA]"
           >
-            <ChevronRight className="size-4" aria-hidden="true" />
+            <ChevronRight
+              className="size-4"
+              strokeWidth={1.5}
+              aria-hidden="true"
+            />
           </button>
         </div>
       </div>
@@ -155,13 +166,13 @@ export function CampusCalendar({
       {/* 7-Column Weekday Header */}
       <div
         role="row"
-        className="mb-1.5 grid grid-cols-7 gap-0.5 text-center sm:gap-1"
+        className="mb-1 grid grid-cols-7 gap-1 text-center"
       >
         {weekdays.map((day, idx) => (
           <div
             key={idx}
             role="columnheader"
-            className="py-1 text-[11px] font-semibold text-muted-ink sm:text-xs"
+            className="py-1 text-xs font-medium text-slate-500 dark:text-[#85858B]"
           >
             {day}
           </div>
@@ -172,17 +183,17 @@ export function CampusCalendar({
       <div
         role="grid"
         aria-label={monthLabel}
-        className="grid grid-cols-7 gap-0.5 sm:gap-1"
+        className="grid grid-cols-7 gap-1"
       >
         {cells.map((cell) => {
           const dayEvents = eventsByDate.get(cell.dateKey) ?? [];
           const isToday = todayKey !== "" && cell.dateKey === todayKey;
           const isSelected = selectedDate === cell.dateKey;
           const visibleDots = dayEvents.slice(0, 3);
-          const extraCount = dayEvents.length > 3 ? dayEvents.length - 3 : 0;
 
           const ariaDate = formatFullDate(
-            parseLocalDateKey(cell.dateKey) ?? new Date(cell.year, cell.month, cell.dayNumber, 12),
+            parseLocalDateKey(cell.dateKey) ??
+              new Date(cell.year, cell.month, cell.dayNumber, 12),
             locale,
           );
           const ariaLabel =
@@ -203,24 +214,22 @@ export function CampusCalendar({
                 handleCellClick(cell.dateKey, cell.year, cell.month)
               }
               className={cn(
-                "relative flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-[8px] px-0.5 py-1 text-center tabular-nums transition-colors sm:min-h-12",
+                "relative flex min-h-11 flex-col items-center justify-center gap-1 rounded-[8px] px-1 py-1 text-center tabular-nums transition-colors duration-150 sm:min-h-12",
                 isSelected
-                  ? "bg-brand-blue font-bold text-white dark:bg-white dark:text-zinc-950"
+                  ? "bg-[#17468C] font-medium text-white dark:bg-[#FAFAFA] dark:text-[#09090B]"
                   : isToday
-                    ? "bg-brand-blue-tint/70 font-bold text-brand-blue ring-2 ring-inset ring-brand-blue/60 hover:bg-brand-blue-tint dark:bg-white/[0.10] dark:text-white dark:ring-white/45 dark:hover:bg-white/[0.16]"
+                    ? "bg-[#EDF3FB] font-medium text-[#17468C] ring-1 ring-inset ring-[#17468C]/35 hover:bg-[#E2ECF9] dark:bg-white/[0.08] dark:text-[#FAFAFA] dark:ring-white/30 dark:hover:bg-white/[0.12]"
                     : cell.inCurrentMonth
-                      ? "font-medium text-ink hover:bg-canvas dark:hover:bg-white/[0.06]"
-                      : "font-normal text-muted-ink/50 hover:bg-canvas/70 hover:text-muted-ink",
+                      ? "font-normal text-slate-800 hover:bg-[#F4F6F9] dark:text-zinc-200 dark:hover:bg-[#18181B]"
+                      : "font-normal text-slate-400/70 hover:bg-[#F4F6F9]/60 hover:text-slate-600 dark:text-zinc-600 dark:hover:bg-[#18181B]/60 dark:hover:text-zinc-400",
               )}
             >
-              <span className="text-xs leading-none sm:text-[13px]">
-                {cell.dayNumber}
-              </span>
+              <span className="text-[13px] leading-none">{cell.dayNumber}</span>
 
-              {/* Dual-Mode Indicator Dots */}
+              {/* Dual-Mode Signature 6px Indicator Dots */}
               <span
                 aria-hidden="true"
-                className="flex h-2.5 items-center justify-center gap-0.5"
+                className="flex h-2 items-center justify-center gap-1"
               >
                 {visibleDots.map((ev) => (
                   <span
@@ -230,36 +239,28 @@ export function CampusCalendar({
                       isSelected
                         ? ev.mode === "casual"
                           ? "bg-teal-200 dark:bg-emerald-600"
-                          : "bg-indigo-200 dark:bg-zinc-600"
+                          : "bg-white/75 dark:bg-zinc-500"
                         : ev.mode === "casual"
-                          ? "bg-mode-casual dark:bg-emerald-400"
-                          : "bg-mode-serious dark:bg-zinc-300",
+                          ? "bg-[#0D9488] dark:bg-emerald-400"
+                          : "bg-[#17468C] dark:bg-zinc-400",
                     )}
                   />
                 ))}
-                {extraCount > 0 && (
-                  <span
-                    className={cn(
-                      "text-[9px] font-bold leading-none",
-                      isSelected
-                        ? "text-white/90 dark:text-zinc-700"
-                        : "text-muted-ink",
-                    )}
-                  >
-                    +{extraCount}
-                  </span>
-                )}
               </span>
             </button>
           );
         })}
       </div>
 
-      {/* Selected Date Active Pill */}
+      {/* Selected Date Active Bar */}
       {selectedDateObj && (
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-brand-blue/20 bg-brand-blue-tint/65 px-3 py-2 dark:border-white/[0.10] dark:bg-[#18181B]">
-          <div className="flex min-w-0 items-center gap-2 text-xs font-semibold text-brand-blue dark:text-zinc-100">
-            <CalendarDays className="size-4 shrink-0" aria-hidden="true" />
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-slate-900/[0.08] bg-[#F4F6F9] px-3 py-2 dark:border-white/[0.08] dark:bg-[#18181B]">
+          <div className="flex min-w-0 items-center gap-2 text-xs font-medium text-slate-900 dark:text-[#FAFAFA]">
+            <CalendarDays
+              className="size-4 shrink-0 text-[#17468C] dark:text-[#FAFAFA]"
+              strokeWidth={1.5}
+              aria-hidden="true"
+            />
             <span className="truncate">
               {formatFullDate(selectedDateObj, locale)}
             </span>
@@ -267,47 +268,47 @@ export function CampusCalendar({
           <button
             type="button"
             onClick={() => onSelectDate("")}
-            className="inline-flex min-h-9 items-center gap-1 rounded-[6px] bg-surface-card px-2.5 text-xs font-semibold text-brand-blue transition-colors hover:bg-brand-blue hover:text-white dark:bg-white/[0.08] dark:text-zinc-200 dark:hover:bg-white dark:hover:text-zinc-950"
+            className="inline-flex h-8 items-center gap-1 rounded-[6px] border border-slate-900/[0.08] bg-white px-2 text-xs font-medium text-slate-700 transition-colors duration-150 hover:text-slate-900 dark:border-white/[0.10] dark:bg-[#111114] dark:text-zinc-200 dark:hover:text-[#FAFAFA]"
           >
-            <X className="size-3.5" aria-hidden="true" />
+            <X className="size-3.5" strokeWidth={1.5} aria-hidden="true" />
             <span>{t.calendar.clearDate}</span>
           </button>
         </div>
       )}
 
-      {/* Balanced Footer Summary Strip & Dual-Mode Legend */}
-      <div className="mt-4 space-y-3 border-t border-border-subtle pt-4">
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted-ink">
-          <span className="inline-flex items-center gap-1.5 font-medium">
+      {/* Footer Dual-Mode Legend & Hairline Ledger */}
+      <div className="mt-4 space-y-3 border-t border-slate-900/[0.08] pt-4 dark:border-white/[0.08]">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs font-normal text-slate-500 dark:text-[#85858B]">
+          <span className="inline-flex items-center gap-2">
             <span
               aria-hidden="true"
-              className="size-2.5 rounded-full bg-mode-casual dark:bg-emerald-400"
+              className="size-1.5 rounded-full bg-[#0D9488] dark:bg-emerald-400"
             />
             {t.calendar.legendCasual}
           </span>
-          <span className="inline-flex items-center gap-1.5 font-medium">
+          <span className="inline-flex items-center gap-2">
             <span
               aria-hidden="true"
-              className="size-2.5 rounded-full bg-mode-serious dark:bg-zinc-300"
+              className="size-1.5 rounded-full bg-[#17468C] dark:bg-zinc-400"
             />
             {t.calendar.legendSerious}
           </span>
         </div>
 
-        <div className="grid grid-cols-2 gap-3 border-t border-border-subtle pt-3">
-          <div className="min-w-0">
-            <p className="truncate text-xs text-muted-ink">
+        <div className="grid grid-cols-2 divide-x divide-slate-900/[0.08] border-t border-slate-900/[0.08] pt-3 dark:divide-white/[0.08] dark:border-white/[0.08]">
+          <div className="min-w-0 pr-3">
+            <p className="truncate text-xs font-normal text-slate-500 dark:text-[#85858B]">
               {t.calendar.monthEventsLabel}
             </p>
-            <p className="mt-0.5 text-lg font-bold tabular-nums text-ink">
+            <p className="mt-1 text-xl leading-none font-medium tabular-nums text-slate-900 dark:text-[#FAFAFA]">
               {monthStats.totalInMonth}
             </p>
           </div>
-          <div className="min-w-0 border-l border-border-subtle pl-3">
-            <p className="truncate text-xs text-muted-ink">
+          <div className="min-w-0 pl-4">
+            <p className="truncate text-xs font-normal text-slate-500 dark:text-[#85858B]">
               {t.calendar.monthGoingLabel}
             </p>
-            <p className="mt-0.5 text-lg font-bold tabular-nums text-brand-blue dark:text-[#FAFAFA]">
+            <p className="mt-1 text-xl leading-none font-medium tabular-nums text-[#17468C] dark:text-[#FAFAFA]">
               {monthStats.goingInMonth}
             </p>
           </div>

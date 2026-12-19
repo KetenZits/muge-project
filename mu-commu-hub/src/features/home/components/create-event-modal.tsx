@@ -4,14 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useForm, useWatch } from "react-hook-form";
-import {
-  ImagePlus,
-  LoaderCircle,
-  MapPin,
-  Sparkles,
-  Target,
-  Trash2,
-} from "lucide-react";
+import { ImagePlus, LoaderCircle, MapPin, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import {
   Dialog,
@@ -94,6 +87,9 @@ const MAHIDOL_FACULTY_SCOPES = [
   "Social Sciences and Humanities",
   "Physical Therapy",
 ] as const;
+
+const FIELD_CLASS =
+  "h-11 w-full rounded-[8px] border border-slate-900/[0.12] bg-[#F4F6F9]/60 px-3 text-sm text-slate-900 placeholder:text-slate-400 transition-colors duration-150 hover:border-slate-900/20 focus:border-[#17468C] focus:bg-white focus:outline-none dark:border-white/[0.10] dark:bg-[#18181B] dark:text-[#FAFAFA] dark:placeholder:text-[#85858B] dark:hover:border-white/20 dark:focus:border-white/35";
 
 function localizeError(
   field: keyof CreateEventSchemaInput,
@@ -297,486 +293,506 @@ function EventFormContent({
       noValidate
       className="flex min-h-0 flex-1 flex-col"
     >
-          <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-5 sm:px-6">
-            {/* Dual-Mode Visual Selector */}
-            <fieldset className="space-y-2">
-              <legend className="text-sm font-semibold text-ink">
-                {t.createEvent.modeLabel}
-              </legend>
-              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                <button
-                  type="button"
-                  data-testid="create-event-mode-casual"
-                  aria-pressed={selectedMode === "casual"}
-                  onClick={() => handleModeSelect("casual")}
-                  className={cn(
-                    "flex min-h-11 flex-col items-start gap-1 rounded-[12px] border p-3.5 text-left transition-colors",
-                    selectedMode === "casual"
-                      ? "border-mode-casual bg-mode-casual-tint/80 text-mode-casual-text dark:border-white/35 dark:bg-white/[0.10] dark:text-white"
-                      : "border-border-subtle bg-canvas/70 text-ink hover:border-mode-casual/50 dark:bg-[#18181B] dark:hover:border-white/20",
-                  )}
-                >
-                  <span className="inline-flex items-center gap-1.5 text-sm font-bold">
-                    <Sparkles className="size-4 shrink-0" aria-hidden="true" />
-                    {t.modes.casual}
-                  </span>
-                  <span className="text-xs leading-relaxed opacity-90">
-                    {t.modes.casualDescription}
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  data-testid="create-event-mode-serious"
-                  aria-pressed={selectedMode === "serious"}
-                  onClick={() => handleModeSelect("serious")}
-                  className={cn(
-                    "flex min-h-11 flex-col items-start gap-1 rounded-[12px] border p-3.5 text-left transition-colors",
-                    selectedMode === "serious"
-                      ? "border-mode-serious bg-mode-serious-tint/80 text-mode-serious-text dark:border-white/35 dark:bg-white/[0.10] dark:text-white"
-                      : "border-border-subtle bg-canvas/70 text-ink hover:border-mode-serious/50 dark:bg-[#18181B] dark:hover:border-white/20",
-                  )}
-                >
-                  <span className="inline-flex items-center gap-1.5 text-sm font-bold">
-                    <Target className="size-4 shrink-0" aria-hidden="true" />
-                    {t.modes.serious}
-                  </span>
-                  <span className="text-xs leading-relaxed opacity-90">
-                    {t.modes.seriousDescription}
-                  </span>
-                </button>
-              </div>
-            </fieldset>
-
-            {/* Title */}
-            <div className="space-y-1.5">
-              <label
-                htmlFor="create-event-title"
-                className="block text-sm font-semibold text-ink"
-              >
-                {t.createEvent.titleLabel}
-              </label>
-              <input
-                id="create-event-title"
-                type="text"
-                data-testid="create-event-title"
-                placeholder={t.createEvent.titlePlaceholder}
-                aria-invalid={Boolean(errors.title)}
-                {...register("title")}
-                className="min-h-11 w-full rounded-xl border border-input bg-surface-card px-3.5 text-sm text-ink placeholder:text-muted-ink focus:border-brand-blue"
-              />
-              {errors.title && (
-                <p role="alert" className="text-xs font-medium text-destructive">
-                  {localizeError("title", errors.title.message, t)}
-                </p>
-              )}
-            </div>
-
-            {/* Category & Faculty Scope */}
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <label
-                  htmlFor="create-event-category"
-                  className="block text-sm font-semibold text-ink"
-                >
-                  {t.createEvent.categoryLabel}
-                </label>
-                <select
-                  id="create-event-category"
-                  data-testid="create-event-category"
-                  {...register("category")}
-                  className="min-h-11 w-full rounded-xl border border-input bg-surface-card px-3 text-sm text-ink focus:border-brand-blue"
-                >
-                  {availableCategories.map((cat) => (
-                    <option key={cat} value={cat}>
-                      {t.events.categories[cat]}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="space-y-1.5">
-                <label
-                  htmlFor="create-event-faculty"
-                  className="block text-sm font-semibold text-ink"
-                >
-                  {t.createEvent.facultyScopeLabel}
-                </label>
-                <select
-                  id="create-event-faculty"
-                  data-testid="create-event-faculty"
-                  {...register("facultyScope")}
-                  className="min-h-11 w-full rounded-xl border border-input bg-surface-card px-3 text-sm text-ink focus:border-brand-blue"
-                >
-                  {MAHIDOL_FACULTY_SCOPES.map((faculty) => (
-                    <option key={faculty} value={faculty}>
-                      {faculty === "all" ? t.events.allFaculties : faculty}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            {/* Optional Linked Community Selector (shown when communities loaded) */}
-            {communities.length > 0 && (
-              <div className="space-y-1.5">
-                <label
-                  htmlFor="create-event-community"
-                  className="block text-sm font-semibold text-ink"
-                >
-                  {t.events.detailCommunityLabel}
-                </label>
-                <Controller
-                  control={control}
-                  name="communityId"
-                  render={({ field }) => (
-                    <select
-                      id="create-event-community"
-                      data-testid="create-event-community"
-                      value={field.value ?? ""}
-                      onChange={(e) =>
-                        field.onChange(e.target.value ? e.target.value : undefined)
-                      }
-                      className="min-h-11 w-full rounded-xl border border-input bg-surface-card px-3 text-sm text-ink focus:border-brand-blue"
-                    >
-                      <option value="">—</option>
-                      {communities.map((comm) => (
-                        <option key={comm.id} value={comm.id}>
-                          {comm.name}
-                        </option>
-                      ))}
-                    </select>
-                  )}
-                />
-              </div>
-            )}
-
-            {/* Start & End Date/Time */}
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <label
-                  htmlFor="create-event-start"
-                  className="block text-sm font-semibold text-ink"
-                >
-                  {t.createEvent.startLabel}
-                </label>
-                <Controller
-                  control={control}
-                  name="startAt"
-                  render={({ field }) => (
-                    <input
-                      id="create-event-start"
-                      type="datetime-local"
-                      data-testid="create-event-start"
-                      aria-invalid={Boolean(errors.startAt)}
-                      value={
-                        field.value
-                          ? toDateTimeLocalValue(new Date(field.value))
-                          : ""
-                      }
-                      onChange={(e) => {
-                        const iso = fromDateTimeLocalValue(e.target.value);
-                        field.onChange(iso);
-                        // Keep end time cleanly ahead of start time when user shifts start forward
-                        if (iso) {
-                          const startMs = Date.parse(iso);
-                          const endMs = Date.parse(getValues("endAt"));
-                          if (Number.isNaN(endMs) || endMs <= startMs) {
-                            setValue(
-                              "endAt",
-                              new Date(startMs + 2 * 60 * 60 * 1000).toISOString(),
-                              { shouldValidate: true },
-                            );
-                          }
-                        }
-                      }}
-                      className="min-h-11 w-full rounded-xl border border-input bg-surface-card px-3 text-sm tabular-nums text-ink focus:border-brand-blue"
-                    />
-                  )}
-                />
-                {errors.startAt && (
-                  <p role="alert" className="text-xs font-medium text-destructive">
-                    {localizeError("startAt", errors.startAt.message, t)}
-                  </p>
-                )}
-              </div>
-
-              <div className="space-y-1.5">
-                <label
-                  htmlFor="create-event-end"
-                  className="block text-sm font-semibold text-ink"
-                >
-                  {t.createEvent.endLabel}
-                </label>
-                <Controller
-                  control={control}
-                  name="endAt"
-                  render={({ field }) => (
-                    <input
-                      id="create-event-end"
-                      type="datetime-local"
-                      data-testid="create-event-end"
-                      aria-invalid={Boolean(errors.endAt)}
-                      value={
-                        field.value
-                          ? toDateTimeLocalValue(new Date(field.value))
-                          : ""
-                      }
-                      onChange={(e) => {
-                        field.onChange(fromDateTimeLocalValue(e.target.value));
-                      }}
-                      className="min-h-11 w-full rounded-xl border border-input bg-surface-card px-3 text-sm tabular-nums text-ink focus:border-brand-blue"
-                    />
-                  )}
-                />
-                {errors.endAt && (
-                  <p role="alert" className="text-xs font-medium text-destructive">
-                    {localizeError("endAt", errors.endAt.message, t)}
-                  </p>
-                )}
-              </div>
-            </div>
-
-            {/* Location + Salaya Quick-Pick Chips */}
-            <div className="space-y-2">
-              <label
-                htmlFor="create-event-location"
-                className="block text-sm font-semibold text-ink"
-              >
-                {t.createEvent.locationLabel}
-              </label>
-              <div className="relative">
-                <MapPin
-                  className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-ink"
-                  aria-hidden="true"
-                />
-                <input
-                  id="create-event-location"
-                  type="text"
-                  data-testid="create-event-location"
-                  placeholder={t.createEvent.locationPlaceholder}
-                  aria-invalid={Boolean(errors.location)}
-                  {...register("location")}
-                  className="min-h-11 w-full rounded-xl border border-input bg-surface-card py-2 pr-3.5 pl-10 text-sm text-ink placeholder:text-muted-ink focus:border-brand-blue"
-                />
-              </div>
-              {errors.location && (
-                <p role="alert" className="text-xs font-medium text-destructive">
-                  {localizeError("location", errors.location.message, t)}
-                </p>
-              )}
-
-              <div className="space-y-1.5 pt-0.5">
-                <p className="text-xs font-medium text-muted-ink">
-                  {t.createEvent.quickLocationsLabel}
-                </p>
-                <div className="flex flex-wrap gap-1.5">
-                  {SALAYA_QUICK_LOCATIONS.map((spot) => {
-                    const active = currentLocation === spot;
-                    return (
-                      <button
-                        key={spot}
-                        type="button"
-                        onClick={() =>
-                          setValue("location", spot, { shouldValidate: true })
-                        }
-                        className={cn(
-                          "inline-flex min-h-9 items-center rounded-full border px-3 text-xs font-semibold transition-colors",
-                          active
-                            ? "border-brand-blue bg-brand-blue-tint text-brand-blue dark:border-white/35 dark:bg-white dark:text-zinc-950"
-                            : "border-border-subtle bg-canvas text-muted-ink hover:border-brand-blue/35 hover:text-ink dark:bg-[#18181B] dark:hover:border-white/20",
-                        )}
-                      >
-                        {spot}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-
-            {/* Max Participants */}
-            <div className="space-y-1.5">
-              <label
-                htmlFor="create-event-capacity"
-                className="block text-sm font-semibold text-ink"
-              >
-                {t.createEvent.maxParticipantsLabel}
-              </label>
-              <Controller
-                control={control}
-                name="maxParticipants"
-                render={({ field }) => (
-                  <input
-                    id="create-event-capacity"
-                    type="number"
-                    min={2}
-                    max={5000}
-                    inputMode="numeric"
-                    data-testid="create-event-capacity"
-                    aria-invalid={Boolean(errors.maxParticipants)}
-                    value={field.value ?? ""}
-                    onChange={(e) => {
-                      const raw = e.target.value.trim();
-                      if (!raw) {
-                        field.onChange(null);
-                        return;
-                      }
-                      const parsed = Number(raw);
-                      field.onChange(Number.isNaN(parsed) ? null : parsed);
-                    }}
-                    className="min-h-11 w-full rounded-xl border border-input bg-surface-card px-3.5 text-sm tabular-nums text-ink focus:border-brand-blue sm:max-w-[220px]"
-                  />
-                )}
-              />
-              <p className="text-xs text-muted-ink">
-                {t.createEvent.maxParticipantsHint}
-              </p>
-              {errors.maxParticipants && (
-                <p role="alert" className="text-xs font-medium text-destructive">
-                  {localizeError(
-                    "maxParticipants",
-                    errors.maxParticipants.message,
-                    t,
-                  )}
-                </p>
-              )}
-            </div>
-
-            {/* Description */}
-            <div className="space-y-1.5">
-              <label
-                htmlFor="create-event-description"
-                className="block text-sm font-semibold text-ink"
-              >
-                {t.createEvent.descriptionLabel}
-              </label>
-              <textarea
-                id="create-event-description"
-                rows={4}
-                data-testid="create-event-description"
-                placeholder={t.createEvent.descriptionPlaceholder}
-                aria-invalid={Boolean(errors.description)}
-                {...register("description")}
-                className="w-full rounded-xl border border-input bg-surface-card px-3.5 py-2.5 text-sm leading-relaxed text-ink placeholder:text-muted-ink focus:border-brand-blue"
-              />
-              {errors.description && (
-                <p role="alert" className="text-xs font-medium text-destructive">
-                  {localizeError("description", errors.description.message, t)}
-                </p>
-              )}
-            </div>
-
-            {/* Optional Cover Image Uploader (blob-db://) */}
-            <div className="space-y-2">
-              <span className="block text-sm font-semibold text-ink">
-                {t.createEvent.coverImageLabel}
-              </span>
-
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                data-testid="create-event-cover-input"
-                onChange={(e) => {
-                  void handleImageSelected(e);
-                }}
-                className="sr-only"
-              />
-
-              {coverPreviewUrl ? (
-                <div className="space-y-2">
-                  <div className="relative h-44 w-full overflow-hidden rounded-2xl border border-border-subtle bg-canvas">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={coverPreviewUrl}
-                      alt={t.createEvent.coverImageLabel}
-                      data-testid="create-event-cover-preview"
-                      className="size-full object-cover"
-                    />
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      disabled={uploadingImage}
-                      onClick={() => fileInputRef.current?.click()}
-                      className="inline-flex min-h-11 items-center gap-2 rounded-[10px] border border-border-subtle bg-canvas px-3.5 text-xs font-semibold text-ink transition-colors hover:border-brand-blue/40 hover:bg-brand-blue-tint hover:text-brand-blue dark:bg-[#18181B] dark:hover:border-white/20 dark:hover:text-white"
-                    >
-                      <ImagePlus className="size-4" aria-hidden="true" />
-                      <span>{t.createEvent.uploadImage}</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleRemoveImage}
-                      className="inline-flex min-h-11 items-center gap-1.5 rounded-[10px] border border-border-subtle bg-surface-card px-3.5 text-xs font-semibold text-destructive transition-colors hover:bg-red-50 dark:hover:bg-rose-500/15"
-                    >
-                      <Trash2 className="size-4" aria-hidden="true" />
-                      <span>{t.createEvent.removeImage}</span>
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center">
-                  <button
-                    type="button"
-                    disabled={uploadingImage}
-                    onClick={() => fileInputRef.current?.click()}
-                    className="inline-flex min-h-11 items-center gap-2 rounded-[10px] border border-dashed border-input bg-canvas/80 px-4 text-sm font-semibold text-ink transition-colors hover:border-brand-blue hover:bg-brand-blue-tint/50 hover:text-brand-blue dark:bg-[#18181B] dark:hover:border-white/30 dark:hover:text-white"
-                  >
-                    {uploadingImage ? (
-                      <LoaderCircle
-                        className="size-4 animate-spin"
-                        aria-hidden="true"
-                      />
-                    ) : (
-                      <ImagePlus className="size-4" aria-hidden="true" />
-                    )}
-                    <span>
-                      {uploadingImage
-                        ? t.createEvent.uploadingImage
-                        : t.createEvent.uploadImage}
-                    </span>
-                  </button>
-                  <span className="text-xs text-muted-ink">
-                    {t.createEvent.coverImageHint}
-                  </span>
-                </div>
-              )}
-            </div>
-          </div>
-
-          <DialogFooter className="m-0 shrink-0 flex-row items-center justify-end gap-2 rounded-none border-t border-border-subtle bg-canvas/60 px-5 py-3.5 sm:px-6">
+      <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-5 sm:px-6">
+        {/* Dual-Mode Signature Selector */}
+        <fieldset className="space-y-2">
+          <legend className="text-sm font-medium text-slate-900 dark:text-[#FAFAFA]">
+            {t.createEvent.modeLabel}
+          </legend>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <button
               type="button"
-              onClick={handleCancel}
-              className="inline-flex min-h-11 items-center justify-center rounded-[10px] border border-border-subtle bg-surface-card px-4 text-sm font-semibold text-ink transition-colors hover:bg-canvas dark:bg-[#18181B] dark:hover:bg-[#222227]"
-            >
-              {t.createEvent.cancel}
-            </button>
-            <button
-              type="submit"
-              data-testid="create-event-submit"
-              disabled={isSubmitting || uploadingImage}
-              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-[10px] bg-brand-blue px-5 text-sm font-semibold text-white transition-colors hover:bg-brand-blue-hover disabled:opacity-60 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
-            >
-              {isSubmitting && (
-                <LoaderCircle
-                  className="size-4 animate-spin"
-                  aria-hidden="true"
-                />
+              data-testid="create-event-mode-casual"
+              aria-pressed={selectedMode === "casual"}
+              onClick={() => handleModeSelect("casual")}
+              className={cn(
+                "flex min-h-11 flex-col items-start gap-1 rounded-[12px] border p-3 text-left transition-colors duration-150",
+                selectedMode === "casual"
+                  ? "border-[#0D9488]/45 bg-[#0D9488]/[0.06] text-slate-900 dark:border-emerald-400/40 dark:bg-emerald-500/10 dark:text-[#FAFAFA]"
+                  : "border-slate-900/[0.08] bg-[#F4F6F9]/60 text-slate-700 hover:bg-[#F4F6F9] dark:border-white/[0.08] dark:bg-[#18181B] dark:text-zinc-200 dark:hover:bg-[#222226]",
               )}
-              <span>
-                {isSubmitting
-                  ? isEditing
-                    ? t.creatorCrud.savingChanges
-                    : t.createEvent.submitting
-                  : isEditing
-                    ? t.creatorCrud.saveChanges
-                    : t.createEvent.submit}
+            >
+              <span className="inline-flex items-center gap-2 text-sm font-medium">
+                <span
+                  aria-hidden="true"
+                  className="size-1.5 shrink-0 rounded-full bg-[#0D9488] dark:bg-emerald-400"
+                />
+                {t.modes.casual}
+              </span>
+              <span className="text-xs leading-relaxed font-normal text-slate-500 dark:text-[#85858B]">
+                {t.modes.casualDescription}
               </span>
             </button>
-          </DialogFooter>
-        </form>
+
+            <button
+              type="button"
+              data-testid="create-event-mode-serious"
+              aria-pressed={selectedMode === "serious"}
+              onClick={() => handleModeSelect("serious")}
+              className={cn(
+                "flex min-h-11 flex-col items-start gap-1 rounded-[12px] border p-3 text-left transition-colors duration-150",
+                selectedMode === "serious"
+                  ? "border-[#17468C]/40 bg-[#EDF3FB] text-slate-900 dark:border-white/30 dark:bg-white/[0.10] dark:text-[#FAFAFA]"
+                  : "border-slate-900/[0.08] bg-[#F4F6F9]/60 text-slate-700 hover:bg-[#F4F6F9] dark:border-white/[0.08] dark:bg-[#18181B] dark:text-zinc-200 dark:hover:bg-[#222226]",
+              )}
+            >
+              <span className="inline-flex items-center gap-2 text-sm font-medium">
+                <span
+                  aria-hidden="true"
+                  className="size-1.5 shrink-0 rounded-full bg-[#17468C] dark:bg-zinc-400"
+                />
+                {t.modes.serious}
+              </span>
+              <span className="text-xs leading-relaxed font-normal text-slate-500 dark:text-[#85858B]">
+                {t.modes.seriousDescription}
+              </span>
+            </button>
+          </div>
+        </fieldset>
+
+        {/* Title */}
+        <div className="space-y-2">
+          <label
+            htmlFor="create-event-title"
+            className="block text-sm font-medium text-slate-900 dark:text-[#FAFAFA]"
+          >
+            {t.createEvent.titleLabel}
+          </label>
+          <input
+            id="create-event-title"
+            type="text"
+            data-testid="create-event-title"
+            placeholder={t.createEvent.titlePlaceholder}
+            aria-invalid={Boolean(errors.title)}
+            {...register("title")}
+            className={FIELD_CLASS}
+          />
+          {errors.title && (
+            <p role="alert" className="text-xs font-medium text-destructive">
+              {localizeError("title", errors.title.message, t)}
+            </p>
+          )}
+        </div>
+
+        {/* Category & Faculty Scope */}
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="space-y-2">
+            <label
+              htmlFor="create-event-category"
+              className="block text-sm font-medium text-slate-900 dark:text-[#FAFAFA]"
+            >
+              {t.createEvent.categoryLabel}
+            </label>
+            <select
+              id="create-event-category"
+              data-testid="create-event-category"
+              {...register("category")}
+              className={FIELD_CLASS}
+            >
+              {availableCategories.map((cat) => (
+                <option key={cat} value={cat}>
+                  {t.events.categories[cat]}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="space-y-2">
+            <label
+              htmlFor="create-event-faculty"
+              className="block text-sm font-medium text-slate-900 dark:text-[#FAFAFA]"
+            >
+              {t.createEvent.facultyScopeLabel}
+            </label>
+            <select
+              id="create-event-faculty"
+              data-testid="create-event-faculty"
+              {...register("facultyScope")}
+              className={FIELD_CLASS}
+            >
+              {MAHIDOL_FACULTY_SCOPES.map((faculty) => (
+                <option key={faculty} value={faculty}>
+                  {faculty === "all" ? t.events.allFaculties : faculty}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        {/* Optional Linked Community */}
+        {communities.length > 0 && (
+          <div className="space-y-2">
+            <label
+              htmlFor="create-event-community"
+              className="block text-sm font-medium text-slate-900 dark:text-[#FAFAFA]"
+            >
+              {t.events.detailCommunityLabel}
+            </label>
+            <Controller
+              control={control}
+              name="communityId"
+              render={({ field }) => (
+                <select
+                  id="create-event-community"
+                  data-testid="create-event-community"
+                  value={field.value ?? ""}
+                  onChange={(e) =>
+                    field.onChange(e.target.value ? e.target.value : undefined)
+                  }
+                  className={FIELD_CLASS}
+                >
+                  <option value="">—</option>
+                  {communities.map((comm) => (
+                    <option key={comm.id} value={comm.id}>
+                      {comm.name}
+                    </option>
+                  ))}
+                </select>
+              )}
+            />
+          </div>
+        )}
+
+        {/* Start & End Date/Time */}
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="space-y-2">
+            <label
+              htmlFor="create-event-start"
+              className="block text-sm font-medium text-slate-900 dark:text-[#FAFAFA]"
+            >
+              {t.createEvent.startLabel}
+            </label>
+            <Controller
+              control={control}
+              name="startAt"
+              render={({ field }) => (
+                <input
+                  id="create-event-start"
+                  type="datetime-local"
+                  data-testid="create-event-start"
+                  aria-invalid={Boolean(errors.startAt)}
+                  value={
+                    field.value
+                      ? toDateTimeLocalValue(new Date(field.value))
+                      : ""
+                  }
+                  onChange={(e) => {
+                    const iso = fromDateTimeLocalValue(e.target.value);
+                    field.onChange(iso);
+                    if (iso) {
+                      const startMs = Date.parse(iso);
+                      const endMs = Date.parse(getValues("endAt"));
+                      if (Number.isNaN(endMs) || endMs <= startMs) {
+                        setValue(
+                          "endAt",
+                          new Date(startMs + 2 * 60 * 60 * 1000).toISOString(),
+                          { shouldValidate: true },
+                        );
+                      }
+                    }
+                  }}
+                  className={cn(FIELD_CLASS, "tabular-nums")}
+                />
+              )}
+            />
+            {errors.startAt && (
+              <p role="alert" className="text-xs font-medium text-destructive">
+                {localizeError("startAt", errors.startAt.message, t)}
+              </p>
+            )}
+          </div>
+
+          <div className="space-y-2">
+            <label
+              htmlFor="create-event-end"
+              className="block text-sm font-medium text-slate-900 dark:text-[#FAFAFA]"
+            >
+              {t.createEvent.endLabel}
+            </label>
+            <Controller
+              control={control}
+              name="endAt"
+              render={({ field }) => (
+                <input
+                  id="create-event-end"
+                  type="datetime-local"
+                  data-testid="create-event-end"
+                  aria-invalid={Boolean(errors.endAt)}
+                  value={
+                    field.value
+                      ? toDateTimeLocalValue(new Date(field.value))
+                      : ""
+                  }
+                  onChange={(e) => {
+                    field.onChange(fromDateTimeLocalValue(e.target.value));
+                  }}
+                  className={cn(FIELD_CLASS, "tabular-nums")}
+                />
+              )}
+            />
+            {errors.endAt && (
+              <p role="alert" className="text-xs font-medium text-destructive">
+                {localizeError("endAt", errors.endAt.message, t)}
+              </p>
+            )}
+          </div>
+        </div>
+
+        {/* Location + Salaya Quick-Pick Chips */}
+        <div className="space-y-2">
+          <label
+            htmlFor="create-event-location"
+            className="block text-sm font-medium text-slate-900 dark:text-[#FAFAFA]"
+          >
+            {t.createEvent.locationLabel}
+          </label>
+          <div className="relative">
+            <MapPin
+              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400 dark:text-[#85858B]"
+              strokeWidth={1.5}
+              aria-hidden="true"
+            />
+            <input
+              id="create-event-location"
+              type="text"
+              data-testid="create-event-location"
+              placeholder={t.createEvent.locationPlaceholder}
+              aria-invalid={Boolean(errors.location)}
+              {...register("location")}
+              className={cn(FIELD_CLASS, "pl-9")}
+            />
+          </div>
+          {errors.location && (
+            <p role="alert" className="text-xs font-medium text-destructive">
+              {localizeError("location", errors.location.message, t)}
+            </p>
+          )}
+
+          <div className="space-y-2 pt-1">
+            <p className="text-xs font-normal text-slate-500 dark:text-[#85858B]">
+              {t.createEvent.quickLocationsLabel}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {SALAYA_QUICK_LOCATIONS.map((spot) => {
+                const active = currentLocation === spot;
+                return (
+                  <button
+                    key={spot}
+                    type="button"
+                    onClick={() =>
+                      setValue("location", spot, { shouldValidate: true })
+                    }
+                    className={cn(
+                      "inline-flex h-9 items-center rounded-[8px] border px-3 text-xs font-medium transition-colors duration-150",
+                      active
+                        ? "border-[#17468C]/35 bg-[#EDF3FB] text-[#17468C] dark:border-white/30 dark:bg-white/[0.12] dark:text-[#FAFAFA]"
+                        : "border-slate-900/[0.08] bg-[#F4F6F9]/70 text-slate-600 hover:bg-[#F4F6F9] hover:text-slate-900 dark:border-white/[0.08] dark:bg-[#18181B] dark:text-zinc-300 dark:hover:bg-[#222226] dark:hover:text-[#FAFAFA]",
+                    )}
+                  >
+                    {spot}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+
+        {/* Max Participants */}
+        <div className="space-y-2">
+          <label
+            htmlFor="create-event-capacity"
+            className="block text-sm font-medium text-slate-900 dark:text-[#FAFAFA]"
+          >
+            {t.createEvent.maxParticipantsLabel}
+          </label>
+          <Controller
+            control={control}
+            name="maxParticipants"
+            render={({ field }) => (
+              <input
+                id="create-event-capacity"
+                type="number"
+                min={2}
+                max={5000}
+                inputMode="numeric"
+                data-testid="create-event-capacity"
+                aria-invalid={Boolean(errors.maxParticipants)}
+                value={field.value ?? ""}
+                onChange={(e) => {
+                  const raw = e.target.value.trim();
+                  if (!raw) {
+                    field.onChange(null);
+                    return;
+                  }
+                  const parsed = Number(raw);
+                  field.onChange(Number.isNaN(parsed) ? null : parsed);
+                }}
+                className={cn(FIELD_CLASS, "tabular-nums sm:max-w-[220px]")}
+              />
+            )}
+          />
+          <p className="text-xs font-normal text-slate-500 dark:text-[#85858B]">
+            {t.createEvent.maxParticipantsHint}
+          </p>
+          {errors.maxParticipants && (
+            <p role="alert" className="text-xs font-medium text-destructive">
+              {localizeError(
+                "maxParticipants",
+                errors.maxParticipants.message,
+                t,
+              )}
+            </p>
+          )}
+        </div>
+
+        {/* Description */}
+        <div className="space-y-2">
+          <label
+            htmlFor="create-event-description"
+            className="block text-sm font-medium text-slate-900 dark:text-[#FAFAFA]"
+          >
+            {t.createEvent.descriptionLabel}
+          </label>
+          <textarea
+            id="create-event-description"
+            rows={4}
+            data-testid="create-event-description"
+            placeholder={t.createEvent.descriptionPlaceholder}
+            aria-invalid={Boolean(errors.description)}
+            {...register("description")}
+            className="w-full rounded-[8px] border border-slate-900/[0.12] bg-[#F4F6F9]/60 px-3 py-2 text-sm leading-relaxed text-slate-900 placeholder:text-slate-400 transition-colors duration-150 hover:border-slate-900/20 focus:border-[#17468C] focus:bg-white focus:outline-none dark:border-white/[0.10] dark:bg-[#18181B] dark:text-[#FAFAFA] dark:placeholder:text-[#85858B] dark:hover:border-white/20 dark:focus:border-white/35"
+          />
+          {errors.description && (
+            <p role="alert" className="text-xs font-medium text-destructive">
+              {localizeError("description", errors.description.message, t)}
+            </p>
+          )}
+        </div>
+
+        {/* Optional Cover Image Uploader */}
+        <div className="space-y-2">
+          <span className="block text-sm font-medium text-slate-900 dark:text-[#FAFAFA]">
+            {t.createEvent.coverImageLabel}
+          </span>
+
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            data-testid="create-event-cover-input"
+            onChange={(e) => {
+              void handleImageSelected(e);
+            }}
+            className="sr-only"
+          />
+
+          {coverPreviewUrl ? (
+            <div className="space-y-2">
+              <div className="relative h-44 w-full overflow-hidden rounded-[12px] border border-slate-900/[0.08] bg-[#F4F6F9] dark:border-white/[0.08] dark:bg-[#18181B]">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={coverPreviewUrl}
+                  alt={t.createEvent.coverImageLabel}
+                  data-testid="create-event-cover-preview"
+                  className="size-full object-cover"
+                />
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  disabled={uploadingImage}
+                  onClick={() => fileInputRef.current?.click()}
+                  className="inline-flex h-10 items-center gap-2 rounded-[10px] border border-slate-900/[0.10] bg-[#F4F6F9] px-3 text-xs font-medium text-slate-800 transition-colors duration-150 hover:bg-[#E9EEF5] dark:border-white/[0.10] dark:bg-[#18181B] dark:text-zinc-200 dark:hover:bg-[#222226]"
+                >
+                  <ImagePlus
+                    className="size-4 text-slate-500 dark:text-[#85858B]"
+                    strokeWidth={1.5}
+                    aria-hidden="true"
+                  />
+                  <span>{t.createEvent.uploadImage}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleRemoveImage}
+                  className="inline-flex h-10 items-center gap-1.5 rounded-[10px] border border-slate-900/[0.10] bg-white px-3 text-xs font-medium text-rose-600 transition-colors duration-150 hover:bg-rose-50 dark:border-white/[0.10] dark:bg-[#111114] dark:text-rose-400 dark:hover:bg-rose-500/12"
+                >
+                  <Trash2
+                    className="size-4"
+                    strokeWidth={1.5}
+                    aria-hidden="true"
+                  />
+                  <span>{t.createEvent.removeImage}</span>
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center">
+              <button
+                type="button"
+                disabled={uploadingImage}
+                onClick={() => fileInputRef.current?.click()}
+                className="inline-flex h-10 items-center gap-2 rounded-[10px] border border-dashed border-slate-900/[0.18] bg-[#F4F6F9]/70 px-4 text-sm font-medium text-slate-800 transition-colors duration-150 hover:border-[#17468C]/50 hover:bg-[#F4F6F9] dark:border-white/[0.16] dark:bg-[#18181B] dark:text-zinc-200 dark:hover:border-white/30 dark:hover:bg-[#222226]"
+              >
+                {uploadingImage ? (
+                  <LoaderCircle
+                    className="size-4 animate-spin"
+                    strokeWidth={1.5}
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <ImagePlus
+                    className="size-4 text-slate-500 dark:text-[#85858B]"
+                    strokeWidth={1.5}
+                    aria-hidden="true"
+                  />
+                )}
+                <span>
+                  {uploadingImage
+                    ? t.createEvent.uploadingImage
+                    : t.createEvent.uploadImage}
+                </span>
+              </button>
+              <span className="text-xs font-normal text-slate-500 dark:text-[#85858B]">
+                {t.createEvent.coverImageHint}
+              </span>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <DialogFooter className="m-0 shrink-0 flex-row items-center justify-end gap-2 rounded-none border-t border-slate-900/[0.08] bg-[#F6F8FB]/70 px-5 py-4 dark:border-white/[0.08] dark:bg-[#0D0D10] sm:px-6">
+        <button
+          type="button"
+          onClick={handleCancel}
+          className="inline-flex h-10 items-center justify-center rounded-[10px] border border-slate-900/[0.10] bg-white px-4 text-sm font-medium text-slate-700 transition-colors duration-150 hover:bg-[#F4F6F9] dark:border-white/[0.10] dark:bg-[#18181B] dark:text-zinc-200 dark:hover:bg-[#222226]"
+        >
+          {t.createEvent.cancel}
+        </button>
+        <button
+          type="submit"
+          data-testid="create-event-submit"
+          disabled={isSubmitting || uploadingImage}
+          className="inline-flex h-10 items-center justify-center gap-2 rounded-[10px] bg-[#17468C] px-5 text-sm font-medium text-white transition-[background-color,transform] duration-150 hover:bg-[#0F3672] active:scale-[0.98] disabled:opacity-60 dark:bg-[#FAFAFA] dark:text-[#09090B] dark:hover:bg-zinc-200"
+        >
+          {isSubmitting && (
+            <LoaderCircle
+              className="size-4 animate-spin"
+              strokeWidth={1.5}
+              aria-hidden="true"
+            />
+          )}
+          <span>
+            {isSubmitting
+              ? isEditing
+                ? t.creatorCrud.savingChanges
+                : t.createEvent.submitting
+              : isEditing
+                ? t.creatorCrud.saveChanges
+                : t.createEvent.submit}
+          </span>
+        </button>
+      </DialogFooter>
+    </form>
   );
 }
 
@@ -817,13 +833,13 @@ export function CreateEventModal() {
     >
       <DialogContent
         data-testid="create-event-modal"
-        className="flex max-h-[90dvh] w-[calc(100%-1.5rem)] max-w-2xl flex-col gap-0 overflow-hidden rounded-[20px] border border-border-subtle bg-surface-card p-0 sm:max-w-2xl"
+        className="flex max-h-[90dvh] w-[calc(100%-1.5rem)] max-w-2xl flex-col gap-0 overflow-hidden rounded-[16px] border border-slate-900/[0.08] bg-white p-0 shadow-[0_12px_32px_rgba(15,23,42,0.10)] dark:border-white/[0.08] dark:bg-[#111114] dark:shadow-none sm:max-w-2xl"
       >
-        <DialogHeader className="shrink-0 border-b border-border-subtle px-5 py-4 pr-14 sm:px-6">
-          <DialogTitle className="text-lg font-bold tracking-tight text-ink">
+        <DialogHeader className="shrink-0 border-b border-slate-900/[0.08] px-5 py-4 pr-14 dark:border-white/[0.08] sm:px-6">
+          <DialogTitle className="text-base font-medium text-slate-900 dark:text-[#FAFAFA]">
             {isEditing ? t.creatorCrud.eventEditTitle : t.createEvent.modalTitle}
           </DialogTitle>
-          <DialogDescription className="text-sm text-muted-ink">
+          <DialogDescription className="text-sm font-normal text-slate-500 dark:text-[#85858B]">
             {isEditing
               ? t.creatorCrud.eventEditDescription
               : t.createEvent.modalDescription}

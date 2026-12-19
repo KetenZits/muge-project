@@ -14,15 +14,12 @@ import {
   MessageCircle,
   Pencil,
   Share2,
-  Sparkles,
-  Target,
   Trash2,
   Users,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
 import { ConfirmDeleteDialog } from "@/components/shared/confirm-delete-dialog";
-import { ModeBadge } from "@/components/shared/mode-badge";
 import {
   Avatar,
   AvatarFallback,
@@ -92,20 +89,20 @@ function ParticipantRow({ user }: { user: UserProfile }) {
   return (
     <Link
       href={`/profile/${user.username}`}
-      className="flex min-h-11 items-center justify-between gap-3 rounded-xl px-2.5 py-1.5 transition-colors hover:bg-canvas"
+      className="flex min-h-11 items-center justify-between gap-3 rounded-[8px] px-2 py-2 transition-colors duration-150 hover:bg-[#F4F6F9] dark:hover:bg-[#18181B]"
     >
-      <span className="flex min-w-0 items-center gap-2.5">
-        <Avatar size="sm">
+      <span className="flex min-w-0 items-center gap-3">
+        <Avatar className="size-8 shrink-0 ring-1 ring-slate-900/[0.08] dark:ring-white/[0.10]">
           {avatarSrc && <AvatarImage src={avatarSrc} alt={user.displayName} />}
-          <AvatarFallback className="bg-brand-blue-tint text-[10px] font-semibold text-brand-blue dark:bg-white/[0.10] dark:text-zinc-100">
+          <AvatarFallback className="bg-[#EEF3FA] text-xs font-medium text-[#17468C] dark:bg-[#18181B] dark:text-zinc-200">
             {getInitials(user.displayName)}
           </AvatarFallback>
         </Avatar>
-        <span className="truncate text-sm font-medium text-ink">
+        <span className="truncate text-sm font-medium text-slate-900 dark:text-[#FAFAFA]">
           {user.displayName}
         </span>
       </span>
-      <span className="max-w-[45%] shrink-0 truncate rounded-full bg-canvas px-2.5 py-0.5 text-[11px] font-medium text-muted-ink">
+      <span className="max-w-[45%] shrink-0 truncate text-xs font-normal text-slate-500 dark:text-[#85858B]">
         {user.faculty}
       </span>
     </Link>
@@ -115,9 +112,9 @@ function ParticipantRow({ user }: { user: UserProfile }) {
 function StackedAvatar({ user }: { user: UserProfile }) {
   const avatarSrc = useMediaUrl(user.avatarUrl);
   return (
-    <Avatar size="sm">
+    <Avatar className="size-7 ring-1 ring-slate-900/[0.08] dark:ring-white/[0.10]">
       {avatarSrc && <AvatarImage src={avatarSrc} alt={user.displayName} />}
-      <AvatarFallback className="bg-brand-blue-tint text-[10px] font-semibold text-brand-blue">
+      <AvatarFallback className="bg-[#EEF3FA] text-xs font-medium text-[#17468C] dark:bg-[#18181B] dark:text-zinc-200">
         {getInitials(user.displayName)}
       </AvatarFallback>
     </Avatar>
@@ -219,8 +216,7 @@ export function EventDetailSheet({
   const coverSrc = useMediaUrl(event?.coverImageUrl);
   const hostAvatarSrc = useMediaUrl(activeDetail?.host?.avatarUrl);
 
-  const isEnded =
-    event?.status === "ended" || event?.status === "cancelled";
+  const isEnded = event?.status === "ended" || event?.status === "cancelled";
   const isFull =
     event !== null &&
     event.maxParticipants !== null &&
@@ -248,7 +244,9 @@ export function EventDetailSheet({
       if (res.success) {
         toast.info(t.events.eventChatReadyToast);
         onClose();
-        router.push(`/messages?conversation=${encodeURIComponent(res.data.id)}`);
+        router.push(
+          `/messages?conversation=${encodeURIComponent(res.data.id)}`,
+        );
       } else {
         toast.error(res.error.message || t.events.eventChatErrorToast);
       }
@@ -301,7 +299,7 @@ export function EventDetailSheet({
         side="right"
         showCloseButton={false}
         data-testid="event-detail-sheet"
-        className="flex h-dvh w-full max-w-full flex-col gap-0 border-l border-border-subtle bg-surface-card p-0 data-[side=right]:sm:max-w-lg data-[side=right]:lg:max-w-xl"
+        className="flex h-dvh w-full max-w-full flex-col gap-0 border-l border-slate-900/[0.08] bg-white p-0 dark:border-white/[0.08] dark:bg-[#111114] data-[side=right]:sm:max-w-lg data-[side=right]:lg:max-w-xl"
       >
         {!event && loading ? (
           <div className="flex flex-1 flex-col gap-4 p-6">
@@ -309,23 +307,23 @@ export function EventDetailSheet({
             <SheetDescription className="sr-only">
               {t.common.loading}
             </SheetDescription>
-            <Skeleton className="h-48 w-full rounded-2xl" />
-            <Skeleton className="h-7 w-3/4 rounded-lg" />
-            <Skeleton className="h-24 w-full rounded-xl" />
-            <Skeleton className="h-32 w-full rounded-xl" />
+            <Skeleton className="h-48 w-full rounded-[12px]" />
+            <Skeleton className="h-7 w-3/4 rounded-[8px]" />
+            <Skeleton className="h-24 w-full rounded-[10px]" />
+            <Skeleton className="h-32 w-full rounded-[10px]" />
           </div>
         ) : !event ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center">
-            <SheetTitle className="text-lg font-semibold text-ink">
+            <SheetTitle className="text-base font-medium text-slate-900 dark:text-[#FAFAFA]">
               {t.events.detailNotFound}
             </SheetTitle>
-            <SheetDescription className="text-sm text-muted-ink">
+            <SheetDescription className="text-sm font-normal text-slate-500 dark:text-[#85858B]">
               {t.home.noMatchingDescription}
             </SheetDescription>
             <button
               type="button"
               onClick={onClose}
-              className="inline-flex min-h-11 items-center rounded-[10px] bg-brand-blue px-4 text-sm font-semibold text-white hover:bg-brand-blue-hover dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
+              className="inline-flex h-10 items-center rounded-[10px] bg-[#17468C] px-4 text-sm font-medium text-white transition-[background-color,transform] duration-150 hover:bg-[#0F3672] active:scale-[0.98] dark:bg-[#FAFAFA] dark:text-[#09090B] dark:hover:bg-zinc-200"
             >
               {t.actions.close}
             </button>
@@ -335,7 +333,7 @@ export function EventDetailSheet({
             {/* Scrollable Body */}
             <div className="min-h-0 flex-1 overflow-y-auto">
               {/* Cover Header */}
-              <div className="relative h-52 w-full overflow-hidden bg-canvas sm:h-56">
+              <div className="relative h-52 w-full overflow-hidden bg-[#F4F6F9] dark:bg-[#18181B] sm:h-56">
                 {coverSrc ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
@@ -344,38 +342,44 @@ export function EventDetailSheet({
                     className="size-full object-cover"
                   />
                 ) : (
-                  <div
-                    className={cn(
-                      "flex size-full items-center justify-center",
-                      event.mode === "casual"
-                        ? "bg-gradient-to-br from-mode-casual-tint to-brand-blue-tint"
-                        : "bg-gradient-to-br from-mode-serious-tint to-brand-blue-tint",
-                    )}
-                  >
-                    {event.mode === "casual" ? (
-                      <Sparkles
-                        className="size-12 text-mode-casual/70"
-                        aria-hidden="true"
-                      />
-                    ) : (
-                      <Target
-                        className="size-12 text-mode-serious/70"
-                        aria-hidden="true"
-                      />
-                    )}
+                  <div className="flex size-full items-center justify-center bg-[#F4F6F9] dark:bg-[#18181B]">
+                    <CalendarDays
+                      className="size-8 text-slate-400 dark:text-[#85858B]"
+                      strokeWidth={1.5}
+                      aria-hidden="true"
+                    />
                   </div>
                 )}
 
                 <div className="absolute top-3 left-3 flex flex-wrap items-center gap-2">
-                  <ModeBadge mode={event.mode} className="shadow-xs" />
+                  <span
+                    data-mode={event.mode}
+                    className="inline-flex items-center gap-1.5 rounded-[6px] border border-slate-900/[0.08] bg-white/95 px-2.5 py-1 text-xs font-medium text-slate-800 backdrop-blur-xs dark:border-white/[0.10] dark:bg-[#111114]/95 dark:text-[#FAFAFA]"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        "size-1.5 shrink-0 rounded-full",
+                        event.mode === "casual"
+                          ? "bg-[#0D9488] dark:bg-emerald-400"
+                          : "bg-[#17468C] dark:bg-zinc-400",
+                      )}
+                    />
+                    <span>
+                      {event.mode === "casual"
+                        ? t.modes.casual
+                        : t.modes.serious}
+                    </span>
+                  </span>
+
                   <span
                     className={cn(
-                      "rounded-full px-3 py-1 text-xs font-semibold shadow-xs",
+                      "rounded-[6px] border px-2.5 py-1 text-xs font-medium backdrop-blur-xs",
                       isEnded
-                        ? "bg-zinc-800/90 text-white"
+                        ? "border-slate-900/[0.08] bg-slate-900/85 text-white dark:border-white/[0.10] dark:bg-[#18181B]/95 dark:text-zinc-300"
                         : isFull
-                          ? "bg-amber-100 text-amber-900 dark:bg-amber-500/25 dark:text-amber-200"
-                          : "bg-surface-card/95 text-brand-blue dark:bg-[#111114]/95 dark:text-zinc-100",
+                          ? "border-amber-600/25 bg-amber-50/95 text-amber-900 dark:border-amber-500/35 dark:bg-amber-500/20 dark:text-amber-200"
+                          : "border-slate-900/[0.08] bg-white/95 text-slate-700 dark:border-white/[0.10] dark:bg-[#111114]/95 dark:text-zinc-200",
                     )}
                   >
                     {event.status === "cancelled"
@@ -392,154 +396,159 @@ export function EventDetailSheet({
                   <button
                     type="button"
                     aria-label={t.events.detailCloseLabel}
-                    className="absolute top-3 right-3 inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl bg-surface-card/90 text-ink shadow-sm backdrop-blur-xs transition-colors hover:bg-surface-card"
+                    className="absolute top-3 right-3 inline-flex size-10 items-center justify-center rounded-[10px] border border-slate-900/[0.08] bg-white/95 text-slate-700 backdrop-blur-xs transition-colors duration-150 hover:bg-white hover:text-slate-900 dark:border-white/[0.10] dark:bg-[#111114]/95 dark:text-zinc-200 dark:hover:bg-[#18181B] dark:hover:text-[#FAFAFA]"
                   >
-                    <X className="size-5" aria-hidden="true" />
+                    <X
+                      className="size-4"
+                      strokeWidth={1.5}
+                      aria-hidden="true"
+                    />
                   </button>
                 </SheetClose>
               </div>
 
               {/* Detail Content */}
               <div className="space-y-6 p-5 sm:p-6">
-                {/* Title & Category */}
+                {/* Category & Title */}
                 <div className="space-y-2">
-                  <SheetDescription className="inline-flex items-center rounded-full bg-canvas px-3 py-1 text-xs font-semibold text-muted-ink">
+                  <SheetDescription className="inline-flex items-center rounded-[6px] border border-slate-900/[0.08] bg-[#F4F6F9] px-2 py-0.5 text-xs font-normal text-slate-600 dark:border-white/[0.08] dark:bg-[#18181B] dark:text-zinc-300">
                     {t.events.categories[event.category]}
                   </SheetDescription>
-                  <SheetTitle className="text-xl font-bold tracking-tight text-ink sm:text-2xl">
+                  <SheetTitle className="text-xl leading-snug font-medium text-slate-900 dark:text-[#FAFAFA] sm:text-2xl">
                     {event.title}
                   </SheetTitle>
                 </div>
 
-                {/* 2x2 Key Info Grid */}
-                <div className="grid grid-cols-1 gap-3 border-y border-border-subtle py-4 sm:grid-cols-2">
-                  <div className="flex items-start gap-3">
-                    <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-brand-blue-tint text-brand-blue dark:bg-white/[0.08] dark:text-zinc-200">
-                      <CalendarDays className="size-4" aria-hidden="true" />
-                    </span>
-                    <div className="min-w-0">
-                      <p className="text-xs font-medium text-muted-ink">
-                        {t.events.detailDateTimeLabel}
-                      </p>
-                      <p className="text-sm font-semibold text-ink">
-                        {formatFullDate(event.startAt, locale)}
-                      </p>
-                      <p className="text-xs tabular-nums text-muted-ink">
-                        {formatTimeRange(event.startAt, event.endAt, locale)}
-                      </p>
-                    </div>
+                {/* 2x2 Key Info Grid (Unboxed Inline Icons) */}
+                <div className="grid grid-cols-1 gap-4 border-y border-slate-900/[0.08] py-4 dark:border-white/[0.08] sm:grid-cols-2">
+                  <div className="space-y-1">
+                    <p className="flex items-center gap-1.5 text-xs font-normal text-slate-500 dark:text-[#85858B]">
+                      <CalendarDays
+                        className="size-3.5 shrink-0"
+                        strokeWidth={1.5}
+                        aria-hidden="true"
+                      />
+                      <span>{t.events.detailDateTimeLabel}</span>
+                    </p>
+                    <p className="text-sm font-medium text-slate-900 dark:text-[#FAFAFA]">
+                      {formatFullDate(event.startAt, locale)}
+                    </p>
+                    <p className="text-xs font-normal tabular-nums text-slate-500 dark:text-[#85858B]">
+                      {formatTimeRange(event.startAt, event.endAt, locale)}
+                    </p>
                   </div>
 
-                  <div className="flex items-start gap-3">
-                    <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-brand-blue-tint text-brand-blue dark:bg-white/[0.08] dark:text-zinc-200">
-                      <MapPin className="size-4" aria-hidden="true" />
-                    </span>
-                    <div className="min-w-0">
-                      <p className="text-xs font-medium text-muted-ink">
-                        {t.events.detailLocationLabel}
-                      </p>
-                      <p className="text-sm font-semibold text-ink">
-                        {event.location}
-                      </p>
-                    </div>
+                  <div className="space-y-1">
+                    <p className="flex items-center gap-1.5 text-xs font-normal text-slate-500 dark:text-[#85858B]">
+                      <MapPin
+                        className="size-3.5 shrink-0"
+                        strokeWidth={1.5}
+                        aria-hidden="true"
+                      />
+                      <span>{t.events.detailLocationLabel}</span>
+                    </p>
+                    <p className="text-sm font-medium text-slate-900 dark:text-[#FAFAFA]">
+                      {event.location}
+                    </p>
                   </div>
 
-                  <div className="flex items-start gap-3">
-                    <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-brand-blue-tint text-brand-blue dark:bg-white/[0.08] dark:text-zinc-200">
-                      <GraduationCap className="size-4" aria-hidden="true" />
-                    </span>
-                    <div className="min-w-0">
-                      <p className="text-xs font-medium text-muted-ink">
-                        {t.events.detailFacultyLabel}
-                      </p>
-                      <p className="text-sm font-semibold text-ink">
-                        {event.facultyScope.toLocaleLowerCase() === "all"
-                          ? t.events.allFaculties
-                          : event.facultyScope}
-                      </p>
-                    </div>
+                  <div className="space-y-1">
+                    <p className="flex items-center gap-1.5 text-xs font-normal text-slate-500 dark:text-[#85858B]">
+                      <GraduationCap
+                        className="size-3.5 shrink-0"
+                        strokeWidth={1.5}
+                        aria-hidden="true"
+                      />
+                      <span>{t.events.detailFacultyLabel}</span>
+                    </p>
+                    <p className="text-sm font-medium text-slate-900 dark:text-[#FAFAFA]">
+                      {event.facultyScope.toLocaleLowerCase() === "all"
+                        ? t.events.allFaculties
+                        : event.facultyScope}
+                    </p>
                   </div>
 
-                  <div className="flex items-start gap-3">
-                    <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-brand-blue-tint text-brand-blue dark:bg-white/[0.08] dark:text-zinc-200">
-                      <Users className="size-4" aria-hidden="true" />
-                    </span>
-                    <div className="min-w-0 flex-1 space-y-1.5">
-                      <p className="text-xs font-medium text-muted-ink">
-                        {t.events.detailCapacityLabel}
-                      </p>
-                      <p
-                        data-testid="detail-capacity-text"
-                        className="text-sm font-semibold tabular-nums text-ink"
-                      >
-                        {event.maxParticipants !== null
-                          ? `${event.currentParticipantsCount} / ${event.maxParticipants} ${t.events.spotsGoing}`
-                          : `${event.currentParticipantsCount} ${t.events.spotsGoing} · ${t.events.unlimitedSpots}`}
-                      </p>
-                      {fillPercent !== null && (
-                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-canvas">
-                          <div
-                            className={cn(
-                              "h-full rounded-full transition-all",
-                              isFull
-                                ? "bg-amber-600"
-                                : event.mode === "casual"
-                                  ? "bg-mode-casual"
-                                  : "bg-mode-serious",
-                            )}
-                            style={{ width: `${fillPercent}%` }}
-                          />
-                        </div>
-                      )}
-                    </div>
+                  <div className="space-y-1">
+                    <p className="flex items-center gap-1.5 text-xs font-normal text-slate-500 dark:text-[#85858B]">
+                      <Users
+                        className="size-3.5 shrink-0"
+                        strokeWidth={1.5}
+                        aria-hidden="true"
+                      />
+                      <span>{t.events.detailCapacityLabel}</span>
+                    </p>
+                    <p
+                      data-testid="detail-capacity-text"
+                      className="text-sm font-medium tabular-nums text-slate-900 dark:text-[#FAFAFA]"
+                    >
+                      {event.maxParticipants !== null
+                        ? `${event.currentParticipantsCount} / ${event.maxParticipants} ${t.events.spotsGoing}`
+                        : `${event.currentParticipantsCount} ${t.events.spotsGoing} · ${t.events.unlimitedSpots}`}
+                    </p>
+                    {fillPercent !== null && (
+                      <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-[#F4F6F9] dark:bg-[#18181B]">
+                        <div
+                          className={cn(
+                            "h-full w-full origin-left rounded-full transition-transform duration-300 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)]",
+                            isFull
+                              ? "bg-amber-600 dark:bg-amber-400"
+                              : event.mode === "casual"
+                                ? "bg-[#0D9488] dark:bg-emerald-400"
+                                : "bg-[#17468C] dark:bg-zinc-300",
+                          )}
+                          style={{ transform: `scaleX(${fillPercent / 100})` }}
+                        />
+                      </div>
+                    )}
                   </div>
                 </div>
 
                 {/* Description */}
                 <div className="space-y-2">
-                  <h3 className="text-sm font-bold text-ink">
+                  <h3 className="text-sm font-medium text-slate-900 dark:text-[#FAFAFA]">
                     {t.events.detailAboutHeading}
                   </h3>
-                  <p className="whitespace-pre-line text-sm leading-relaxed text-muted-ink">
+                  <p className="whitespace-pre-line text-sm leading-[1.6] font-normal text-slate-600 dark:text-zinc-300">
                     {event.description}
                   </p>
                 </div>
 
                 {/* Host & Related Community */}
-                <div className="space-y-3 border-t border-border-subtle pt-4">
+                <div className="space-y-4 border-t border-slate-900/[0.08] pt-4 dark:border-white/[0.08]">
                   {activeDetail?.host && (
-                    <div className="space-y-1.5">
-                      <p className="text-xs font-semibold text-muted-ink">
+                    <div className="space-y-2">
+                      <p className="text-xs font-medium text-slate-500 dark:text-[#85858B]">
                         {t.events.detailHostedBy}
                       </p>
                       <Link
                         href={`/profile/${activeDetail.host.username}`}
-                        className="flex min-h-11 items-center justify-between gap-3 rounded-xl bg-canvas/80 px-3 py-2.5 transition-colors hover:bg-brand-blue-tint/50"
+                        className="flex min-h-12 items-center justify-between gap-3 rounded-[10px] border border-slate-900/[0.08] bg-[#F4F6F9]/60 px-3 py-2 transition-colors duration-150 hover:bg-[#F4F6F9] dark:border-white/[0.08] dark:bg-[#18181B] dark:hover:bg-[#222226]"
                       >
                         <span className="flex min-w-0 items-center gap-3">
-                          <Avatar size="default">
+                          <Avatar className="size-9 shrink-0 ring-1 ring-slate-900/[0.08] dark:ring-white/[0.10]">
                             {hostAvatarSrc && (
                               <AvatarImage
                                 src={hostAvatarSrc}
                                 alt={activeDetail.host.displayName}
                               />
                             )}
-                            <AvatarFallback className="bg-brand-blue-tint font-semibold text-brand-blue dark:bg-white/[0.10] dark:text-zinc-100">
+                            <AvatarFallback className="bg-[#EEF3FA] text-xs font-medium text-[#17468C] dark:bg-[#111114] dark:text-zinc-200">
                               {getInitials(activeDetail.host.displayName)}
                             </AvatarFallback>
                           </Avatar>
                           <span className="min-w-0">
-                            <span className="block truncate text-sm font-semibold text-ink">
+                            <span className="block truncate text-sm font-medium text-slate-900 dark:text-[#FAFAFA]">
                               {activeDetail.host.displayName}
                             </span>
-                            <span className="block truncate text-xs text-muted-ink">
-                              {activeDetail.host.faculty} · {t.common.yearPrefix}{" "}
-                              {activeDetail.host.year}
+                            <span className="block truncate text-xs font-normal text-slate-500 dark:text-[#85858B]">
+                              {activeDetail.host.faculty} ·{" "}
+                              {t.common.yearPrefix} {activeDetail.host.year}
                             </span>
                           </span>
                         </span>
                         <ArrowUpRight
-                          className="size-4 shrink-0 text-muted-ink"
+                          className="size-4 shrink-0 text-slate-400 dark:text-[#85858B]"
+                          strokeWidth={1.5}
                           aria-hidden="true"
                         />
                       </Link>
@@ -547,20 +556,25 @@ export function EventDetailSheet({
                   )}
 
                   {activeDetail?.community && (
-                    <div className="space-y-1.5">
-                      <p className="text-xs font-semibold text-muted-ink">
+                    <div className="space-y-2">
+                      <p className="text-xs font-medium text-slate-500 dark:text-[#85858B]">
                         {t.events.detailCommunityLabel}
                       </p>
                       <Link
                         href={`/communities/${activeDetail.community.slug}`}
-                        className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border-subtle bg-[var(--tint-communities)] px-3.5 text-sm font-semibold text-[var(--accent-communities-text)] transition-colors hover:opacity-90"
+                        className="inline-flex h-10 items-center gap-2 rounded-[10px] border border-slate-900/[0.08] bg-[#F4F6F9]/60 px-3 text-sm font-medium text-slate-800 transition-colors duration-150 hover:bg-[#F4F6F9] hover:text-slate-900 dark:border-white/[0.08] dark:bg-[#18181B] dark:text-zinc-200 dark:hover:bg-[#222226] dark:hover:text-[#FAFAFA]"
                       >
-                        <Users className="size-4 shrink-0" aria-hidden="true" />
+                        <Users
+                          className="size-4 shrink-0 text-slate-500 dark:text-[#85858B]"
+                          strokeWidth={1.5}
+                          aria-hidden="true"
+                        />
                         <span className="truncate">
                           {activeDetail.community.name}
                         </span>
                         <ArrowUpRight
-                          className="size-4 shrink-0"
+                          className="size-4 shrink-0 text-slate-400 dark:text-[#85858B]"
+                          strokeWidth={1.5}
                           aria-hidden="true"
                         />
                       </Link>
@@ -569,14 +583,13 @@ export function EventDetailSheet({
                 </div>
 
                 {/* Cross-Faculty Participants */}
-                <div className="space-y-3 border-t border-border-subtle pt-4">
+                <div className="space-y-3 border-t border-slate-900/[0.08] pt-4 dark:border-white/[0.08]">
                   <div className="flex items-center justify-between gap-2">
-                    <h3 className="text-sm font-bold text-ink">
-                      {t.events.detailParticipantsHeading} (
-                      <span className="tabular-nums">
+                    <h3 className="flex items-baseline gap-2 text-sm font-medium text-slate-900 dark:text-[#FAFAFA]">
+                      <span>{t.events.detailParticipantsHeading}</span>
+                      <span className="text-xs font-normal tabular-nums text-slate-500 dark:text-[#85858B]">
                         {event.currentParticipantsCount}
                       </span>
-                      )
                     </h3>
                     {activeDetail && activeDetail.participants.length > 0 && (
                       <AvatarGroup>
@@ -589,20 +602,23 @@ export function EventDetailSheet({
 
                   {loading ? (
                     <div className="space-y-2">
-                      <Skeleton className="h-10 w-full rounded-xl" />
-                      <Skeleton className="h-10 w-full rounded-xl" />
+                      <Skeleton className="h-10 w-full rounded-[8px]" />
+                      <Skeleton className="h-10 w-full rounded-[8px]" />
                     </div>
                   ) : activeDetail && activeDetail.participants.length > 0 ? (
                     <div
                       data-testid="detail-participants-list"
-                      className="divide-y divide-border-subtle/60"
+                      className="divide-y divide-slate-900/[0.06] dark:divide-white/[0.06]"
                     >
                       {activeDetail.participants.map((participant) => (
-                        <ParticipantRow key={participant.id} user={participant} />
+                        <ParticipantRow
+                          key={participant.id}
+                          user={participant}
+                        />
                       ))}
                     </div>
                   ) : (
-                    <p className="text-sm text-muted-ink">
+                    <p className="text-sm font-normal text-slate-500 dark:text-[#85858B]">
                       {t.events.detailNoParticipants}
                     </p>
                   )}
@@ -611,7 +627,7 @@ export function EventDetailSheet({
             </div>
 
             {/* Sticky Bottom Action Footer */}
-            <div className="flex shrink-0 flex-wrap items-center gap-2 border-t border-border-subtle bg-surface-card px-5 py-4 sm:px-6">
+            <div className="flex shrink-0 flex-wrap items-center gap-2 border-t border-slate-900/[0.08] bg-white px-5 py-4 dark:border-white/[0.08] dark:bg-[#111114] sm:px-6">
               <button
                 type="button"
                 data-testid="detail-rsvp-btn"
@@ -621,23 +637,28 @@ export function EventDetailSheet({
                   void onToggleRsvp(event, isGoing ? "cancelled" : "going");
                 }}
                 className={cn(
-                  "inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-[10px] px-4 text-sm font-semibold transition-colors",
+                  "inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-[10px] px-4 text-sm font-medium transition-[background-color,border-color,color,transform] duration-150 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] active:scale-[0.98]",
                   isEnded
-                    ? "border border-border-subtle bg-canvas text-muted-ink opacity-70"
+                    ? "border border-slate-900/[0.08] bg-[#F4F6F9] text-slate-400 dark:border-white/[0.08] dark:bg-[#18181B] dark:text-[#85858B]"
                     : isGoing
-                      ? "border border-brand-blue bg-brand-blue-tint text-brand-blue hover:bg-brand-blue hover:text-white dark:border-white/25 dark:bg-white/[0.08] dark:text-white dark:hover:bg-white dark:hover:text-zinc-950"
+                      ? "border border-[#17468C]/30 bg-[#EDF3FB] text-[#17468C] hover:bg-[#17468C] hover:text-white dark:border-white/20 dark:bg-white/[0.08] dark:text-[#FAFAFA] dark:hover:bg-[#FAFAFA] dark:hover:text-[#09090B]"
                       : isFull
-                        ? "border border-amber-200 bg-amber-50 text-amber-900 opacity-80 dark:border-amber-500/35 dark:bg-amber-500/15 dark:text-amber-300"
-                        : "bg-brand-blue text-white hover:bg-brand-blue-hover dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200",
+                        ? "border border-amber-600/20 bg-amber-50 text-amber-800 opacity-80 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-300"
+                        : "bg-[#17468C] text-white hover:bg-[#0F3672] dark:bg-[#FAFAFA] dark:text-[#09090B] dark:hover:bg-zinc-200",
                 )}
               >
                 {isRsvpBusy ? (
                   <LoaderCircle
                     className="size-4 animate-spin"
+                    strokeWidth={1.5}
                     aria-hidden="true"
                   />
                 ) : isGoing && !isEnded ? (
-                  <Check className="size-4 shrink-0" aria-hidden="true" />
+                  <Check
+                    className="size-4 shrink-0"
+                    strokeWidth={1.5}
+                    aria-hidden="true"
+                  />
                 ) : null}
                 <span>
                   {isRsvpBusy
@@ -662,16 +683,18 @@ export function EventDetailSheet({
                   onClick={() => {
                     void handleOpenChat();
                   }}
-                  className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-[10px] border border-border-subtle bg-canvas px-3.5 text-sm font-semibold text-ink transition-colors hover:border-brand-blue/35 hover:bg-brand-blue-tint hover:text-brand-blue dark:bg-[#18181B] dark:hover:border-white/20 dark:hover:bg-[#222227] dark:hover:text-white"
+                  className="inline-flex h-10 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-[10px] border border-slate-900/[0.10] bg-[#F4F6F9] px-3 text-sm font-medium text-slate-800 transition-colors duration-150 hover:bg-[#E9EEF5] dark:border-white/[0.10] dark:bg-[#18181B] dark:text-zinc-200 dark:hover:bg-[#222226] dark:hover:text-[#FAFAFA]"
                 >
                   {openingChat ? (
                     <LoaderCircle
                       className="size-4 animate-spin"
+                      strokeWidth={1.5}
                       aria-hidden="true"
                     />
                   ) : (
                     <MessageCircle
-                      className="size-4 shrink-0"
+                      className="size-4 shrink-0 text-slate-500 dark:text-[#85858B]"
+                      strokeWidth={1.5}
                       aria-hidden="true"
                     />
                   )}
@@ -686,9 +709,13 @@ export function EventDetailSheet({
                   void handleShare();
                 }}
                 aria-label={t.events.shareEvent}
-                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-border-subtle bg-surface-card text-muted-ink transition-colors hover:bg-canvas hover:text-ink"
+                className="inline-flex size-10 items-center justify-center rounded-[10px] border border-slate-900/[0.10] bg-transparent text-slate-600 transition-colors duration-150 hover:bg-[#F4F6F9] hover:text-slate-900 dark:border-white/[0.10] dark:text-zinc-300 dark:hover:bg-[#18181B] dark:hover:text-[#FAFAFA]"
               >
-                <Share2 className="size-4" aria-hidden="true" />
+                <Share2
+                  className="size-4"
+                  strokeWidth={1.5}
+                  aria-hidden="true"
+                />
               </button>
 
               {isCreator && (
@@ -699,9 +726,13 @@ export function EventDetailSheet({
                     onClick={() => openEditEventModal(event)}
                     aria-label={t.creatorCrud.edit}
                     title={t.creatorCrud.edit}
-                    className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-border-subtle bg-surface-card text-muted-ink transition-colors hover:border-brand-blue/35 hover:bg-brand-blue-tint hover:text-brand-blue dark:border-white/[0.10] dark:bg-[#18181B] dark:text-zinc-200 dark:hover:border-white/25 dark:hover:bg-[#222227] dark:hover:text-white"
+                    className="inline-flex size-10 items-center justify-center rounded-[10px] border border-slate-900/[0.10] bg-transparent text-slate-600 transition-colors duration-150 hover:bg-[#F4F6F9] hover:text-slate-900 dark:border-white/[0.10] dark:text-zinc-300 dark:hover:bg-[#18181B] dark:hover:text-[#FAFAFA]"
                   >
-                    <Pencil className="size-4" aria-hidden="true" />
+                    <Pencil
+                      className="size-4"
+                      strokeWidth={1.5}
+                      aria-hidden="true"
+                    />
                   </button>
                   <button
                     type="button"
@@ -709,9 +740,13 @@ export function EventDetailSheet({
                     onClick={() => setDeleteDialogOpen(true)}
                     aria-label={t.creatorCrud.delete}
                     title={t.creatorCrud.delete}
-                    className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-border-subtle bg-surface-card text-muted-ink transition-colors hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 dark:border-white/[0.10] dark:bg-[#18181B] dark:hover:border-rose-500/40 dark:hover:bg-rose-500/15 dark:hover:text-rose-300"
+                    className="inline-flex size-10 items-center justify-center rounded-[10px] border border-slate-900/[0.10] bg-transparent text-slate-600 transition-colors duration-150 hover:border-rose-600/25 hover:bg-rose-50 hover:text-rose-600 dark:border-white/[0.10] dark:text-zinc-300 dark:hover:border-rose-500/35 dark:hover:bg-rose-500/12 dark:hover:text-rose-300"
                   >
-                    <Trash2 className="size-4" aria-hidden="true" />
+                    <Trash2
+                      className="size-4"
+                      strokeWidth={1.5}
+                      aria-hidden="true"
+                    />
                   </button>
                 </>
               )}
@@ -730,9 +765,13 @@ export function EventDetailSheet({
                   }
                   aria-label={t.reports.reportEvent}
                   title={t.reports.reportEvent}
-                  className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-border-subtle bg-surface-card text-muted-ink transition-colors hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 dark:hover:border-rose-500/40 dark:hover:bg-rose-500/15 dark:hover:text-rose-300"
+                  className="inline-flex size-10 items-center justify-center rounded-[10px] border border-slate-900/[0.10] bg-transparent text-slate-500 transition-colors duration-150 hover:border-rose-600/25 hover:bg-rose-50 hover:text-rose-600 dark:border-white/[0.10] dark:text-[#85858B] dark:hover:border-rose-500/35 dark:hover:bg-rose-500/12 dark:hover:text-rose-300"
                 >
-                  <Flag className="size-4" aria-hidden="true" />
+                  <Flag
+                    className="size-4"
+                    strokeWidth={1.5}
+                    aria-hidden="true"
+                  />
                 </button>
               )}
             </div>

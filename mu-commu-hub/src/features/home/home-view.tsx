@@ -13,7 +13,6 @@ import {
 import { toast } from "sonner";
 import { EmptyState } from "@/components/shared/empty-state";
 import { CardSkeleton } from "@/components/shared/loading-skeleton";
-import { PageHeader } from "@/components/shared/page-header";
 import { useTranslation } from "@/hooks/use-translation";
 import { useUrlState } from "@/hooks/use-url-state";
 import { EVENT_CATEGORIES } from "@/lib/validation";
@@ -369,26 +368,35 @@ export function HomeView() {
 
   return (
     <div className="space-y-5">
-      <PageHeader
-        section="home"
-        title={t.pages.home.title}
-        subtitle={t.pages.home.subtitle}
-        actions={
-          <button
-            type="button"
-            data-testid="home-create-event-btn"
-            onClick={() =>
-              openCreateModal("event", {
-                defaultDate: selectedDate || null,
-              })
-            }
-            className="inline-flex min-h-11 items-center gap-2 rounded-[10px] bg-brand-blue px-4 text-sm font-semibold text-white transition-colors hover:bg-brand-blue-hover dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
-          >
-            <CalendarPlus className="size-4 shrink-0" aria-hidden="true" />
-            <span>{t.actions.createEvent}</span>
-          </button>
-        }
-      />
+      {/* Editorial Folio Page Header */}
+      <header className="flex flex-col gap-4 border-b border-slate-900/[0.08] pb-5 dark:border-white/[0.08] sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0 space-y-1">
+          <h1 className="text-2xl leading-[1.15] font-medium tracking-[-0.015em] text-slate-900 dark:text-[#FAFAFA] sm:text-[28px]">
+            {t.pages.home.title}
+          </h1>
+          <p className="max-w-2xl text-sm leading-[1.6] font-normal text-slate-500 dark:text-[#85858B]">
+            {t.pages.home.subtitle}
+          </p>
+        </div>
+
+        <button
+          type="button"
+          data-testid="home-create-event-btn"
+          onClick={() =>
+            openCreateModal("event", {
+              defaultDate: selectedDate || null,
+            })
+          }
+          className="inline-flex h-10 w-fit shrink-0 items-center gap-2 rounded-[10px] bg-[#17468C] px-4 text-sm font-medium text-white transition-[background-color,transform] duration-150 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] hover:bg-[#0F3672] active:scale-[0.98] dark:bg-[#FAFAFA] dark:text-[#09090B] dark:hover:bg-zinc-200"
+        >
+          <CalendarPlus
+            className="size-4 shrink-0"
+            strokeWidth={1.5}
+            aria-hidden="true"
+          />
+          <span>{t.createEvent.modalTitle}</span>
+        </button>
+      </header>
 
       {/* URL-Synced Dual-Mode & Category Filter Toolbar */}
       <EventFilters
@@ -441,25 +449,32 @@ export function HomeView() {
           ) : loadError ? (
             <section
               role="alert"
-              className="flex flex-col items-center justify-center rounded-card border border-destructive/25 bg-surface-card p-8 text-center"
+              className="flex flex-col items-center justify-center rounded-[16px] border border-destructive/25 bg-white p-8 text-center dark:bg-[#111114]"
             >
               <AlertCircle
-                className="mb-3 size-8 text-destructive"
+                className="mb-3 size-6 text-destructive"
+                strokeWidth={1.5}
                 aria-hidden="true"
               />
-              <h2 className="text-base font-bold text-ink">
+              <h2 className="text-base font-medium text-slate-900 dark:text-[#FAFAFA]">
                 {t.home.loadErrorTitle}
               </h2>
-              <p className="mt-1 max-w-md text-sm text-muted-ink">{loadError}</p>
+              <p className="mt-1 max-w-md text-sm font-normal text-slate-500 dark:text-[#85858B]">
+                {loadError}
+              </p>
               <button
                 type="button"
                 onClick={() => {
                   setLoading(true);
                   setRetryCount((c) => c + 1);
                 }}
-                className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-[10px] bg-brand-blue px-4 text-sm font-semibold text-white hover:bg-brand-blue-hover dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
+                className="mt-4 inline-flex h-10 items-center gap-2 rounded-[10px] bg-[#17468C] px-4 text-sm font-medium text-white transition-[background-color,transform] duration-150 hover:bg-[#0F3672] active:scale-[0.98] dark:bg-[#FAFAFA] dark:text-[#09090B] dark:hover:bg-zinc-200"
               >
-                <RotateCcw className="size-4" aria-hidden="true" />
+                <RotateCcw
+                  className="size-4"
+                  strokeWidth={1.5}
+                  aria-hidden="true"
+                />
                 <span>{t.home.retry}</span>
               </button>
             </section>
@@ -471,23 +486,23 @@ export function HomeView() {
                 data-testid="selected-date-section"
                 className="space-y-3"
               >
-                <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <h2
                     id="selected-date-heading"
-                    className="text-base font-bold tracking-tight text-ink sm:text-lg"
+                    className="text-base font-medium text-slate-900 dark:text-[#FAFAFA]"
                   >
                     {t.home.eventsOnDateHeading}{" "}
-                    <span className="text-brand-blue dark:text-[#FAFAFA]">
+                    <span className="text-[#17468C] dark:text-[#FAFAFA]">
                       {formatFullDate(selectedDateObj, locale)}
                     </span>
                   </h2>
-                  <span className="rounded-full bg-brand-blue-tint px-2.5 py-0.5 text-xs font-semibold tabular-nums text-brand-blue dark:bg-white/[0.08] dark:text-zinc-200">
+                  <span className="text-xs font-normal tabular-nums text-slate-500 dark:text-[#85858B]">
                     {eventsOnSelectedDate.length} {t.home.resultsCount}
                   </span>
                 </div>
 
                 {eventsOnSelectedDate.length > 0 ? (
-                  <div className="space-y-3.5">
+                  <div className="space-y-4">
                     {eventsOnSelectedDate.map((event) => (
                       <EventCard
                         key={event.id}
@@ -503,12 +518,12 @@ export function HomeView() {
                     ))}
                   </div>
                 ) : (
-                  <div className="flex flex-col items-start justify-between gap-4 rounded-[20px] border border-border-subtle bg-surface-card p-5 sm:flex-row sm:items-center">
+                  <div className="flex flex-col items-start justify-between gap-4 rounded-[16px] border border-slate-900/[0.08] bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-white/[0.08] dark:bg-[#111114] dark:shadow-none sm:flex-row sm:items-center">
                     <div className="space-y-1">
-                      <h3 className="text-sm font-bold text-ink">
+                      <h3 className="text-sm font-medium text-slate-900 dark:text-[#FAFAFA]">
                         {t.home.noEventsOnDateTitle}
                       </h3>
-                      <p className="text-sm text-muted-ink">
+                      <p className="text-sm font-normal text-slate-500 dark:text-[#85858B]">
                         {t.home.noEventsOnDateDescription}
                       </p>
                     </div>
@@ -517,34 +532,38 @@ export function HomeView() {
                       onClick={() =>
                         openCreateModal("event", { defaultDate: selectedDate })
                       }
-                      className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-[10px] bg-brand-blue px-4 text-sm font-semibold text-white transition-colors hover:bg-brand-blue-hover dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
+                      className="inline-flex h-10 shrink-0 items-center gap-2 rounded-[10px] bg-[#17468C] px-4 text-sm font-medium text-white transition-[background-color,transform] duration-150 hover:bg-[#0F3672] active:scale-[0.98] dark:bg-[#FAFAFA] dark:text-[#09090B] dark:hover:bg-zinc-200"
                     >
-                      <CalendarPlus className="size-4" aria-hidden="true" />
+                      <CalendarPlus
+                        className="size-4"
+                        strokeWidth={1.5}
+                        aria-hidden="true"
+                      />
                       <span>{t.home.createOnThisDay}</span>
                     </button>
                   </div>
                 )}
               </section>
 
-              {/* Section 2: More Upcoming Events (prevents blank space) */}
+              {/* Section 2: More Upcoming Events */}
               {moreUpcomingEvents.length > 0 && (
                 <section
                   aria-labelledby="more-upcoming-heading"
-                  className="space-y-3 border-t border-border-subtle pt-5"
+                  className="space-y-3 border-t border-slate-900/[0.08] pt-5 dark:border-white/[0.08]"
                 >
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-baseline justify-between gap-2">
                     <h2
                       id="more-upcoming-heading"
-                      className="text-base font-bold tracking-tight text-ink"
+                      className="text-base font-medium text-slate-900 dark:text-[#FAFAFA]"
                     >
                       {t.home.moreUpcomingHeading}
                     </h2>
-                    <span className="text-xs font-semibold tabular-nums text-muted-ink">
+                    <span className="text-xs font-normal tabular-nums text-slate-500 dark:text-[#85858B]">
                       {moreUpcomingEvents.length} {t.home.resultsCount}
                     </span>
                   </div>
 
-                  <div className="space-y-3.5">
+                  <div className="space-y-4">
                     {moreUpcomingEvents.map((event) => (
                       <EventCard
                         key={event.id}
@@ -572,18 +591,26 @@ export function HomeView() {
                   <button
                     type="button"
                     onClick={handleClearFilters}
-                    className="inline-flex min-h-11 items-center gap-2 rounded-[10px] bg-brand-blue px-4 text-sm font-semibold text-white hover:bg-brand-blue-hover dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
+                    className="inline-flex h-10 items-center gap-2 rounded-[10px] bg-[#17468C] px-4 text-sm font-medium text-white transition-[background-color,transform] duration-150 hover:bg-[#0F3672] active:scale-[0.98] dark:bg-[#FAFAFA] dark:text-[#09090B] dark:hover:bg-zinc-200"
                   >
-                    <RotateCcw className="size-4" aria-hidden="true" />
+                    <RotateCcw
+                      className="size-4"
+                      strokeWidth={1.5}
+                      aria-hidden="true"
+                    />
                     <span>{t.home.clearFilters}</span>
                   </button>
                 ) : (
                   <button
                     type="button"
                     onClick={() => openCreateModal("event")}
-                    className="inline-flex min-h-11 items-center gap-2 rounded-[10px] bg-brand-blue px-4 text-sm font-semibold text-white hover:bg-brand-blue-hover dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
+                    className="inline-flex h-10 items-center gap-2 rounded-[10px] bg-[#17468C] px-4 text-sm font-medium text-white transition-[background-color,transform] duration-150 hover:bg-[#0F3672] active:scale-[0.98] dark:bg-[#FAFAFA] dark:text-[#09090B] dark:hover:bg-zinc-200"
                   >
-                    <CalendarPlus className="size-4" aria-hidden="true" />
+                    <CalendarPlus
+                      className="size-4"
+                      strokeWidth={1.5}
+                      aria-hidden="true"
+                    />
                     <span>{t.actions.createEvent}</span>
                   </button>
                 )
@@ -598,19 +625,19 @@ export function HomeView() {
                   data-testid="upcoming-events-section"
                   className="space-y-3"
                 >
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-baseline justify-between gap-2">
                     <h2
                       id="upcoming-events-heading"
-                      className="text-base font-bold tracking-tight text-ink sm:text-lg"
+                      className="text-base font-medium text-slate-900 dark:text-[#FAFAFA]"
                     >
                       {t.home.upcomingHeading}
                     </h2>
-                    <span className="rounded-full bg-brand-blue-tint px-2.5 py-0.5 text-xs font-semibold tabular-nums text-brand-blue dark:bg-white/[0.08] dark:text-zinc-200">
+                    <span className="text-xs font-normal tabular-nums text-slate-500 dark:text-[#85858B]">
                       {upcomingFiltered.length} {t.home.resultsCount}
                     </span>
                   </div>
 
-                  <div className="space-y-3.5">
+                  <div className="space-y-4">
                     {upcomingFiltered.map((event) => (
                       <EventCard
                         key={event.id}
@@ -632,14 +659,14 @@ export function HomeView() {
               {pastFiltered.length > 0 && (
                 <section
                   aria-labelledby="past-events-heading"
-                  className="space-y-3 border-t border-border-subtle pt-4"
+                  className="space-y-3 border-t border-slate-900/[0.08] pt-4 dark:border-white/[0.08]"
                 >
                   <button
                     type="button"
                     data-testid="toggle-past-events-btn"
                     aria-expanded={pastExpanded}
                     onClick={() => setPastExpanded((prev) => !prev)}
-                    className="flex min-h-11 w-full items-center justify-between gap-2 rounded-xl border border-border-subtle bg-surface-card px-4 text-sm font-semibold text-muted-ink transition-colors hover:border-brand-blue/35 hover:text-ink"
+                    className="flex h-11 w-full items-center justify-between gap-2 rounded-[10px] border border-slate-900/[0.08] bg-white px-4 text-sm font-medium text-slate-600 transition-colors duration-150 hover:bg-[#F4F6F9] hover:text-slate-900 dark:border-white/[0.08] dark:bg-[#111114] dark:text-[#85858B] dark:hover:bg-[#18181B] dark:hover:text-[#FAFAFA]"
                   >
                     <span id="past-events-heading">
                       {pastExpanded
@@ -650,16 +677,24 @@ export function HomeView() {
                       )
                     </span>
                     {pastExpanded ? (
-                      <ChevronUp className="size-4 shrink-0" aria-hidden="true" />
+                      <ChevronUp
+                        className="size-4 shrink-0"
+                        strokeWidth={1.5}
+                        aria-hidden="true"
+                      />
                     ) : (
-                      <ChevronDown className="size-4 shrink-0" aria-hidden="true" />
+                      <ChevronDown
+                        className="size-4 shrink-0"
+                        strokeWidth={1.5}
+                        aria-hidden="true"
+                      />
                     )}
                   </button>
 
                   {pastExpanded && (
                     <div
                       data-testid="past-events-list"
-                      className="space-y-3.5"
+                      className="space-y-4"
                     >
                       {pastFiltered.map((event) => (
                         <EventCard
@@ -690,11 +725,12 @@ export function HomeView() {
                 onClick={() => {
                   void handleLoadMoreEvents();
                 }}
-                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-border-subtle bg-surface-card px-5 text-sm font-semibold text-ink transition-colors hover:border-brand-blue/40 hover:bg-brand-blue-tint/40 disabled:opacity-60 dark:border-white/[0.12] dark:bg-[#18181B] dark:text-zinc-100 dark:hover:border-white/25 dark:hover:bg-[#222227]"
+                className="inline-flex h-10 items-center justify-center gap-2 rounded-[10px] border border-slate-900/[0.10] bg-white px-5 text-sm font-medium text-slate-800 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-[background-color,border-color,transform] duration-150 hover:border-slate-900/20 hover:bg-[#F4F6F9] active:scale-[0.98] disabled:opacity-60 dark:border-white/[0.10] dark:bg-[#18181B] dark:text-[#FAFAFA] dark:shadow-none dark:hover:border-white/20 dark:hover:bg-[#222226]"
               >
                 {loadingMoreEvents && (
                   <LoaderCircle
                     className="size-4 animate-spin"
+                    strokeWidth={1.5}
                     aria-hidden="true"
                   />
                 )}
