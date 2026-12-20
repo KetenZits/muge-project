@@ -61,7 +61,7 @@ function PostImageTile({
       onClick={onClick}
       data-testid="post-image-thumb"
       className={cn(
-        "group/img relative overflow-hidden rounded-[8px] border border-border-subtle bg-canvas text-left focus-visible:z-10",
+        "group/img relative overflow-hidden rounded-[10px] border border-slate-900/[0.08] bg-[#F4F6F9] text-left focus-visible:z-10 dark:border-white/[0.08] dark:bg-[#18181B]",
         spanFull ? "col-span-2 aspect-[16/9] max-h-80" : "aspect-[4/3]",
       )}
     >
@@ -72,11 +72,11 @@ function PostImageTile({
           alt={alt}
           loading="lazy"
           decoding="async"
-          className="size-full object-cover transition-transform duration-300 group-hover/img:scale-[1.03]"
+          className="size-full object-cover transition-transform duration-300 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] group-hover/img:scale-[1.02]"
         />
       ) : (
-        <div className="flex size-full items-center justify-center text-xs text-muted-ink">
-          ...
+        <div className="flex size-full items-center justify-center text-xs text-slate-400 dark:text-[#85858B]">
+          …
         </div>
       )}
     </button>
@@ -120,10 +120,10 @@ export function CommunityPostCard({ post, author }: CommunityPostCardProps) {
       data-testid={`community-post-${post.id}`}
       data-pinned={post.isPinned ? "true" : "false"}
       className={cn(
-        "rounded-card border bg-surface-card p-5 transition-colors",
+        "rounded-[16px] border bg-white p-5 transition-[border-color] duration-150 dark:bg-[#111114]",
         post.isPinned
-          ? "border-[var(--accent-communities)]/35 bg-[var(--tint-communities)]/25 dark:border-white/[0.16] dark:bg-white/[0.04]"
-          : "border-border-subtle",
+          ? "border-[#17468C]/25 dark:border-white/[0.16]"
+          : "border-slate-900/[0.08] dark:border-white/[0.08]",
       )}
     >
       {/* Author Header */}
@@ -131,32 +131,36 @@ export function CommunityPostCard({ post, author }: CommunityPostCardProps) {
         {author ? (
           <Link
             href={`/profile/${author.username}`}
-            className="group flex min-w-0 items-center gap-3 rounded-xl transition-colors"
+            className="group flex min-w-0 items-center gap-3 rounded-[10px] transition-colors duration-150"
           >
-            <Avatar size="default">
+            <Avatar className="size-9 shrink-0 ring-1 ring-slate-900/[0.08] dark:ring-white/[0.10]">
               {authorAvatarSrc && (
-                <AvatarImage src={authorAvatarSrc} alt={author.displayName} />
+                <AvatarImage
+                  src={authorAvatarSrc}
+                  alt={author.displayName}
+                  loading="lazy"
+                />
               )}
-              <AvatarFallback className="bg-[var(--tint-communities)] text-xs font-semibold text-[var(--accent-communities-text)]">
+              <AvatarFallback className="bg-[#EEF3FA] text-xs font-medium text-[#17468C] dark:bg-[#18181B] dark:text-zinc-200">
                 {getInitials(author.displayName)}
               </AvatarFallback>
             </Avatar>
 
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                <span className="truncate text-sm font-semibold text-ink group-hover:text-[var(--accent-communities-text)]">
+                <span className="truncate text-sm font-medium text-slate-900 transition-colors duration-150 group-hover:text-[#17468C] dark:text-[#FAFAFA] dark:group-hover:text-white">
                   {author.displayName}
                 </span>
-                <span className="text-xs text-muted-ink">@{author.username}</span>
+                <span className="text-xs font-normal text-slate-500 dark:text-[#85858B]">
+                  @{author.username}
+                </span>
               </div>
-              <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-ink">
-                <span className="inline-flex items-center rounded-full bg-canvas px-2 py-0.5 text-[11px] font-medium text-muted-ink">
+              <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-normal text-slate-500 dark:text-[#85858B]">
+                <span>
                   {author.faculty} · {t.common.yearPrefix} {author.year}
                 </span>
-                <time
-                  dateTime={post.createdAt}
-                  className="tabular-nums text-muted-ink"
-                >
+                <span aria-hidden="true">·</span>
+                <time dateTime={post.createdAt} className="tabular-nums">
                   {timestamp}
                 </time>
               </div>
@@ -165,7 +169,7 @@ export function CommunityPostCard({ post, author }: CommunityPostCardProps) {
         ) : (
           <time
             dateTime={post.createdAt}
-            className="text-xs tabular-nums text-muted-ink"
+            className="text-xs font-normal tabular-nums text-slate-500 dark:text-[#85858B]"
           >
             {timestamp}
           </time>
@@ -173,8 +177,12 @@ export function CommunityPostCard({ post, author }: CommunityPostCardProps) {
 
         <div className="flex shrink-0 items-center gap-1.5">
           {post.isPinned && (
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[var(--tint-communities)] px-2.5 py-1 text-xs font-semibold text-[var(--accent-communities-text)]">
-              <Pin className="size-3 shrink-0" aria-hidden="true" />
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-[6px] border border-[#17468C]/20 bg-[#EDF3FB] px-2 py-0.5 text-xs font-medium text-[#17468C] dark:border-white/[0.14] dark:bg-white/[0.08] dark:text-zinc-200">
+              <Pin
+                className="size-3.5 shrink-0"
+                strokeWidth={1.5}
+                aria-hidden="true"
+              />
               {t.communityDetail.pinnedBadge}
             </span>
           )}
@@ -190,11 +198,11 @@ export function CommunityPostCard({ post, author }: CommunityPostCardProps) {
 
       {/* Post Title & Content */}
       <div className="mt-3.5 space-y-2">
-        <h3 className="text-base font-bold tracking-tight text-ink sm:text-[17px]">
+        <h3 className="text-base leading-snug font-medium text-slate-900 dark:text-[#FAFAFA]">
           {post.title}
         </h3>
         {post.content.trim().length > 0 && (
-          <p className="whitespace-pre-line text-sm leading-relaxed text-muted-ink">
+          <p className="whitespace-pre-line text-sm leading-relaxed font-normal text-slate-600 dark:text-zinc-300">
             {post.content}
           </p>
         )}
@@ -224,14 +232,15 @@ export function CommunityPostCard({ post, author }: CommunityPostCardProps) {
       )}
 
       {/* Subtle Metadata Footer */}
-      <div className="mt-4 flex flex-wrap items-center gap-4 border-t border-border-subtle pt-3 text-xs font-medium tabular-nums text-muted-ink">
+      <div className="mt-4 flex flex-wrap items-center gap-4 border-t border-slate-900/[0.08] pt-3 text-xs font-normal tabular-nums text-slate-500 dark:border-white/[0.08] dark:text-[#85858B]">
         <span className="inline-flex items-center gap-1.5">
-          <Heart className="size-3.5 text-muted-ink" aria-hidden="true" />
+          <Heart className="size-3.5" strokeWidth={1.5} aria-hidden="true" />
           {post.likeCount} {t.communityDetail.likesUnit}
         </span>
         <span className="inline-flex items-center gap-1.5">
           <MessageCircle
-            className="size-3.5 text-muted-ink"
+            className="size-3.5"
+            strokeWidth={1.5}
             aria-hidden="true"
           />
           {post.commentCount} {t.communityDetail.commentsUnit}
@@ -251,9 +260,9 @@ export function CommunityPostCard({ post, author }: CommunityPostCardProps) {
             }
             aria-label={t.reports.reportPost}
             title={t.reports.reportPost}
-            className="ml-auto inline-flex min-h-11 min-w-11 items-center justify-center rounded-[8px] text-muted-ink transition-colors hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/15 dark:hover:text-rose-300"
+            className="ml-auto inline-flex size-9 items-center justify-center rounded-[8px] text-slate-400 transition-colors duration-150 hover:bg-rose-50 hover:text-rose-600 dark:text-[#85858B] dark:hover:bg-rose-500/15 dark:hover:text-rose-300"
           >
-            <Flag className="size-3.5" aria-hidden="true" />
+            <Flag className="size-3.5" strokeWidth={1.5} aria-hidden="true" />
           </button>
         )}
       </div>

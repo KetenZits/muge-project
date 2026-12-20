@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useForm, useWatch } from "react-hook-form";
-import { LoaderCircle, MapPin, Sparkles, Target } from "lucide-react";
+import { LoaderCircle, MapPin } from "lucide-react";
 import { toast } from "sonner";
 import {
   Dialog,
@@ -62,6 +62,9 @@ const MAHIDOL_FACULTIES = [
   "Social Sciences and Humanities",
   "Physical Therapy",
 ] as const;
+
+const INPUT_CLASS =
+  "h-11 w-full rounded-[8px] border border-slate-900/[0.10] bg-white px-3.5 text-sm text-slate-900 placeholder:text-slate-400 transition-[border-color] duration-150 hover:border-slate-900/20 focus:border-[#17468C] focus:outline-none dark:border-white/[0.10] dark:bg-[#18181B] dark:text-[#FAFAFA] dark:placeholder:text-[#85858B] dark:hover:border-white/[0.18] dark:focus:border-white/30";
 
 function parseCommaList(raw: string): string[] {
   const seen = new Set<string>();
@@ -256,9 +259,9 @@ function CreateConnectListingForm({
       className="flex min-h-0 flex-1 flex-col"
     >
       <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-5 sm:px-6">
-        {/* Mode Switcher */}
+        {/* Mode Switcher (6px Dual-Mode Dots) */}
         <fieldset className="space-y-2">
-          <legend className="text-sm font-semibold text-ink">
+          <legend className="text-sm font-medium text-slate-900 dark:text-[#FAFAFA]">
             {t.createListing.modeLabel}
           </legend>
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
@@ -268,17 +271,20 @@ function CreateConnectListingForm({
               aria-pressed={selectedMode === "casual"}
               onClick={() => handleModeSwitch("casual")}
               className={cn(
-                "flex min-h-11 flex-col items-start gap-1 rounded-[12px] border p-3.5 text-left transition-colors",
+                "flex min-h-11 flex-col items-start gap-1 rounded-[10px] border p-3.5 text-left transition-colors duration-150",
                 selectedMode === "casual"
-                  ? "border-mode-casual bg-mode-casual-tint/80 text-mode-casual-text"
-                  : "border-border-subtle bg-canvas/70 text-ink hover:border-mode-casual/50 dark:border-white/[0.10] dark:bg-[#18181B] dark:hover:border-white/25",
+                  ? "border-[#0D9488]/45 bg-[#F0FDFA] text-slate-900 dark:border-emerald-400/40 dark:bg-emerald-500/10 dark:text-[#FAFAFA]"
+                  : "border-slate-900/[0.08] bg-[#F6F8FB] text-slate-700 hover:border-slate-900/20 dark:border-white/[0.08] dark:bg-[#18181B] dark:text-zinc-300 dark:hover:border-white/[0.18]",
               )}
             >
-              <span className="inline-flex items-center gap-1.5 text-sm font-bold">
-                <Sparkles className="size-4 shrink-0" aria-hidden="true" />
+              <span className="inline-flex items-center gap-2 text-sm font-medium">
+                <span
+                  aria-hidden="true"
+                  className="size-1.5 shrink-0 rounded-full bg-[#0D9488] dark:bg-emerald-400"
+                />
                 {t.createListing.casualTitle}
               </span>
-              <span className="text-xs leading-relaxed opacity-90">
+              <span className="text-xs leading-relaxed font-normal text-slate-500 dark:text-[#85858B]">
                 {t.modes.casualDescription}
               </span>
             </button>
@@ -289,17 +295,20 @@ function CreateConnectListingForm({
               aria-pressed={selectedMode === "serious"}
               onClick={() => handleModeSwitch("serious")}
               className={cn(
-                "flex min-h-11 flex-col items-start gap-1 rounded-[12px] border p-3.5 text-left transition-colors",
+                "flex min-h-11 flex-col items-start gap-1 rounded-[10px] border p-3.5 text-left transition-colors duration-150",
                 selectedMode === "serious"
-                  ? "border-mode-serious bg-mode-serious-tint/80 text-mode-serious-text"
-                  : "border-border-subtle bg-canvas/70 text-ink hover:border-mode-serious/50 dark:border-white/[0.10] dark:bg-[#18181B] dark:hover:border-white/25",
+                  ? "border-[#17468C]/45 bg-[#EDF3FB] text-slate-900 dark:border-white/30 dark:bg-white/[0.08] dark:text-[#FAFAFA]"
+                  : "border-slate-900/[0.08] bg-[#F6F8FB] text-slate-700 hover:border-slate-900/20 dark:border-white/[0.08] dark:bg-[#18181B] dark:text-zinc-300 dark:hover:border-white/[0.18]",
               )}
             >
-              <span className="inline-flex items-center gap-1.5 text-sm font-bold">
-                <Target className="size-4 shrink-0" aria-hidden="true" />
+              <span className="inline-flex items-center gap-2 text-sm font-medium">
+                <span
+                  aria-hidden="true"
+                  className="size-1.5 shrink-0 rounded-full bg-[#17468C] dark:bg-zinc-400"
+                />
                 {t.createListing.seriousTitle}
               </span>
-              <span className="text-xs leading-relaxed opacity-90">
+              <span className="text-xs leading-relaxed font-normal text-slate-500 dark:text-[#85858B]">
                 {t.modes.seriousDescription}
               </span>
             </button>
@@ -310,7 +319,7 @@ function CreateConnectListingForm({
         <div className="space-y-1.5">
           <label
             htmlFor="create-listing-title"
-            className="block text-sm font-semibold text-ink"
+            className="block text-sm font-medium text-slate-900 dark:text-[#FAFAFA]"
           >
             {t.createListing.titleLabel}
           </label>
@@ -325,10 +334,10 @@ function CreateConnectListingForm({
             }
             aria-invalid={Boolean(errors.title)}
             {...register("title")}
-            className="min-h-11 w-full rounded-[8px] border border-input bg-surface-card px-3.5 text-sm text-ink placeholder:text-muted-ink focus:border-[var(--accent-connect)] dark:border-white/[0.12] dark:bg-[#18181B] dark:focus:border-white/40"
+            className={INPUT_CLASS}
           />
           {errors.title && (
-            <p role="alert" className="text-xs font-medium text-destructive">
+            <p role="alert" className="text-xs font-medium text-red-600 dark:text-red-400">
               {localizeListingError("title", errors.title.message, t)}
             </p>
           )}
@@ -339,7 +348,7 @@ function CreateConnectListingForm({
           <div className="space-y-1.5">
             <label
               htmlFor="create-listing-category"
-              className="block text-sm font-semibold text-ink"
+              className="block text-sm font-medium text-slate-900 dark:text-[#FAFAFA]"
             >
               {t.createListing.categoryLabel}
             </label>
@@ -347,7 +356,7 @@ function CreateConnectListingForm({
               id="create-listing-category"
               data-testid="create-listing-category"
               {...register("category")}
-              className="min-h-11 w-full rounded-[8px] border border-input bg-surface-card px-3 text-sm text-ink focus:border-[var(--accent-connect)] dark:border-white/[0.12] dark:bg-[#18181B] dark:focus:border-white/40"
+              className={cn(INPUT_CLASS, "px-3")}
             >
               {availableCategories.map((cat) => (
                 <option key={cat} value={cat}>
@@ -360,7 +369,7 @@ function CreateConnectListingForm({
           <div className="space-y-1.5">
             <label
               htmlFor="create-listing-workmode"
-              className="block text-sm font-semibold text-ink"
+              className="block text-sm font-medium text-slate-900 dark:text-[#FAFAFA]"
             >
               {t.createListing.workModeLabel}
             </label>
@@ -368,7 +377,7 @@ function CreateConnectListingForm({
               id="create-listing-workmode"
               data-testid="create-listing-workmode"
               {...register("workMode")}
-              className="min-h-11 w-full rounded-[8px] border border-input bg-surface-card px-3 text-sm text-ink focus:border-[var(--accent-connect)] dark:border-white/[0.12] dark:bg-[#18181B] dark:focus:border-white/40"
+              className={cn(INPUT_CLASS, "px-3")}
             >
               {WORK_MODES.map((wm) => (
                 <option key={wm} value={wm}>
@@ -381,7 +390,7 @@ function CreateConnectListingForm({
           <div className="space-y-1.5">
             <label
               htmlFor="create-listing-slots"
-              className="block text-sm font-semibold text-ink"
+              className="block text-sm font-medium text-slate-900 dark:text-[#FAFAFA]"
             >
               {t.createListing.maxSlotsLabel}
             </label>
@@ -401,29 +410,30 @@ function CreateConnectListingForm({
                     const parsed = Number(e.target.value);
                     field.onChange(Number.isNaN(parsed) ? 2 : parsed);
                   }}
-                  className="min-h-11 w-full rounded-[8px] border border-input bg-surface-card px-3 text-sm tabular-nums text-ink focus:border-[var(--accent-connect)] dark:border-white/[0.12] dark:bg-[#18181B] dark:focus:border-white/40"
+                  className={cn(INPUT_CLASS, "px-3 tabular-nums")}
                 />
               )}
             />
             {errors.maxSlots && (
-              <p role="alert" className="text-xs font-medium text-destructive">
+              <p role="alert" className="text-xs font-medium text-red-600 dark:text-red-400">
                 {localizeListingError("maxSlots", errors.maxSlots.message, t)}
               </p>
             )}
           </div>
         </div>
 
-        {/* Location + Salaya Chips */}
+        {/* Location + Salaya Quick Spots */}
         <div className="space-y-2">
           <label
             htmlFor="create-listing-location"
-            className="block text-sm font-semibold text-ink"
+            className="block text-sm font-medium text-slate-900 dark:text-[#FAFAFA]"
           >
             {t.createListing.locationLabel}
           </label>
           <div className="relative">
             <MapPin
-              className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-ink"
+              className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-slate-400 dark:text-[#85858B]"
+              strokeWidth={1.5}
               aria-hidden="true"
             />
             <input
@@ -433,17 +443,17 @@ function CreateConnectListingForm({
               placeholder={t.createListing.locationPlaceholder}
               aria-invalid={Boolean(errors.location)}
               {...register("location")}
-              className="min-h-11 w-full rounded-[8px] border border-input bg-surface-card py-2 pr-3.5 pl-10 text-sm text-ink placeholder:text-muted-ink focus:border-[var(--accent-connect)] dark:border-white/[0.12] dark:bg-[#18181B] dark:focus:border-white/40"
+              className={cn(INPUT_CLASS, "pl-10")}
             />
           </div>
           {errors.location && (
-            <p role="alert" className="text-xs font-medium text-destructive">
+            <p role="alert" className="text-xs font-medium text-red-600 dark:text-red-400">
               {localizeListingError("location", errors.location.message, t)}
             </p>
           )}
 
           {selectedWorkMode !== "online" && (
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap gap-1.5 pt-0.5">
               {SALAYA_SPOTS.map((spot) => (
                 <button
                   key={spot}
@@ -452,10 +462,10 @@ function CreateConnectListingForm({
                     setValue("location", spot, { shouldValidate: true })
                   }
                   className={cn(
-                    "inline-flex min-h-9 items-center rounded-full border px-3 text-xs font-semibold transition-colors",
+                    "inline-flex h-9 items-center rounded-[8px] border px-3 text-xs font-medium transition-colors duration-150",
                     currentLocation === spot
-                      ? "border-[var(--accent-connect)] bg-[var(--tint-connect)] text-[var(--accent-connect-text)]"
-                      : "border-border-subtle bg-canvas text-muted-ink hover:text-ink",
+                      ? "border-[#17468C]/35 bg-[#EDF3FB] text-[#17468C] dark:border-white/30 dark:bg-white/[0.10] dark:text-[#FAFAFA]"
+                      : "border-slate-900/[0.08] bg-[#F6F8FB] text-slate-600 hover:border-slate-900/20 hover:text-slate-900 dark:border-white/[0.08] dark:bg-[#18181B] dark:text-zinc-300 dark:hover:border-white/[0.18] dark:hover:text-[#FAFAFA]",
                   )}
                 >
                   {spot}
@@ -469,12 +479,12 @@ function CreateConnectListingForm({
         {selectedMode === "serious" && (
           <div
             data-testid="serious-mode-fields"
-            className="space-y-4 rounded-[14px] border border-mode-serious-border bg-mode-serious-tint/30 p-4 dark:border-white/[0.10] dark:bg-white/[0.04]"
+            className="space-y-4 rounded-[12px] border border-slate-900/[0.08] bg-[#F6F8FB] p-4 dark:border-white/[0.08] dark:bg-[#18181B]/70"
           >
             <div className="space-y-1.5">
               <label
                 htmlFor="create-listing-roles"
-                className="block text-sm font-semibold text-mode-serious-text"
+                className="block text-sm font-medium text-slate-900 dark:text-[#FAFAFA]"
               >
                 {t.createListing.rolesLabel}
               </label>
@@ -491,16 +501,16 @@ function CreateConnectListingForm({
                 }}
                 placeholder={t.createListing.rolesPlaceholder}
                 aria-invalid={Boolean(errors.rolesNeeded)}
-                className="min-h-11 w-full rounded-[8px] border border-input bg-surface-card px-3.5 text-sm text-ink placeholder:text-muted-ink focus:border-mode-serious dark:border-white/[0.12] dark:bg-[#18181B] dark:focus:border-white/40"
+                className={INPUT_CLASS}
               />
-              <p className="text-xs text-muted-ink">
+              <p className="text-xs font-normal text-slate-500 dark:text-[#85858B]">
                 {t.createListing.rolesHint}
               </p>
               {errors.rolesNeeded && (
                 <p
                   role="alert"
                   data-testid="create-listing-roles-error"
-                  className="text-xs font-medium text-destructive"
+                  className="text-xs font-medium text-red-600 dark:text-red-400"
                 >
                   {localizeListingError(
                     "rolesNeeded",
@@ -515,7 +525,7 @@ function CreateConnectListingForm({
               <div className="space-y-1.5">
                 <label
                   htmlFor="create-listing-deadline"
-                  className="block text-sm font-semibold text-mode-serious-text"
+                  className="block text-sm font-medium text-slate-900 dark:text-[#FAFAFA]"
                 >
                   {t.createListing.deadlineLabel}
                 </label>
@@ -537,7 +547,7 @@ function CreateConnectListingForm({
                         const iso = fromDateTimeLocalValue(e.target.value);
                         field.onChange(iso || undefined);
                       }}
-                      className="min-h-11 w-full rounded-[8px] border border-input bg-surface-card px-3 text-sm tabular-nums text-ink focus:border-mode-serious dark:border-white/[0.12] dark:bg-[#18181B] dark:focus:border-white/40"
+                      className={cn(INPUT_CLASS, "px-3 tabular-nums")}
                     />
                   )}
                 />
@@ -545,7 +555,7 @@ function CreateConnectListingForm({
                   <p
                     role="alert"
                     data-testid="create-listing-deadline-error"
-                    className="text-xs font-medium text-destructive"
+                    className="text-xs font-medium text-red-600 dark:text-red-400"
                   >
                     {localizeListingError(
                       "deadlineAt",
@@ -559,7 +569,7 @@ function CreateConnectListingForm({
               <div className="space-y-1.5">
                 <label
                   htmlFor="create-listing-faculty"
-                  className="block text-sm font-semibold text-mode-serious-text"
+                  className="block text-sm font-medium text-slate-900 dark:text-[#FAFAFA]"
                 >
                   {t.createListing.facultyReqLabel}
                 </label>
@@ -575,7 +585,7 @@ function CreateConnectListingForm({
                           e.target.value === "all" ? undefined : e.target.value,
                         )
                       }
-                      className="min-h-11 w-full rounded-[8px] border border-input bg-surface-card px-3 text-sm text-ink focus:border-mode-serious dark:border-white/[0.12] dark:bg-[#18181B] dark:focus:border-white/40"
+                      className={cn(INPUT_CLASS, "px-3")}
                     >
                       {MAHIDOL_FACULTIES.map((fac) => (
                         <option key={fac} value={fac}>
@@ -594,7 +604,7 @@ function CreateConnectListingForm({
         <div className="space-y-1.5">
           <label
             htmlFor="create-listing-skills"
-            className="block text-sm font-semibold text-ink"
+            className="block text-sm font-medium text-slate-900 dark:text-[#FAFAFA]"
           >
             {t.createListing.skillsLabel}
           </label>
@@ -610,16 +620,18 @@ function CreateConnectListingForm({
               });
             }}
             placeholder={t.createListing.skillsPlaceholder}
-            className="min-h-11 w-full rounded-[8px] border border-input bg-surface-card px-3.5 text-sm text-ink placeholder:text-muted-ink focus:border-[var(--accent-connect)] dark:border-white/[0.12] dark:bg-[#18181B] dark:focus:border-white/40"
+            className={INPUT_CLASS}
           />
-          <p className="text-xs text-muted-ink">{t.createListing.skillsHint}</p>
+          <p className="text-xs font-normal text-slate-500 dark:text-[#85858B]">
+            {t.createListing.skillsHint}
+          </p>
         </div>
 
         {/* Description */}
         <div className="space-y-1.5">
           <label
             htmlFor="create-listing-description"
-            className="block text-sm font-semibold text-ink"
+            className="block text-sm font-medium text-slate-900 dark:text-[#FAFAFA]"
           >
             {t.createListing.descriptionLabel}
           </label>
@@ -630,10 +642,10 @@ function CreateConnectListingForm({
             placeholder={t.createListing.descriptionPlaceholder}
             aria-invalid={Boolean(errors.description)}
             {...register("description")}
-            className="w-full rounded-[8px] border border-input bg-surface-card px-3.5 py-2.5 text-sm leading-relaxed text-ink placeholder:text-muted-ink focus:border-[var(--accent-connect)] dark:border-white/[0.12] dark:bg-[#18181B] dark:focus:border-white/40"
+            className="w-full rounded-[8px] border border-slate-900/[0.10] bg-white px-3.5 py-2.5 text-sm leading-relaxed text-slate-900 placeholder:text-slate-400 transition-[border-color] duration-150 hover:border-slate-900/20 focus:border-[#17468C] focus:outline-none dark:border-white/[0.10] dark:bg-[#18181B] dark:text-[#FAFAFA] dark:placeholder:text-[#85858B] dark:hover:border-white/[0.18] dark:focus:border-white/30"
           />
           {errors.description && (
-            <p role="alert" className="text-xs font-medium text-destructive">
+            <p role="alert" className="text-xs font-medium text-red-600 dark:text-red-400">
               {localizeListingError(
                 "description",
                 errors.description.message,
@@ -648,7 +660,7 @@ function CreateConnectListingForm({
           <div className="space-y-1.5">
             <label
               htmlFor="edit-listing-status"
-              className="block text-sm font-semibold text-ink"
+              className="block text-sm font-medium text-slate-900 dark:text-[#FAFAFA]"
             >
               {t.creatorCrud.listingStatusLabel}
             </label>
@@ -661,7 +673,7 @@ function CreateConnectListingForm({
                   e.target.value === "closed" ? "closed" : "open",
                 )
               }
-              className="min-h-11 w-full rounded-[8px] border border-input bg-surface-card px-3 text-sm text-ink focus:border-[var(--accent-connect)] dark:border-white/[0.12] dark:bg-[#18181B] dark:focus:border-white/40 sm:max-w-[240px]"
+              className={cn(INPUT_CLASS, "px-3 sm:max-w-[240px]")}
             >
               <option value="open">{t.connect.statusOpen}</option>
               <option value="closed">{t.connect.statusClosed}</option>
@@ -670,11 +682,11 @@ function CreateConnectListingForm({
         )}
       </div>
 
-      <DialogFooter className="m-0 shrink-0 flex-row items-center justify-end gap-2 rounded-none border-t border-border-subtle bg-canvas/60 px-5 py-3.5 dark:bg-[#0D0D10] sm:px-6">
+      <DialogFooter className="m-0 shrink-0 flex-row items-center justify-end gap-2 rounded-none border-t border-slate-900/[0.08] bg-[#F6F8FB] px-5 py-3.5 dark:border-white/[0.08] dark:bg-[#09090B] sm:px-6">
         <button
           type="button"
           onClick={onClose}
-          className="inline-flex min-h-11 items-center justify-center rounded-[8px] border border-border-subtle bg-surface-card px-4 text-sm font-semibold text-ink hover:bg-canvas dark:border-white/[0.10] dark:bg-[#18181B] dark:hover:bg-[#222227]"
+          className="inline-flex h-10 items-center justify-center rounded-[10px] border border-slate-900/[0.10] bg-white px-4 text-sm font-medium text-slate-800 transition-colors duration-150 hover:bg-[#F4F6F9] dark:border-white/[0.10] dark:bg-[#18181B] dark:text-zinc-200 dark:hover:bg-[#222226]"
         >
           {t.createListing.cancel}
         </button>
@@ -682,10 +694,14 @@ function CreateConnectListingForm({
           type="submit"
           data-testid="create-listing-submit"
           disabled={isSubmitting}
-          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-[8px] bg-[var(--accent-connect)] px-5 text-sm font-semibold text-white transition-colors hover:opacity-90 disabled:opacity-60 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 dark:hover:opacity-100"
+          className="inline-flex h-10 items-center justify-center gap-2 rounded-[10px] bg-[#17468C] px-5 text-sm font-medium text-white transition-[background-color,transform] duration-150 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] hover:bg-[#0F3672] active:scale-[0.98] disabled:opacity-60 dark:bg-[#FAFAFA] dark:text-[#09090B] dark:hover:bg-zinc-200"
         >
           {isSubmitting && (
-            <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+            <LoaderCircle
+              className="size-4 animate-spin"
+              strokeWidth={1.5}
+              aria-hidden="true"
+            />
           )}
           <span>
             {isSubmitting
@@ -721,15 +737,15 @@ export function CreateConnectListingModal() {
     >
       <DialogContent
         data-testid="create-listing-modal"
-        className="flex max-h-[90dvh] w-[calc(100%-1.5rem)] max-w-2xl flex-col gap-0 overflow-hidden rounded-card border border-border-subtle bg-surface-card p-0 sm:max-w-2xl"
+        className="flex max-h-[90dvh] w-[calc(100%-1.5rem)] max-w-2xl flex-col gap-0 overflow-hidden rounded-[16px] border border-slate-900/[0.08] bg-white p-0 dark:border-white/[0.08] dark:bg-[#111114] sm:max-w-2xl"
       >
-        <DialogHeader className="shrink-0 border-b border-border-subtle px-5 py-4 pr-14 sm:px-6">
-          <DialogTitle className="text-lg font-bold tracking-tight text-ink">
+        <DialogHeader className="shrink-0 border-b border-slate-900/[0.08] px-5 py-4 pr-14 dark:border-white/[0.08] sm:px-6">
+          <DialogTitle className="text-lg font-medium tracking-[-0.01em] text-slate-900 dark:text-[#FAFAFA]">
             {isEditing
               ? t.creatorCrud.listingEditTitle
               : t.createListing.modalTitle}
           </DialogTitle>
-          <DialogDescription className="text-sm text-muted-ink">
+          <DialogDescription className="text-sm font-normal text-slate-500 dark:text-[#85858B]">
             {isEditing
               ? t.creatorCrud.listingEditDescription
               : t.createListing.modalDescription}

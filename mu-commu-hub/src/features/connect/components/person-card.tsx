@@ -5,7 +5,6 @@ import {
   GraduationCap,
   LoaderCircle,
   MessageCircle,
-  Sparkles,
   UserRound,
 } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -49,32 +48,42 @@ export function PersonCard({
     <article
       data-testid={`person-card-${person.username}`}
       data-person-faculty={person.faculty}
-      className="flex flex-col justify-between gap-4 rounded-card border border-border-subtle bg-surface-card p-5 transition-all duration-200 hover:border-[var(--accent-connect)]/40 hover:shadow-md"
+      className="flex flex-col justify-between gap-4 rounded-[16px] border border-slate-900/[0.08] bg-white p-5 transition-[border-color] duration-200 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] hover:border-slate-900/20 dark:border-white/[0.08] dark:bg-[#111114] dark:hover:border-white/[0.18]"
     >
       <div className="space-y-3">
         {/* Identity Header */}
         <div className="flex items-start gap-3">
-          <Avatar size="lg">
+          <Avatar className="size-11 shrink-0 ring-1 ring-slate-900/[0.08] dark:ring-white/[0.10]">
             {avatarSrc && (
-              <AvatarImage src={avatarSrc} alt={person.displayName} />
+              <AvatarImage
+                src={avatarSrc}
+                alt={person.displayName}
+                loading="lazy"
+              />
             )}
-            <AvatarFallback className="bg-[var(--tint-connect)] font-semibold text-[var(--accent-connect-text)]">
+            <AvatarFallback className="bg-[#EEF3FA] text-sm font-medium text-[#17468C] dark:bg-[#18181B] dark:text-zinc-200">
               {getInitials(person.displayName)}
             </AvatarFallback>
           </Avatar>
 
           <div className="min-w-0 flex-1">
-            <h3 className="truncate text-base font-bold tracking-tight text-ink">
+            <h3 className="truncate text-base leading-snug font-medium text-slate-900 dark:text-[#FAFAFA]">
               <Link
                 href={`/profile/${person.username}`}
-                className="transition-colors hover:text-[var(--accent-connect-text)]"
+                className="transition-colors duration-150 hover:text-[#17468C] dark:hover:text-white"
               >
                 {person.displayName}
               </Link>
             </h3>
-            <p className="truncate text-xs text-muted-ink">@{person.username}</p>
-            <p className="mt-1 inline-flex max-w-full items-center gap-1 rounded-full bg-canvas px-2.5 py-0.5 text-[11px] font-semibold text-muted-ink">
-              <GraduationCap className="size-3 shrink-0" aria-hidden="true" />
+            <p className="truncate text-xs font-normal text-slate-500 dark:text-[#85858B]">
+              @{person.username}
+            </p>
+            <p className="mt-1 flex items-center gap-1.5 text-xs font-normal text-slate-500 dark:text-[#85858B]">
+              <GraduationCap
+                className="size-3.5 shrink-0"
+                strokeWidth={1.5}
+                aria-hidden="true"
+              />
               <span className="truncate">
                 {person.faculty} · {person.major} · {t.common.yearPrefix}{" "}
                 {person.year}
@@ -85,7 +94,7 @@ export function PersonCard({
 
         {/* 2-line Bio */}
         {person.bio && (
-          <p className="line-clamp-2 text-sm leading-relaxed text-muted-ink">
+          <p className="line-clamp-2 text-sm leading-relaxed font-normal text-slate-500 dark:text-[#85858B]">
             {person.bio}
           </p>
         )}
@@ -96,15 +105,18 @@ export function PersonCard({
             data-testid={`shared-interests-badge-${person.username}`}
             className="flex flex-wrap items-center gap-1.5"
           >
-            <span className="inline-flex items-center gap-1 rounded-full bg-brand-gold-tint px-2.5 py-0.5 text-xs font-semibold text-brand-gold-text">
-              <Sparkles className="size-3 shrink-0" aria-hidden="true" />
+            <span className="inline-flex items-center gap-1.5 rounded-[6px] border border-slate-900/[0.08] bg-[#F6F8FB] px-2.5 py-0.5 text-xs font-medium text-slate-800 dark:border-white/[0.08] dark:bg-[#18181B] dark:text-zinc-200">
+              <span
+                aria-hidden="true"
+                className="size-1.5 shrink-0 rounded-full bg-[#0D9488] dark:bg-emerald-400"
+              />
               <span className="tabular-nums">{sharedInterests.length}</span>{" "}
               {t.connect.sharedInterestsLabel}
             </span>
             {sharedInterests.slice(0, 2).map((item) => (
               <span
                 key={item}
-                className="rounded-full border border-brand-gold/25 bg-brand-gold-tint/50 px-2 py-0.5 text-[11px] font-medium text-brand-gold-text"
+                className="rounded-[6px] border border-slate-900/[0.08] bg-white px-2 py-0.5 text-xs font-normal text-slate-600 dark:border-white/[0.08] dark:bg-[#111114] dark:text-zinc-300"
               >
                 {item}
               </span>
@@ -119,7 +131,7 @@ export function PersonCard({
               {person.skills.slice(0, 3).map((sk) => (
                 <span
                   key={sk}
-                  className="rounded-full bg-brand-blue-tint/75 px-2.5 py-0.5 text-xs font-medium text-brand-blue dark:border dark:border-white/[0.10] dark:bg-[#18181B] dark:text-zinc-200"
+                  className="rounded-[6px] bg-[#F4F6F9] px-2.5 py-0.5 text-xs font-normal text-slate-700 dark:bg-[#18181B] dark:text-zinc-200"
                 >
                   {sk}
                 </span>
@@ -129,37 +141,49 @@ export function PersonCard({
 
           {person.openTo.length > 0 && (
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-[11px] font-semibold text-muted-ink">
+              <span className="text-xs font-normal text-slate-500 dark:text-[#85858B]">
                 {t.connect.openToLabel}:
               </span>
-              {person.openTo.slice(0, 3).map((opt) => (
-                <span
-                  key={opt}
-                  className={cn(
-                    "rounded-full px-2 py-0.5 text-[11px] font-medium",
-                    opt === "hangouts" ||
-                      opt === "sports" ||
-                      opt === "hobbies" ||
-                      opt === "study_groups"
-                      ? "bg-mode-casual-tint/70 text-mode-casual-text"
-                      : "bg-mode-serious-tint/70 text-mode-serious-text",
-                  )}
-                >
-                  {t.connect.openToOptions[opt]}
-                </span>
-              ))}
+              {person.openTo.slice(0, 3).map((opt) => {
+                const isCasualOpt =
+                  opt === "hangouts" ||
+                  opt === "sports" ||
+                  opt === "hobbies" ||
+                  opt === "study_groups";
+                return (
+                  <span
+                    key={opt}
+                    className="inline-flex items-center gap-1.5 rounded-[6px] border border-slate-900/[0.08] bg-[#F6F8FB] px-2 py-0.5 text-xs font-normal text-slate-700 dark:border-white/[0.08] dark:bg-[#18181B] dark:text-zinc-300"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        "size-1.5 shrink-0 rounded-full",
+                        isCasualOpt
+                          ? "bg-[#0D9488] dark:bg-emerald-400"
+                          : "bg-[#17468C] dark:bg-zinc-400",
+                      )}
+                    />
+                    {t.connect.openToOptions[opt]}
+                  </span>
+                );
+              })}
             </div>
           )}
         </div>
       </div>
 
       {/* Action Footer */}
-      <div className="flex flex-wrap items-center gap-2 border-t border-border-subtle pt-3.5">
+      <div className="flex flex-wrap items-center gap-2 border-t border-slate-900/[0.08] pt-3.5 dark:border-white/[0.08]">
         <Link
           href={`/profile/${person.username}`}
-          className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-[8px] border border-border-subtle bg-canvas px-3 text-xs font-semibold text-ink transition-colors hover:border-[var(--accent-connect)]/40 hover:bg-[var(--tint-connect)]/50 hover:text-[var(--accent-connect-text)] dark:border-white/[0.10] dark:bg-[#18181B] dark:hover:border-white/25 dark:hover:bg-[#222227] sm:text-sm"
+          className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-[8px] border border-slate-900/[0.10] bg-[#F4F6F9] px-3 text-sm font-medium text-slate-800 transition-colors duration-150 hover:bg-[#E9EEF5] dark:border-white/[0.10] dark:bg-[#18181B] dark:text-zinc-200 dark:hover:bg-[#222226] dark:hover:text-[#FAFAFA]"
         >
-          <UserRound className="size-4 shrink-0" aria-hidden="true" />
+          <UserRound
+            className="size-4 shrink-0 text-slate-500 dark:text-[#85858B]"
+            strokeWidth={1.5}
+            aria-hidden="true"
+          />
           <span>{t.connect.viewProfile}</span>
         </Link>
 
@@ -168,12 +192,20 @@ export function PersonCard({
           data-testid={`connect-message-peer-${person.username}`}
           disabled={isMessaging}
           onClick={() => onMessage(person.id)}
-          className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-[8px] bg-brand-blue px-3 text-xs font-semibold text-white transition-colors hover:bg-brand-blue-hover disabled:opacity-60 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 sm:text-sm"
+          className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-[8px] bg-[#17468C] px-3 text-sm font-medium text-white transition-[background-color,transform] duration-150 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] hover:bg-[#0F3672] active:scale-[0.98] disabled:opacity-60 dark:bg-[#FAFAFA] dark:text-[#09090B] dark:hover:bg-zinc-200"
         >
           {isMessaging ? (
-            <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+            <LoaderCircle
+              className="size-4 animate-spin"
+              strokeWidth={1.5}
+              aria-hidden="true"
+            />
           ) : (
-            <MessageCircle className="size-4 shrink-0" aria-hidden="true" />
+            <MessageCircle
+              className="size-4 shrink-0"
+              strokeWidth={1.5}
+              aria-hidden="true"
+            />
           )}
           <span>{t.connect.messagePeer}</span>
         </button>

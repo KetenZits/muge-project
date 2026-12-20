@@ -13,7 +13,6 @@ import {
 import { toast } from "sonner";
 import { ConfirmDeleteDialog } from "@/components/shared/confirm-delete-dialog";
 import { CreatorActionMenu } from "@/components/shared/creator-action-menu";
-import { ModeBadge } from "@/components/shared/mode-badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useMediaUrl } from "@/hooks/use-media-url";
 import { useTranslation } from "@/hooks/use-translation";
@@ -123,50 +122,73 @@ export function ConnectListingCard({
       data-listing-status={listing.status}
       onClick={() => onOpenDetail(listing.id)}
       className={cn(
-        "group flex cursor-pointer flex-col justify-between gap-4 rounded-card border border-border-subtle bg-surface-card p-5 transition-all duration-200 hover:border-[var(--accent-connect)]/40 hover:shadow-md",
-        isUnavailable && "opacity-85",
+        "group flex cursor-pointer flex-col justify-between gap-4 rounded-[16px] border border-slate-900/[0.08] bg-white p-5 transition-[border-color,background-color] duration-200 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] hover:border-slate-900/20 dark:border-white/[0.08] dark:bg-[#111114] dark:hover:border-white/[0.18]",
+        isUnavailable && "opacity-80",
       )}
     >
       <div className="space-y-3">
-        {/* Top Row: ModeBadge + Category + Status */}
+        {/* Top Row: Quiet 6px-Dot Mode Chip + Category + Status */}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5">
-            <ModeBadge mode={listing.mode} size="sm" />
-            <span className="rounded-full bg-canvas px-2.5 py-0.5 text-xs font-medium text-muted-ink">
+            <span
+              data-mode={listing.mode}
+              className="inline-flex items-center gap-1.5 rounded-[6px] border border-slate-900/[0.08] bg-[#F6F8FB] px-2 py-0.5 text-xs font-medium text-slate-700 dark:border-white/[0.08] dark:bg-[#18181B] dark:text-zinc-200"
+            >
+              <span
+                aria-hidden="true"
+                className={cn(
+                  "size-1.5 shrink-0 rounded-full",
+                  listing.mode === "casual"
+                    ? "bg-[#0D9488] dark:bg-emerald-400"
+                    : "bg-[#17468C] dark:bg-zinc-400",
+                )}
+              />
+              <span>
+                {listing.mode === "casual"
+                  ? t.modes.casual
+                  : t.modes.serious}
+              </span>
+            </span>
+
+            <span className="rounded-[6px] border border-slate-900/[0.08] bg-[#F6F8FB] px-2 py-0.5 text-xs font-normal text-slate-600 dark:border-white/[0.08] dark:bg-[#18181B] dark:text-zinc-300">
               {t.connect.categories[listing.category]}
             </span>
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5">
             {isOwnListing && (
-              <span className="rounded-full bg-brand-blue-tint px-2.5 py-0.5 text-xs font-semibold text-brand-blue dark:text-zinc-100">
+              <span className="rounded-[6px] border border-[#17468C]/20 bg-[#EDF3FB] px-2 py-0.5 text-xs font-medium text-[#17468C] dark:border-white/[0.12] dark:bg-white/[0.08] dark:text-zinc-200">
                 {t.connect.badgeYourPost}
               </span>
             )}
             {myRequestStatus === "pending" && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-900 dark:bg-amber-500/20 dark:text-amber-300">
-                <Clock className="size-3" aria-hidden="true" />
+              <span className="inline-flex items-center gap-1 rounded-[6px] border border-amber-600/20 bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-300">
+                <Clock className="size-3.5" strokeWidth={1.5} aria-hidden="true" />
                 {t.connect.badgePending}
               </span>
             )}
             {myRequestStatus === "accepted" && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-900 dark:bg-emerald-500/20 dark:text-emerald-300">
-                <Check className="size-3" aria-hidden="true" />
+              <span className="inline-flex items-center gap-1 rounded-[6px] border border-emerald-600/20 bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300">
+                <Check className="size-3.5" strokeWidth={1.5} aria-hidden="true" />
                 {t.connect.badgeAccepted}
               </span>
             )}
             {isClosed ? (
-              <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-600 dark:bg-white/[0.08] dark:text-zinc-300">
+              <span className="rounded-[6px] border border-slate-900/[0.08] bg-[#F4F6F9] px-2 py-0.5 text-xs font-medium text-slate-500 dark:border-white/[0.08] dark:bg-[#18181B] dark:text-[#85858B]">
                 {t.connect.statusClosed}
               </span>
             ) : isFull ? (
-              <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-900 dark:bg-amber-500/20 dark:text-amber-300">
+              <span className="rounded-[6px] border border-amber-600/20 bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-300">
                 {t.connect.statusFull}
               </span>
             ) : (
               !isOwnListing &&
               !myRequestStatus && (
-                <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300">
+                <span className="inline-flex items-center gap-1.5 rounded-[6px] border border-slate-900/[0.08] bg-white px-2 py-0.5 text-xs font-medium text-slate-700 dark:border-white/[0.08] dark:bg-[#18181B] dark:text-zinc-300">
+                  <span
+                    aria-hidden="true"
+                    className="size-1.5 rounded-full bg-emerald-500 dark:bg-emerald-400"
+                  />
                   {t.connect.statusOpen}
                 </span>
               )
@@ -184,37 +206,41 @@ export function ConnectListingCard({
 
         {/* Title & 2-Line Description */}
         <div className="space-y-1.5">
-          <h3 className="text-base font-bold tracking-tight text-ink sm:text-[17px]">
+          <h3 className="text-base leading-snug font-medium text-slate-900 dark:text-[#FAFAFA]">
             <button
               type="button"
               onClick={(e) => {
                 e.stopPropagation();
                 onOpenDetail(listing.id);
               }}
-              className="line-clamp-2 text-left transition-colors group-hover:text-[var(--accent-connect-text)] focus-visible:rounded-md"
+              className="line-clamp-2 text-left transition-colors duration-150 group-hover:text-[#17468C] dark:group-hover:text-white focus-visible:rounded-[6px]"
             >
               {listing.title}
             </button>
           </h3>
-          <p className="line-clamp-2 text-sm leading-relaxed text-muted-ink">
+          <p className="line-clamp-2 text-sm leading-relaxed font-normal text-slate-500 dark:text-[#85858B]">
             {listing.description}
           </p>
         </div>
 
         {/* Mode-Specific Highlights */}
         {listing.mode === "serious" ? (
-          <div className="space-y-2 rounded-[10px] bg-canvas/75 p-3 dark:border dark:border-white/[0.06] dark:bg-[#18181B]">
+          <div className="space-y-2.5 rounded-[10px] border border-slate-900/[0.08] bg-[#F6F8FB] p-3 dark:border-white/[0.08] dark:bg-[#18181B]">
             {listing.rolesNeeded && listing.rolesNeeded.length > 0 && (
-              <div className="space-y-1">
-                <p className="flex items-center gap-1.5 text-[11px] font-semibold text-mode-serious-text">
-                  <Briefcase className="size-3.5 shrink-0" aria-hidden="true" />
+              <div className="space-y-1.5">
+                <p className="flex items-center gap-1.5 text-xs font-medium text-slate-600 dark:text-zinc-400">
+                  <Briefcase
+                    className="size-3.5 shrink-0"
+                    strokeWidth={1.5}
+                    aria-hidden="true"
+                  />
                   <span>{t.connect.openRolesLabel}</span>
                 </p>
                 <div className="flex flex-wrap gap-1.5">
                   {listing.rolesNeeded.map((role) => (
                     <span
                       key={role}
-                      className="rounded-full border border-mode-serious-border bg-mode-serious-tint/70 px-2.5 py-0.5 text-xs font-semibold text-mode-serious-text"
+                      className="rounded-[6px] border border-slate-900/[0.08] bg-white px-2.5 py-0.5 text-xs font-medium text-slate-800 dark:border-white/[0.08] dark:bg-[#111114] dark:text-zinc-200"
                     >
                       {role}
                     </span>
@@ -223,14 +249,22 @@ export function ConnectListingCard({
               </div>
             )}
 
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-ink">
-              <span className="inline-flex items-center gap-1 font-medium">
-                <Globe className="size-3.5 shrink-0" aria-hidden="true" />
+            <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-xs font-normal text-slate-500 dark:text-[#85858B]">
+              <span className="inline-flex items-center gap-1.5">
+                <Globe
+                  className="size-3.5 shrink-0"
+                  strokeWidth={1.5}
+                  aria-hidden="true"
+                />
                 {t.connect.workModes[listing.workMode]}
               </span>
               {listing.deadlineAt && (
-                <span className="inline-flex items-center gap-1 font-semibold tabular-nums text-ink">
-                  <CalendarClock className="size-3.5 shrink-0 text-mode-serious dark:text-zinc-300" aria-hidden="true" />
+                <span className="inline-flex items-center gap-1.5 font-medium tabular-nums text-slate-700 dark:text-zinc-200">
+                  <CalendarClock
+                    className="size-3.5 shrink-0 text-slate-500 dark:text-[#85858B]"
+                    strokeWidth={1.5}
+                    aria-hidden="true"
+                  />
                   {t.connect.deadlineLabel}:{" "}
                   {formatDeadline(listing.deadlineAt, locale)}
                 </span>
@@ -238,14 +272,22 @@ export function ConnectListingCard({
             </div>
           </div>
         ) : (
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-muted-ink">
-            <span className="inline-flex items-center gap-1 rounded-full bg-canvas px-2.5 py-1 font-medium text-ink dark:bg-[#18181B]">
-              <Globe className="size-3.5 shrink-0 text-mode-casual dark:text-emerald-400" aria-hidden="true" />
+          <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-xs font-normal text-slate-500 dark:text-[#85858B]">
+            <span className="inline-flex items-center gap-1.5 font-medium text-slate-700 dark:text-zinc-300">
+              <Globe
+                className="size-3.5 shrink-0 text-slate-400 dark:text-[#85858B]"
+                strokeWidth={1.5}
+                aria-hidden="true"
+              />
               {t.connect.workModes[listing.workMode]}
             </span>
             {listing.location && (
-              <span className="inline-flex min-w-0 items-center gap-1 font-medium">
-                <MapPin className="size-3.5 shrink-0" aria-hidden="true" />
+              <span className="inline-flex min-w-0 items-center gap-1.5">
+                <MapPin
+                  className="size-3.5 shrink-0 text-slate-400 dark:text-[#85858B]"
+                  strokeWidth={1.5}
+                  aria-hidden="true"
+                />
                 <span className="truncate">{listing.location}</span>
               </span>
             )}
@@ -258,13 +300,13 @@ export function ConnectListingCard({
             {visibleSkills.map((sk) => (
               <span
                 key={sk}
-                className="rounded-full bg-canvas px-2.5 py-0.5 text-xs font-medium text-muted-ink"
+                className="rounded-[6px] bg-[#F4F6F9] px-2.5 py-0.5 text-xs font-normal text-slate-600 dark:bg-[#18181B] dark:text-zinc-300"
               >
                 {sk}
               </span>
             ))}
             {extraSkillCount > 0 && (
-              <span className="rounded-full bg-canvas px-2 py-0.5 text-xs font-semibold tabular-nums text-muted-ink">
+              <span className="rounded-[6px] bg-[#F4F6F9] px-2 py-0.5 text-xs font-medium tabular-nums text-slate-500 dark:bg-[#18181B] dark:text-[#85858B]">
                 +{extraSkillCount}
               </span>
             )}
@@ -273,47 +315,55 @@ export function ConnectListingCard({
       </div>
 
       {/* Slots + Author + CTA Footer */}
-      <div className="space-y-3 border-t border-border-subtle pt-3.5">
-        {/* Slot Progress Bar */}
-        <div className="space-y-1">
-          <div className="flex items-center justify-between gap-2 text-xs tabular-nums text-muted-ink">
-            <span className="inline-flex items-center gap-1 font-medium">
-              <Users className="size-3.5 shrink-0" aria-hidden="true" />
+      <div className="space-y-3 border-t border-slate-900/[0.08] pt-3.5 dark:border-white/[0.08]">
+        {/* Slot Progress Bar (GPU scaleX) */}
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between gap-2 text-xs font-normal tabular-nums text-slate-500 dark:text-[#85858B]">
+            <span className="inline-flex items-center gap-1.5">
+              <Users
+                className="size-3.5 shrink-0"
+                strokeWidth={1.5}
+                aria-hidden="true"
+              />
               {listing.filledSlots} / {listing.maxSlots} {t.connect.spotsFilled}
             </span>
           </div>
-          <div className="h-1.5 w-full overflow-hidden rounded-full bg-canvas">
+          <div className="h-1 w-full overflow-hidden rounded-full bg-[#F4F6F9] dark:bg-[#18181B]">
             <div
               className={cn(
-                "h-full rounded-full transition-all",
+                "h-full w-full origin-left rounded-full transition-transform duration-300 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)]",
                 isFull
-                  ? "bg-amber-600"
+                  ? "bg-amber-600 dark:bg-amber-400"
                   : listing.mode === "casual"
-                    ? "bg-mode-casual"
-                    : "bg-mode-serious",
+                    ? "bg-[#0D9488] dark:bg-emerald-400"
+                    : "bg-[#17468C] dark:bg-zinc-300",
               )}
-              style={{ width: `${fillPercent}%` }}
+              style={{ transform: `scaleX(${fillPercent / 100})` }}
             />
           </div>
         </div>
 
         {/* Author + Action Button */}
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           {author ? (
-            <div className="flex min-w-0 flex-1 items-center gap-2">
-              <Avatar size="sm">
+            <div className="flex min-w-0 flex-1 items-center gap-2.5">
+              <Avatar className="size-7 shrink-0 ring-1 ring-slate-900/[0.08] dark:ring-white/[0.10]">
                 {authorAvatarSrc && (
-                  <AvatarImage src={authorAvatarSrc} alt={author.displayName} />
+                  <AvatarImage
+                    src={authorAvatarSrc}
+                    alt={author.displayName}
+                    loading="lazy"
+                  />
                 )}
-                <AvatarFallback className="bg-[var(--tint-connect)] text-[10px] font-semibold text-[var(--accent-connect-text)]">
+                <AvatarFallback className="bg-[#EEF3FA] text-xs font-medium text-[#17468C] dark:bg-[#18181B] dark:text-zinc-200">
                   {getInitials(author.displayName)}
                 </AvatarFallback>
               </Avatar>
               <div className="min-w-0">
-                <p className="truncate text-xs font-semibold text-ink">
+                <p className="truncate text-xs font-medium text-slate-900 dark:text-[#FAFAFA]">
                   {author.displayName}
                 </p>
-                <p className="truncate text-[11px] text-muted-ink">
+                <p className="truncate text-xs font-normal text-slate-500 dark:text-[#85858B]">
                   {author.faculty} · {t.common.yearPrefix} {author.year}
                 </p>
               </div>
@@ -330,12 +380,10 @@ export function ConnectListingCard({
               onOpenDetail(listing.id);
             }}
             className={cn(
-              "inline-flex min-h-11 shrink-0 items-center justify-center rounded-[8px] px-4 text-xs font-semibold transition-colors sm:text-sm",
+              "inline-flex h-10 shrink-0 items-center justify-center rounded-[8px] px-4 text-sm font-medium transition-[background-color,border-color,color,transform] duration-150 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] active:scale-[0.98]",
               isOwnListing || myRequestStatus || isUnavailable
-                ? "border border-border-subtle bg-canvas text-ink hover:border-[var(--accent-connect)]/40 hover:bg-[var(--tint-connect)]/50 dark:border-white/[0.10] dark:bg-[#18181B] dark:hover:border-white/25 dark:hover:bg-[#222227]"
-                : listing.mode === "casual"
-                  ? "bg-mode-casual text-white hover:opacity-90 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 dark:hover:opacity-100"
-                  : "bg-mode-serious text-white hover:opacity-90 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 dark:hover:opacity-100",
+                ? "border border-slate-900/[0.10] bg-[#F4F6F9] text-slate-800 hover:bg-[#E9EEF5] dark:border-white/[0.10] dark:bg-[#18181B] dark:text-zinc-200 dark:hover:bg-[#222226] dark:hover:text-[#FAFAFA]"
+                : "bg-[#17468C] text-white hover:bg-[#0F3672] dark:bg-[#FAFAFA] dark:text-[#09090B] dark:hover:bg-zinc-200",
             )}
           >
             {ctaLabel}

@@ -14,8 +14,6 @@ import {
 import { toast } from "sonner";
 import { EmptyState } from "@/components/shared/empty-state";
 import { CardSkeleton } from "@/components/shared/loading-skeleton";
-import { ModeBadge } from "@/components/shared/mode-badge";
-import { PageHeader } from "@/components/shared/page-header";
 import { useTranslation } from "@/hooks/use-translation";
 import { useUrlState } from "@/hooks/use-url-state";
 import { cn } from "@/lib/utils";
@@ -329,7 +327,6 @@ export function ConnectView() {
       return true;
     });
 
-    // Open listings first, then newest first
     return matched.sort((a, b) => {
       const aOpen = a.status === "open" ? 0 : 1;
       const bOpen = b.status === "open" ? 0 : 1;
@@ -471,27 +468,32 @@ export function ConnectView() {
 
   return (
     <div className="space-y-5">
-      <PageHeader
-        section="connect"
-        title={t.pages.connect.title}
-        subtitle={t.pages.connect.subtitle}
-        actions={
-          <button
-            type="button"
-            data-testid="connect-create-listing-btn"
-            onClick={() =>
-              openCreateModal("listing", {
-                defaultListingMode:
-                  activeTab === "serious" ? "serious" : "casual",
-              })
-            }
-            className="inline-flex min-h-11 items-center gap-2 rounded-[10px] bg-[var(--accent-connect)] px-4 text-sm font-semibold text-white transition-colors hover:opacity-90 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 dark:hover:opacity-100"
-          >
-            <Plus className="size-4 shrink-0" aria-hidden="true" />
-            <span>{createButtonLabel}</span>
-          </button>
-        }
-      />
+      {/* Editorial Folio Page Header */}
+      <header className="flex flex-col gap-4 border-b border-slate-900/[0.08] pb-5 dark:border-white/[0.08] sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0 space-y-1">
+          <h1 className="text-2xl leading-[1.15] font-medium tracking-[-0.015em] text-slate-900 dark:text-[#FAFAFA] sm:text-[28px]">
+            {t.pages.connect.title}
+          </h1>
+          <p className="max-w-2xl text-sm leading-[1.6] font-normal text-slate-500 dark:text-[#85858B]">
+            {t.pages.connect.subtitle}
+          </p>
+        </div>
+
+        <button
+          type="button"
+          data-testid="connect-create-listing-btn"
+          onClick={() =>
+            openCreateModal("listing", {
+              defaultListingMode:
+                activeTab === "serious" ? "serious" : "casual",
+            })
+          }
+          className="inline-flex h-10 w-fit shrink-0 items-center gap-2 rounded-[10px] bg-[#17468C] px-4 text-sm font-medium text-white transition-[background-color,transform] duration-150 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] hover:bg-[#0F3672] active:scale-[0.98] dark:bg-[#FAFAFA] dark:text-[#09090B] dark:hover:bg-zinc-200"
+        >
+          <Plus className="size-4 shrink-0" strokeWidth={1.5} aria-hidden="true" />
+          <span>{createButtonLabel}</span>
+        </button>
+      </header>
 
       <ConnectFilters
         activeTab={activeTab}
@@ -527,25 +529,28 @@ export function ConnectView() {
       ) : loadError ? (
         <section
           role="alert"
-          className="flex flex-col items-center justify-center rounded-card border border-destructive/25 bg-surface-card p-8 text-center"
+          className="flex flex-col items-center justify-center rounded-[16px] border border-red-500/25 bg-white p-8 text-center dark:bg-[#111114]"
         >
           <AlertCircle
-            className="mb-3 size-8 text-destructive"
+            className="mb-3 size-7 text-red-600 dark:text-red-400"
+            strokeWidth={1.5}
             aria-hidden="true"
           />
-          <h2 className="text-base font-bold text-ink">
+          <h2 className="text-base font-medium text-slate-900 dark:text-[#FAFAFA]">
             {t.connect.loadErrorTitle}
           </h2>
-          <p className="mt-1 max-w-md text-sm text-muted-ink">{loadError}</p>
+          <p className="mt-1 max-w-md text-sm font-normal text-slate-500 dark:text-[#85858B]">
+            {loadError}
+          </p>
           <button
             type="button"
             onClick={() => {
               setLoading(true);
               setRetryCount((c) => c + 1);
             }}
-            className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-[10px] bg-[var(--accent-connect)] px-4 text-sm font-semibold text-white transition-colors hover:opacity-90 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 dark:hover:opacity-100"
+            className="mt-4 inline-flex h-10 items-center gap-2 rounded-[10px] bg-[#17468C] px-4 text-sm font-medium text-white transition-colors duration-150 hover:bg-[#0F3672] dark:bg-[#FAFAFA] dark:text-[#09090B] dark:hover:bg-zinc-200"
           >
-            <RotateCcw className="size-4" aria-hidden="true" />
+            <RotateCcw className="size-4" strokeWidth={1.5} aria-hidden="true" />
             <span>{t.connect.retry}</span>
           </button>
         </section>
@@ -560,9 +565,13 @@ export function ConnectView() {
                 <button
                   type="button"
                   onClick={handleClearFilters}
-                  className="inline-flex min-h-11 items-center gap-2 rounded-[10px] bg-[var(--accent-connect)] px-4 text-sm font-semibold text-white transition-colors hover:opacity-90 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 dark:hover:opacity-100"
+                  className="inline-flex h-10 items-center gap-2 rounded-[10px] bg-[#17468C] px-4 text-sm font-medium text-white transition-colors duration-150 hover:bg-[#0F3672] dark:bg-[#FAFAFA] dark:text-[#09090B] dark:hover:bg-zinc-200"
                 >
-                  <RotateCcw className="size-4" aria-hidden="true" />
+                  <RotateCcw
+                    className="size-4"
+                    strokeWidth={1.5}
+                    aria-hidden="true"
+                  />
                   <span>{t.connect.clearFilters}</span>
                 </button>
               ) : (
@@ -571,9 +580,9 @@ export function ConnectView() {
                   onClick={() =>
                     openCreateModal("listing", { defaultListingMode: activeTab })
                   }
-                  className="inline-flex min-h-11 items-center gap-2 rounded-[10px] bg-[var(--accent-connect)] px-4 text-sm font-semibold text-white transition-colors hover:opacity-90 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 dark:hover:opacity-100"
+                  className="inline-flex h-10 items-center gap-2 rounded-[10px] bg-[#17468C] px-4 text-sm font-medium text-white transition-colors duration-150 hover:bg-[#0F3672] dark:bg-[#FAFAFA] dark:text-[#09090B] dark:hover:bg-zinc-200"
                 >
-                  <Plus className="size-4" aria-hidden="true" />
+                  <Plus className="size-4" strokeWidth={1.5} aria-hidden="true" />
                   <span>{createButtonLabel}</span>
                 </button>
               )
@@ -589,9 +598,11 @@ export function ConnectView() {
             data-testid="connect-listings-grid"
             className="space-y-3"
           >
-            <span className="inline-flex rounded-full bg-[var(--tint-connect)] px-3 py-1 text-xs font-semibold tabular-nums text-[var(--accent-connect-text)]">
-              {filteredListings.length} {t.connect.resultsCount}
-            </span>
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs font-normal tabular-nums text-slate-500 dark:text-[#85858B]">
+                {filteredListings.length} {t.connect.resultsCount}
+              </p>
+            </div>
 
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               {filteredListings.map((listing) => {
@@ -623,11 +634,12 @@ export function ConnectView() {
                   onClick={() => {
                     void handleLoadMoreListings();
                   }}
-                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-border-subtle bg-surface-card px-5 text-sm font-semibold text-ink transition-colors hover:border-[var(--accent-connect)]/45 hover:bg-[var(--tint-connect)]/40 disabled:opacity-60 dark:border-white/[0.12] dark:bg-[#18181B] dark:text-zinc-100 dark:hover:border-white/25 dark:hover:bg-[#222227]"
+                  className="inline-flex h-10 items-center justify-center gap-2 rounded-[10px] border border-slate-900/[0.10] bg-white px-5 text-sm font-medium text-slate-800 transition-colors duration-150 hover:border-slate-900/20 hover:bg-[#F4F6F9] disabled:opacity-60 dark:border-white/[0.10] dark:bg-[#111114] dark:text-zinc-200 dark:hover:border-white/[0.18] dark:hover:bg-[#18181B]"
                 >
                   {loadingMoreListings && (
                     <LoaderCircle
                       className="size-4 animate-spin"
+                      strokeWidth={1.5}
                       aria-hidden="true"
                     />
                   )}
@@ -652,9 +664,13 @@ export function ConnectView() {
                 <button
                   type="button"
                   onClick={handleClearFilters}
-                  className="inline-flex min-h-11 items-center gap-2 rounded-[10px] bg-[var(--accent-connect)] px-4 text-sm font-semibold text-white transition-colors hover:opacity-90 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 dark:hover:opacity-100"
+                  className="inline-flex h-10 items-center gap-2 rounded-[10px] bg-[#17468C] px-4 text-sm font-medium text-white transition-colors duration-150 hover:bg-[#0F3672] dark:bg-[#FAFAFA] dark:text-[#09090B] dark:hover:bg-zinc-200"
                 >
-                  <RotateCcw className="size-4" aria-hidden="true" />
+                  <RotateCcw
+                    className="size-4"
+                    strokeWidth={1.5}
+                    aria-hidden="true"
+                  />
                   <span>{t.connect.clearFilters}</span>
                 </button>
               ) : undefined
@@ -666,9 +682,11 @@ export function ConnectView() {
             data-testid="connect-people-grid"
             className="space-y-3"
           >
-            <span className="inline-flex rounded-full bg-[var(--tint-connect)] px-3 py-1 text-xs font-semibold tabular-nums text-[var(--accent-connect-text)]">
-              {filteredPeers.length} {t.connect.peopleCount}
-            </span>
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs font-normal tabular-nums text-slate-500 dark:text-[#85858B]">
+                {filteredPeers.length} {t.connect.peopleCount}
+              </p>
+            </div>
 
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               {filteredPeers.map((person) => (
@@ -693,11 +711,12 @@ export function ConnectView() {
                   onClick={() => {
                     void handleLoadMoreUsers();
                   }}
-                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-border-subtle bg-surface-card px-5 text-sm font-semibold text-ink transition-colors hover:border-[var(--accent-connect)]/45 hover:bg-[var(--tint-connect)]/40 disabled:opacity-60 dark:border-white/[0.12] dark:bg-[#18181B] dark:text-zinc-100 dark:hover:border-white/25 dark:hover:bg-[#222227]"
+                  className="inline-flex h-10 items-center justify-center gap-2 rounded-[10px] border border-slate-900/[0.10] bg-white px-5 text-sm font-medium text-slate-800 transition-colors duration-150 hover:border-slate-900/20 hover:bg-[#F4F6F9] disabled:opacity-60 dark:border-white/[0.10] dark:bg-[#111114] dark:text-zinc-200 dark:hover:border-white/[0.18] dark:hover:bg-[#18181B]"
                 >
                   {loadingMoreUsers && (
                     <LoaderCircle
                       className="size-4 animate-spin"
+                      strokeWidth={1.5}
                       aria-hidden="true"
                     />
                   )}
@@ -720,11 +739,11 @@ export function ConnectView() {
         >
           {/* Section 1: Listings I Posted */}
           <section className="space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="text-base font-bold tracking-tight text-ink sm:text-lg">
+            <div className="flex items-baseline justify-between gap-2">
+              <h2 className="text-[15px] font-medium text-slate-900 dark:text-[#FAFAFA]">
                 {t.connect.myListingsHeading}
               </h2>
-              <span className="rounded-full bg-brand-blue-tint px-2.5 py-0.5 text-xs font-semibold tabular-nums text-brand-blue dark:text-zinc-100">
+              <span className="text-xs font-normal tabular-nums text-slate-500 dark:text-[#85858B]">
                 {myListings.length}
               </span>
             </div>
@@ -738,9 +757,9 @@ export function ConnectView() {
                   <button
                     type="button"
                     onClick={() => openCreateModal("listing")}
-                    className="inline-flex min-h-11 items-center gap-2 rounded-[10px] bg-[var(--accent-connect)] px-4 text-sm font-semibold text-white transition-colors hover:opacity-90 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 dark:hover:opacity-100"
+                    className="inline-flex h-10 items-center gap-2 rounded-[10px] bg-[#17468C] px-4 text-sm font-medium text-white transition-colors duration-150 hover:bg-[#0F3672] dark:bg-[#FAFAFA] dark:text-[#09090B] dark:hover:bg-zinc-200"
                   >
-                    <Plus className="size-4" aria-hidden="true" />
+                    <Plus className="size-4" strokeWidth={1.5} aria-hidden="true" />
                     <span>{t.connect.postToConnect}</span>
                   </button>
                 }
@@ -761,12 +780,12 @@ export function ConnectView() {
           </section>
 
           {/* Section 2: My Join Requests */}
-          <section className="space-y-3 border-t border-border-subtle pt-6">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="text-base font-bold tracking-tight text-ink sm:text-lg">
+          <section className="space-y-3 border-t border-slate-900/[0.08] pt-6 dark:border-white/[0.08]">
+            <div className="flex items-baseline justify-between gap-2">
+              <h2 className="text-[15px] font-medium text-slate-900 dark:text-[#FAFAFA]">
                 {t.connect.myRequestsHeading}
               </h2>
-              <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold tabular-nums text-amber-900 dark:bg-amber-500/20 dark:text-amber-300">
+              <span className="text-xs font-normal tabular-nums text-slate-500 dark:text-[#85858B]">
                 {myRequests.length}
               </span>
             </div>
@@ -795,34 +814,54 @@ export function ConnectView() {
                       key={req.id}
                       data-testid={`my-request-card-${req.listingId}`}
                       data-request-status={req.status}
-                      className="flex flex-col justify-between gap-4 rounded-card border border-border-subtle bg-surface-card p-4 sm:flex-row sm:items-center sm:p-5"
+                      className="flex flex-col justify-between gap-4 rounded-[16px] border border-slate-900/[0.08] bg-white p-4 dark:border-white/[0.08] dark:bg-[#111114] sm:flex-row sm:items-center sm:p-5"
                     >
                       <div className="min-w-0 flex-1 space-y-1.5">
-                        <div className="flex flex-wrap items-center gap-2">
-                          {target && <ModeBadge mode={target.mode} size="sm" />}
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {target && (
+                            <span
+                              data-mode={target.mode}
+                              className="inline-flex items-center gap-1.5 rounded-[6px] border border-slate-900/[0.08] bg-[#F6F8FB] px-2 py-0.5 text-xs font-medium text-slate-700 dark:border-white/[0.08] dark:bg-[#18181B] dark:text-zinc-200"
+                            >
+                              <span
+                                aria-hidden="true"
+                                className={cn(
+                                  "size-1.5 shrink-0 rounded-full",
+                                  target.mode === "casual"
+                                    ? "bg-[#0D9488] dark:bg-emerald-400"
+                                    : "bg-[#17468C] dark:bg-zinc-400",
+                                )}
+                              />
+                              <span>
+                                {target.mode === "casual"
+                                  ? t.modes.casual
+                                  : t.modes.serious}
+                              </span>
+                            </span>
+                          )}
                           <span
                             className={cn(
-                              "rounded-full px-2.5 py-0.5 text-xs font-semibold",
+                              "rounded-[6px] border px-2 py-0.5 text-xs font-medium",
                               req.status === "pending"
-                                ? "bg-amber-100 text-amber-900 dark:bg-amber-500/20 dark:text-amber-300"
+                                ? "border-amber-600/20 bg-amber-50 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-300"
                                 : req.status === "accepted"
-                                  ? "bg-emerald-100 text-emerald-900 dark:bg-emerald-500/20 dark:text-emerald-300"
-                                  : "bg-slate-100 text-slate-600 dark:bg-white/[0.08] dark:text-zinc-300",
+                                  ? "border-emerald-600/20 bg-emerald-50 text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300"
+                                  : "border-slate-900/[0.08] bg-[#F4F6F9] text-slate-500 dark:border-white/[0.08] dark:bg-[#18181B] dark:text-[#85858B]",
                             )}
                           >
                             {statusLabel}
                           </span>
                           {req.roleApplied && (
-                            <span className="rounded-full bg-canvas px-2.5 py-0.5 text-xs font-medium text-muted-ink">
+                            <span className="rounded-[6px] bg-[#F4F6F9] px-2 py-0.5 text-xs font-normal text-slate-600 dark:bg-[#18181B] dark:text-zinc-300">
                               {req.roleApplied}
                             </span>
                           )}
                         </div>
 
-                        <h3 className="truncate text-sm font-bold text-ink sm:text-base">
+                        <h3 className="truncate text-sm font-medium text-slate-900 dark:text-[#FAFAFA] sm:text-base">
                           {target?.title ?? req.listingId}
                         </h3>
-                        <p className="line-clamp-2 text-xs text-muted-ink sm:text-sm">
+                        <p className="line-clamp-2 text-xs font-normal text-slate-500 dark:text-[#85858B] sm:text-sm">
                           “{req.message}”
                         </p>
                       </div>
@@ -833,7 +872,7 @@ export function ConnectView() {
                           onClick={() =>
                             setUrlState({ listing: req.listingId })
                           }
-                          className="inline-flex min-h-11 items-center rounded-[8px] border border-border-subtle bg-canvas px-3.5 text-xs font-semibold text-ink transition-colors hover:border-[var(--accent-connect)]/40 hover:bg-[var(--tint-connect)]/50 dark:border-white/[0.10] dark:bg-[#18181B] dark:hover:border-white/25 dark:hover:bg-[#222227] sm:text-sm"
+                          className="inline-flex h-10 items-center rounded-[8px] border border-slate-900/[0.10] bg-[#F4F6F9] px-3.5 text-sm font-medium text-slate-800 transition-colors duration-150 hover:bg-[#E9EEF5] dark:border-white/[0.10] dark:bg-[#18181B] dark:text-zinc-200 dark:hover:bg-[#222226] dark:hover:text-[#FAFAFA]"
                         >
                           {t.connect.viewDetails}
                         </button>
@@ -846,11 +885,12 @@ export function ConnectView() {
                             onClick={() => {
                               void handleWithdrawRequest(req.id);
                             }}
-                            className="inline-flex min-h-11 items-center gap-1.5 rounded-[8px] border border-amber-300 bg-amber-50 px-3.5 text-xs font-semibold text-amber-950 transition-colors hover:bg-amber-100 disabled:opacity-60 sm:text-sm dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-200 dark:hover:bg-amber-500/25"
+                            className="inline-flex h-10 items-center gap-1.5 rounded-[8px] border border-amber-600/25 bg-amber-50 px-3.5 text-sm font-medium text-amber-900 transition-colors duration-150 hover:bg-amber-100 disabled:opacity-60 dark:border-amber-500/35 dark:bg-amber-500/15 dark:text-amber-200 dark:hover:bg-amber-500/25"
                           >
                             {withdrawingId === req.id && (
                               <LoaderCircle
                                 className="size-4 animate-spin"
+                                strokeWidth={1.5}
                                 aria-hidden="true"
                               />
                             )}

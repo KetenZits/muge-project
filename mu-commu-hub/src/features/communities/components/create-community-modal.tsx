@@ -30,6 +30,9 @@ import { communityService } from "@/services";
 import { useUiStore } from "@/stores/ui-store";
 import type { Community } from "@/types";
 
+const INPUT_CLASS =
+  "h-11 w-full rounded-[8px] border border-slate-900/[0.10] bg-white px-3.5 text-sm text-slate-900 placeholder:text-slate-400 transition-[border-color] duration-150 hover:border-slate-900/20 focus:border-[#17468C] focus:outline-none dark:border-white/[0.10] dark:bg-[#18181B] dark:text-[#FAFAFA] dark:placeholder:text-[#85858B] dark:hover:border-white/[0.18] dark:focus:border-white/30";
+
 function parseTagList(raw: string): string[] {
   const seen = new Set<string>();
   const out: string[] = [];
@@ -199,7 +202,7 @@ function CommunityFormContent({
         <div className="space-y-1.5">
           <label
             htmlFor="create-community-name"
-            className="block text-sm font-semibold text-ink"
+            className="block text-sm font-medium text-slate-900 dark:text-[#FAFAFA]"
           >
             {t.creatorCrud.communityNameLabel}
           </label>
@@ -211,10 +214,10 @@ function CommunityFormContent({
             placeholder={t.creatorCrud.communityNamePlaceholder}
             aria-invalid={Boolean(errors.name)}
             {...register("name")}
-            className="min-h-11 w-full rounded-[8px] border border-input bg-surface-card px-3.5 text-sm text-ink placeholder:text-muted-ink focus:border-[var(--accent-communities)] dark:border-white/[0.12] dark:bg-[#18181B] dark:focus:border-white/40"
+            className={INPUT_CLASS}
           />
           {errors.name && (
-            <p role="alert" className="text-xs font-medium text-destructive">
+            <p role="alert" className="text-xs font-medium text-red-600 dark:text-red-400">
               {t.creatorCrud.communityErrors.nameShort}
             </p>
           )}
@@ -224,7 +227,7 @@ function CommunityFormContent({
         <div className="space-y-1.5">
           <label
             htmlFor="create-community-category"
-            className="block text-sm font-semibold text-ink"
+            className="block text-sm font-medium text-slate-900 dark:text-[#FAFAFA]"
           >
             {t.creatorCrud.communityCategoryLabel}
           </label>
@@ -232,7 +235,7 @@ function CommunityFormContent({
             id="create-community-category"
             data-testid="create-community-category"
             {...register("category")}
-            className="min-h-11 w-full rounded-[8px] border border-input bg-surface-card px-3 text-sm text-ink focus:border-[var(--accent-communities)] dark:border-white/[0.12] dark:bg-[#18181B] dark:focus:border-white/40"
+            className={`${INPUT_CLASS} px-3`}
           >
             {COMMUNITY_CATEGORIES.map((cat) => (
               <option key={cat} value={cat}>
@@ -246,7 +249,7 @@ function CommunityFormContent({
         <div className="space-y-1.5">
           <label
             htmlFor="create-community-description"
-            className="block text-sm font-semibold text-ink"
+            className="block text-sm font-medium text-slate-900 dark:text-[#FAFAFA]"
           >
             {t.creatorCrud.communityDescriptionLabel}
           </label>
@@ -258,10 +261,10 @@ function CommunityFormContent({
             placeholder={t.creatorCrud.communityDescriptionPlaceholder}
             aria-invalid={Boolean(errors.description)}
             {...register("description")}
-            className="w-full rounded-[8px] border border-input bg-surface-card px-3.5 py-2.5 text-sm leading-relaxed text-ink placeholder:text-muted-ink focus:border-[var(--accent-communities)] dark:border-white/[0.12] dark:bg-[#18181B] dark:focus:border-white/40"
+            className="w-full rounded-[8px] border border-slate-900/[0.10] bg-white px-3.5 py-2.5 text-sm leading-relaxed text-slate-900 placeholder:text-slate-400 transition-[border-color] duration-150 hover:border-slate-900/20 focus:border-[#17468C] focus:outline-none dark:border-white/[0.10] dark:bg-[#18181B] dark:text-[#FAFAFA] dark:placeholder:text-[#85858B] dark:hover:border-white/[0.18] dark:focus:border-white/30"
           />
           {errors.description && (
-            <p role="alert" className="text-xs font-medium text-destructive">
+            <p role="alert" className="text-xs font-medium text-red-600 dark:text-red-400">
               {t.creatorCrud.communityErrors.descriptionShort}
             </p>
           )}
@@ -271,7 +274,7 @@ function CommunityFormContent({
         <div className="space-y-1.5">
           <label
             htmlFor="create-community-tags"
-            className="block text-sm font-semibold text-ink"
+            className="block text-sm font-medium text-slate-900 dark:text-[#FAFAFA]"
           >
             {t.creatorCrud.communityTagsLabel}
           </label>
@@ -287,16 +290,16 @@ function CommunityFormContent({
               });
             }}
             placeholder={t.creatorCrud.communityTagsPlaceholder}
-            className="min-h-11 w-full rounded-[8px] border border-input bg-surface-card px-3.5 text-sm text-ink placeholder:text-muted-ink focus:border-[var(--accent-communities)] dark:border-white/[0.12] dark:bg-[#18181B] dark:focus:border-white/40"
+            className={INPUT_CLASS}
           />
-          <p className="text-xs text-muted-ink">
+          <p className="text-xs font-normal text-slate-500 dark:text-[#85858B]">
             {t.creatorCrud.communityTagsHint}
           </p>
         </div>
 
         {/* Optional Cover Image */}
         <div className="space-y-2">
-          <span className="block text-sm font-semibold text-ink">
+          <span className="block text-sm font-medium text-slate-900 dark:text-[#FAFAFA]">
             {t.creatorCrud.communityCoverLabel}
           </span>
 
@@ -313,7 +316,7 @@ function CommunityFormContent({
 
           {coverPreviewUrl ? (
             <div className="space-y-2">
-              <div className="relative h-40 w-full overflow-hidden rounded-[12px] border border-border-subtle bg-canvas">
+              <div className="relative h-40 w-full overflow-hidden rounded-[10px] border border-slate-900/[0.08] bg-[#F4F6F9] dark:border-white/[0.08] dark:bg-[#18181B]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={coverPreviewUrl}
@@ -326,17 +329,17 @@ function CommunityFormContent({
                   type="button"
                   disabled={uploadingImage}
                   onClick={() => fileInputRef.current?.click()}
-                  className="inline-flex min-h-11 items-center gap-2 rounded-[8px] border border-border-subtle bg-canvas px-3.5 text-xs font-semibold text-ink transition-colors hover:border-[var(--accent-communities)]/40 hover:bg-[var(--tint-communities)]/50 dark:border-white/[0.10] dark:bg-[#18181B] dark:hover:border-white/20"
+                  className="inline-flex h-10 items-center gap-2 rounded-[8px] border border-slate-900/[0.10] bg-[#F4F6F9] px-3.5 text-sm font-medium text-slate-800 transition-colors duration-150 hover:bg-[#E9EEF5] dark:border-white/[0.10] dark:bg-[#18181B] dark:text-zinc-200 dark:hover:bg-[#222226]"
                 >
-                  <ImagePlus className="size-4" aria-hidden="true" />
+                  <ImagePlus className="size-4" strokeWidth={1.5} aria-hidden="true" />
                   <span>{t.createEvent.uploadImage}</span>
                 </button>
                 <button
                   type="button"
                   onClick={handleRemoveImage}
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-[8px] border border-border-subtle bg-surface-card px-3.5 text-xs font-semibold text-destructive transition-colors hover:bg-red-50 dark:border-white/[0.10] dark:hover:bg-rose-500/15"
+                  className="inline-flex h-10 items-center gap-1.5 rounded-[8px] border border-rose-600/20 bg-white px-3.5 text-sm font-medium text-rose-600 transition-colors duration-150 hover:bg-rose-50 dark:border-rose-500/30 dark:bg-[#18181B] dark:text-rose-400 dark:hover:bg-rose-500/15"
                 >
-                  <Trash2 className="size-4" aria-hidden="true" />
+                  <Trash2 className="size-4" strokeWidth={1.5} aria-hidden="true" />
                   <span>{t.createEvent.removeImage}</span>
                 </button>
               </div>
@@ -347,15 +350,16 @@ function CommunityFormContent({
                 type="button"
                 disabled={uploadingImage}
                 onClick={() => fileInputRef.current?.click()}
-                className="inline-flex min-h-11 items-center gap-2 rounded-[8px] border border-dashed border-input bg-canvas/80 px-4 text-sm font-semibold text-ink transition-colors hover:border-[var(--accent-communities)] hover:bg-[var(--tint-communities)]/50 hover:text-[var(--accent-communities-text)] dark:border-white/[0.15] dark:bg-[#18181B] dark:hover:border-white/30 dark:hover:text-white"
+                className="inline-flex h-10 items-center gap-2 rounded-[8px] border border-dashed border-slate-900/20 bg-[#F6F8FB] px-4 text-sm font-medium text-slate-700 transition-colors duration-150 hover:border-[#17468C]/45 hover:bg-[#EDF3FB] hover:text-[#17468C] dark:border-white/[0.16] dark:bg-[#18181B] dark:text-zinc-200 dark:hover:border-white/30 dark:hover:text-[#FAFAFA]"
               >
                 {uploadingImage ? (
                   <LoaderCircle
                     className="size-4 animate-spin"
+                    strokeWidth={1.5}
                     aria-hidden="true"
                   />
                 ) : (
-                  <ImagePlus className="size-4" aria-hidden="true" />
+                  <ImagePlus className="size-4" strokeWidth={1.5} aria-hidden="true" />
                 )}
                 <span>
                   {uploadingImage
@@ -363,7 +367,7 @@ function CommunityFormContent({
                     : t.createEvent.uploadImage}
                 </span>
               </button>
-              <span className="text-xs text-muted-ink">
+              <span className="text-xs font-normal text-slate-500 dark:text-[#85858B]">
                 {t.createEvent.coverImageHint}
               </span>
             </div>
@@ -371,11 +375,11 @@ function CommunityFormContent({
         </div>
       </div>
 
-      <DialogFooter className="m-0 shrink-0 flex-row items-center justify-end gap-2 rounded-none border-t border-border-subtle bg-canvas/60 px-5 py-3.5 dark:bg-[#0D0D10] sm:px-6">
+      <DialogFooter className="m-0 shrink-0 flex-row items-center justify-end gap-2 rounded-none border-t border-slate-900/[0.08] bg-[#F6F8FB] px-5 py-3.5 dark:border-white/[0.08] dark:bg-[#09090B] sm:px-6">
         <button
           type="button"
           onClick={handleCancel}
-          className="inline-flex min-h-11 items-center justify-center rounded-[8px] border border-border-subtle bg-surface-card px-4 text-sm font-semibold text-ink transition-colors hover:bg-canvas dark:border-white/[0.10] dark:bg-[#18181B] dark:hover:bg-[#222227]"
+          className="inline-flex h-10 items-center justify-center rounded-[10px] border border-slate-900/[0.10] bg-white px-4 text-sm font-medium text-slate-800 transition-colors duration-150 hover:bg-[#F4F6F9] dark:border-white/[0.10] dark:bg-[#18181B] dark:text-zinc-200 dark:hover:bg-[#222226]"
         >
           {t.creatorCrud.cancel}
         </button>
@@ -383,10 +387,14 @@ function CommunityFormContent({
           type="submit"
           data-testid="create-community-submit"
           disabled={isSubmitting || uploadingImage}
-          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-[8px] bg-[var(--accent-communities)] px-5 text-sm font-semibold text-white transition-colors hover:opacity-90 disabled:opacity-60 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 dark:hover:opacity-100"
+          className="inline-flex h-10 items-center justify-center gap-2 rounded-[10px] bg-[#17468C] px-5 text-sm font-medium text-white transition-[background-color,transform] duration-150 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] hover:bg-[#0F3672] active:scale-[0.98] disabled:opacity-60 dark:bg-[#FAFAFA] dark:text-[#09090B] dark:hover:bg-zinc-200"
         >
           {isSubmitting && (
-            <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+            <LoaderCircle
+              className="size-4 animate-spin"
+              strokeWidth={1.5}
+              aria-hidden="true"
+            />
           )}
           <span>
             {isSubmitting
@@ -421,15 +429,15 @@ export function CreateCommunityModal() {
     >
       <DialogContent
         data-testid="create-community-modal"
-        className="flex max-h-[90dvh] w-[calc(100%-1.5rem)] max-w-xl flex-col gap-0 overflow-hidden rounded-card border border-border-subtle bg-surface-card p-0 sm:max-w-xl"
+        className="flex max-h-[90dvh] w-[calc(100%-1.5rem)] max-w-xl flex-col gap-0 overflow-hidden rounded-[16px] border border-slate-900/[0.08] bg-white p-0 dark:border-white/[0.08] dark:bg-[#111114] sm:max-w-xl"
       >
-        <DialogHeader className="shrink-0 border-b border-border-subtle px-5 py-4 pr-14 sm:px-6">
-          <DialogTitle className="text-lg font-bold tracking-tight text-ink">
+        <DialogHeader className="shrink-0 border-b border-slate-900/[0.08] px-5 py-4 pr-14 dark:border-white/[0.08] sm:px-6">
+          <DialogTitle className="text-lg font-medium tracking-[-0.01em] text-slate-900 dark:text-[#FAFAFA]">
             {isEditing
               ? t.creatorCrud.communityEditTitle
               : t.creatorCrud.communityCreateTitle}
           </DialogTitle>
-          <DialogDescription className="text-sm text-muted-ink">
+          <DialogDescription className="text-sm font-normal text-slate-500 dark:text-[#85858B]">
             {isEditing
               ? t.creatorCrud.communityEditDescription
               : t.creatorCrud.communityCreateDescription}

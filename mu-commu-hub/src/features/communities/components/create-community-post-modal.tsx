@@ -33,6 +33,9 @@ import type { Community } from "@/types";
 
 const MAX_POST_PHOTOS = 4;
 
+const INPUT_CLASS =
+  "h-11 w-full rounded-[8px] border border-slate-900/[0.10] bg-white px-3.5 text-sm text-slate-900 placeholder:text-slate-400 transition-[border-color] duration-150 hover:border-slate-900/20 focus:border-[#17468C] focus:outline-none dark:border-white/[0.10] dark:bg-[#18181B] dark:text-[#FAFAFA] dark:placeholder:text-[#85858B] dark:hover:border-white/[0.18] dark:focus:border-white/30";
+
 function localizePostError(
   field: keyof CreateCommunityPostSchemaInput,
   rawMessage: string | undefined,
@@ -66,7 +69,7 @@ function UploadedPhotoPreview({
   return (
     <div
       data-testid="create-post-image-preview"
-      className="relative aspect-[4/3] overflow-hidden rounded-[8px] border border-border-subtle bg-canvas"
+      className="relative aspect-[4/3] overflow-hidden rounded-[10px] border border-slate-900/[0.08] bg-[#F4F6F9] dark:border-white/[0.08] dark:bg-[#18181B]"
     >
       {resolved && (
         // eslint-disable-next-line @next/next/no-img-element
@@ -80,9 +83,9 @@ function UploadedPhotoPreview({
         type="button"
         onClick={onRemove}
         aria-label={t.createPost.removePhoto}
-        className="absolute top-1.5 right-1.5 inline-flex size-8 items-center justify-center rounded-[6px] bg-zinc-950/85 text-white transition-colors hover:bg-zinc-950"
+        className="absolute top-1.5 right-1.5 inline-flex size-8 items-center justify-center rounded-[6px] bg-zinc-950/85 text-white transition-colors duration-150 hover:bg-zinc-950"
       >
-        <X className="size-4" aria-hidden="true" />
+        <X className="size-4" strokeWidth={1.5} aria-hidden="true" />
       </button>
     </div>
   );
@@ -293,13 +296,13 @@ export function CreateCommunityPostModal() {
     <Dialog open={isOpen} onOpenChange={handleDialogClose}>
       <DialogContent
         data-testid="create-post-modal"
-        className="flex max-h-[90dvh] w-[calc(100%-1.5rem)] max-w-xl flex-col gap-0 overflow-hidden rounded-card border border-border-subtle bg-surface-card p-0 sm:max-w-xl"
+        className="flex max-h-[90dvh] w-[calc(100%-1.5rem)] max-w-xl flex-col gap-0 overflow-hidden rounded-[16px] border border-slate-900/[0.08] bg-white p-0 dark:border-white/[0.08] dark:bg-[#111114] sm:max-w-xl"
       >
-        <DialogHeader className="shrink-0 border-b border-border-subtle px-5 py-4 pr-14 sm:px-6">
-          <DialogTitle className="text-lg font-bold tracking-tight text-ink">
+        <DialogHeader className="shrink-0 border-b border-slate-900/[0.08] px-5 py-4 pr-14 dark:border-white/[0.08] sm:px-6">
+          <DialogTitle className="text-lg font-medium tracking-[-0.01em] text-slate-900 dark:text-[#FAFAFA]">
             {isEditing ? t.creatorCrud.postEditTitle : t.createPost.modalTitle}
           </DialogTitle>
-          <DialogDescription className="text-sm text-muted-ink">
+          <DialogDescription className="text-sm font-normal text-slate-500 dark:text-[#85858B]">
             {isEditing
               ? t.creatorCrud.postEditDescription
               : t.createPost.modalDescription}
@@ -316,7 +319,7 @@ export function CreateCommunityPostModal() {
             <div className="space-y-1.5">
               <label
                 htmlFor="create-post-community"
-                className="block text-sm font-semibold text-ink"
+                className="block text-sm font-medium text-slate-900 dark:text-[#FAFAFA]"
               >
                 {t.createPost.communityLabel}
               </label>
@@ -326,7 +329,7 @@ export function CreateCommunityPostModal() {
                 disabled={isEditing}
                 aria-invalid={Boolean(errors.communityId)}
                 {...register("communityId")}
-                className="min-h-11 w-full rounded-[8px] border border-input bg-surface-card px-3 text-sm text-ink focus:border-[var(--accent-communities)] disabled:opacity-70 dark:border-white/[0.12] dark:bg-[#18181B] dark:focus:border-white/40"
+                className={`${INPUT_CLASS} px-3 disabled:opacity-65`}
               >
                 {communities.map((comm) => (
                   <option key={comm.id} value={comm.id}>
@@ -335,7 +338,7 @@ export function CreateCommunityPostModal() {
                 ))}
               </select>
               {errors.communityId && (
-                <p role="alert" className="text-xs font-medium text-destructive">
+                <p role="alert" className="text-xs font-medium text-red-600 dark:text-red-400">
                   {localizePostError("communityId", errors.communityId.message, t)}
                 </p>
               )}
@@ -346,11 +349,11 @@ export function CreateCommunityPostModal() {
               <div className="flex items-center justify-between gap-2">
                 <label
                   htmlFor="create-post-title"
-                  className="block text-sm font-semibold text-ink"
+                  className="block text-sm font-medium text-slate-900 dark:text-[#FAFAFA]"
                 >
                   {t.createPost.titleLabel}
                 </label>
-                <span className="text-xs tabular-nums text-muted-ink">
+                <span className="text-xs font-normal tabular-nums text-slate-500 dark:text-[#85858B]">
                   {titleValue.length} / 140
                 </span>
               </div>
@@ -362,10 +365,10 @@ export function CreateCommunityPostModal() {
                 placeholder={t.createPost.titlePlaceholder}
                 aria-invalid={Boolean(errors.title)}
                 {...register("title")}
-                className="min-h-11 w-full rounded-[8px] border border-input bg-surface-card px-3.5 text-sm text-ink placeholder:text-muted-ink focus:border-[var(--accent-communities)] dark:border-white/[0.12] dark:bg-[#18181B] dark:focus:border-white/40"
+                className={INPUT_CLASS}
               />
               {errors.title && (
-                <p role="alert" className="text-xs font-medium text-destructive">
+                <p role="alert" className="text-xs font-medium text-red-600 dark:text-red-400">
                   {localizePostError("title", errors.title.message, t)}
                 </p>
               )}
@@ -376,11 +379,11 @@ export function CreateCommunityPostModal() {
               <div className="flex items-center justify-between gap-2">
                 <label
                   htmlFor="create-post-content"
-                  className="block text-sm font-semibold text-ink"
+                  className="block text-sm font-medium text-slate-900 dark:text-[#FAFAFA]"
                 >
                   {t.createPost.contentLabel}
                 </label>
-                <span className="text-xs tabular-nums text-muted-ink">
+                <span className="text-xs font-normal tabular-nums text-slate-500 dark:text-[#85858B]">
                   {contentValue.length} / 3,000
                 </span>
               </div>
@@ -392,10 +395,10 @@ export function CreateCommunityPostModal() {
                 placeholder={t.createPost.contentPlaceholder}
                 aria-invalid={Boolean(errors.content)}
                 {...register("content")}
-                className="w-full rounded-[8px] border border-input bg-surface-card px-3.5 py-2.5 text-sm leading-relaxed text-ink placeholder:text-muted-ink focus:border-[var(--accent-communities)] dark:border-white/[0.12] dark:bg-[#18181B] dark:focus:border-white/40"
+                className="w-full rounded-[8px] border border-slate-900/[0.10] bg-white px-3.5 py-2.5 text-sm leading-relaxed text-slate-900 placeholder:text-slate-400 transition-[border-color] duration-150 hover:border-slate-900/20 focus:border-[#17468C] focus:outline-none dark:border-white/[0.10] dark:bg-[#18181B] dark:text-[#FAFAFA] dark:placeholder:text-[#85858B] dark:hover:border-white/[0.18] dark:focus:border-white/30"
               />
               {errors.content && (
-                <p role="alert" className="text-xs font-medium text-destructive">
+                <p role="alert" className="text-xs font-medium text-red-600 dark:text-red-400">
                   {localizePostError("content", errors.content.message, t)}
                 </p>
               )}
@@ -404,10 +407,10 @@ export function CreateCommunityPostModal() {
             {/* Multi-Image Uploader (up to 4) */}
             <div className="space-y-2.5">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-sm font-semibold text-ink">
+                <span className="text-sm font-medium text-slate-900 dark:text-[#FAFAFA]">
                   {t.createPost.imagesLabel}
                 </span>
-                <span className="text-xs tabular-nums text-muted-ink">
+                <span className="text-xs font-normal tabular-nums text-slate-500 dark:text-[#85858B]">
                   {imageUrls.length} / {MAX_POST_PHOTOS}
                 </span>
               </div>
@@ -443,15 +446,20 @@ export function CreateCommunityPostModal() {
                     type="button"
                     disabled={uploadingImage}
                     onClick={() => fileInputRef.current?.click()}
-                    className="inline-flex min-h-11 items-center gap-2 rounded-[8px] border border-dashed border-input bg-canvas/80 px-4 text-sm font-semibold text-ink transition-colors hover:border-[var(--accent-communities)] hover:bg-[var(--tint-communities)]/50 hover:text-[var(--accent-communities-text)] dark:border-white/[0.15] dark:bg-[#18181B] dark:hover:border-white/30 dark:hover:bg-[#222227]"
+                    className="inline-flex h-10 items-center gap-2 rounded-[8px] border border-dashed border-slate-900/20 bg-[#F6F8FB] px-4 text-sm font-medium text-slate-700 transition-colors duration-150 hover:border-[#17468C]/45 hover:bg-[#EDF3FB] hover:text-[#17468C] dark:border-white/[0.16] dark:bg-[#18181B] dark:text-zinc-200 dark:hover:border-white/30 dark:hover:text-[#FAFAFA]"
                   >
                     {uploadingImage ? (
                       <LoaderCircle
                         className="size-4 animate-spin"
+                        strokeWidth={1.5}
                         aria-hidden="true"
                       />
                     ) : (
-                      <ImagePlus className="size-4" aria-hidden="true" />
+                      <ImagePlus
+                        className="size-4"
+                        strokeWidth={1.5}
+                        aria-hidden="true"
+                      />
                     )}
                     <span>
                       {uploadingImage
@@ -459,47 +467,48 @@ export function CreateCommunityPostModal() {
                         : t.createPost.addPhotos}
                     </span>
                   </button>
-                  <span className="text-xs text-muted-ink">
+                  <span className="text-xs font-normal text-slate-500 dark:text-[#85858B]">
                     {t.createPost.imagesHint}
                   </span>
                 </div>
               )}
 
               {errors.imageUrls && (
-                <p role="alert" className="text-xs font-medium text-destructive">
+                <p role="alert" className="text-xs font-medium text-red-600 dark:text-red-400">
                   {localizePostError("imageUrls", errors.imageUrls.message, t)}
                 </p>
               )}
             </div>
 
             {/* Optional Pin Toggle */}
-            <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-[8px] border border-border-subtle bg-canvas/70 px-3.5 py-3 dark:border-white/[0.08] dark:bg-[#18181B]">
+            <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-[10px] border border-slate-900/[0.08] bg-[#F6F8FB] px-3.5 py-3 dark:border-white/[0.08] dark:bg-[#18181B]">
               <input
                 type="checkbox"
                 data-testid="create-post-pin-checkbox"
                 {...register("isPinned")}
-                className="mt-0.5 size-4 rounded border-input accent-[var(--accent-communities)]"
+                className="mt-0.5 size-4 rounded border-slate-300 accent-[#17468C] dark:border-zinc-700 dark:accent-white"
               />
               <span className="min-w-0 space-y-0.5">
-                <span className="flex items-center gap-1.5 text-sm font-semibold text-ink">
+                <span className="flex items-center gap-1.5 text-sm font-medium text-slate-900 dark:text-[#FAFAFA]">
                   <Pin
-                    className="size-3.5 text-[var(--accent-communities-text)]"
+                    className="size-3.5 text-[#17468C] dark:text-zinc-300"
+                    strokeWidth={1.5}
                     aria-hidden="true"
                   />
                   {t.createPost.pinLabel}
                 </span>
-                <span className="block text-xs text-muted-ink">
+                <span className="block text-xs font-normal text-slate-500 dark:text-[#85858B]">
                   {t.createPost.pinDescription}
                 </span>
               </span>
             </label>
           </div>
 
-          <DialogFooter className="m-0 shrink-0 flex-row items-center justify-end gap-2 rounded-none border-t border-border-subtle bg-canvas/60 px-5 py-3.5 dark:bg-[#0D0D10] sm:px-6">
+          <DialogFooter className="m-0 shrink-0 flex-row items-center justify-end gap-2 rounded-none border-t border-slate-900/[0.08] bg-[#F6F8FB] px-5 py-3.5 dark:border-white/[0.08] dark:bg-[#09090B] sm:px-6">
             <button
               type="button"
               onClick={() => handleDialogClose(false)}
-              className="inline-flex min-h-11 items-center justify-center rounded-[8px] border border-border-subtle bg-surface-card px-4 text-sm font-semibold text-ink transition-colors hover:bg-canvas dark:border-white/[0.10] dark:bg-[#18181B] dark:hover:bg-[#222227]"
+              className="inline-flex h-10 items-center justify-center rounded-[10px] border border-slate-900/[0.10] bg-white px-4 text-sm font-medium text-slate-800 transition-colors duration-150 hover:bg-[#F4F6F9] dark:border-white/[0.10] dark:bg-[#18181B] dark:text-zinc-200 dark:hover:bg-[#222226]"
             >
               {t.createPost.cancel}
             </button>
@@ -507,11 +516,12 @@ export function CreateCommunityPostModal() {
               type="submit"
               data-testid="create-post-submit"
               disabled={isSubmitting || uploadingImage}
-              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-[8px] bg-[var(--accent-communities)] px-5 text-sm font-semibold text-white transition-colors hover:opacity-90 disabled:opacity-60 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 dark:hover:opacity-100"
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-[10px] bg-[#17468C] px-5 text-sm font-medium text-white transition-[background-color,transform] duration-150 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] hover:bg-[#0F3672] active:scale-[0.98] disabled:opacity-60 dark:bg-[#FAFAFA] dark:text-[#09090B] dark:hover:bg-zinc-200"
             >
               {isSubmitting && (
                 <LoaderCircle
                   className="size-4 animate-spin"
+                  strokeWidth={1.5}
                   aria-hidden="true"
                 />
               )}

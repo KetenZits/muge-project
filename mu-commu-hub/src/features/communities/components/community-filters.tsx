@@ -1,6 +1,6 @@
 "use client";
 
-import { CheckCircle2, RotateCcw, Search, X } from "lucide-react";
+import { Check, RotateCcw, Search, X } from "lucide-react";
 import { useTranslation } from "@/hooks/use-translation";
 import { cn } from "@/lib/utils";
 import type { CommunityCategory } from "@/types";
@@ -52,13 +52,14 @@ export function CommunityFilters({
     <section
       aria-label={t.communities.searchPlaceholder}
       data-testid="community-filters"
-      className="rounded-card border border-border-subtle bg-surface-card p-3.5 sm:p-4"
+      className="rounded-[16px] border border-slate-900/[0.08] bg-white p-3.5 dark:border-white/[0.08] dark:bg-[#111114] sm:p-4"
     >
       {/* Top Row: Search + Joined Toggle + Clear */}
       <div className="flex flex-wrap items-center gap-2">
-        <div className="relative min-w-[200px] flex-1">
+        <div className="relative min-w-[140px] flex-1">
           <Search
-            className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-ink"
+            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400 dark:text-[#85858B]"
+            strokeWidth={1.5}
             aria-hidden="true"
           />
           <input
@@ -68,16 +69,16 @@ export function CommunityFilters({
             placeholder={t.communities.searchPlaceholder}
             aria-label={t.communities.searchPlaceholder}
             data-testid="community-search-input"
-            className="min-h-11 w-full rounded-[8px] border border-border-subtle bg-canvas py-2 pr-10 pl-10 text-sm text-ink placeholder:text-muted-ink transition-colors hover:border-[var(--accent-communities)]/40 focus:border-[var(--accent-communities)] focus:bg-surface-card dark:border-white/[0.10] dark:bg-[#18181B] dark:hover:border-white/25 dark:focus:border-white/40 dark:focus:bg-[#18181B]"
+            className="h-10 w-full rounded-[8px] border border-slate-900/[0.10] bg-[#F4F6F9] py-2 pr-9 pl-9 text-sm text-slate-900 placeholder:text-slate-400 transition-[background-color,border-color] duration-150 hover:border-slate-900/20 focus:border-[#17468C] focus:bg-white focus:outline-none dark:border-white/[0.08] dark:bg-[#18181B] dark:text-[#FAFAFA] dark:placeholder:text-[#85858B] dark:hover:border-white/[0.16] dark:focus:border-white/30"
           />
           {search.length > 0 && (
             <button
               type="button"
               onClick={() => onSearchChange("")}
               aria-label={t.communities.clearFilters}
-              className="absolute top-1/2 right-1 inline-flex size-9 -translate-y-1/2 items-center justify-center rounded-[6px] text-muted-ink hover:bg-surface-card hover:text-ink dark:hover:bg-white/[0.08]"
+              className="absolute top-1/2 right-1 inline-flex size-8 -translate-y-1/2 items-center justify-center rounded-[6px] text-slate-400 transition-colors duration-150 hover:bg-white hover:text-slate-900 dark:text-[#85858B] dark:hover:bg-[#222226] dark:hover:text-[#FAFAFA]"
             >
-              <X className="size-4" aria-hidden="true" />
+              <X className="size-4" strokeWidth={1.5} aria-hidden="true" />
             </button>
           )}
         </div>
@@ -88,20 +89,20 @@ export function CommunityFilters({
           aria-pressed={joinedOnly}
           onClick={onJoinedOnlyToggle}
           className={cn(
-            "inline-flex min-h-11 shrink-0 items-center gap-2 rounded-[8px] border px-3.5 text-sm font-semibold transition-colors",
+            "inline-flex h-10 shrink-0 items-center gap-2 rounded-[8px] border px-3 text-sm font-medium transition-colors duration-150",
             joinedOnly
-              ? "border-[var(--accent-communities)] bg-[var(--tint-communities)] text-[var(--accent-communities-text)] dark:border-white/30 dark:bg-white/[0.10] dark:text-white"
-              : "border-border-subtle bg-surface-card text-muted-ink hover:border-[var(--accent-communities)]/40 hover:text-ink dark:border-white/[0.10] dark:bg-[#18181B] dark:hover:border-white/25 dark:hover:bg-[#222227]",
+              ? "border-[#17468C]/35 bg-[#EDF3FB] text-[#17468C] dark:border-white/30 dark:bg-white/[0.10] dark:text-[#FAFAFA]"
+              : "border-slate-900/[0.10] bg-white text-slate-600 hover:bg-[#F4F6F9] hover:text-slate-900 dark:border-white/[0.08] dark:bg-[#18181B] dark:text-zinc-300 dark:hover:bg-[#222226] dark:hover:text-[#FAFAFA]",
           )}
         >
-          <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />
+          <Check className="size-4 shrink-0" strokeWidth={1.5} aria-hidden="true" />
           <span>{t.communities.joinedOnly}</span>
           <span
             className={cn(
-              "inline-flex min-w-5 items-center justify-center rounded-full px-1.5 py-0.5 text-xs font-bold tabular-nums",
+              "text-xs font-normal tabular-nums",
               joinedOnly
-                ? "bg-[var(--accent-communities)] text-white dark:bg-white dark:text-zinc-950"
-                : "bg-canvas text-ink dark:bg-white/[0.10] dark:text-zinc-200",
+                ? "text-[#17468C] dark:text-zinc-200"
+                : "text-slate-400 dark:text-[#85858B]",
             )}
           >
             {joinedCount}
@@ -113,19 +114,23 @@ export function CommunityFilters({
             type="button"
             data-testid="clear-community-filters"
             onClick={onClearFilters}
-            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-[8px] border border-border-subtle bg-canvas px-3 text-xs font-semibold text-muted-ink transition-colors hover:text-ink dark:border-white/[0.10] dark:bg-[#18181B] dark:hover:bg-[#222227] sm:text-sm"
+            className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-[8px] border border-slate-900/[0.10] bg-[#F4F6F9] px-3 text-xs font-medium text-slate-600 transition-colors duration-150 hover:bg-[#E9EEF5] hover:text-slate-900 dark:border-white/[0.08] dark:bg-[#18181B] dark:text-zinc-300 dark:hover:bg-[#222226] dark:hover:text-[#FAFAFA] sm:text-sm"
           >
-            <RotateCcw className="size-3.5 shrink-0" aria-hidden="true" />
+            <RotateCcw
+              className="size-3.5 shrink-0"
+              strokeWidth={1.5}
+              aria-hidden="true"
+            />
             <span>{t.communities.clearFilters}</span>
           </button>
         )}
       </div>
 
-      {/* Category Pills Row */}
+      {/* Category Chips Row */}
       <div
         role="group"
         aria-label={t.communities.categoryAll}
-        className="mt-3 flex items-center gap-1.5 overflow-x-auto border-t border-border-subtle pt-3 pb-0.5"
+        className="mt-3 flex items-center gap-1.5 overflow-x-auto border-t border-slate-900/[0.08] pt-3 [scrollbar-width:none] dark:border-white/[0.08] [&::-webkit-scrollbar]:hidden"
       >
         {FILTER_COMMUNITY_CATEGORIES.map((cat) => {
           const active = category === cat;
@@ -142,10 +147,10 @@ export function CommunityFilters({
               aria-pressed={active}
               onClick={() => onCategoryChange(cat)}
               className={cn(
-                "inline-flex min-h-11 shrink-0 items-center rounded-full border px-3.5 text-xs font-semibold whitespace-nowrap transition-colors sm:text-[13px]",
+                "inline-flex h-9 shrink-0 items-center rounded-[8px] border px-3 text-xs font-medium whitespace-nowrap transition-colors duration-150",
                 active
-                  ? "border-[var(--accent-communities)] bg-[var(--accent-communities)] text-white dark:border-white dark:bg-white dark:text-zinc-950"
-                  : "border-border-subtle bg-canvas text-muted-ink hover:border-[var(--accent-communities)]/40 hover:bg-surface-card hover:text-ink dark:border-white/[0.08] dark:bg-[#18181B] dark:hover:border-white/25 dark:hover:bg-[#222227]",
+                  ? "border-slate-900 bg-slate-900 text-white dark:border-[#FAFAFA] dark:bg-[#FAFAFA] dark:text-[#09090B]"
+                  : "border-slate-900/[0.08] bg-[#F6F8FB] text-slate-600 hover:border-slate-900/20 hover:bg-white hover:text-slate-900 dark:border-white/[0.08] dark:bg-[#18181B] dark:text-zinc-300 dark:hover:border-white/[0.18] dark:hover:bg-[#222226] dark:hover:text-[#FAFAFA]",
               )}
             >
               {label}
