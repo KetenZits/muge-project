@@ -10,6 +10,13 @@ import type {
 } from "@/types";
 
 /**
+ * Nullable copy helper allowing optional UI strings (subtitles, badges, hints)
+ * to be intentionally set to `null` in `en.ts` / `th.ts` so consuming components
+ * omit the element cleanly.
+ */
+export type NullableString = string | null;
+
+/**
  * Strict structural contract shared by both `en.ts` and `th.ts`.
  * TypeScript enforces at compile time that both locales define the exact same keys.
  */
@@ -1152,13 +1159,13 @@ export interface TranslationDictionary {
     moderationActions: Record<ModerationActionType, string>;
   };
   admin: {
-    brandSubtitle: string;
+    brandSubtitle: NullableString;
     breadcrumbRoot: string;
     consoleGroupLabel: string;
     governanceGroupLabel: string;
-    directLinkBadge: string;
+    directLinkBadge: NullableString;
     localModeTitle: string;
-    localModeSubtitle: string;
+    localModeSubtitle: NullableString;
     liveTelemetryBadge: string;
     openMenuLabel: string;
     closeMenuLabel: string;
@@ -1484,9 +1491,9 @@ export interface TranslationDictionary {
     };
     gate: {
       vaultBrandTitle: string;
-      vaultBrandSubtitle: string;
+      vaultBrandSubtitle: NullableString;
       heading: string;
-      subheading: string;
+      subheading: NullableString;
       verifiedIdentityLabel: string;
       passcodeLabel: string;
       passcodePlaceholder: string;
@@ -1499,21 +1506,21 @@ export interface TranslationDictionary {
       lockoutTitle: string;
       lockoutMessagePrefix: string;
       lockoutSecondsSuffix: string;
-      demoPasscodeHint: string;
-      serverVaultBadge: string;
+      demoPasscodeHint: NullableString;
+      serverVaultBadge: NullableString;
       returnToCampusApp: string;
       unlockedToast: string;
       sessionExpiredToast: string;
     };
     roles: {
       pageTitle: string;
-      pageSubtitle: string;
+      pageSubtitle: NullableString;
       kpiAdmins: string;
       kpiPersonnel: string;
       kpiUsers: string;
       kpiClickToFilter: string;
       matrixTitle: string;
-      matrixSubtitle: string;
+      matrixSubtitle: NullableString;
       matrixCapabilityCol: string;
       matrixCapConsoleAccess: string;
       matrixCapModerateContent: string;
@@ -1523,7 +1530,7 @@ export interface TranslationDictionary {
       matrixAllowed: string;
       matrixRestricted: string;
       directoryTitle: string;
-      directorySubtitle: string;
+      directorySubtitle: NullableString;
       searchPlaceholder: string;
       filterAllRoles: string;
       colUser: string;
@@ -1550,7 +1557,7 @@ export interface TranslationDictionary {
       roleChangedToast: string;
       roleChangeErrorToast: string;
       securityTitle: string;
-      securitySubtitle: string;
+      securitySubtitle: NullableString;
       rotatePasscodeHeading: string;
       currentPasscodeLabel: string;
       newPasscodeLabel: string;
@@ -1567,7 +1574,7 @@ export interface TranslationDictionary {
       timeoutMinutesUnit: string;
       timeoutUpdatedToast: string;
       securityLogsTitle: string;
-      securityLogsSubtitle: string;
+      securityLogsSubtitle: NullableString;
       securityLogsEmpty: string;
       viewAllSecurityLogs: string;
     };

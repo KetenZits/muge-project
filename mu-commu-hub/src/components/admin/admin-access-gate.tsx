@@ -298,9 +298,11 @@ export function AdminAccessGate({ children }: { children: React.ReactNode }) {
               <p className="truncate text-sm font-bold tracking-tight text-zinc-950 dark:text-[#FAFAFA]">
                 {t.admin.gate.vaultBrandTitle}
               </p>
-              <p className="truncate text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
-                {t.admin.brandSubtitle}
-              </p>
+              {t.admin.brandSubtitle ? (
+                <p className="truncate text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
+                  {t.admin.brandSubtitle}
+                </p>
+              ) : null}
             </div>
           </div>
 
@@ -407,9 +409,11 @@ export function AdminAccessGate({ children }: { children: React.ReactNode }) {
               <p className="truncate text-sm font-bold tracking-tight text-zinc-950 dark:text-[#FAFAFA]">
                 {t.admin.gate.vaultBrandTitle}
               </p>
-              <p className="truncate text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
-                {t.admin.gate.vaultBrandSubtitle}
-              </p>
+              {t.admin.gate.vaultBrandSubtitle ? (
+                <p className="truncate text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
+                  {t.admin.gate.vaultBrandSubtitle}
+                </p>
+              ) : null}
             </div>
           </div>
 
@@ -465,15 +469,19 @@ export function AdminAccessGate({ children }: { children: React.ReactNode }) {
                 <h1 className="text-lg font-bold tracking-tight text-zinc-950 dark:text-[#FAFAFA] sm:text-xl">
                   {t.admin.gate.heading}
                 </h1>
-                <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
-                  {t.admin.brandSubtitle}
-                </p>
+                {t.admin.brandSubtitle ? (
+                  <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
+                    {t.admin.brandSubtitle}
+                  </p>
+                ) : null}
               </div>
             </div>
 
-            <p className="mt-3.5 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
-              {t.admin.gate.subheading}
-            </p>
+            {t.admin.gate.subheading ? (
+              <p className="mt-3.5 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
+                {t.admin.gate.subheading}
+              </p>
+            ) : null}
 
             {/* Verified Staff Identity Chip */}
             <div
@@ -627,21 +635,23 @@ export function AdminAccessGate({ children }: { children: React.ReactNode }) {
             {/* Vault Security Mode Badge / Local Demo Hint & Campus Return */}
             <div className="mt-5 space-y-3 border-t border-zinc-200/80 pt-4 dark:border-white/[0.07]">
               {isSupabaseMode() ? (
-                <div
-                  data-testid="admin-gate-server-vault-badge"
-                  className="flex items-center justify-center gap-2 rounded-[8px] border border-zinc-200/90 bg-zinc-100/90 px-3 py-2 text-center text-[11px] font-medium text-zinc-700 dark:border-white/[0.08] dark:bg-[#18181D] dark:text-zinc-300"
-                >
-                  <ShieldCheck
-                    className="size-3.5 shrink-0 text-emerald-600 dark:text-emerald-400"
-                    aria-hidden="true"
-                  />
-                  <span>{t.admin.gate.serverVaultBadge}</span>
-                </div>
-              ) : (
+                t.admin.gate.serverVaultBadge ? (
+                  <div
+                    data-testid="admin-gate-server-vault-badge"
+                    className="flex items-center justify-center gap-2 rounded-[8px] border border-zinc-200/90 bg-zinc-100/90 px-3 py-2 text-center text-[11px] font-medium text-zinc-700 dark:border-white/[0.08] dark:bg-[#18181D] dark:text-zinc-300"
+                  >
+                    <ShieldCheck
+                      className="size-3.5 shrink-0 text-emerald-600 dark:text-emerald-400"
+                      aria-hidden="true"
+                    />
+                    <span>{t.admin.gate.serverVaultBadge}</span>
+                  </div>
+                ) : null
+              ) : t.admin.gate.demoPasscodeHint ? (
                 <p className="rounded-[8px] bg-zinc-100 px-3 py-2 text-center font-mono text-[11px] text-zinc-600 dark:bg-[#18181D] dark:text-zinc-400">
                   {t.admin.gate.demoPasscodeHint}
                 </p>
-              )}
+              ) : null}
 
               <Link
                 href="/home"

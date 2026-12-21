@@ -558,9 +558,11 @@ export function AdminRolesView() {
           </h2>
           <RoleBadge role="admin" surface="light" size="sm" />
         </div>
-        <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
-          {t.admin.roles.pageSubtitle}
-        </p>
+        {t.admin.roles.pageSubtitle ? (
+          <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+            {t.admin.roles.pageSubtitle}
+          </p>
+        ) : null}
       </BentoCard>
 
       {/* ====================================================================
@@ -647,9 +649,11 @@ export function AdminRolesView() {
           <h3 className="text-sm font-semibold text-zinc-950 dark:text-[#FAFAFA]">
             {t.admin.roles.matrixTitle}
           </h3>
-          <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
-            {t.admin.roles.matrixSubtitle}
-          </p>
+          {t.admin.roles.matrixSubtitle ? (
+            <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
+              {t.admin.roles.matrixSubtitle}
+            </p>
+          ) : null}
         </div>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[460px] text-left text-xs">
@@ -722,9 +726,11 @@ export function AdminRolesView() {
             <h3 className="text-sm font-semibold text-zinc-950 dark:text-[#FAFAFA]">
               {t.admin.roles.directoryTitle}
             </h3>
-            <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
-              {t.admin.roles.directorySubtitle}
-            </p>
+            {t.admin.roles.directorySubtitle ? (
+              <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
+                {t.admin.roles.directorySubtitle}
+              </p>
+            ) : null}
           </div>
 
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
@@ -814,9 +820,11 @@ export function AdminRolesView() {
               <h3 className="text-sm font-semibold text-zinc-950 dark:text-[#FAFAFA]">
                 {t.admin.roles.securityTitle}
               </h3>
-              <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
-                {t.admin.roles.securitySubtitle}
-              </p>
+              {t.admin.roles.securitySubtitle ? (
+                <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
+                  {t.admin.roles.securitySubtitle}
+                </p>
+              ) : null}
             </div>
           </div>
 
@@ -1010,9 +1018,11 @@ export function AdminRolesView() {
               <h3 className="text-sm font-semibold text-zinc-950 dark:text-[#FAFAFA]">
                 {t.admin.roles.securityLogsTitle}
               </h3>
-              <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
-                {t.admin.roles.securityLogsSubtitle}
-              </p>
+              {t.admin.roles.securityLogsSubtitle ? (
+                <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
+                  {t.admin.roles.securityLogsSubtitle}
+                </p>
+              ) : null}
             </div>
             <Link
               href={`${ADMIN_BASE_PATH}/logs?category=admin`}

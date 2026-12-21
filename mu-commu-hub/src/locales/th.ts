@@ -1372,7 +1372,7 @@ export const th: TranslationDictionary = {
     },
   },
   admin: {
-    brandSubtitle: "คอนโซลผู้ดูแลระบบ",
+    brandSubtitle: null,
     breadcrumbRoot: "ปฏิบัติการ",
     consoleGroupLabel: "คอนโซล",
     governanceGroupLabel: "การกำกับดูแล",
@@ -1766,9 +1766,8 @@ export const th: TranslationDictionary = {
     gate: {
       vaultBrandTitle: "ด่านยืนยันคอนโซล",
       vaultBrandSubtitle: "การยืนยันความปลอดภัยชั้นที่สอง",
-      heading: "ปลดล็อกคอนโซลผู้ดูแลระบบ",
-      subheading:
-        "กรุณายืนยันรหัสผ่านคอนโซลก่อนเข้าถึงข้อมูลเทเลเมทรีและเครื่องมือกำกับดูแลชุมชน",
+      heading: "คอนโซลผู้ดูแลระบบ",
+      subheading: null,
       verifiedIdentityLabel: "บัญชีเจ้าหน้าที่ที่ผ่านการตรวจสอบ",
       passcodeLabel: "รหัสผ่านคอนโซล",
       passcodePlaceholder: "กรอกรหัสผ่านคอนโซลผู้ดูแลระบบ",
@@ -1782,8 +1781,7 @@ export const th: TranslationDictionary = {
       lockoutMessagePrefix: "กรอกรหัสผิดเกินกำหนด กรุณารออีก",
       lockoutSecondsSuffix: "วินาที",
       demoPasscodeHint: "รหัสผ่านเริ่มต้นสำหรับโหมดทดสอบในเครื่อง: mu-ops-2026",
-      serverVaultBadge:
-        "ด่านยืนยันฝั่งเซิร์ฟเวอร์ · scrypt + httpOnly Cookie",
+      serverVaultBadge: null,
       returnToCampusApp: "กลับสู่แอปนักศึกษา",
       unlockedToast: "ปลดล็อกคอนโซลผู้ดูแลระบบเรียบร้อยแล้ว",
       sessionExpiredToast: "เซสชันคอนโซลหมดอายุแล้ว กรุณาปลดล็อกใหม่อีกครั้ง",

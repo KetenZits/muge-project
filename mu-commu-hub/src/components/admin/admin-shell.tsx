@@ -220,9 +220,11 @@ function AdminSidebarBody({
             <span className="block truncate text-sm font-bold tracking-tight text-zinc-950 dark:text-[#FAFAFA]">
               MU Ops
             </span>
-            <span className="block truncate text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
-              {t.admin.brandSubtitle}
-            </span>
+            {t.admin.brandSubtitle ? (
+              <span className="block truncate text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
+                {t.admin.brandSubtitle}
+              </span>
+            ) : null}
           </span>
         </Link>
 
@@ -243,7 +245,7 @@ function AdminSidebarBody({
 
       {/* Grouped Operations Navigation */}
       <nav
-        aria-label={t.admin.brandSubtitle}
+        aria-label={t.admin.brandSubtitle ?? "MU Ops"}
         className="flex-1 space-y-5 overflow-y-auto px-3 py-4"
       >
         <div className="space-y-1">
@@ -289,16 +291,18 @@ function AdminSidebarBody({
                   data-testid="admin-sidebar-role-badge"
                 />
               </div>
-              <p className="mt-0.5 flex items-center gap-1.5 truncate text-[10px] text-zinc-500 dark:text-zinc-400">
-                <span
-                  aria-hidden="true"
-                  className="relative flex size-2 shrink-0"
-                >
-                  <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400/75 opacity-75 motion-reduce:animate-none" />
-                  <span className="relative inline-flex size-2 rounded-full bg-emerald-500" />
-                </span>
-                <span className="truncate">{t.admin.localModeSubtitle}</span>
-              </p>
+              {t.admin.localModeSubtitle ? (
+                <p className="mt-0.5 flex items-center gap-1.5 truncate text-[10px] text-zinc-500 dark:text-zinc-400">
+                  <span
+                    aria-hidden="true"
+                    className="relative flex size-2 shrink-0"
+                  >
+                    <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400/75 opacity-75 motion-reduce:animate-none" />
+                    <span className="relative inline-flex size-2 rounded-full bg-emerald-500" />
+                  </span>
+                  <span className="truncate">{t.admin.localModeSubtitle}</span>
+                </p>
+              ) : null}
             </div>
           </div>
 
@@ -424,9 +428,11 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           showCloseButton={false}
           className="ops-console w-[272px] max-w-[85vw] border-r border-zinc-200/80 bg-white p-0 dark:border-white/[0.08] dark:bg-[#0D0D10]"
         >
-          <SheetTitle className="sr-only">{t.admin.brandSubtitle}</SheetTitle>
+          <SheetTitle className="sr-only">
+            {t.admin.brandSubtitle ?? "MU Ops"}
+          </SheetTitle>
           <SheetDescription className="sr-only">
-            {t.admin.directLinkBadge}
+            {t.admin.directLinkBadge ?? t.admin.breadcrumbRoot}
           </SheetDescription>
           <AdminSidebarBody
             pathname={pathname}

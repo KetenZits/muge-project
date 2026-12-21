@@ -1373,7 +1373,7 @@ export const en: TranslationDictionary = {
     },
   },
   admin: {
-    brandSubtitle: "Operations Console",
+    brandSubtitle: null,
     breadcrumbRoot: "Operations",
     consoleGroupLabel: "Console",
     governanceGroupLabel: "Governance",
@@ -1768,8 +1768,7 @@ export const en: TranslationDictionary = {
       vaultBrandTitle: "Operations Vault",
       vaultBrandSubtitle: "Secondary Security Verification",
       heading: "Unlock Operations Console",
-      subheading:
-        "Confirm your staff session with the operations vault passcode before accessing live campus telemetry and moderation controls.",
+      subheading: null,
       verifiedIdentityLabel: "Verified staff account",
       passcodeLabel: "Console Passcode",
       passcodePlaceholder: "Enter operations vault passcode",
@@ -1783,8 +1782,7 @@ export const en: TranslationDictionary = {
       lockoutMessagePrefix: "Too many failed attempts. Try again in",
       lockoutSecondsSuffix: "s",
       demoPasscodeHint: "Local demo default passcode: mu-ops-2026",
-      serverVaultBadge:
-        "Server-Verified Operations Vault · scrypt + httpOnly Cookie",
+      serverVaultBadge: null,
       returnToCampusApp: "Return to Campus App",
       unlockedToast: "Operations Console unlocked.",
       sessionExpiredToast: "Your console session expired. Please unlock again.",
