@@ -1,6 +1,15 @@
 "use client";
 
-import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  Fragment,
+  memo,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -24,6 +33,7 @@ import {
 } from "@/components/ui/dialog";
 import { useMediaUrl } from "@/hooks/use-media-url";
 import { useTranslation } from "@/hooks/use-translation";
+import { getTextLang, THAI_SAFE_WRAP } from "@/lib/thai-text";
 import { cn } from "@/lib/utils";
 import type { Conversation, EntityId, Message, UserProfile } from "@/types";
 import {
@@ -138,6 +148,209 @@ function MessageAttachmentImage({
   );
 }
 
+interface ChatMessageRowProps {
+  msg: Message;
+  idx: number;
+  isGroup: boolean;
+  isOwn: boolean;
+  sender?: UserProfile;
+  showDateDivider: boolean;
+  isGroupStart: boolean;
+  isGroupEnd: boolean;
+  currentUserId: EntityId;
+  onOpenImage: (resolvedUrl: string) => void;
+}
+
+const ChatMessageRow = memo(function ChatMessageRow({
+  msg,
+  idx,
+  isGroup,
+  isOwn,
+  sender,
+  showDateDivider,
+  isGroupStart,
+  isGroupEnd,
+  currentUserId,
+  onOpenImage,
+}: ChatMessageRowProps) {
+  const { t, locale } = useTranslation();
+  const emojiOnly =
+    !msg.imageUrl && Boolean(msg.content) && isEmojiOnlyMessage(msg.content);
+  const imageOnly = Boolean(msg.imageUrl) && !msg.content;
+  const readByOther = msg.readByIds.some((id) => id !== currentUserId);
+
+  const bubbleRadius = isOwn
+    ? isGroupStart && isGroupEnd
+      ? "rounded-[12px] rounded-br-[4px]"
+      : isGroupStart
+        ? "rounded-[12px] rounded-br-[4px]"
+        : isGroupEnd
+          ? "rounded-[12px] rounded-tr-[4px]"
+          : "rounded-[12px] rounded-r-[4px]"
+    : isGroupStart && isGroupEnd
+      ? "rounded-[12px] rounded-tl-[4px]"
+      : isGroupStart
+        ? "rounded-[12px] rounded-tl-[4px]"
+        : isGroupEnd
+          ? "rounded-[12px] rounded-tl-[4px]"
+          : "rounded-[12px] rounded-l-[4px]";
+
+  return (
+    <Fragment>
+      {showDateDivider && (
+        <div
+          data-testid="chat-date-divider"
+          className={cn(
+            "flex items-center gap-3",
+            idx === 0 ? "pb-4" : "py-5",
+          )}
+        >
+          <span
+            aria-hidden="true"
+            className="h-px flex-1 bg-slate-900/[0.06] dark:bg-white/[0.06]"
+          />
+          <span className="rounded-[6px] border border-slate-900/[0.08] bg-[#F6F8FB] px-2.5 py-0.5 text-xs font-normal tabular-nums text-slate-500 dark:border-white/[0.08] dark:bg-[#111114] dark:text-[#85858B]">
+            {formatDateDividerLabel(
+              msg.createdAt,
+              locale,
+              t.messages.dateToday,
+              t.messages.dateYesterday,
+            )}
+          </span>
+          <span
+            aria-hidden="true"
+            className="h-px flex-1 bg-slate-900/[0.06] dark:bg-white/[0.06]"
+          />
+        </div>
+      )}
+
+      <div
+        data-testid={`chat-message-${msg.id}`}
+        data-sender-own={isOwn ? "true" : "false"}
+        data-group-start={isGroupStart ? "true" : "false"}
+        data-group-end={isGroupEnd ? "true" : "false"}
+        className={cn(
+          "flex items-start gap-2.5",
+          isOwn ? "justify-end" : "justify-start",
+          !showDateDivider && idx > 0 && (isGroupStart ? "mt-4" : "mt-1"),
+        )}
+      >
+        {/* Incoming Avatar Slot (top-aligned once beside sender name / first bubble) */}
+        {!isOwn && (
+          <div className="mt-0.5 w-8 shrink-0">
+            {isGroupStart && (
+              <Link
+                href={
+                  sender
+                    ? `/profile/${encodeURIComponent(sender.username)}`
+                    : "#"
+                }
+                aria-label={sender?.displayName ?? "Student"}
+              >
+                <UserMiniAvatar user={sender} sizeClass="size-8" />
+              </Link>
+            )}
+          </div>
+        )}
+
+        <div
+          className={cn(
+            "flex max-w-[80%] flex-col sm:max-w-[70%]",
+            isOwn ? "items-end" : "items-start",
+          )}
+        >
+          {/* Group Chat Sender Name + Faculty (once at start of group, 12px floor) */}
+          {!isOwn && isGroup && isGroupStart && sender && (
+            <div className="mb-1 flex flex-wrap items-baseline gap-1.5 px-1">
+              <Link
+                href={`/profile/${encodeURIComponent(sender.username)}`}
+                className="text-xs font-medium text-slate-900 transition-colors duration-150 hover:text-[#17468C] dark:text-[#FAFAFA] dark:hover:text-white"
+              >
+                {sender.displayName}
+              </Link>
+              <span className="text-xs font-normal text-slate-500 dark:text-[#85858B]">
+                {sender.faculty}
+              </span>
+            </div>
+          )}
+
+          {/* Bubble Content */}
+          {emojiOnly ? (
+            <p
+              title={formatMessageTime(msg.createdAt, locale)}
+              className="px-1 py-0.5 text-3xl leading-none select-text"
+            >
+              {msg.content}
+            </p>
+          ) : imageOnly && msg.imageUrl ? (
+            <div title={formatMessageTime(msg.createdAt, locale)}>
+              <MessageAttachmentImage
+                imageUrl={msg.imageUrl}
+                alt={t.messages.lightboxTitle}
+                onOpen={onOpenImage}
+              />
+            </div>
+          ) : (
+            <div
+              title={formatMessageTime(msg.createdAt, locale)}
+              className={cn(
+                "space-y-2 px-3.5 py-2.5 text-sm leading-relaxed font-normal",
+                bubbleRadius,
+                isOwn
+                  ? "bg-[#17468C] text-white dark:bg-[#FAFAFA] dark:text-[#09090B]"
+                  : "bg-[#F4F6F9] text-slate-900 dark:border dark:border-white/[0.08] dark:bg-[#18181B] dark:text-[#FAFAFA]",
+              )}
+            >
+              {msg.imageUrl && (
+                <MessageAttachmentImage
+                  imageUrl={msg.imageUrl}
+                  alt={msg.content || t.messages.lightboxTitle}
+                  onOpen={onOpenImage}
+                />
+              )}
+
+              {msg.content && (
+                <p
+                  lang={getTextLang(msg.content)}
+                  className={cn(THAI_SAFE_WRAP, "whitespace-pre-wrap")}
+                >
+                  {msg.content}
+                </p>
+              )}
+            </div>
+          )}
+
+          {/* Compact Timestamp + Read Receipt (12px floor for Thai clarity) */}
+          {isGroupEnd && (
+            <div
+              className={cn(
+                "mt-1 flex items-center gap-1 px-1 text-xs font-normal tabular-nums text-slate-400 dark:text-[#85858B]",
+                isOwn ? "justify-end" : "justify-start",
+              )}
+            >
+              <span>{formatMessageTime(msg.createdAt, locale)}</span>
+              {isOwn &&
+                (readByOther ? (
+                  <CheckCheck
+                    className="size-3.5 text-[#17468C] dark:text-zinc-300"
+                    strokeWidth={1.5}
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <Check
+                    className="size-3.5 text-slate-400 dark:text-[#85858B]"
+                    strokeWidth={1.5}
+                    aria-hidden="true"
+                  />
+                ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </Fragment>
+  );
+});
+
 export function ChatThread({
   conversation,
   messages,
@@ -151,7 +364,7 @@ export function ChatThread({
   onDraftChange,
   onMessageSent,
 }: ChatThreadProps) {
-  const { t, locale } = useTranslation();
+  const { t } = useTranslation();
   const timelineRef = useRef<HTMLDivElement | null>(null);
   const bottomRef = useRef<HTMLDivElement | null>(null);
   const pendingScrollRestoreRef = useRef<{
@@ -161,15 +374,23 @@ export function ChatThread({
   const [lightboxImageSrc, setLightboxImageSrc] = useState<string | null>(null);
   const [infoOpen, setInfoOpen] = useState(false);
 
+  const handleOpenImage = useCallback((url: string) => {
+    setLightboxImageSrc(url);
+  }, []);
+
   const isGroup = conversation.type !== "direct";
   const peerId = !isGroup
     ? conversation.participantIds.find((id) => id !== currentUserId)
     : undefined;
   const peer = peerId ? usersById.get(peerId) : undefined;
 
-  const participants = conversation.participantIds
-    .map((id) => usersById.get(id))
-    .filter((u): u is UserProfile => Boolean(u));
+  const participants = useMemo(
+    () =>
+      conversation.participantIds
+        .map((id) => usersById.get(id))
+        .filter((u): u is UserProfile => Boolean(u)),
+    [conversation.participantIds, usersById],
+  );
 
   const headerTitle = isGroup
     ? conversation.title || t.messages.eventGroupBadge
@@ -453,193 +674,21 @@ export function ChatThread({
                 </div>
               )}
               {groupedMessages.map(
-                ({ msg, showDateDivider, isGroupStart, isGroupEnd }, idx) => {
-                  const isOwn = msg.senderId === currentUserId;
-                  const sender = usersById.get(msg.senderId);
-                  const emojiOnly =
-                    !msg.imageUrl &&
-                    Boolean(msg.content) &&
-                    isEmojiOnlyMessage(msg.content);
-                  const imageOnly = Boolean(msg.imageUrl) && !msg.content;
-                  const readByOther = msg.readByIds.some(
-                    (id) => id !== currentUserId,
-                  );
-
-                  const bubbleRadius = isOwn
-                    ? isGroupStart && isGroupEnd
-                      ? "rounded-[12px] rounded-br-[4px]"
-                      : isGroupStart
-                        ? "rounded-[12px] rounded-br-[4px]"
-                        : isGroupEnd
-                          ? "rounded-[12px] rounded-tr-[4px]"
-                          : "rounded-[12px] rounded-r-[4px]"
-                    : isGroupStart && isGroupEnd
-                      ? "rounded-[12px] rounded-tl-[4px]"
-                      : isGroupStart
-                        ? "rounded-[12px] rounded-tl-[4px]"
-                        : isGroupEnd
-                          ? "rounded-[12px] rounded-tl-[4px]"
-                          : "rounded-[12px] rounded-l-[4px]";
-
-                  return (
-                    <Fragment key={msg.id}>
-                      {showDateDivider && (
-                        <div
-                          data-testid="chat-date-divider"
-                          className={cn(
-                            "flex items-center gap-3",
-                            idx === 0 ? "pb-4" : "py-5",
-                          )}
-                        >
-                          <span
-                            aria-hidden="true"
-                            className="h-px flex-1 bg-slate-900/[0.06] dark:bg-white/[0.06]"
-                          />
-                          <span className="rounded-[6px] border border-slate-900/[0.08] bg-[#F6F8FB] px-2.5 py-0.5 text-xs font-normal tabular-nums text-slate-500 dark:border-white/[0.08] dark:bg-[#111114] dark:text-[#85858B]">
-                            {formatDateDividerLabel(
-                              msg.createdAt,
-                              locale,
-                              t.messages.dateToday,
-                              t.messages.dateYesterday,
-                            )}
-                          </span>
-                          <span
-                            aria-hidden="true"
-                            className="h-px flex-1 bg-slate-900/[0.06] dark:bg-white/[0.06]"
-                          />
-                        </div>
-                      )}
-
-                      <div
-                        data-testid={`chat-message-${msg.id}`}
-                        data-sender-own={isOwn ? "true" : "false"}
-                        data-group-start={isGroupStart ? "true" : "false"}
-                        data-group-end={isGroupEnd ? "true" : "false"}
-                        className={cn(
-                          "flex items-start gap-2.5",
-                          isOwn ? "justify-end" : "justify-start",
-                          !showDateDivider &&
-                            idx > 0 &&
-                            (isGroupStart ? "mt-4" : "mt-1"),
-                        )}
-                      >
-                        {/* Incoming Avatar Slot (top-aligned once beside sender name / first bubble) */}
-                        {!isOwn && (
-                          <div className="mt-0.5 w-8 shrink-0">
-                            {isGroupStart && (
-                              <Link
-                                href={
-                                  sender
-                                    ? `/profile/${encodeURIComponent(sender.username)}`
-                                    : "#"
-                                }
-                                aria-label={sender?.displayName ?? "Student"}
-                              >
-                                <UserMiniAvatar
-                                  user={sender}
-                                  sizeClass="size-8"
-                                />
-                              </Link>
-                            )}
-                          </div>
-                        )}
-
-                        <div
-                          className={cn(
-                            "flex max-w-[80%] flex-col sm:max-w-[70%]",
-                            isOwn ? "items-end" : "items-start",
-                          )}
-                        >
-                          {/* Group Chat Sender Name + Faculty (once at start of group, 12px floor) */}
-                          {!isOwn && isGroup && isGroupStart && sender && (
-                            <div className="mb-1 flex flex-wrap items-baseline gap-1.5 px-1">
-                              <Link
-                                href={`/profile/${encodeURIComponent(sender.username)}`}
-                                className="text-xs font-medium text-slate-900 transition-colors duration-150 hover:text-[#17468C] dark:text-[#FAFAFA] dark:hover:text-white"
-                              >
-                                {sender.displayName}
-                              </Link>
-                              <span className="text-xs font-normal text-slate-500 dark:text-[#85858B]">
-                                {sender.faculty}
-                              </span>
-                            </div>
-                          )}
-
-                          {/* Bubble Content */}
-                          {emojiOnly ? (
-                            <p
-                              title={formatMessageTime(msg.createdAt, locale)}
-                              className="px-1 py-0.5 text-3xl leading-none select-text"
-                            >
-                              {msg.content}
-                            </p>
-                          ) : imageOnly && msg.imageUrl ? (
-                            <div title={formatMessageTime(msg.createdAt, locale)}>
-                              <MessageAttachmentImage
-                                imageUrl={msg.imageUrl}
-                                alt={t.messages.lightboxTitle}
-                                onOpen={(url) => setLightboxImageSrc(url)}
-                              />
-                            </div>
-                          ) : (
-                            <div
-                              title={formatMessageTime(msg.createdAt, locale)}
-                              className={cn(
-                                "space-y-2 px-3.5 py-2.5 text-sm leading-relaxed font-normal",
-                                bubbleRadius,
-                                isOwn
-                                  ? "bg-[#17468C] text-white dark:bg-[#FAFAFA] dark:text-[#09090B]"
-                                  : "bg-[#F4F6F9] text-slate-900 dark:border dark:border-white/[0.08] dark:bg-[#18181B] dark:text-[#FAFAFA]",
-                              )}
-                            >
-                              {msg.imageUrl && (
-                                <MessageAttachmentImage
-                                  imageUrl={msg.imageUrl}
-                                  alt={msg.content || t.messages.lightboxTitle}
-                                  onOpen={(url) => setLightboxImageSrc(url)}
-                                />
-                              )}
-
-                              {msg.content && (
-                                <p className="whitespace-pre-wrap break-words">
-                                  {msg.content}
-                                </p>
-                              )}
-                            </div>
-                          )}
-
-                          {/* Compact Timestamp + Read Receipt (12px floor for Thai clarity) */}
-                          {isGroupEnd && (
-                            <div
-                              className={cn(
-                                "mt-1 flex items-center gap-1 px-1 text-xs font-normal tabular-nums text-slate-400 dark:text-[#85858B]",
-                                isOwn ? "justify-end" : "justify-start",
-                              )}
-                            >
-                              <span>
-                                {formatMessageTime(msg.createdAt, locale)}
-                              </span>
-                              {isOwn &&
-                                (readByOther ? (
-                                  <CheckCheck
-                                    className="size-3.5 text-[#17468C] dark:text-zinc-300"
-                                    strokeWidth={1.5}
-                                    aria-hidden="true"
-                                  />
-                                ) : (
-                                  <Check
-                                    className="size-3.5 text-slate-400 dark:text-[#85858B]"
-                                    strokeWidth={1.5}
-                                    aria-hidden="true"
-                                  />
-                                ))}
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    </Fragment>
-                  );
-                },
+                ({ msg, showDateDivider, isGroupStart, isGroupEnd }, idx) => (
+                  <ChatMessageRow
+                    key={msg.id}
+                    msg={msg}
+                    idx={idx}
+                    isGroup={isGroup}
+                    isOwn={msg.senderId === currentUserId}
+                    sender={usersById.get(msg.senderId)}
+                    showDateDivider={showDateDivider}
+                    isGroupStart={isGroupStart}
+                    isGroupEnd={isGroupEnd}
+                    currentUserId={currentUserId}
+                    onOpenImage={handleOpenImage}
+                  />
+                ),
               )}
               <div ref={bottomRef} />
             </div>
@@ -695,7 +744,7 @@ export function ChatThread({
         messages={messages}
         referenceHref={referenceHref}
         referenceLabel={referenceLabel}
-        onOpenImage={(url) => setLightboxImageSrc(url)}
+        onOpenImage={handleOpenImage}
       />
     </div>
   );

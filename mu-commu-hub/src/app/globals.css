@@ -352,12 +352,20 @@ html.dark {
     color: var(--text-primary);
     font-family: var(--font-sans);
     line-height: 1.6;
-    overflow-wrap: break-word;
+    word-break: normal;
+    overflow-wrap: anywhere;
   }
 
-  /* Comfortable Thai line-height so tone marks and diacritics never crowd or clip */
+  /* Comfortable Thai line-height and natural word-boundary wrapping */
   html[lang="th"] body {
     line-height: 1.7;
+    line-break: normal;
+  }
+
+  [lang="th"] {
+    word-break: normal;
+    overflow-wrap: anywhere;
+    line-break: normal;
   }
 
   h1,

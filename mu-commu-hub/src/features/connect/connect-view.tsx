@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import {
   AlertCircle,
@@ -16,10 +17,17 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { CardSkeleton } from "@/components/shared/loading-skeleton";
 import { useTranslation } from "@/hooks/use-translation";
 import { useUrlState } from "@/hooks/use-url-state";
+import { getTextLang, THAI_SAFE_WRAP } from "@/lib/thai-text";
 import { cn } from "@/lib/utils";
 import { CONNECT_CATEGORIES, WORK_MODES } from "@/lib/validation";
 import { chatService, connectService, userService } from "@/services";
 import { useAuthStore } from "@/stores/auth-store";
+import {
+  dedupeRequest,
+  isCacheFresh,
+  isCacheUsableForUser,
+  useDataCacheStore,
+} from "@/stores/data-cache-store";
 import { useUiStore } from "@/stores/ui-store";
 import type {
   ConnectCategory,
@@ -34,8 +42,17 @@ import {
   type ConnectTab,
 } from "./components/connect-filters";
 import { ConnectListingCard } from "./components/listing-card";
-import { ListingDetailSheet } from "./components/listing-detail-sheet";
 import { PersonCard } from "./components/person-card";
+
+const ListingDetailSheet = dynamic(
+  () =>
+    import("./components/listing-detail-sheet").then(
+      (m) => m.ListingDetailSheet,
+    ),
+  { ssr: false },
+);
+
+const EMPTY_INTERESTS: readonly string[] = [];
 
 const CONNECT_URL_DEFAULTS = {
   tab: "casual",
@@ -70,18 +87,35 @@ export function ConnectView() {
 
   const currentUserId = currentUser?.id ?? "u0";
 
-  const [listings, setListings] = useState<ConnectListing[]>([]);
-  const [myListings, setMyListings] = useState<ConnectListing[]>([]);
-  const [myRequests, setMyRequests] = useState<ConnectRequest[]>([]);
-  const [users, setUsers] = useState<UserProfile[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [initialCache] = useState(() => {
+    const entry = useDataCacheStore.getState().connect;
+    return isCacheUsableForUser(entry, currentUserId) ? entry.data : null;
+  });
+
+  const [listings, setListings] = useState<ConnectListing[]>(
+    () => initialCache?.listings ?? [],
+  );
+  const [myListings, setMyListings] = useState<ConnectListing[]>(
+    () => initialCache?.myListings ?? [],
+  );
+  const [myRequests, setMyRequests] = useState<ConnectRequest[]>(
+    () => initialCache?.myRequests ?? [],
+  );
+  const [users, setUsers] = useState<UserProfile[]>(
+    () => initialCache?.users ?? [],
+  );
+  const [loading, setLoading] = useState(() => !initialCache);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [retryCount, setRetryCount] = useState(0);
   const [listingsPage, setListingsPage] = useState(1);
-  const [hasMoreListings, setHasMoreListings] = useState(false);
+  const [hasMoreListings, setHasMoreListings] = useState(
+    () => initialCache?.hasMoreListings ?? false,
+  );
   const [loadingMoreListings, setLoadingMoreListings] = useState(false);
   const [usersPage, setUsersPage] = useState(1);
-  const [hasMoreUsers, setHasMoreUsers] = useState(false);
+  const [hasMoreUsers, setHasMoreUsers] = useState(
+    () => initialCache?.hasMoreUsers ?? false,
+  );
   const [loadingMoreUsers, setLoadingMoreUsers] = useState(false);
   const [detailRefreshKey, setDetailRefreshKey] = useState(0);
   const [withdrawingId, setWithdrawingId] = useState<EntityId | null>(null);
@@ -114,57 +148,109 @@ export function ConnectView() {
     let cancelled = false;
 
     void (async () => {
-      setLoadError(null);
-      const [allListingsRes, myListingsRes, myRequestsRes, usersRes] =
-        await Promise.all([
-          connectService.listListings({
-            page: 1,
-            pageSize: LISTINGS_PAGE_SIZE,
-            sortBy: "newest",
-          }),
-          connectService.getMyListings({ pageSize: 30 }),
-          connectService.getMyRequests({ pageSize: 30 }),
-          userService.searchUsers({
-            page: 1,
-            pageSize: PEOPLE_PAGE_SIZE,
-            sortBy: "relevance",
-          }),
-        ]);
-      if (cancelled) return;
-
-      if (!allListingsRes.success) {
-        setLoadError(allListingsRes.error.message);
+      const cached = useDataCacheStore.getState().connect;
+      if (
+        retryCount === 0 &&
+        isCacheFresh(cached, currentUserId, dataRevision) &&
+        cached
+      ) {
+        setListings(cached.data.listings);
+        setMyListings(cached.data.myListings);
+        setMyRequests(cached.data.myRequests);
+        setUsers(cached.data.users);
+        setHasMoreListings(cached.data.hasMoreListings);
+        setHasMoreUsers(cached.data.hasMoreUsers);
+        setListingsPage(1);
+        setUsersPage(1);
         setLoading(false);
         return;
       }
 
-      const loadedListings = allListingsRes.data.items;
-      const loadedUsers = usersRes.success ? usersRes.data.items : [];
-      const existingUserIds = new Set(loadedUsers.map((u) => u.id));
-      const missingAuthorIds = [
-        ...new Set(
-          loadedListings
-            .map((l) => l.authorId)
-            .filter((id) => !existingUserIds.has(id)),
-        ),
-      ];
-      let mergedUsers = loadedUsers;
-      if (missingAuthorIds.length > 0) {
-        const extraRes = await userService.getByIds(missingAuthorIds);
-        if (cancelled) return;
-        if (extraRes.success) {
-          mergedUsers = [...loadedUsers, ...extraRes.data];
-        }
+      if (isCacheUsableForUser(cached, currentUserId)) {
+        setListings(cached.data.listings);
+        setMyListings(cached.data.myListings);
+        setMyRequests(cached.data.myRequests);
+        setUsers(cached.data.users);
+        setHasMoreListings(cached.data.hasMoreListings);
+        setHasMoreUsers(cached.data.hasMoreUsers);
+        setLoading(false);
       }
 
-      setListings(loadedListings);
+      setLoadError(null);
+      const dedupeKey = `connect:${currentUserId}:${dataRevision}:${retryCount}`;
+      const result = await dedupeRequest(dedupeKey, async () => {
+        const [allListingsRes, myListingsRes, myRequestsRes, usersRes] =
+          await Promise.all([
+            connectService.listListings({
+              page: 1,
+              pageSize: LISTINGS_PAGE_SIZE,
+              sortBy: "newest",
+            }),
+            connectService.getMyListings({ pageSize: 30 }),
+            connectService.getMyRequests({ pageSize: 30 }),
+            userService.searchUsers({
+              page: 1,
+              pageSize: PEOPLE_PAGE_SIZE,
+              sortBy: "relevance",
+            }),
+          ]);
+
+        if (!allListingsRes.success) {
+          return { error: allListingsRes.error.message } as const;
+        }
+
+        const loadedListings = allListingsRes.data.items;
+        const loadedUsers = usersRes.success ? usersRes.data.items : [];
+        const existingUserIds = new Set(loadedUsers.map((u) => u.id));
+        const sharedUsers = useDataCacheStore.getState().usersById;
+        const mergedUsers = [...loadedUsers];
+        const missingAuthorIds: EntityId[] = [];
+        for (const l of loadedListings) {
+          if (existingUserIds.has(l.authorId)) continue;
+          existingUserIds.add(l.authorId);
+          const cachedAuthor = sharedUsers[l.authorId];
+          if (cachedAuthor) {
+            mergedUsers.push(cachedAuthor);
+          } else {
+            missingAuthorIds.push(l.authorId);
+          }
+        }
+        if (missingAuthorIds.length > 0) {
+          const extraRes = await userService.getByIds(missingAuthorIds);
+          if (extraRes.success) {
+            mergedUsers.push(...extraRes.data);
+          }
+        }
+
+        const snapshot = {
+          listings: loadedListings,
+          myListings: myListingsRes.success ? myListingsRes.data.items : [],
+          myRequests: myRequestsRes.success ? myRequestsRes.data.items : [],
+          users: mergedUsers,
+          hasMoreListings: allListingsRes.data.hasMore,
+          hasMoreUsers: usersRes.success ? usersRes.data.hasMore : false,
+        };
+        useDataCacheStore
+          .getState()
+          .setConnect(snapshot, currentUserId, dataRevision);
+        return { snapshot } as const;
+      });
+      if (cancelled) return;
+
+      if (result.error !== undefined) {
+        setLoadError(result.error);
+        setLoading(false);
+        return;
+      }
+
+      setListings(result.snapshot.listings);
       setListingsPage(1);
-      setHasMoreListings(allListingsRes.data.hasMore);
-      setMyListings(myListingsRes.success ? myListingsRes.data.items : []);
-      setMyRequests(myRequestsRes.success ? myRequestsRes.data.items : []);
-      setUsers(mergedUsers);
+      setHasMoreListings(result.snapshot.hasMoreListings);
+      setMyListings(result.snapshot.myListings);
+      setMyRequests(result.snapshot.myRequests);
+      setUsers(result.snapshot.users);
       setUsersPage(1);
-      setHasMoreUsers(usersRes.success ? usersRes.data.hasMore : false);
+      setHasMoreUsers(result.snapshot.hasMoreUsers);
       setLoading(false);
     })();
 
@@ -459,6 +545,22 @@ export function ConnectView() {
     [router, t],
   );
 
+  const handleOpenListingDetail = useCallback(
+    (id: EntityId) => {
+      setUrlState({ listing: id });
+    },
+    [setUrlState],
+  );
+
+  const handleMessagePeerSync = useCallback(
+    (uid: EntityId) => {
+      void handleMessagePeer(uid);
+    },
+    [handleMessagePeer],
+  );
+
+  const viewerInterests = currentUser?.interests ?? EMPTY_INTERESTS;
+
   const createButtonLabel =
     activeTab === "serious"
       ? t.connect.recruitTeam
@@ -619,7 +721,7 @@ export function ConnectView() {
                     author={usersById.get(listing.authorId)}
                     isOwnListing={listing.authorId === currentUserId}
                     myRequestStatus={activeReqStatus}
-                    onOpenDetail={(id) => setUrlState({ listing: id })}
+                    onOpenDetail={handleOpenListingDetail}
                   />
                 );
               })}
@@ -693,11 +795,9 @@ export function ConnectView() {
                 <PersonCard
                   key={person.id}
                   person={person}
-                  viewerInterests={currentUser?.interests ?? []}
+                  viewerInterests={viewerInterests}
                   isMessaging={messagingUserId === person.id}
-                  onMessage={(uid) => {
-                    void handleMessagePeer(uid);
-                  }}
+                  onMessage={handleMessagePeerSync}
                 />
               ))}
             </div>
@@ -772,7 +872,7 @@ export function ConnectView() {
                     listing={listing}
                     author={usersById.get(listing.authorId)}
                     isOwnListing
-                    onOpenDetail={(id) => setUrlState({ listing: id })}
+                    onOpenDetail={handleOpenListingDetail}
                   />
                 ))}
               </div>
@@ -861,7 +961,13 @@ export function ConnectView() {
                         <h3 className="truncate text-sm font-medium text-slate-900 dark:text-[#FAFAFA] sm:text-base">
                           {target?.title ?? req.listingId}
                         </h3>
-                        <p className="line-clamp-2 text-xs font-normal text-slate-500 dark:text-[#85858B] sm:text-sm">
+                        <p
+                          lang={getTextLang(req.message)}
+                          className={cn(
+                            THAI_SAFE_WRAP,
+                            "line-clamp-2 text-xs font-normal text-slate-500 dark:text-[#85858B] sm:text-sm",
+                          )}
+                        >
                           “{req.message}”
                         </p>
                       </div>
@@ -907,21 +1013,17 @@ export function ConnectView() {
         </div>
       )}
 
-      {/* URL-Synced Listing Detail & Join Request Sheet */}
-      <ListingDetailSheet
-        listingId={selectedListingId}
-        initialListing={
-          selectedListingId ? (listingsById.get(selectedListingId) ?? null) : null
-        }
-        myRequest={
-          selectedListingId
-            ? (myRequestByListingId.get(selectedListingId) ?? null)
-            : null
-        }
-        refreshKey={detailRefreshKey}
-        onClose={() => setUrlState({ listing: "" })}
-        onRequestChanged={() => setDetailRefreshKey((k) => k + 1)}
-      />
+      {/* URL-Synced Listing Detail & Join Request Sheet (lazy-loaded on demand) */}
+      {selectedListingId && (
+        <ListingDetailSheet
+          listingId={selectedListingId}
+          initialListing={listingsById.get(selectedListingId) ?? null}
+          myRequest={myRequestByListingId.get(selectedListingId) ?? null}
+          refreshKey={detailRefreshKey}
+          onClose={() => setUrlState({ listing: "" })}
+          onRequestChanged={() => setDetailRefreshKey((k) => k + 1)}
+        />
+      )}
     </div>
   );
 }

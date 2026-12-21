@@ -1,5 +1,6 @@
 "use client";
 
+import { memo } from "react";
 import {
   CalendarDays,
   Image as ImageIcon,
@@ -60,7 +61,7 @@ function getInitials(name: string): string {
     .join("");
 }
 
-function ConversationRow({
+const ConversationRow = memo(function ConversationRow({
   item,
   isSelected,
   currentUserId,
@@ -69,7 +70,7 @@ function ConversationRow({
   item: EnrichedConversationItem;
   isSelected: boolean;
   currentUserId: EntityId;
-  onSelect: () => void;
+  onSelect: (conversationId: EntityId) => void;
 }) {
   const { t, locale } = useTranslation();
   const { conversation, peer, displayTitle, lastMessage, unreadCount, draftText } =
@@ -110,7 +111,7 @@ function ConversationRow({
       data-conversation-type={conversation.type}
       data-unread-count={unreadCount}
       aria-current={isSelected ? "true" : undefined}
-      onClick={onSelect}
+      onClick={() => onSelect(conversation.id)}
       className={cn(
         "group relative flex min-h-[68px] w-full items-center gap-3 rounded-[10px] px-3 py-2.5 text-left transition-colors duration-150",
         isSelected
@@ -257,7 +258,7 @@ function ConversationRow({
       </div>
     </button>
   );
-}
+});
 
 export function ConversationList({
   items,
@@ -431,7 +432,7 @@ export function ConversationList({
                 item={item}
                 isSelected={activeConversationId === item.conversation.id}
                 currentUserId={currentUserId}
-                onSelect={() => onSelectConversation(item.conversation.id)}
+                onSelect={onSelectConversation}
               />
             ))}
             {hasMoreConversations && onLoadMoreConversations && (

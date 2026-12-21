@@ -28,6 +28,7 @@ import { EventCard } from "@/features/home/components/event-card";
 import { useMediaUrl } from "@/hooks/use-media-url";
 import { useTranslation } from "@/hooks/use-translation";
 import { useUrlState } from "@/hooks/use-url-state";
+import { getTextLang, THAI_SAFE_WRAP } from "@/lib/thai-text";
 import { cn } from "@/lib/utils";
 import {
   chatService,
@@ -36,6 +37,12 @@ import {
   userService,
 } from "@/services";
 import { useAuthStore } from "@/stores/auth-store";
+import {
+  dedupeRequest,
+  isCacheFresh,
+  isCacheUsableForUser,
+  useDataCacheStore,
+} from "@/stores/data-cache-store";
 import { useUiStore } from "@/stores/ui-store";
 import type {
   CampusEvent,
@@ -233,7 +240,20 @@ export function CommunityDetailView({ slug }: { slug: string }) {
   const currentUserId = currentUser?.id ?? "u0";
   const currentUserAvatarSrc = useMediaUrl(currentUser?.avatarUrl);
 
-  const [state, setState] = useState<CommunityDetailState | null>(null);
+  const [state, setState] = useState<CommunityDetailState | null>(() => {
+    const entry = useDataCacheStore.getState().communityDetailBySlug[slug];
+    if (!isCacheUsableForUser(entry, currentUserId)) return null;
+    return {
+      forSlug: entry.data.forSlug,
+      community: entry.data.community,
+      posts: entry.data.posts,
+      events: entry.data.events,
+      members: entry.data.members,
+      usersById: new Map(entry.data.usersById),
+      goingEventIds: new Set(entry.data.goingEventIds),
+      isJoined: entry.data.isJoined,
+    };
+  });
   const [joinBusy, setJoinBusy] = useState(false);
   const [rsvpBusyIds, setRsvpBusyIds] = useState<Set<EntityId>>(
     () => new Set(),
@@ -253,78 +273,158 @@ export function CommunityDetailView({ slug }: { slug: string }) {
     let cancelled = false;
 
     void (async () => {
-      const communityRes = await communityService.getBySlug(slug);
-      if (cancelled) return;
-
-      const community = communityRes.success ? communityRes.data : null;
-      if (!community) {
+      const cacheStore = useDataCacheStore.getState();
+      const cached = cacheStore.communityDetailBySlug[slug];
+      if (isCacheFresh(cached, currentUserId, dataRevision) && cached) {
         setState({
-          forSlug: slug,
-          community: null,
-          posts: [],
-          events: [],
-          members: [],
-          usersById: new Map(),
-          goingEventIds: new Set(),
-          isJoined: false,
+          forSlug: cached.data.forSlug,
+          community: cached.data.community,
+          posts: cached.data.posts,
+          events: cached.data.events,
+          members: cached.data.members,
+          usersById: new Map(cached.data.usersById),
+          goingEventIds: new Set(cached.data.goingEventIds),
+          isJoined: cached.data.isJoined,
         });
         return;
       }
 
-      const [postsRes, membersRes, eventsRes, userEventsRes] = await Promise.all(
-        [
-          communityService.listPosts(community.id, {
-            pageSize: 50,
-            sortBy: "pinned_first",
-          }),
-          communityService.listMembers(community.id, { pageSize: 100 }),
-          eventService.listEvents({
-            communityId: community.id,
-            pageSize: 50,
-            sortBy: "startAt_asc",
-          }),
+      if (isCacheUsableForUser(cached, currentUserId)) {
+        setState({
+          forSlug: cached.data.forSlug,
+          community: cached.data.community,
+          posts: cached.data.posts,
+          events: cached.data.events,
+          members: cached.data.members,
+          usersById: new Map(cached.data.usersById),
+          goingEventIds: new Set(cached.data.goingEventIds),
+          isJoined: cached.data.isJoined,
+        });
+      }
+
+      const dedupeKey = `community-detail:${slug}:${currentUserId}:${dataRevision}`;
+      const snapshot = await dedupeRequest(dedupeKey, async () => {
+        const knownCommunityId =
+          useDataCacheStore.getState().communityIdBySlug[slug] ?? null;
+
+        // If we already know the community ID from directory cache, fire all 5 queries in parallel
+        const [
+          communityRes,
+          prefetchedPosts,
+          prefetchedMembers,
+          prefetchedEvents,
+          prefetchedUserEvents,
+        ] = await Promise.all([
+          communityService.getBySlug(slug),
+          knownCommunityId
+            ? communityService.listPosts(knownCommunityId, {
+                pageSize: 50,
+                sortBy: "pinned_first",
+              })
+            : Promise.resolve(null),
+          knownCommunityId
+            ? communityService.listMembers(knownCommunityId, { pageSize: 100 })
+            : Promise.resolve(null),
+          knownCommunityId
+            ? eventService.listEvents({
+                communityId: knownCommunityId,
+                pageSize: 50,
+                sortBy: "startAt_asc",
+              })
+            : Promise.resolve(null),
           eventService.listUserEvents(currentUserId, "going"),
-        ],
-      );
+        ]);
+
+        const community = communityRes.success ? communityRes.data : null;
+        if (!community) {
+          return {
+            forSlug: slug,
+            community: null,
+            posts: [] as CommunityPost[],
+            events: [] as CampusEvent[],
+            members: [] as ResolvedMemberRow[],
+            usersById: [] as Array<[EntityId, UserProfile]>,
+            goingEventIds: [] as EntityId[],
+            isJoined: false,
+          };
+        }
+
+        const matchedPrefetch = knownCommunityId === community.id;
+        const [postsRes, membersRes, eventsRes] = matchedPrefetch
+          ? [prefetchedPosts!, prefetchedMembers!, prefetchedEvents!]
+          : await Promise.all([
+              communityService.listPosts(community.id, {
+                pageSize: 50,
+                sortBy: "pinned_first",
+              }),
+              communityService.listMembers(community.id, { pageSize: 100 }),
+              eventService.listEvents({
+                communityId: community.id,
+                pageSize: 50,
+                sortBy: "startAt_asc",
+              }),
+            ]);
+
+        const posts = postsRes.success ? postsRes.data.items : [];
+        const memberships = membersRes.success ? membersRes.data.items : [];
+        const events = eventsRes.success ? eventsRes.data.items : [];
+        const goingIds = prefetchedUserEvents.success
+          ? prefetchedUserEvents.data.map((e) => e.id)
+          : [];
+
+        const sharedUsers = useDataCacheStore.getState().usersById;
+        const userIds = new Set<EntityId>();
+        posts.forEach((p) => userIds.add(p.authorId));
+        memberships.forEach((m) => userIds.add(m.userId));
+        events.forEach((e) => userIds.add(e.hostId));
+        const missingIds = [...userIds].filter((id) => !sharedUsers[id]);
+
+        const usersRes =
+          missingIds.length > 0 ? await userService.getByIds(missingIds) : null;
+
+        const usersMap = new Map<EntityId, UserProfile>();
+        for (const id of userIds) {
+          if (sharedUsers[id]) usersMap.set(id, sharedUsers[id]);
+        }
+        if (usersRes && usersRes.success) {
+          usersRes.data.forEach((u) => usersMap.set(u.id, u));
+        }
+
+        const resolvedMembers: ResolvedMemberRow[] = memberships
+          .map((membership) => {
+            const user = usersMap.get(membership.userId);
+            return user ? { membership, user } : null;
+          })
+          .filter((row): row is ResolvedMemberRow => row !== null);
+
+        const isJoined = memberships.some((m) => m.userId === currentUserId);
+
+        const nextSnapshot = {
+          forSlug: slug,
+          community,
+          posts,
+          events,
+          members: resolvedMembers,
+          usersById: Array.from(usersMap.entries()),
+          goingEventIds: goingIds,
+          isJoined,
+        };
+        useDataCacheStore
+          .getState()
+          .setCommunityDetail(slug, nextSnapshot, currentUserId, dataRevision);
+        return nextSnapshot;
+      });
       if (cancelled) return;
-
-      const posts = postsRes.success ? postsRes.data.items : [];
-      const memberships = membersRes.success ? membersRes.data.items : [];
-      const events = eventsRes.success ? eventsRes.data.items : [];
-      const goingEventIds = new Set(
-        userEventsRes.success ? userEventsRes.data.map((e) => e.id) : [],
-      );
-
-      const userIds = new Set<EntityId>();
-      posts.forEach((p) => userIds.add(p.authorId));
-      memberships.forEach((m) => userIds.add(m.userId));
-      events.forEach((e) => userIds.add(e.hostId));
-
-      const usersRes = await userService.getByIds([...userIds]);
-      if (cancelled) return;
-
-      const usersById = new Map<EntityId, UserProfile>(
-        (usersRes.success ? usersRes.data : []).map((u) => [u.id, u]),
-      );
-
-      const resolvedMembers: ResolvedMemberRow[] = memberships
-        .map((membership) => {
-          const user = usersById.get(membership.userId);
-          return user ? { membership, user } : null;
-        })
-        .filter((row): row is ResolvedMemberRow => row !== null);
-
-      const isJoined = memberships.some((m) => m.userId === currentUserId);
 
       setState({
-        forSlug: slug,
-        community,
-        posts,
-        events,
-        members: resolvedMembers,
-        usersById,
-        goingEventIds,
-        isJoined,
+        forSlug: snapshot.forSlug,
+        community: snapshot.community,
+        posts: snapshot.posts,
+        events: snapshot.events,
+        members: snapshot.members,
+        usersById: new Map(snapshot.usersById),
+        goingEventIds: new Set(snapshot.goingEventIds),
+        isJoined: snapshot.isJoined,
       });
     })();
 
@@ -564,10 +664,22 @@ export function CommunityDetailView({ slug }: { slug: string }) {
         <div className="space-y-5 p-5 sm:p-6">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
             <div className="min-w-0 space-y-2">
-              <h1 className="text-2xl leading-[1.15] font-medium tracking-[-0.015em] text-slate-900 dark:text-[#FAFAFA] sm:text-[28px]">
+              <h1
+                lang={getTextLang(community.name)}
+                className={cn(
+                  THAI_SAFE_WRAP,
+                  "text-2xl leading-[1.15] font-medium tracking-[-0.015em] text-slate-900 dark:text-[#FAFAFA] sm:text-[28px]",
+                )}
+              >
                 {community.name}
               </h1>
-              <p className="max-w-[68ch] text-sm leading-relaxed font-normal text-slate-500 dark:text-[#85858B] sm:text-[15px]">
+              <p
+                lang={getTextLang(community.description)}
+                className={cn(
+                  THAI_SAFE_WRAP,
+                  "max-w-[68ch] text-sm leading-relaxed font-normal text-slate-500 dark:text-[#85858B] sm:text-[15px]",
+                )}
+              >
                 {community.description}
               </p>
               {community.tags.length > 0 && (

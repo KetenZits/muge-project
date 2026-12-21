@@ -17,6 +17,12 @@ import { useUrlState } from "@/hooks/use-url-state";
 import { COMMUNITY_CATEGORIES } from "@/lib/validation";
 import { communityService, userService } from "@/services";
 import { useAuthStore } from "@/stores/auth-store";
+import {
+  dedupeRequest,
+  isCacheFresh,
+  isCacheUsableForUser,
+  useDataCacheStore,
+} from "@/stores/data-cache-store";
 import { useUiStore } from "@/stores/ui-store";
 import type {
   Community,
@@ -35,6 +41,7 @@ const COMMUNITIES_URL_DEFAULTS = {
 
 const VALID_CATEGORY_SET = new Set<string>(COMMUNITY_CATEGORIES);
 const COMMUNITIES_PAGE_SIZE = 24;
+const EMPTY_SAMPLE_MEMBERS: readonly UserProfile[] = [];
 
 interface CommunitySocialMeta {
   sampleMembers: UserProfile[];
@@ -62,20 +69,29 @@ export function CommunitiesView() {
   const bumpDataRevision = useUiStore((s) => s.bumpDataRevision);
   const openCreateModal = useUiStore((s) => s.openCreateModal);
 
-  const [communities, setCommunities] = useState<Community[]>([]);
-  const [joinedIds, setJoinedIds] = useState<Set<EntityId>>(() => new Set());
+  const currentUserId = currentUser?.id ?? "u0";
+
+  const [initialCache] = useState(() => {
+    const entry = useDataCacheStore.getState().communities;
+    return isCacheUsableForUser(entry, currentUserId) ? entry.data : null;
+  });
+
+  const [communities, setCommunities] = useState<Community[]>(
+    () => initialCache?.communities ?? [],
+  );
+  const [joinedIds, setJoinedIds] = useState<Set<EntityId>>(
+    () => new Set(initialCache?.joinedIds ?? []),
+  );
   const [socialMetaById, setSocialMetaById] = useState<
     Map<EntityId, CommunitySocialMeta>
-  >(() => new Map());
-  const [loading, setLoading] = useState(true);
+  >(() => new Map(initialCache?.socialMetaById ?? []));
+  const [loading, setLoading] = useState(() => !initialCache);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [retryCount, setRetryCount] = useState(0);
   const [page, setPage] = useState(1);
-  const [hasMore, setHasMore] = useState(false);
+  const [hasMore, setHasMore] = useState(() => initialCache?.hasMore ?? false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [busyIds, setBusyIds] = useState<Set<EntityId>>(() => new Set());
-
-  const currentUserId = currentUser?.id ?? "u0";
 
   const categoryFilter: "all" | CommunityCategory = VALID_CATEGORY_SET.has(
     urlState.category,
@@ -90,81 +106,126 @@ export function CommunitiesView() {
     let cancelled = false;
 
     void (async () => {
-      setLoadError(null);
-      const [allRes, joinedRes] = await Promise.all([
-        communityService.listCommunities({
-          page: 1,
-          pageSize: COMMUNITIES_PAGE_SIZE,
-          sortBy: "popular",
-        }),
-        communityService.listCommunities({
-          memberId: currentUserId,
-          pageSize: 50,
-        }),
-      ]);
-      if (cancelled) return;
-
-      if (!allRes.success) {
-        setLoadError(allRes.error.message);
+      const cached = useDataCacheStore.getState().communities;
+      if (
+        retryCount === 0 &&
+        isCacheFresh(cached, currentUserId, dataRevision) &&
+        cached
+      ) {
+        setCommunities(cached.data.communities);
+        setJoinedIds(new Set(cached.data.joinedIds));
+        setSocialMetaById(new Map(cached.data.socialMetaById));
+        setHasMore(cached.data.hasMore);
+        setPage(1);
         setLoading(false);
         return;
       }
 
-      const loadedCommunities = allRes.data.items;
-      const myJoinedSet = new Set(
-        joinedRes.success ? joinedRes.data.items.map((c) => c.id) : [],
-      );
+      if (isCacheUsableForUser(cached, currentUserId)) {
+        setCommunities(cached.data.communities);
+        setJoinedIds(new Set(cached.data.joinedIds));
+        setSocialMetaById(new Map(cached.data.socialMetaById));
+        setHasMore(cached.data.hasMore);
+        setLoading(false);
+      }
 
-      // Single batched membership query across all loaded communities (eliminates N+1)
-      const membersMapRes =
-        loadedCommunities.length > 0
-          ? await communityService.listMembersByCommunityIds(
-              loadedCommunities.map((c) => c.id),
-            )
-          : null;
-      if (cancelled) return;
+      setLoadError(null);
+      const dedupeKey = `communities:${currentUserId}:${dataRevision}:${retryCount}`;
+      const result = await dedupeRequest(dedupeKey, async () => {
+        const [allRes, joinedRes] = await Promise.all([
+          communityService.listCommunities({
+            page: 1,
+            pageSize: COMMUNITIES_PAGE_SIZE,
+            sortBy: "popular",
+          }),
+          communityService.listCommunities({
+            memberId: currentUserId,
+            pageSize: 50,
+          }),
+        ]);
 
-      const membersByCommunityId =
-        membersMapRes && membersMapRes.success ? membersMapRes.data : {};
-
-      const allUserIds = new Set<EntityId>();
-      for (const comm of loadedCommunities) {
-        for (const m of membersByCommunityId[comm.id] ?? []) {
-          allUserIds.add(m.userId);
+        if (!allRes.success) {
+          return { error: allRes.error.message } as const;
         }
-      }
 
-      const usersRes =
-        allUserIds.size > 0
-          ? await userService.getByIds([...allUserIds])
-          : null;
+        const loadedCommunities = allRes.data.items;
+        const myJoinedIds = joinedRes.success
+          ? joinedRes.data.items.map((c) => c.id)
+          : [];
+
+        // Single batched membership query across all loaded communities (eliminates N+1)
+        const membersMapRes =
+          loadedCommunities.length > 0
+            ? await communityService.listMembersByCommunityIds(
+                loadedCommunities.map((c) => c.id),
+              )
+            : null;
+
+        const membersByCommunityId =
+          membersMapRes && membersMapRes.success ? membersMapRes.data : {};
+
+        const sharedUsers = useDataCacheStore.getState().usersById;
+        const allUserIds = new Set<EntityId>();
+        for (const comm of loadedCommunities) {
+          for (const m of membersByCommunityId[comm.id] ?? []) {
+            allUserIds.add(m.userId);
+          }
+        }
+        const missingUserIds = [...allUserIds].filter((id) => !sharedUsers[id]);
+
+        const usersRes =
+          missingUserIds.length > 0
+            ? await userService.getByIds(missingUserIds)
+            : null;
+
+        const userById = new Map<EntityId, UserProfile>();
+        for (const id of allUserIds) {
+          if (sharedUsers[id]) userById.set(id, sharedUsers[id]);
+        }
+        if (usersRes && usersRes.success) {
+          for (const u of usersRes.data) userById.set(u.id, u);
+        }
+
+        const metaEntries: Array<[EntityId, CommunitySocialMeta]> = [];
+        for (const comm of loadedCommunities) {
+          const members = membersByCommunityId[comm.id] ?? [];
+          const resolvedUsers = members
+            .map((m) => userById.get(m.userId))
+            .filter((u): u is UserProfile => u !== undefined);
+          const faculties = new Set(resolvedUsers.map((u) => u.faculty));
+          metaEntries.push([
+            comm.id,
+            {
+              sampleMembers: resolvedUsers.slice(0, 3),
+              facultyCount: faculties.size,
+            },
+          ]);
+        }
+
+        const snapshot = {
+          communities: loadedCommunities,
+          joinedIds: myJoinedIds,
+          socialMetaById: metaEntries,
+          hasMore: allRes.data.hasMore,
+        };
+        useDataCacheStore
+          .getState()
+          .setCommunities(snapshot, currentUserId, dataRevision);
+        return { snapshot } as const;
+      });
       if (cancelled) return;
 
-      const userById = new Map<EntityId, UserProfile>(
-        (usersRes && usersRes.success ? usersRes.data : []).map((u) => [
-          u.id,
-          u,
-        ]),
-      );
-
-      const metaMap = new Map<EntityId, CommunitySocialMeta>();
-      for (const comm of loadedCommunities) {
-        const members = membersByCommunityId[comm.id] ?? [];
-        const resolvedUsers = members
-          .map((m) => userById.get(m.userId))
-          .filter((u): u is UserProfile => u !== undefined);
-        const faculties = new Set(resolvedUsers.map((u) => u.faculty));
-        metaMap.set(comm.id, {
-          sampleMembers: resolvedUsers.slice(0, 3),
-          facultyCount: faculties.size,
-        });
+      if (result.error !== undefined) {
+        setLoadError(result.error);
+        setLoading(false);
+        return;
       }
 
-      setCommunities(loadedCommunities);
+      setCommunities(result.snapshot.communities);
       setPage(1);
-      setHasMore(allRes.data.hasMore);
-      setJoinedIds(myJoinedSet);
-      setSocialMetaById(metaMap);
+      setHasMore(result.snapshot.hasMore);
+      setJoinedIds(new Set(result.snapshot.joinedIds));
+      setSocialMetaById(new Map(result.snapshot.socialMetaById));
       setLoading(false);
     })();
 
@@ -303,6 +364,13 @@ export function CommunitiesView() {
     [bumpDataRevision, t],
   );
 
+  const handleToggleJoinSync = useCallback(
+    (comm: Community) => {
+      void handleToggleJoin(comm);
+    },
+    [handleToggleJoin],
+  );
+
   return (
     <div className="space-y-5">
       {/* Editorial Folio Page Header */}
@@ -432,13 +500,11 @@ export function CommunitiesView() {
                 <CommunityCard
                   key={community.id}
                   community={community}
-                  sampleMembers={meta?.sampleMembers ?? []}
+                  sampleMembers={meta?.sampleMembers ?? EMPTY_SAMPLE_MEMBERS}
                   facultyCount={meta?.facultyCount ?? 0}
                   isJoined={joinedIds.has(community.id)}
                   isBusy={busyIds.has(community.id)}
-                  onToggleJoin={(comm) => {
-                    void handleToggleJoin(comm);
-                  }}
+                  onToggleJoin={handleToggleJoinSync}
                 />
               );
             })}

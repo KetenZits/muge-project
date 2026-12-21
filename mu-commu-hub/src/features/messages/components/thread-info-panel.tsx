@@ -20,6 +20,7 @@ import {
 } from "@/components/ui/sheet";
 import { useMediaUrl } from "@/hooks/use-media-url";
 import { useTranslation } from "@/hooks/use-translation";
+import { getTextLang, THAI_SAFE_WRAP } from "@/lib/thai-text";
 import { cn } from "@/lib/utils";
 import { useUiStore } from "@/stores/ui-store";
 import type { Conversation, Message, UserProfile } from "@/types";
@@ -171,7 +172,13 @@ function ThreadInfoBody({
               {peer.faculty} · {peer.major} · {t.common.yearPrefix} {peer.year}
             </p>
             {peer.bio && (
-              <p className="mt-2.5 line-clamp-3 text-xs leading-relaxed font-normal text-slate-500 dark:text-[#85858B]">
+              <p
+                lang={getTextLang(peer.bio)}
+                className={cn(
+                  THAI_SAFE_WRAP,
+                  "mt-2.5 line-clamp-3 text-xs leading-relaxed font-normal text-slate-500 dark:text-[#85858B]",
+                )}
+              >
                 {peer.bio}
               </p>
             )}

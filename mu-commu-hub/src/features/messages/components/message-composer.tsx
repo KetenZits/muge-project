@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import * as Popover from "@radix-ui/react-popover";
+import dynamic from "next/dynamic";
 import {
   ImagePlus,
   LoaderCircle,
@@ -21,24 +21,21 @@ import { sendMessageSchema } from "@/lib/validation";
 import { chatService } from "@/services";
 import type { EntityId, Message } from "@/types";
 
-const CAMPUS_EMOJIS = [
-  "👋",
-  "🏸",
-  "🎨",
-  "🎮",
-  "🔥",
-  "🙌",
-  "😂",
-  "👍",
-  "🎉",
-  "☕",
-  "💡",
-  "🚀",
-  "📅",
-  "📍",
-  "🤝",
-  "❤️",
-] as const;
+const EmojiPickerPopover = dynamic(
+  () =>
+    import("./emoji-picker-popover").then((m) => m.EmojiPickerPopover),
+  {
+    ssr: false,
+    loading: () => (
+      <span
+        aria-hidden="true"
+        className="inline-flex size-10 shrink-0 items-center justify-center rounded-[10px] text-slate-500 dark:text-[#85858B]"
+      >
+        <Smile className="size-4" strokeWidth={1.5} />
+      </span>
+    ),
+  },
+);
 
 export interface MessageComposerProps {
   conversationId: EntityId;
@@ -61,6 +58,7 @@ export function MessageComposer({
   const [attachedImageUri, setAttachedImageUri] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [sending, setSending] = useState(false);
+  const [emojiPickerLoaded, setEmojiPickerLoaded] = useState(false);
   const [emojiOpen, setEmojiOpen] = useState(false);
 
   const previewUrl = useMediaUrl(attachedImageUri);
@@ -207,40 +205,28 @@ export function MessageComposer({
 
       {/* Concentric Composer Shell: 16px outer, 6px padding -> 10px inner controls */}
       <div className="flex items-end gap-1.5 rounded-[16px] border border-slate-900/[0.10] bg-[#F4F6F9] p-1.5 transition-[background-color,border-color] duration-150 focus-within:border-[#17468C] focus-within:bg-white dark:border-white/[0.08] dark:bg-[#18181B] dark:focus-within:border-white/30">
-        {/* Left Inline Triggers: Emoji + Photo */}
-        <Popover.Root open={emojiOpen} onOpenChange={setEmojiOpen}>
-          <Popover.Trigger asChild>
-            <button
-              type="button"
-              aria-label={t.messages.emojiPickerLabel}
-              data-testid="chat-emoji-trigger"
-              className="inline-flex size-10 shrink-0 items-center justify-center rounded-[10px] text-slate-500 transition-colors duration-150 hover:bg-white hover:text-slate-900 dark:text-[#85858B] dark:hover:bg-[#222226] dark:hover:text-[#FAFAFA]"
-            >
-              <Smile className="size-4" strokeWidth={1.5} aria-hidden="true" />
-            </button>
-          </Popover.Trigger>
-          <Popover.Portal>
-            <Popover.Content
-              side="top"
-              align="start"
-              sideOffset={10}
-              className="z-50 w-60 rounded-[16px] border border-slate-900/[0.08] bg-white p-2 shadow-[0_8px_24px_rgba(15,23,42,0.10)] dark:border-white/[0.08] dark:bg-[#111114] dark:shadow-none"
-            >
-              <div className="grid grid-cols-4 gap-1">
-                {CAMPUS_EMOJIS.map((emoji) => (
-                  <button
-                    key={emoji}
-                    type="button"
-                    onClick={() => handleInsertEmoji(emoji)}
-                    className="flex h-10 items-center justify-center rounded-[8px] text-xl transition-colors duration-150 hover:bg-[#F4F6F9] dark:hover:bg-[#18181B]"
-                  >
-                    {emoji}
-                  </button>
-                ))}
-              </div>
-            </Popover.Content>
-          </Popover.Portal>
-        </Popover.Root>
+        {/* Left Inline Triggers: Emoji (lazy-loaded on first click) + Photo */}
+        {emojiPickerLoaded ? (
+          <EmojiPickerPopover
+            open={emojiOpen}
+            onOpenChange={setEmojiOpen}
+            onSelect={handleInsertEmoji}
+            label={t.messages.emojiPickerLabel}
+          />
+        ) : (
+          <button
+            type="button"
+            aria-label={t.messages.emojiPickerLabel}
+            data-testid="chat-emoji-trigger"
+            onClick={() => {
+              setEmojiPickerLoaded(true);
+              setEmojiOpen(true);
+            }}
+            className="inline-flex size-10 shrink-0 items-center justify-center rounded-[10px] text-slate-500 transition-colors duration-150 hover:bg-white hover:text-slate-900 dark:text-[#85858B] dark:hover:bg-[#222226] dark:hover:text-[#FAFAFA]"
+          >
+            <Smile className="size-4" strokeWidth={1.5} aria-hidden="true" />
+          </button>
+        )}
 
         <button
           type="button"

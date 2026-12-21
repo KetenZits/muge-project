@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { memo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Check, GraduationCap, LoaderCircle, Users } from "lucide-react";
@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/avatar";
 import { useMediaUrl } from "@/hooks/use-media-url";
 import { useTranslation } from "@/hooks/use-translation";
+import { getTextLang, THAI_SAFE_WRAP } from "@/lib/thai-text";
 import { cn } from "@/lib/utils";
 import { communityService } from "@/services";
 import { useAuthStore } from "@/stores/auth-store";
@@ -57,7 +58,7 @@ function MemberMiniAvatar({ user }: { user: UserProfile }) {
   );
 }
 
-export function CommunityCard({
+export const CommunityCard = memo(function CommunityCard({
   community,
   sampleMembers,
   facultyCount,
@@ -151,17 +152,24 @@ export function CommunityCard({
 
       {/* Body */}
       <div className="flex flex-1 flex-col justify-between gap-4 p-5">
-        <div className="space-y-2">
+        <div className="min-w-0 space-y-2">
           <h2 className="text-base leading-snug font-medium text-slate-900 dark:text-[#FAFAFA]">
             <Link
               href={detailHref}
+              lang={getTextLang(community.name)}
               onClick={(e) => e.stopPropagation()}
               className="line-clamp-1 transition-colors duration-150 group-hover:text-[#17468C] dark:group-hover:text-white"
             >
               {community.name}
             </Link>
           </h2>
-          <p className="line-clamp-2 text-sm leading-relaxed font-normal text-slate-500 dark:text-[#85858B]">
+          <p
+            lang={getTextLang(community.description)}
+            className={cn(
+              THAI_SAFE_WRAP,
+              "line-clamp-2 text-sm leading-relaxed font-normal text-slate-500 dark:text-[#85858B]",
+            )}
+          >
             {community.description}
           </p>
 
@@ -266,4 +274,4 @@ export function CommunityCard({
       )}
     </article>
   );
-}
+});

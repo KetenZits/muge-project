@@ -21,6 +21,7 @@ import {
 } from "@/lib/supabase/mappers";
 import { dictionaries } from "@/locales";
 import { adminService, userService } from "@/services";
+import { useDataCacheStore } from "@/stores/data-cache-store";
 import { useUiStore } from "@/stores/ui-store";
 import type { EntityId, UserProfile } from "@/types";
 
@@ -786,6 +787,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
         await supabase.auth.signOut();
       } finally {
         clearPersistedClientAuthCache();
+        useDataCacheStore.getState().clearAll();
         set({
           currentUser: null,
           isOnboarded: false,
@@ -806,6 +808,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
       const previousUserId = get().currentUser?.id ?? null;
       // Immediately invalidate any unlocked Operations Console session when switching accounts.
       clearConsoleUnlockSession();
+      useDataCacheStore.getState().clearAll();
       set({ isLoading: true, error: null });
       try {
         await ensureSeeded();
@@ -864,6 +867,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
       const t = dictionaries[locale];
 
       clearConsoleUnlockSession();
+      useDataCacheStore.getState().clearAll();
       set({ isLoading: true, error: null });
       try {
         await resetLocalDatabase();

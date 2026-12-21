@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import {
   AlertCircle,
   CalendarDays,
@@ -18,6 +19,12 @@ import { useUrlState } from "@/hooks/use-url-state";
 import { EVENT_CATEGORIES } from "@/lib/validation";
 import { eventService, userService } from "@/services";
 import { useAuthStore } from "@/stores/auth-store";
+import {
+  dedupeRequest,
+  isCacheFresh,
+  isCacheUsableForUser,
+  useDataCacheStore,
+} from "@/stores/data-cache-store";
 import { useUiStore } from "@/stores/ui-store";
 import type {
   ActivityMode,
@@ -29,8 +36,13 @@ import type {
 } from "@/types";
 import { CampusCalendar } from "./components/campus-calendar";
 import { EventCard } from "./components/event-card";
-import { EventDetailSheet } from "./components/event-detail-sheet";
 import { EventFilters } from "./components/event-filters";
+
+const EventDetailSheet = dynamic(
+  () =>
+    import("./components/event-detail-sheet").then((m) => m.EventDetailSheet),
+  { ssr: false },
+);
 import {
   formatFullDate,
   parseLocalDateKey,
@@ -73,20 +85,32 @@ export function HomeView() {
   const currentUser = useAuthStore((s) => s.currentUser);
   const authInitialized = useAuthStore((s) => s.isInitialized);
   const dataRevision = useUiStore((s) => s.dataRevision);
+  const bumpDataRevision = useUiStore((s) => s.bumpDataRevision);
   const openCreateModal = useUiStore((s) => s.openCreateModal);
 
-  const [events, setEvents] = useState<CampusEvent[]>([]);
+  const currentUserId = currentUser?.id ?? "u0";
+
+  const [initialCache] = useState(() => {
+    const entry = useDataCacheStore.getState().home;
+    return isCacheUsableForUser(entry, currentUserId) ? entry.data : null;
+  });
+
+  const [events, setEvents] = useState<CampusEvent[]>(
+    () => initialCache?.events ?? [],
+  );
   const [hostsById, setHostsById] = useState<Map<EntityId, UserProfile>>(
-    () => new Map(),
+    () => new Map(initialCache?.hostsById ?? []),
   );
   const [goingEventIds, setGoingEventIds] = useState<Set<EntityId>>(
-    () => new Set(),
+    () => new Set(initialCache?.goingEventIds ?? []),
   );
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => !initialCache);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [retryCount, setRetryCount] = useState(0);
   const [eventsPage, setEventsPage] = useState(1);
-  const [hasMoreEvents, setHasMoreEvents] = useState(false);
+  const [hasMoreEvents, setHasMoreEvents] = useState(
+    () => initialCache?.hasMoreEvents ?? false,
+  );
   const [loadingMoreEvents, setLoadingMoreEvents] = useState(false);
   const [busyEventIds, setBusyEventIds] = useState<Set<EntityId>>(
     () => new Set(),
@@ -133,53 +157,103 @@ export function HomeView() {
         ? selectedDateObj.getMonth()
         : fallbackNow.getMonth();
 
-  const currentUserId = currentUser?.id ?? "u0";
-
-  // Fetch events, user's active RSVPs, and host profiles strictly through Service Layer
+  // Fetch events, user's active RSVPs, and missing host profiles with SWR cache + in-flight deduplication
   useEffect(() => {
     if (!authInitialized) return;
     let cancelled = false;
 
     void (async () => {
-      setLoadError(null);
-      const [eventsRes, userEventsRes] = await Promise.all([
-        eventService.listEvents({
-          page: 1,
-          pageSize: EVENTS_PAGE_SIZE,
-          sortBy: "startAt_asc",
-        }),
-        eventService.listUserEvents(currentUserId, "going"),
-      ]);
-      if (cancelled) return;
-
-      if (!eventsRes.success) {
-        setLoadError(eventsRes.error.message);
+      const cacheStore = useDataCacheStore.getState();
+      const cached = cacheStore.home;
+      if (
+        retryCount === 0 &&
+        isCacheFresh(cached, currentUserId, dataRevision) &&
+        cached
+      ) {
+        setEvents(cached.data.events);
+        setHostsById(new Map(cached.data.hostsById));
+        setGoingEventIds(new Set(cached.data.goingEventIds));
+        setHasMoreEvents(cached.data.hasMoreEvents);
+        setEventsPage(1);
         setLoading(false);
         return;
       }
 
-      const loadedEvents = eventsRes.data.items;
-      const goingIds = new Set(
-        userEventsRes.success ? userEventsRes.data.map((e) => e.id) : [],
-      );
+      if (isCacheUsableForUser(cached, currentUserId)) {
+        setEvents(cached.data.events);
+        setHostsById(new Map(cached.data.hostsById));
+        setGoingEventIds(new Set(cached.data.goingEventIds));
+        setHasMoreEvents(cached.data.hasMoreEvents);
+        setLoading(false);
+      }
 
-      const hostIds = [...new Set(loadedEvents.map((e) => e.hostId))];
-      const hostsRes =
-        hostIds.length > 0 ? await userService.getByIds(hostIds) : null;
+      setLoadError(null);
+      const dedupeKey = `home:${currentUserId}:${dataRevision}:${retryCount}`;
+      const result = await dedupeRequest(dedupeKey, async () => {
+        const [eventsRes, userEventsRes] = await Promise.all([
+          eventService.listEvents({
+            page: 1,
+            pageSize: EVENTS_PAGE_SIZE,
+            sortBy: "startAt_asc",
+          }),
+          eventService.listUserEvents(currentUserId, "going"),
+        ]);
+
+        if (!eventsRes.success) {
+          return { error: eventsRes.error.message } as const;
+        }
+
+        const loadedEvents = eventsRes.data.items;
+        const goingIds = userEventsRes.success
+          ? userEventsRes.data.map((e) => e.id)
+          : [];
+
+        // Reuse cached user profiles where available and only fetch missing host IDs
+        const sharedUsers = useDataCacheStore.getState().usersById;
+        const uniqueHostIds = [...new Set(loadedEvents.map((e) => e.hostId))];
+        const missingHostIds = uniqueHostIds.filter((id) => !sharedUsers[id]);
+        const hostsRes =
+          missingHostIds.length > 0
+            ? await userService.getByIds(missingHostIds)
+            : null;
+
+        const hostEntries: Array<[EntityId, UserProfile]> = [];
+        for (const id of uniqueHostIds) {
+          const cachedUser = sharedUsers[id];
+          if (cachedUser) hostEntries.push([id, cachedUser]);
+        }
+        if (hostsRes && hostsRes.success) {
+          for (const u of hostsRes.data) {
+            hostEntries.push([u.id, u]);
+          }
+        }
+
+        const snapshot = {
+          events: loadedEvents,
+          hostsById: hostEntries,
+          goingEventIds: goingIds,
+          hasMoreEvents: eventsRes.data.hasMore,
+        };
+        useDataCacheStore
+          .getState()
+          .setHome(snapshot, currentUserId, dataRevision);
+
+        return { snapshot } as const;
+      });
+
       if (cancelled) return;
 
-      const hostMap = new Map<EntityId, UserProfile>(
-        (hostsRes && hostsRes.success ? hostsRes.data : []).map((u) => [
-          u.id,
-          u,
-        ]),
-      );
+      if (result.error !== undefined) {
+        setLoadError(result.error);
+        setLoading(false);
+        return;
+      }
 
-      setEvents(loadedEvents);
+      setEvents(result.snapshot.events);
       setEventsPage(1);
-      setHasMoreEvents(eventsRes.data.hasMore);
-      setGoingEventIds(goingIds);
-      setHostsById(hostMap);
+      setHasMoreEvents(result.snapshot.hasMoreEvents);
+      setGoingEventIds(new Set(result.snapshot.goingEventIds));
+      setHostsById(new Map(result.snapshot.hostsById));
       setLoading(false);
     })();
 
@@ -350,6 +424,7 @@ export function HomeView() {
         });
 
         setDetailRefreshKey((k) => k + 1);
+        bumpDataRevision();
         toast.success(
           nextStatus === "going"
             ? t.events.rsvpJoinedToast
@@ -363,7 +438,21 @@ export function HomeView() {
         });
       }
     },
-    [t],
+    [bumpDataRevision, t],
+  );
+
+  const handleOpenEventDetail = useCallback(
+    (id: EntityId) => {
+      setUrlState({ event: id });
+    },
+    [setUrlState],
+  );
+
+  const handleEventCardRsvp = useCallback(
+    (ev: CampusEvent, status: EventParticipationStatus) => {
+      void handleToggleRsvp(ev, status);
+    },
+    [handleToggleRsvp],
   );
 
   return (
@@ -510,10 +599,8 @@ export function HomeView() {
                         host={hostsById.get(event.hostId)}
                         isGoing={goingEventIds.has(event.id)}
                         isBusy={busyEventIds.has(event.id)}
-                        onOpenDetail={(id) => setUrlState({ event: id })}
-                        onToggleRsvp={(ev, status) => {
-                          void handleToggleRsvp(ev, status);
-                        }}
+                        onOpenDetail={handleOpenEventDetail}
+                        onToggleRsvp={handleEventCardRsvp}
                       />
                     ))}
                   </div>
@@ -571,10 +658,8 @@ export function HomeView() {
                         host={hostsById.get(event.hostId)}
                         isGoing={goingEventIds.has(event.id)}
                         isBusy={busyEventIds.has(event.id)}
-                        onOpenDetail={(id) => setUrlState({ event: id })}
-                        onToggleRsvp={(ev, status) => {
-                          void handleToggleRsvp(ev, status);
-                        }}
+                        onOpenDetail={handleOpenEventDetail}
+                        onToggleRsvp={handleEventCardRsvp}
                       />
                     ))}
                   </div>
@@ -645,10 +730,8 @@ export function HomeView() {
                         host={hostsById.get(event.hostId)}
                         isGoing={goingEventIds.has(event.id)}
                         isBusy={busyEventIds.has(event.id)}
-                        onOpenDetail={(id) => setUrlState({ event: id })}
-                        onToggleRsvp={(ev, status) => {
-                          void handleToggleRsvp(ev, status);
-                        }}
+                        onOpenDetail={handleOpenEventDetail}
+                        onToggleRsvp={handleEventCardRsvp}
                       />
                     ))}
                   </div>
@@ -703,10 +786,8 @@ export function HomeView() {
                           host={hostsById.get(event.hostId)}
                           isGoing={goingEventIds.has(event.id)}
                           isBusy={busyEventIds.has(event.id)}
-                          onOpenDetail={(id) => setUrlState({ event: id })}
-                          onToggleRsvp={(ev, status) => {
-                            void handleToggleRsvp(ev, status);
-                          }}
+                          onOpenDetail={handleOpenEventDetail}
+                          onToggleRsvp={handleEventCardRsvp}
                         />
                       ))}
                     </div>
@@ -743,16 +824,18 @@ export function HomeView() {
         </div>
       </div>
 
-      {/* URL-Synced Slide-Over Event Detail Sheet */}
-      <EventDetailSheet
-        eventId={selectedEventId}
-        initialEvent={selectedEventObject}
-        isGoing={selectedEventId ? goingEventIds.has(selectedEventId) : false}
-        isRsvpBusy={selectedEventId ? busyEventIds.has(selectedEventId) : false}
-        refreshKey={detailRefreshKey}
-        onClose={() => setUrlState({ event: "" })}
-        onToggleRsvp={handleToggleRsvp}
-      />
+      {/* URL-Synced Slide-Over Event Detail Sheet (lazy-loaded on demand) */}
+      {selectedEventId && (
+        <EventDetailSheet
+          eventId={selectedEventId}
+          initialEvent={selectedEventObject}
+          isGoing={goingEventIds.has(selectedEventId)}
+          isRsvpBusy={busyEventIds.has(selectedEventId)}
+          refreshKey={detailRefreshKey}
+          onClose={() => setUrlState({ event: "" })}
+          onToggleRsvp={handleToggleRsvp}
+        />
+      )}
     </div>
   );
 }

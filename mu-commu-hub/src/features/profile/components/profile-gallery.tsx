@@ -1,9 +1,11 @@
 "use client";
 
+import { memo } from "react";
 import { Camera, Heart, MessageCircle } from "lucide-react";
 import { EmptyState } from "@/components/shared/empty-state";
 import { useMediaUrl } from "@/hooks/use-media-url";
 import { useTranslation } from "@/hooks/use-translation";
+import { getTextLang, THAI_SAFE_WRAP } from "@/lib/thai-text";
 import { cn } from "@/lib/utils";
 import type {
   EntityId,
@@ -19,18 +21,18 @@ export interface ProfileGalleryProps {
   onOpenAddPhoto: () => void;
 }
 
-function EditorialGalleryTile({
+const EditorialGalleryTile = memo(function EditorialGalleryTile({
   item,
   summary,
   index,
   total,
-  onClick,
+  onOpenPhoto,
 }: {
   item: GalleryItem;
   summary?: GalleryInteractionSummary;
   index: number;
   total: number;
-  onClick: () => void;
+  onOpenPhoto: (index: number) => void;
 }) {
   const resolvedUrl = useMediaUrl(item.imageUrl);
   const likeCount = summary?.likeCount ?? 0;
@@ -41,7 +43,7 @@ function EditorialGalleryTile({
     <button
       type="button"
       data-testid={`gallery-tile-${item.id}`}
-      onClick={onClick}
+      onClick={() => onOpenPhoto(index)}
       className="group relative aspect-[4/3] w-full overflow-hidden rounded-[12px] border border-slate-900/[0.08] bg-[#F4F6F9] text-left focus-visible:z-10 dark:border-white/[0.08] dark:bg-[#18181B]"
     >
       {resolvedUrl && (
@@ -131,7 +133,13 @@ function EditorialGalleryTile({
 
         <div className="min-w-0">
           {item.caption && (
-            <p className="line-clamp-2 text-xs leading-snug font-normal text-white/95">
+            <p
+              lang={getTextLang(item.caption)}
+              className={cn(
+                THAI_SAFE_WRAP,
+                "line-clamp-2 text-xs leading-snug font-normal text-white/95",
+              )}
+            >
               {item.caption}
             </p>
           )}
@@ -147,7 +155,7 @@ function EditorialGalleryTile({
       </div>
     </button>
   );
-}
+});
 
 export function ProfileGallery({
   items,
@@ -196,7 +204,7 @@ export function ProfileGallery({
           summary={interactionCounts?.[item.id]}
           index={idx}
           total={items.length}
-          onClick={() => onOpenPhoto(idx)}
+          onOpenPhoto={onOpenPhoto}
         />
       ))}
     </div>

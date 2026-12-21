@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { memo, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { Flag, Heart, MessageCircle, Pin } from "lucide-react";
 import { toast } from "sonner";
@@ -9,12 +10,18 @@ import { CreatorActionMenu } from "@/components/shared/creator-action-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useMediaUrl } from "@/hooks/use-media-url";
 import { useTranslation } from "@/hooks/use-translation";
+import { getTextLang, THAI_SAFE_WRAP } from "@/lib/thai-text";
 import { cn } from "@/lib/utils";
 import { communityService } from "@/services";
 import { useAuthStore } from "@/stores/auth-store";
 import { useUiStore } from "@/stores/ui-store";
 import type { CommunityPost, Locale, UserProfile } from "@/types";
-import { ImageLightboxDialog } from "./image-lightbox-dialog";
+
+const ImageLightboxDialog = dynamic(
+  () =>
+    import("./image-lightbox-dialog").then((m) => m.ImageLightboxDialog),
+  { ssr: false },
+);
 
 export interface CommunityPostCardProps {
   post: CommunityPost;
@@ -83,7 +90,10 @@ function PostImageTile({
   );
 }
 
-export function CommunityPostCard({ post, author }: CommunityPostCardProps) {
+export const CommunityPostCard = memo(function CommunityPostCard({
+  post,
+  author,
+}: CommunityPostCardProps) {
   const { t, locale } = useTranslation();
   const currentUser = useAuthStore((s) => s.currentUser);
   const openEditPostModal = useUiStore((s) => s.openEditPostModal);
@@ -197,12 +207,24 @@ export function CommunityPostCard({ post, author }: CommunityPostCardProps) {
       </div>
 
       {/* Post Title & Content */}
-      <div className="mt-3.5 space-y-2">
-        <h3 className="text-base leading-snug font-medium text-slate-900 dark:text-[#FAFAFA]">
+      <div className="mt-3.5 min-w-0 space-y-2">
+        <h3
+          lang={getTextLang(post.title)}
+          className={cn(
+            THAI_SAFE_WRAP,
+            "text-base leading-snug font-medium text-slate-900 dark:text-[#FAFAFA]",
+          )}
+        >
           {post.title}
         </h3>
         {post.content.trim().length > 0 && (
-          <p className="whitespace-pre-line text-sm leading-relaxed font-normal text-slate-600 dark:text-zinc-300">
+          <p
+            lang={getTextLang(post.content)}
+            className={cn(
+              THAI_SAFE_WRAP,
+              "whitespace-pre-line text-sm leading-relaxed font-normal text-slate-600 dark:text-zinc-300",
+            )}
+          >
             {post.content}
           </p>
         )}
@@ -267,12 +289,14 @@ export function CommunityPostCard({ post, author }: CommunityPostCardProps) {
         )}
       </div>
 
-      <ImageLightboxDialog
-        images={visibleImages}
-        activeIndex={lightboxIndex}
-        altPrefix={post.title}
-        onIndexChange={setLightboxIndex}
-      />
+      {lightboxIndex !== null && (
+        <ImageLightboxDialog
+          images={visibleImages}
+          activeIndex={lightboxIndex}
+          altPrefix={post.title}
+          onIndexChange={setLightboxIndex}
+        />
+      )}
 
       {isCreator && (
         <ConfirmDeleteDialog
@@ -287,4 +311,4 @@ export function CommunityPostCard({ post, author }: CommunityPostCardProps) {
       )}
     </article>
   );
-}
+});

@@ -1,27 +1,71 @@
 "use client";
 
 import { useEffect } from "react";
+import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
-import { ReportContentModal } from "@/components/shared/report-content-modal";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { CreateCommunityModal } from "@/features/communities/components/create-community-modal";
-import { CreateCommunityPostModal } from "@/features/communities/components/create-community-post-modal";
-import { CreateConnectListingModal } from "@/features/connect/components/create-connect-listing-modal";
-import { CreateEventModal } from "@/features/home/components/create-event-modal";
 import { useTranslation } from "@/hooks/use-translation";
 import { cn } from "@/lib/utils";
 import { useUiStore } from "@/stores/ui-store";
 import { AppSidebar } from "./app-sidebar";
 import { AppTopbar } from "./app-topbar";
-import { GlobalSearchPalette } from "./global-search-palette";
 import { MobileBottomNav } from "./mobile-bottom-nav";
 import { getActiveSection } from "./nav-config";
+
+const GlobalSearchPalette = dynamic(
+  () =>
+    import("./global-search-palette").then((m) => m.GlobalSearchPalette),
+  { ssr: false },
+);
+
+const CreateEventModal = dynamic(
+  () =>
+    import("@/features/home/components/create-event-modal").then(
+      (m) => m.CreateEventModal,
+    ),
+  { ssr: false },
+);
+
+const CreateCommunityModal = dynamic(
+  () =>
+    import("@/features/communities/components/create-community-modal").then(
+      (m) => m.CreateCommunityModal,
+    ),
+  { ssr: false },
+);
+
+const CreateCommunityPostModal = dynamic(
+  () =>
+    import(
+      "@/features/communities/components/create-community-post-modal"
+    ).then((m) => m.CreateCommunityPostModal),
+  { ssr: false },
+);
+
+const CreateConnectListingModal = dynamic(
+  () =>
+    import("@/features/connect/components/create-connect-listing-modal").then(
+      (m) => m.CreateConnectListingModal,
+    ),
+  { ssr: false },
+);
+
+const ReportContentModal = dynamic(
+  () =>
+    import("@/components/shared/report-content-modal").then(
+      (m) => m.ReportContentModal,
+    ),
+  { ssr: false },
+);
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { t } = useTranslation();
   const toggleSidebar = useUiStore((s) => s.toggleSidebar);
   const setSearchPaletteOpen = useUiStore((s) => s.setSearchPaletteOpen);
+  const searchPaletteOpen = useUiStore((s) => s.searchPaletteOpen);
+  const activeCreateModal = useUiStore((s) => s.activeCreateModal);
+  const reportTarget = useUiStore((s) => s.reportTarget);
 
   const activeSection = getActiveSection(pathname);
   const isMessagesRoute = pathname === "/messages";
@@ -81,17 +125,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         <MobileBottomNav />
 
-        {/* Global Command Search Palette (⌘K / Ctrl+K) */}
-        <GlobalSearchPalette />
+        {/* Global Command Search Palette (⌘K / Ctrl+K) — lazy-loaded on demand */}
+        {searchPaletteOpen && <GlobalSearchPalette />}
 
-        {/* Global V7 Creation & Edit Modals */}
-        <CreateEventModal />
-        <CreateCommunityModal />
-        <CreateCommunityPostModal />
-        <CreateConnectListingModal />
+        {/* Global V7 Creation & Edit Modals — lazy-loaded when opened */}
+        {activeCreateModal === "event" && <CreateEventModal />}
+        {activeCreateModal === "community" && <CreateCommunityModal />}
+        {activeCreateModal === "post" && <CreateCommunityPostModal />}
+        {activeCreateModal === "listing" && <CreateConnectListingModal />}
 
-        {/* Global Campus Safety & Content Reporting Modal */}
-        <ReportContentModal />
+        {/* Global Campus Safety & Content Reporting Modal — lazy-loaded when opened */}
+        {reportTarget && <ReportContentModal />}
       </div>
     </TooltipProvider>
   );

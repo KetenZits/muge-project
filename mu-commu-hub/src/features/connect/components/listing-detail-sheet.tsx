@@ -38,6 +38,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { formatFullDate } from "@/features/home/date-utils";
 import { useMediaUrl } from "@/hooks/use-media-url";
 import { useTranslation } from "@/hooks/use-translation";
+import { getTextLang, THAI_SAFE_WRAP } from "@/lib/thai-text";
 import { cn } from "@/lib/utils";
 import { chatService, connectService, userService } from "@/services";
 import { useAuthStore } from "@/stores/auth-store";
@@ -394,7 +395,13 @@ export function ListingDetailSheet({
             {/* Scrollable Body */}
             <div className="min-h-0 flex-1 space-y-6 overflow-y-auto p-5 sm:p-6">
               <div className="space-y-1.5">
-                <SheetTitle className="text-xl leading-snug font-medium tracking-[-0.01em] text-slate-900 dark:text-[#FAFAFA] sm:text-2xl">
+                <SheetTitle
+                  lang={getTextLang(listing.title)}
+                  className={cn(
+                    THAI_SAFE_WRAP,
+                    "text-xl leading-snug font-medium tracking-[-0.01em] text-slate-900 dark:text-[#FAFAFA] sm:text-2xl",
+                  )}
+                >
                   {listing.title}
                 </SheetTitle>
                 <SheetDescription className="text-xs font-normal tabular-nums text-slate-500 dark:text-[#85858B]">
@@ -470,7 +477,13 @@ export function ListingDetailSheet({
               </dl>
 
               {/* Description */}
-              <p className="whitespace-pre-line text-sm leading-relaxed font-normal text-slate-600 dark:text-zinc-300">
+              <p
+                lang={getTextLang(listing.description)}
+                className={cn(
+                  THAI_SAFE_WRAP,
+                  "whitespace-pre-line text-sm leading-relaxed font-normal text-slate-600 dark:text-zinc-300",
+                )}
+              >
                 {listing.description}
               </p>
 

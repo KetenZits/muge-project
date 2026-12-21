@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { memo, useState } from "react";
 import {
   Briefcase,
   CalendarClock,
@@ -16,6 +16,7 @@ import { CreatorActionMenu } from "@/components/shared/creator-action-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useMediaUrl } from "@/hooks/use-media-url";
 import { useTranslation } from "@/hooks/use-translation";
+import { getTextLang, THAI_SAFE_WRAP } from "@/lib/thai-text";
 import { cn } from "@/lib/utils";
 import { connectService } from "@/services";
 import { useAuthStore } from "@/stores/auth-store";
@@ -53,7 +54,7 @@ function formatDeadline(iso: string, locale: Locale): string {
   }).format(date);
 }
 
-export function ConnectListingCard({
+export const ConnectListingCard = memo(function ConnectListingCard({
   listing,
   author,
   isOwnListing = false,
@@ -205,20 +206,30 @@ export function ConnectListingCard({
         </div>
 
         {/* Title & 2-Line Description */}
-        <div className="space-y-1.5">
+        <div className="min-w-0 space-y-1.5">
           <h3 className="text-base leading-snug font-medium text-slate-900 dark:text-[#FAFAFA]">
             <button
               type="button"
+              lang={getTextLang(listing.title)}
               onClick={(e) => {
                 e.stopPropagation();
                 onOpenDetail(listing.id);
               }}
-              className="line-clamp-2 text-left transition-colors duration-150 group-hover:text-[#17468C] dark:group-hover:text-white focus-visible:rounded-[6px]"
+              className={cn(
+                THAI_SAFE_WRAP,
+                "line-clamp-2 text-left transition-colors duration-150 group-hover:text-[#17468C] dark:group-hover:text-white focus-visible:rounded-[6px]",
+              )}
             >
               {listing.title}
             </button>
           </h3>
-          <p className="line-clamp-2 text-sm leading-relaxed font-normal text-slate-500 dark:text-[#85858B]">
+          <p
+            lang={getTextLang(listing.description)}
+            className={cn(
+              THAI_SAFE_WRAP,
+              "line-clamp-2 text-sm leading-relaxed font-normal text-slate-500 dark:text-[#85858B]",
+            )}
+          >
             {listing.description}
           </p>
         </div>
@@ -404,4 +415,4 @@ export function ConnectListingCard({
       )}
     </article>
   );
-}
+});

@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { PageSkeleton } from "@/components/shared/loading-skeleton";
+import { ProfileRouteSkeleton } from "@/components/shared/loading-skeleton";
 import { ProfileView } from "@/features/profile/profile-view";
 
 export default async function ProfileDetailPage({
@@ -11,7 +11,7 @@ export default async function ProfileDetailPage({
   const decodedUsername = decodeURIComponent(username);
 
   return (
-    <Suspense fallback={<PageSkeleton />}>
+    <Suspense fallback={<ProfileRouteSkeleton />}>
       <ProfileView key={decodedUsername} username={decodedUsername} />
     </Suspense>
   );

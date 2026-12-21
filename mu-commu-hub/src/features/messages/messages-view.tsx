@@ -1,15 +1,22 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { AlertCircle, RotateCcw, Send } from "lucide-react";
 import { EmptyState } from "@/components/shared/empty-state";
-import { PageSkeleton } from "@/components/shared/loading-skeleton";
+import { MessagesRouteSkeleton } from "@/components/shared/loading-skeleton";
 import { useChatRealtime } from "@/hooks/use-chat-realtime";
 import { useTranslation } from "@/hooks/use-translation";
 import { useUrlState } from "@/hooks/use-url-state";
 import { cn } from "@/lib/utils";
 import { chatService, userService } from "@/services";
 import { useAuthStore } from "@/stores/auth-store";
+import {
+  dedupeRequest,
+  isCacheFresh,
+  isCacheUsableForUser,
+  useDataCacheStore,
+} from "@/stores/data-cache-store";
 import { useUiStore } from "@/stores/ui-store";
 import type { Conversation, EntityId, Message, UserProfile } from "@/types";
 import { ChatThread } from "./components/chat-thread";
@@ -18,8 +25,12 @@ import {
   type ConversationFilter,
   type EnrichedConversationItem,
 } from "./components/conversation-list";
-import { NewChatModal } from "./components/new-chat-modal";
 import { readChatDrafts, saveChatDraft } from "./draft-storage";
+
+const NewChatModal = dynamic(
+  () => import("./components/new-chat-modal").then((m) => m.NewChatModal),
+  { ssr: false },
+);
 
 const MESSAGES_URL_DEFAULTS = {
   conversation: "",
@@ -27,6 +38,7 @@ const MESSAGES_URL_DEFAULTS = {
 
 const CONVERSATIONS_PAGE_SIZE = 30;
 const MESSAGES_PAGE_SIZE = 40;
+const EMPTY_MESSAGES: Message[] = [];
 
 function mergeMessagesChronologically(
   existing: readonly Message[],
@@ -65,43 +77,56 @@ export function MessagesView() {
   const dataRevision = useUiStore((s) => s.dataRevision);
   const bumpDataRevision = useUiStore((s) => s.bumpDataRevision);
 
-  const [conversations, setConversations] = useState<Conversation[]>([]);
+  const currentUserId = currentUser?.id ?? "u0";
+  const activeConversationId = urlState.conversation.trim() || null;
+
+  const [initialCache] = useState(() => {
+    const entry = useDataCacheStore.getState().messages;
+    return isCacheUsableForUser(entry, currentUserId) ? entry.data : null;
+  });
+
+  const [conversations, setConversations] = useState<Conversation[]>(
+    () => initialCache?.conversations ?? [],
+  );
   const [conversationsPage, setConversationsPage] = useState(1);
-  const [hasMoreConversations, setHasMoreConversations] = useState(false);
+  const [hasMoreConversations, setHasMoreConversations] = useState(
+    () => initialCache?.hasMoreConversations ?? false,
+  );
   const [loadingMoreConversations, setLoadingMoreConversations] =
     useState(false);
 
   const [messagesByConvId, setMessagesByConvId] = useState<
     Record<EntityId, Message[]>
-  >({});
+  >(() => initialCache?.messagesByConvId ?? {});
   const [hasMoreMessagesByConvId, setHasMoreMessagesByConvId] = useState<
     Record<EntityId, boolean>
-  >({});
+  >(() => initialCache?.hasMoreMessagesByConvId ?? {});
   const [loadingOlderConvId, setLoadingOlderConvId] = useState<EntityId | null>(
     null,
   );
   const [unreadByConvId, setUnreadByConvId] = useState<
     Record<EntityId, number>
-  >({});
-  const [totalUnreadFromServer, setTotalUnreadFromServer] = useState(0);
+  >(() => initialCache?.unreadByConvId ?? {});
+  const [totalUnreadFromServer, setTotalUnreadFromServer] = useState(
+    () => initialCache?.totalUnreadFromServer ?? 0,
+  );
 
   const [usersById, setUsersById] = useState<Map<EntityId, UserProfile>>(
-    () => new Map(),
+    () => new Map(initialCache?.usersById ?? []),
   );
   const [draftsByConvId, setDraftsByConvId] = useState<
     Record<EntityId, string>
   >({});
+  const latestDraftsRef = useRef<Record<EntityId, string>>({});
+  const draftsDirtyRef = useRef(false);
 
   const [filter, setFilter] = useState<ConversationFilter>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [newChatOpen, setNewChatOpen] = useState(false);
 
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => !initialCache);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [retryCount, setRetryCount] = useState(0);
-
-  const currentUserId = currentUser?.id ?? "u0";
-  const activeConversationId = urlState.conversation.trim() || null;
 
   // Single active Realtime channel for `/messages`: bumping `dataRevision` refreshes both this view and sidebar unread badge
   useChatRealtime({
@@ -115,91 +140,194 @@ export function MessagesView() {
     let cancelled = false;
 
     void (async () => {
+      const cached = useDataCacheStore.getState().messages;
+      const activeNeedsFetch = Boolean(
+        activeConversationId &&
+          (!cached?.data.messagesByConvId[activeConversationId] ||
+            (cached.data.unreadByConvId[activeConversationId] ?? 0) > 0),
+      );
+      if (
+        retryCount === 0 &&
+        conversationsPage === 1 &&
+        !activeNeedsFetch &&
+        isCacheFresh(cached, currentUserId, dataRevision) &&
+        cached
+      ) {
+        setConversations(cached.data.conversations);
+        setHasMoreConversations(cached.data.hasMoreConversations);
+        setUnreadByConvId(cached.data.unreadByConvId);
+        setTotalUnreadFromServer(cached.data.totalUnreadFromServer);
+        setMessagesByConvId((prev) => ({
+          ...cached.data.messagesByConvId,
+          ...prev,
+        }));
+        setHasMoreMessagesByConvId((prev) => ({
+          ...cached.data.hasMoreMessagesByConvId,
+          ...prev,
+        }));
+        setUsersById(new Map(cached.data.usersById));
+        const storedDrafts = readChatDrafts(currentUserId);
+        latestDraftsRef.current = storedDrafts;
+        draftsDirtyRef.current = false;
+        setDraftsByConvId(storedDrafts);
+        setLoading(false);
+        return;
+      }
+
+      if (isCacheUsableForUser(cached, currentUserId)) {
+        setConversations(cached.data.conversations);
+        setHasMoreConversations(cached.data.hasMoreConversations);
+        setUnreadByConvId(cached.data.unreadByConvId);
+        setTotalUnreadFromServer(cached.data.totalUnreadFromServer);
+        setUsersById(new Map(cached.data.usersById));
+        setLoading(false);
+      }
+
       setLoadError(null);
       const effectiveConvPageSize = Math.min(
         100,
         conversationsPage * CONVERSATIONS_PAGE_SIZE,
       );
 
-      // Zero N+1: fetch bounded conversations, lightweight unread counts, and ONLY the active thread's recent messages
-      const [convRes, unreadRes, activeMsgRes] = await Promise.all([
-        chatService.listConversations({
-          page: 1,
-          pageSize: effectiveConvPageSize,
-        }),
-        chatService.getUnreadCounts(),
-        activeConversationId
-          ? chatService.getMessages(activeConversationId, {
-              pageSize: MESSAGES_PAGE_SIZE,
-            })
-          : Promise.resolve(null),
-      ]);
+      const dedupeKey = `messages:${currentUserId}:${activeConversationId ?? "inbox"}:${conversationsPage}:${dataRevision}:${retryCount}`;
+      const result = await dedupeRequest(dedupeKey, async () => {
+        // Zero N+1: fetch bounded conversations, lightweight unread counts, and ONLY the active thread's recent messages
+        const [convRes, unreadRes, activeMsgRes] = await Promise.all([
+          chatService.listConversations({
+            page: 1,
+            pageSize: effectiveConvPageSize,
+          }),
+          chatService.getUnreadCounts(),
+          activeConversationId
+            ? chatService.getMessages(activeConversationId, {
+                pageSize: MESSAGES_PAGE_SIZE,
+              })
+            : Promise.resolve(null),
+        ]);
+
+        if (!convRes.success) {
+          return { error: convRes.error.message } as const;
+        }
+
+        const loadedConversations = convRes.data.items;
+        const nextUnreadMap: Record<EntityId, number> = unreadRes.success
+          ? { ...unreadRes.data.byConversationId }
+          : {};
+        let nextTotalUnread = unreadRes.success ? unreadRes.data.total : 0;
+
+        let activeMessages =
+          activeMsgRes && activeMsgRes.success ? activeMsgRes.data.items : null;
+        const activeHasMore =
+          activeMsgRes && activeMsgRes.success
+            ? activeMsgRes.data.hasMore
+            : false;
+
+        const sharedUsers = useDataCacheStore.getState().usersById;
+        const userIdSet = new Set<EntityId>([currentUserId]);
+        loadedConversations.forEach((conv) => {
+          conv.participantIds.forEach((pid) => userIdSet.add(pid));
+        });
+        activeMessages?.forEach((m) => userIdSet.add(m.senderId));
+
+        const missingUserIds = Array.from(userIdSet).filter(
+          (id) => id !== currentUser?.id && !sharedUsers[id],
+        );
+
+        const unreadInActive = activeConversationId
+          ? (nextUnreadMap[activeConversationId] ?? 0)
+          : 0;
+        const hasUnreadLoaded = Boolean(
+          activeMessages?.some(
+            (m) =>
+              m.senderId !== currentUserId &&
+              !m.readByIds.includes(currentUserId),
+          ),
+        );
+        const shouldMarkRead = Boolean(
+          activeConversationId &&
+            activeMessages &&
+            (unreadInActive > 0 || hasUnreadLoaded),
+        );
+
+        // Parallelize missing profile fetches and markAsRead (eliminates sequential waterfall)
+        const [usersRes, readRes] = await Promise.all([
+          missingUserIds.length > 0
+            ? userService.getByIds(missingUserIds)
+            : Promise.resolve(null),
+          shouldMarkRead && activeConversationId
+            ? chatService.markAsRead(activeConversationId)
+            : Promise.resolve(null),
+        ]);
+
+        const nextUsersMap = new Map<EntityId, UserProfile>();
+        if (currentUser) nextUsersMap.set(currentUser.id, currentUser);
+        for (const id of userIdSet) {
+          if (sharedUsers[id]) nextUsersMap.set(id, sharedUsers[id]);
+        }
+        if (usersRes && usersRes.success) {
+          usersRes.data.forEach((u) => nextUsersMap.set(u.id, u));
+        }
+
+        let markedAnyRead = false;
+        if (
+          shouldMarkRead &&
+          activeConversationId &&
+          activeMessages &&
+          readRes &&
+          readRes.success
+        ) {
+          markedAnyRead = true;
+          activeMessages = activeMessages.map((m) =>
+            m.readByIds.includes(currentUserId)
+              ? m
+              : { ...m, readByIds: [...m.readByIds, currentUserId] },
+          );
+          nextTotalUnread = Math.max(0, nextTotalUnread - unreadInActive);
+          delete nextUnreadMap[activeConversationId];
+        }
+
+        return {
+          loadedConversations,
+          hasMoreConversations: convRes.data.hasMore,
+          nextUnreadMap,
+          nextTotalUnread,
+          activeMessages,
+          activeHasMore,
+          nextUsersMap,
+          markedAnyRead,
+        } as const;
+      });
       if (cancelled) return;
 
-      if (!convRes.success) {
-        setLoadError(convRes.error.message);
+      if (result.error !== undefined) {
+        setLoadError(result.error);
         setLoading(false);
         return;
       }
 
-      const loadedConversations = convRes.data.items;
-      const nextUnreadMap: Record<EntityId, number> = unreadRes.success
-        ? { ...unreadRes.data.byConversationId }
-        : {};
-      let nextTotalUnread = unreadRes.success ? unreadRes.data.total : 0;
+      setConversations(result.loadedConversations);
+      setHasMoreConversations(result.hasMoreConversations);
+      setUnreadByConvId(result.nextUnreadMap);
+      setTotalUnreadFromServer(result.nextTotalUnread);
 
-      let activeMessages =
-        activeMsgRes && activeMsgRes.success ? activeMsgRes.data.items : null;
-      const activeHasMore =
-        activeMsgRes && activeMsgRes.success ? activeMsgRes.data.hasMore : false;
+      const prevCached = useDataCacheStore.getState().messages?.data;
+      const nextMessagesByConv: Record<EntityId, Message[]> = {
+        ...(prevCached?.messagesByConvId ?? {}),
+      };
+      const nextHasMoreByConv: Record<EntityId, boolean> = {
+        ...(prevCached?.hasMoreMessagesByConvId ?? {}),
+      };
 
-      const userIdSet = new Set<EntityId>([currentUserId]);
-      loadedConversations.forEach((conv) => {
-        conv.participantIds.forEach((pid) => userIdSet.add(pid));
-      });
-      activeMessages?.forEach((m) => userIdSet.add(m.senderId));
-
-      const usersRes = await userService.getByIds(Array.from(userIdSet));
-      if (cancelled) return;
-
-      const nextUsersMap = new Map<EntityId, UserProfile>();
-      if (currentUser) nextUsersMap.set(currentUser.id, currentUser);
-      if (usersRes.success) {
-        usersRes.data.forEach((u) => nextUsersMap.set(u.id, u));
-      }
-
-      // Mark active conversation read cleanly if it has unread messages
-      let markedAnyRead = false;
-      if (activeConversationId && activeMessages) {
-        const unreadInActive = nextUnreadMap[activeConversationId] ?? 0;
-        const hasUnreadLoaded = activeMessages.some(
-          (m) =>
-            m.senderId !== currentUserId &&
-            !m.readByIds.includes(currentUserId),
+      if (activeConversationId && result.activeMessages) {
+        const loadedSlice = result.activeMessages;
+        nextMessagesByConv[activeConversationId] = mergeMessagesChronologically(
+          nextMessagesByConv[activeConversationId] ?? [],
+          loadedSlice,
         );
-        if (unreadInActive > 0 || hasUnreadLoaded) {
-          const readRes = await chatService.markAsRead(activeConversationId);
-          if (cancelled) return;
-          if (readRes.success) {
-            markedAnyRead = true;
-            activeMessages = activeMessages.map((m) =>
-              m.readByIds.includes(currentUserId)
-                ? m
-                : { ...m, readByIds: [...m.readByIds, currentUserId] },
-            );
-            nextTotalUnread = Math.max(0, nextTotalUnread - unreadInActive);
-            delete nextUnreadMap[activeConversationId];
-          }
+        if (nextHasMoreByConv[activeConversationId] !== false) {
+          nextHasMoreByConv[activeConversationId] = result.activeHasMore;
         }
-      }
 
-      setConversations(loadedConversations);
-      setHasMoreConversations(convRes.data.hasMore);
-      setUnreadByConvId(nextUnreadMap);
-      setTotalUnreadFromServer(nextTotalUnread);
-
-      if (activeConversationId && activeMessages) {
-        const loadedSlice = activeMessages;
         setMessagesByConvId((prev) => ({
           ...prev,
           [activeConversationId]: mergeMessagesChronologically(
@@ -208,20 +336,36 @@ export function MessagesView() {
           ),
         }));
         setHasMoreMessagesByConvId((prev) => {
-          // Preserve false once user has already scrolled all the way to the oldest message
           if (prev[activeConversationId] === false) return prev;
           return {
             ...prev,
-            [activeConversationId]: activeHasMore,
+            [activeConversationId]: result.activeHasMore,
           };
         });
       }
 
-      setUsersById(nextUsersMap);
-      setDraftsByConvId(readChatDrafts(currentUserId));
+      useDataCacheStore.getState().setMessages(
+        {
+          conversations: result.loadedConversations,
+          hasMoreConversations: result.hasMoreConversations,
+          unreadByConvId: result.nextUnreadMap,
+          totalUnreadFromServer: result.nextTotalUnread,
+          messagesByConvId: nextMessagesByConv,
+          hasMoreMessagesByConvId: nextHasMoreByConv,
+          usersById: Array.from(result.nextUsersMap.entries()),
+        },
+        currentUserId,
+        dataRevision,
+      );
+
+      setUsersById(result.nextUsersMap);
+      const loadedDrafts = readChatDrafts(currentUserId);
+      latestDraftsRef.current = loadedDrafts;
+      draftsDirtyRef.current = false;
+      setDraftsByConvId(loadedDrafts);
       setLoading(false);
 
-      if (markedAnyRead) {
+      if (result.markedAnyRead) {
         bumpDataRevision();
       }
     })();
@@ -323,21 +467,47 @@ export function MessagesView() {
     [conversations, activeConversationId],
   );
 
+  const flushPendingDrafts = useCallback(() => {
+    if (!draftsDirtyRef.current) return;
+    draftsDirtyRef.current = false;
+    setDraftsByConvId(latestDraftsRef.current);
+  }, []);
+
   const handleSelectConversation = useCallback(
     (convId: EntityId) => {
+      flushPendingDrafts();
       setUrlState({ conversation: convId });
     },
-    [setUrlState],
+    [flushPendingDrafts, setUrlState],
   );
 
   const handleBackToList = useCallback(() => {
+    flushPendingDrafts();
     setUrlState({ conversation: "" });
-  }, [setUrlState]);
+  }, [flushPendingDrafts, setUrlState]);
+
+  const handleSearchChange = useCallback(
+    (query: string) => {
+      flushPendingDrafts();
+      setSearchQuery(query);
+    },
+    [flushPendingDrafts],
+  );
+
+  const handleOpenNewChat = useCallback(() => {
+    setNewChatOpen(true);
+  }, []);
 
   const handleDraftChange = useCallback(
     (convId: EntityId, text: string) => {
       const updated = saveChatDraft(currentUserId, convId, text);
-      setDraftsByConvId(updated);
+      latestDraftsRef.current = updated;
+      if (text === "") {
+        draftsDirtyRef.current = false;
+        setDraftsByConvId(updated);
+      } else {
+        draftsDirtyRef.current = true;
+      }
     },
     [currentUserId],
   );
@@ -493,12 +663,16 @@ export function MessagesView() {
     [setUrlState, bumpDataRevision],
   );
 
+  const handleLoadOlderSync = useCallback(() => {
+    void handleLoadOlderMessages();
+  }, [handleLoadOlderMessages]);
+
+  const handleLoadMoreConversationsSync = useCallback(() => {
+    void handleLoadMoreConversations();
+  }, [handleLoadMoreConversations]);
+
   if (loading) {
-    return (
-      <div className="p-6">
-        <PageSkeleton />
-      </div>
-    );
+    return <MessagesRouteSkeleton />;
   }
 
   if (loadError) {
@@ -553,12 +727,12 @@ export function MessagesView() {
           filter={filter}
           searchQuery={searchQuery}
           onFilterChange={setFilter}
-          onSearchChange={setSearchQuery}
+          onSearchChange={handleSearchChange}
           onSelectConversation={handleSelectConversation}
-          onOpenNewChat={() => setNewChatOpen(true)}
+          onOpenNewChat={handleOpenNewChat}
           hasMoreConversations={hasMoreConversations}
           loadingMoreConversations={loadingMoreConversations}
-          onLoadMoreConversations={() => void handleLoadMoreConversations()}
+          onLoadMoreConversations={handleLoadMoreConversationsSync}
         />
       </div>
 
@@ -571,7 +745,7 @@ export function MessagesView() {
           <ChatThread
             key={activeConversation.id}
             conversation={activeConversation}
-            messages={messagesByConvId[activeConversation.id] ?? []}
+            messages={messagesByConvId[activeConversation.id] ?? EMPTY_MESSAGES}
             currentUserId={currentUserId}
             usersById={usersById}
             draftText={draftsByConvId[activeConversation.id] ?? ""}
@@ -579,7 +753,7 @@ export function MessagesView() {
               hasMoreMessagesByConvId[activeConversation.id],
             )}
             loadingOlder={loadingOlderConvId === activeConversation.id}
-            onLoadOlder={() => void handleLoadOlderMessages()}
+            onLoadOlder={handleLoadOlderSync}
             onBack={handleBackToList}
             onDraftChange={handleDraftChange}
             onMessageSent={handleMessageSent}
@@ -609,12 +783,14 @@ export function MessagesView() {
         </div>
       )}
 
-      <NewChatModal
-        open={newChatOpen}
-        currentUserId={currentUserId}
-        onOpenChange={setNewChatOpen}
-        onConversationReady={handleConversationCreated}
-      />
+      {newChatOpen && (
+        <NewChatModal
+          open={newChatOpen}
+          currentUserId={currentUserId}
+          onOpenChange={setNewChatOpen}
+          onConversationReady={handleConversationCreated}
+        />
+      )}
     </div>
   );
 }

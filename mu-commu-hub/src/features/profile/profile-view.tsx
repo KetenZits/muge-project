@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -41,6 +42,14 @@ import {
   userService,
 } from "@/services";
 import { useAuthStore } from "@/stores/auth-store";
+import {
+  dedupeRequest,
+  isCacheFresh,
+  isCacheUsableForUser,
+  makeProfileCacheKey,
+  useDataCacheStore,
+  type ProfileCacheSnapshot,
+} from "@/stores/data-cache-store";
 import { useUiStore } from "@/stores/ui-store";
 import type {
   CampusEvent,
@@ -54,15 +63,35 @@ import type {
   UserProfile,
 } from "@/types";
 import { ActiveOnCampusRail } from "./components/active-on-campus-rail";
-import { AddGalleryPhotoModal } from "./components/add-gallery-photo-modal";
-import { EditProfileDialog } from "./components/edit-profile-dialog";
-import {
-  FollowListModal,
-  type FollowListTab,
-} from "./components/follow-list-modal";
-import { GalleryLightbox } from "./components/gallery-lightbox";
+import type { FollowListTab } from "./components/follow-list-modal";
 import { ProfileGallery } from "./components/profile-gallery";
 import { ProfileHeader, type ProfileTab } from "./components/profile-header";
+
+const AddGalleryPhotoModal = dynamic(
+  () =>
+    import("./components/add-gallery-photo-modal").then(
+      (m) => m.AddGalleryPhotoModal,
+    ),
+  { ssr: false },
+);
+
+const EditProfileDialog = dynamic(
+  () =>
+    import("./components/edit-profile-dialog").then((m) => m.EditProfileDialog),
+  { ssr: false },
+);
+
+const FollowListModal = dynamic(
+  () => import("./components/follow-list-modal").then((m) => m.FollowListModal),
+  { ssr: false },
+);
+
+const GalleryLightbox = dynamic(
+  () => import("./components/gallery-lightbox").then((m) => m.GalleryLightbox),
+  { ssr: false },
+);
+
+const EMPTY_SAMPLE_MEMBERS: UserProfile[] = [];
 
 export interface ProfileViewProps {
   username: string;
@@ -100,34 +129,62 @@ export function ProfileView({ username }: ProfileViewProps) {
   const bumpDataRevision = useUiStore((s) => s.bumpDataRevision);
   const supabaseMode = isSupabaseMode();
 
-  const [profile, setProfile] = useState<UserProfile | null>(null);
-  const [galleryItems, setGalleryItems] = useState<GalleryItem[]>([]);
+  const cacheViewerId = currentUser?.id ?? (supabaseMode ? "" : "u0");
+  const cacheKey = makeProfileCacheKey(cacheViewerId, username);
+  const initialCached = (() => {
+    if (!authInitialized) return null;
+    const entry = useDataCacheStore.getState().profileByKey[cacheKey];
+    return isCacheUsableForUser(entry, cacheViewerId) ? entry.data : null;
+  })();
+
+  const [profile, setProfile] = useState<UserProfile | null>(
+    () => initialCached?.profile ?? null,
+  );
+  const [galleryItems, setGalleryItems] = useState<GalleryItem[]>(
+    () => initialCached?.galleryItems ?? [],
+  );
   const [galleryInteractionCounts, setGalleryInteractionCounts] = useState<
     Record<EntityId, GalleryInteractionSummary>
-  >({});
-  const [events, setEvents] = useState<CampusEvent[]>([]);
+  >(() => initialCached?.galleryInteractionCounts ?? {});
+  const [events, setEvents] = useState<CampusEvent[]>(
+    () => initialCached?.events ?? [],
+  );
   const [eventHostsById, setEventHostsById] = useState<Map<EntityId, UserProfile>>(
-    () => new Map(),
+    () => new Map(initialCached?.eventHostsById ?? []),
   );
   const [viewerGoingEventIds, setViewerGoingEventIds] = useState<Set<EntityId>>(
-    () => new Set(),
+    () => new Set(initialCached?.viewerGoingEventIds ?? []),
   );
-  const [listings, setListings] = useState<ConnectListing[]>([]);
+  const [listings, setListings] = useState<ConnectListing[]>(
+    () => initialCached?.listings ?? [],
+  );
   const [viewerRequestStatusByListingId, setViewerRequestStatusByListingId] =
-    useState<Map<EntityId, ConnectRequestStatus>>(() => new Map());
-  const [communities, setCommunities] = useState<Community[]>([]);
+    useState<Map<EntityId, ConnectRequestStatus>>(
+      () => new Map(initialCached?.viewerRequestStatusByListingId ?? []),
+    );
+  const [communities, setCommunities] = useState<Community[]>(
+    () => initialCached?.communities ?? [],
+  );
   const [viewerJoinedCommunityIds, setViewerJoinedCommunityIds] = useState<
     Set<EntityId>
-  >(() => new Set());
+  >(() => new Set(initialCached?.viewerJoinedCommunityIds ?? []));
   const [communitySocialMeta, setCommunitySocialMeta] = useState<
     Map<EntityId, CommunitySocialMeta>
-  >(() => new Map());
-  const [allDemoUsers, setAllDemoUsers] = useState<UserProfile[]>([]);
-  const [followersCount, setFollowersCount] = useState(0);
-  const [followingCount, setFollowingCount] = useState(0);
-  const [isFollowingProfile, setIsFollowingProfile] = useState(false);
+  >(() => new Map(initialCached?.communitySocialMeta ?? []));
+  const [allDemoUsers, setAllDemoUsers] = useState<UserProfile[]>(
+    () => initialCached?.allDemoUsers ?? [],
+  );
+  const [followersCount, setFollowersCount] = useState(
+    () => initialCached?.followersCount ?? 0,
+  );
+  const [followingCount, setFollowingCount] = useState(
+    () => initialCached?.followingCount ?? 0,
+  );
+  const [isFollowingProfile, setIsFollowingProfile] = useState(
+    () => initialCached?.isFollowingProfile ?? false,
+  );
   const [viewerFollowingIds, setViewerFollowingIds] = useState<Set<EntityId>>(
-    () => new Set(),
+    () => new Set(initialCached?.viewerFollowingIds ?? []),
   );
   const [followBusyIds, setFollowBusyIds] = useState<Set<EntityId>>(
     () => new Set(),
@@ -137,7 +194,7 @@ export function ProfileView({ username }: ProfileViewProps) {
     useState<FollowListTab>("followers");
   const [privacyBusy, setPrivacyBusy] = useState(false);
 
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => !initialCached);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [retryCount, setRetryCount] = useState(0);
 
@@ -169,60 +226,68 @@ export function ProfileView({ username }: ProfileViewProps) {
     return raw;
   }, [urlState.tab, isOwnProfile]);
 
+  const applyProfileSnapshot = useCallback((snap: ProfileCacheSnapshot) => {
+    setProfile(snap.profile);
+    setGalleryItems(snap.galleryItems);
+    setGalleryInteractionCounts(snap.galleryInteractionCounts);
+    setEvents(snap.events);
+    setEventHostsById(new Map(snap.eventHostsById));
+    setViewerGoingEventIds(new Set(snap.viewerGoingEventIds));
+    setListings(snap.listings);
+    setViewerRequestStatusByListingId(
+      new Map(snap.viewerRequestStatusByListingId),
+    );
+    setCommunities(snap.communities);
+    setViewerJoinedCommunityIds(new Set(snap.viewerJoinedCommunityIds));
+    setCommunitySocialMeta(new Map(snap.communitySocialMeta));
+    setAllDemoUsers(snap.allDemoUsers);
+    setFollowersCount(snap.followersCount);
+    setFollowingCount(snap.followingCount);
+    setIsFollowingProfile(snap.isFollowingProfile);
+    setViewerFollowingIds(new Set(snap.viewerFollowingIds));
+  }, []);
+
+  const patchProfileCache = useCallback(
+    (updater: (prev: ProfileCacheSnapshot) => ProfileCacheSnapshot) => {
+      const store = useDataCacheStore.getState();
+      const entry = store.profileByKey[cacheKey];
+      if (!entry || entry.userId !== cacheViewerId) return;
+      store.setProfile(
+        cacheKey,
+        updater(entry.data),
+        cacheViewerId,
+        entry.dataRevision,
+      );
+    },
+    [cacheKey, cacheViewerId],
+  );
+
   useEffect(() => {
     if (!authInitialized) return;
     let cancelled = false;
 
-    void (async () => {
-      setLoadError(null);
-      const userRes = await userService.getByUsername(username);
-      if (cancelled) return;
+    const viewerId = currentUser?.id ?? (supabaseMode ? "" : "u0");
+    const key = makeProfileCacheKey(viewerId, username);
 
-      if (!userRes.success) {
-        setLoadError(userRes.error.message);
-        setLoading(false);
-        return;
-      }
-
-      const loadedProfile = userRes.data;
-      if (!loadedProfile) {
-        setProfile(null);
-        setLoading(false);
-        return;
-      }
-
-      setProfile(loadedProfile);
-      const viewerId = currentUser?.id ?? (supabaseMode ? "" : "u0");
-      const viewingSelf = Boolean(currentUser && currentUser.id === loadedProfile.id);
-
-      const [
-        galleryRes,
-        joinedEventsRes,
-        hostedEventsRes,
-        viewerGoingRes,
-        listingsRes,
-        viewerRequestsRes,
-        joinedCommunitiesRes,
-        viewerCommunitiesRes,
-        allUsersRes,
-        followCountsRes,
-        isFollowingRes,
-        viewerFollowingRes,
-      ] = await Promise.all([
-        userService.getGallery(loadedProfile.id, { pageSize: 60 }),
-        eventService.listUserEvents(loadedProfile.id, "going"),
-        eventService.listEvents({ hostId: loadedProfile.id, pageSize: 50 }),
+    const fetchProfileBundleForTarget = async (
+      targetId: EntityId,
+      viewingSelf: boolean,
+    ) =>
+      Promise.all([
+        userService.getGallery(targetId, { pageSize: 60 }),
+        eventService.listUserEvents(targetId, "going"),
+        eventService.listEvents({ hostId: targetId, pageSize: 50 }),
         viewerId
           ? eventService.listUserEvents(viewerId, "going")
           : Promise.resolve(null),
         connectService.listListings({
-          authorId: loadedProfile.id,
+          authorId: targetId,
           pageSize: 50,
           sortBy: "newest",
         }),
         connectService.getMyRequests({ pageSize: 50 }),
         communityService.listCommunities({
-          memberId: loadedProfile.id,
+          memberId: targetId,
           pageSize: 50,
         }),
         viewerId
@@ -234,151 +299,289 @@ export function ProfileView({ username }: ProfileViewProps) {
         viewingSelf
           ? userService.searchUsers({ pageSize: 50, sortBy: "name_asc" })
           : Promise.resolve(null),
-        userService.getFollowCounts(loadedProfile.id),
+        userService.getFollowCounts(targetId),
         viewingSelf || !viewerId
           ? Promise.resolve(null)
-          : userService.isFollowing(loadedProfile.id),
+          : userService.isFollowing(targetId),
         viewerId
           ? userService.getFollowingIds(viewerId)
           : Promise.resolve(null),
       ]);
 
-      if (cancelled) return;
+    void (async () => {
+      const cacheStore = useDataCacheStore.getState();
+      const cachedEntry = cacheStore.profileByKey[key];
+      const hasCached = isCacheUsableForUser(cachedEntry, viewerId);
 
-      const loadedGallery = galleryRes.success ? galleryRes.data.items : [];
-      setGalleryItems(loadedGallery);
-      setFollowersCount(
-        followCountsRes.success ? followCountsRes.data.followersCount : 0,
-      );
-      setFollowingCount(
-        followCountsRes.success ? followCountsRes.data.followingCount : 0,
-      );
-      setIsFollowingProfile(
-        Boolean(isFollowingRes && isFollowingRes.success && isFollowingRes.data),
-      );
-      setViewerFollowingIds(
-        new Set(
-          viewerFollowingRes && viewerFollowingRes.success
-            ? viewerFollowingRes.data
-            : [],
-        ),
-      );
-
-      // Merge joined + hosted events without duplicates
-      const mergedEventsMap = new Map<EntityId, CampusEvent>();
-      if (joinedEventsRes.success) {
-        joinedEventsRes.data.forEach((ev) => mergedEventsMap.set(ev.id, ev));
+      if (hasCached) {
+        applyProfileSnapshot(cachedEntry.data);
+        setLoading(false);
+        if (
+          retryCount === 0 &&
+          isCacheFresh(cachedEntry, viewerId, dataRevision)
+        ) {
+          return;
+        }
+      } else {
+        setLoading(true);
       }
-      if (hostedEventsRes.success) {
-        hostedEventsRes.data.items.forEach((ev) =>
-          mergedEventsMap.set(ev.id, ev),
-        );
-      }
-      const mergedEvents = Array.from(mergedEventsMap.values()).sort((a, b) =>
-        a.startAt.localeCompare(b.startAt),
-      );
-      setEvents(mergedEvents);
 
-      setViewerGoingEventIds(
-        new Set(
-          viewerGoingRes && viewerGoingRes.success
-            ? viewerGoingRes.data.map((ev) => ev.id)
-            : [],
-        ),
-      );
+      setLoadError(null);
 
-      setListings(listingsRes.success ? listingsRes.data.items : []);
+      const normalizedUsername = username.trim().toLowerCase();
+      const knownTargetId: EntityId | null =
+        currentUser &&
+        currentUser.username.trim().toLowerCase() === normalizedUsername
+          ? currentUser.id
+          : (cacheStore.userIdByUsername[normalizedUsername] ?? null);
 
-      const reqMap = new Map<EntityId, ConnectRequestStatus>();
-      if (viewerRequestsRes.success) {
-        for (const req of viewerRequestsRes.data.items) {
-          if (req.status !== "withdrawn") {
-            reqMap.set(req.listingId, req.status);
+      const result = await dedupeRequest(
+        `profile:${key}:${dataRevision}:${retryCount}`,
+        async (): Promise<
+          | { ok: false; errorMessage: string }
+          | { ok: true; snapshot: ProfileCacheSnapshot }
+        > => {
+          let userRes: Awaited<ReturnType<typeof userService.getByUsername>>;
+          let bundleRes: Awaited<
+            ReturnType<typeof fetchProfileBundleForTarget>
+          > | null = null;
+
+          if (knownTargetId) {
+            const optimisticSelf = Boolean(
+              currentUser && currentUser.id === knownTargetId,
+            );
+            const [resolvedUser, resolvedBundle] = await Promise.all([
+              userService.getByUsername(username),
+              fetchProfileBundleForTarget(knownTargetId, optimisticSelf),
+            ]);
+            userRes = resolvedUser;
+            bundleRes = resolvedBundle;
+          } else {
+            userRes = await userService.getByUsername(username);
           }
-        }
-      }
-      setViewerRequestStatusByListingId(reqMap);
 
-      const loadedCommunities = joinedCommunitiesRes.success
-        ? joinedCommunitiesRes.data.items
-        : [];
-      setCommunities(loadedCommunities);
-      setViewerJoinedCommunityIds(
-        new Set(
-          viewerCommunitiesRes && viewerCommunitiesRes.success
-            ? viewerCommunitiesRes.data.items.map((c) => c.id)
-            : [],
-        ),
+          if (!userRes.success) {
+            return { ok: false, errorMessage: userRes.error.message };
+          }
+
+          const loadedProfile = userRes.data;
+          if (!loadedProfile) {
+            return {
+              ok: true,
+              snapshot: {
+                profile: null,
+                galleryItems: [],
+                galleryInteractionCounts: {},
+                events: [],
+                eventHostsById: [],
+                viewerGoingEventIds: [],
+                listings: [],
+                viewerRequestStatusByListingId: [],
+                communities: [],
+                viewerJoinedCommunityIds: [],
+                communitySocialMeta: [],
+                allDemoUsers: [],
+                followersCount: 0,
+                followingCount: 0,
+                isFollowingProfile: false,
+                viewerFollowingIds: [],
+              },
+            };
+          }
+
+          const viewingSelf = Boolean(
+            currentUser && currentUser.id === loadedProfile.id,
+          );
+          const resolvedBundle =
+            bundleRes && loadedProfile.id === knownTargetId
+              ? bundleRes
+              : await fetchProfileBundleForTarget(
+                  loadedProfile.id,
+                  viewingSelf,
+                );
+
+          const [
+            galleryRes,
+            joinedEventsRes,
+            hostedEventsRes,
+            viewerGoingRes,
+            listingsRes,
+            viewerRequestsRes,
+            joinedCommunitiesRes,
+            viewerCommunitiesRes,
+            allUsersRes,
+            followCountsRes,
+            isFollowingRes,
+            viewerFollowingRes,
+          ] = resolvedBundle;
+
+          const loadedGallery = galleryRes.success ? galleryRes.data.items : [];
+
+          // Merge joined + hosted events without duplicates
+          const mergedEventsMap = new Map<EntityId, CampusEvent>();
+          if (joinedEventsRes.success) {
+            joinedEventsRes.data.forEach((ev) => mergedEventsMap.set(ev.id, ev));
+          }
+          if (hostedEventsRes.success) {
+            hostedEventsRes.data.items.forEach((ev) =>
+              mergedEventsMap.set(ev.id, ev),
+            );
+          }
+          const mergedEvents = Array.from(mergedEventsMap.values()).sort(
+            (a, b) => a.startAt.localeCompare(b.startAt),
+          );
+
+          const reqEntries: Array<[EntityId, ConnectRequestStatus]> = [];
+          if (viewerRequestsRes.success) {
+            for (const req of viewerRequestsRes.data.items) {
+              if (req.status !== "withdrawn") {
+                reqEntries.push([req.listingId, req.status]);
+              }
+            }
+          }
+
+          const loadedCommunities = joinedCommunitiesRes.success
+            ? joinedCommunitiesRes.data.items
+            : [];
+
+          const loadedDemoUsers =
+            allUsersRes && allUsersRes.success ? allUsersRes.data.items : [];
+
+          // Resolve batched community members and gallery interaction counts in parallel (zero N+1)
+          const [membersMapRes, galleryCountsRes] = await Promise.all([
+            loadedCommunities.length > 0
+              ? communityService.listMembersByCommunityIds(
+                  loadedCommunities.map((comm) => comm.id),
+                )
+              : Promise.resolve(null),
+            loadedGallery.length > 0
+              ? userService.getGalleryInteractionCounts(
+                  loadedGallery.map((item) => item.id),
+                )
+              : Promise.resolve(null),
+          ]);
+
+          const membersByCommunityId =
+            membersMapRes && membersMapRes.success ? membersMapRes.data : {};
+
+          const cachedUsers = useDataCacheStore.getState().usersById;
+          const usersById = new Map<EntityId, UserProfile>();
+          usersById.set(loadedProfile.id, loadedProfile);
+          loadedDemoUsers.forEach((u) => usersById.set(u.id, u));
+
+          const missingUserIds = new Set<EntityId>();
+          const collectUserId = (uid: EntityId) => {
+            if (usersById.has(uid)) return;
+            const fromCache = cachedUsers[uid];
+            if (fromCache) {
+              usersById.set(uid, fromCache);
+            } else {
+              missingUserIds.add(uid);
+            }
+          };
+
+          mergedEvents.forEach((ev) => collectUserId(ev.hostId));
+          for (const comm of loadedCommunities) {
+            for (const m of membersByCommunityId[comm.id] ?? []) {
+              collectUserId(m.userId);
+            }
+          }
+
+          if (missingUserIds.size > 0) {
+            const fetchedUsersRes = await userService.getByIds(
+              Array.from(missingUserIds),
+            );
+            if (fetchedUsersRes.success) {
+              fetchedUsersRes.data.forEach((u) => usersById.set(u.id, u));
+            }
+          }
+
+          const socialEntries: Array<[EntityId, CommunitySocialMeta]> = [];
+          for (const comm of loadedCommunities) {
+            const memberUsers = (membersByCommunityId[comm.id] ?? [])
+              .map((m) => usersById.get(m.userId))
+              .filter((u): u is UserProfile => Boolean(u));
+            const facultySet = new Set(memberUsers.map((u) => u.faculty));
+            socialEntries.push([
+              comm.id,
+              {
+                sampleMembers: memberUsers.slice(0, 4),
+                facultyCount: Math.max(1, facultySet.size),
+              },
+            ]);
+          }
+
+          const snapshot: ProfileCacheSnapshot = {
+            profile: loadedProfile,
+            galleryItems: loadedGallery,
+            galleryInteractionCounts:
+              galleryCountsRes && galleryCountsRes.success
+                ? galleryCountsRes.data
+                : {},
+            events: mergedEvents,
+            eventHostsById: Array.from(usersById.entries()),
+            viewerGoingEventIds:
+              viewerGoingRes && viewerGoingRes.success
+                ? viewerGoingRes.data.map((ev) => ev.id)
+                : [],
+            listings: listingsRes.success ? listingsRes.data.items : [],
+            viewerRequestStatusByListingId: reqEntries,
+            communities: loadedCommunities,
+            viewerJoinedCommunityIds:
+              viewerCommunitiesRes && viewerCommunitiesRes.success
+                ? viewerCommunitiesRes.data.items.map((c) => c.id)
+                : [],
+            communitySocialMeta: socialEntries,
+            allDemoUsers: loadedDemoUsers,
+            followersCount: followCountsRes.success
+              ? followCountsRes.data.followersCount
+              : 0,
+            followingCount: followCountsRes.success
+              ? followCountsRes.data.followingCount
+              : 0,
+            isFollowingProfile: Boolean(
+              isFollowingRes && isFollowingRes.success && isFollowingRes.data,
+            ),
+            viewerFollowingIds:
+              viewerFollowingRes && viewerFollowingRes.success
+                ? viewerFollowingRes.data
+                : [],
+          };
+
+          useDataCacheStore
+            .getState()
+            .setProfile(key, snapshot, viewerId, dataRevision);
+
+          return { ok: true, snapshot };
+        },
       );
 
-      if (allUsersRes && allUsersRes.success) {
-        setAllDemoUsers(allUsersRes.data.items);
-      }
-
-      // Resolve event hosts, batched community members, and gallery like/comment counts in parallel (zero N+1)
-      const [membersMapRes, galleryCountsRes] = await Promise.all([
-        loadedCommunities.length > 0
-          ? communityService.listMembersByCommunityIds(
-              loadedCommunities.map((comm) => comm.id),
-            )
-          : Promise.resolve(null),
-        loadedGallery.length > 0
-          ? userService.getGalleryInteractionCounts(
-              loadedGallery.map((item) => item.id),
-            )
-          : Promise.resolve(null),
-      ]);
       if (cancelled) return;
 
-      setGalleryInteractionCounts(
-        galleryCountsRes && galleryCountsRes.success
-          ? galleryCountsRes.data
-          : {},
-      );
-
-      const membersByCommunityId =
-        membersMapRes && membersMapRes.success ? membersMapRes.data : {};
-
-      const userIdsToFetch = new Set<EntityId>();
-      mergedEvents.forEach((ev) => userIdsToFetch.add(ev.hostId));
-      for (const comm of loadedCommunities) {
-        for (const m of membersByCommunityId[comm.id] ?? []) {
-          userIdsToFetch.add(m.userId);
+      if (!result.ok) {
+        if (!hasCached) {
+          setLoadError(result.errorMessage);
         }
+        setLoading(false);
+        return;
       }
 
-      const fetchedUsersRes =
-        userIdsToFetch.size > 0
-          ? await userService.getByIds(Array.from(userIdsToFetch))
-          : null;
-      if (cancelled) return;
-
-      const usersById = new Map<EntityId, UserProfile>();
-      usersById.set(loadedProfile.id, loadedProfile);
-      if (fetchedUsersRes && fetchedUsersRes.success) {
-        fetchedUsersRes.data.forEach((u) => usersById.set(u.id, u));
-      }
-      setEventHostsById(usersById);
-
-      const socialMap = new Map<EntityId, CommunitySocialMeta>();
-      for (const comm of loadedCommunities) {
-        const memberUsers = (membersByCommunityId[comm.id] ?? [])
-          .map((m) => usersById.get(m.userId))
-          .filter((u): u is UserProfile => Boolean(u));
-        const facultySet = new Set(memberUsers.map((u) => u.faculty));
-        socialMap.set(comm.id, {
-          sampleMembers: memberUsers.slice(0, 4),
-          facultyCount: Math.max(1, facultySet.size),
-        });
-      }
-      setCommunitySocialMeta(socialMap);
+      applyProfileSnapshot(result.snapshot);
       setLoading(false);
     })();
 
     return () => {
       cancelled = true;
     };
-  }, [username, authInitialized, currentUser, supabaseMode, dataRevision, retryCount]);
+  }, [
+    username,
+    authInitialized,
+    currentUser,
+    supabaseMode,
+    dataRevision,
+    retryCount,
+    applyProfileSnapshot,
+  ]);
 
   const handleSelectTab = useCallback(
     (tab: ProfileTab) => {
@@ -393,8 +596,15 @@ export function ProfileView({ username }: ProfileViewProps) {
         ...prev,
         [photoId]: summary,
       }));
+      patchProfileCache((prev) => ({
+        ...prev,
+        galleryInteractionCounts: {
+          ...prev.galleryInteractionCounts,
+          [photoId]: summary,
+        },
+      }));
     },
-    [],
+    [patchProfileCache],
   );
 
   const handleOpenFollowList = useCallback((tab: FollowListTab) => {
@@ -460,6 +670,26 @@ export function ProfileView({ username }: ProfileViewProps) {
             ? t.profile.unfollowSuccessToast
             : t.profile.followSuccessToast,
         );
+        patchProfileCache((prev) => {
+          const nextFollowing = new Set(prev.viewerFollowingIds);
+          if (currentlyFollowing) nextFollowing.delete(targetUser.id);
+          else nextFollowing.add(targetUser.id);
+          return {
+            ...prev,
+            viewerFollowingIds: Array.from(nextFollowing),
+            isFollowingProfile: isTargetCurrentProfile
+              ? !currentlyFollowing
+              : prev.isFollowingProfile,
+            followersCount: isTargetCurrentProfile
+              ? Math.max(0, prev.followersCount + delta)
+              : prev.followersCount,
+            followingCount:
+              !isTargetCurrentProfile && isOwnProfile
+                ? Math.max(0, prev.followingCount + delta)
+                : prev.followingCount,
+          };
+        });
+        bumpDataRevision();
       } finally {
         setFollowBusyIds((prev) => {
           const next = new Set(prev);
@@ -475,6 +705,8 @@ export function ProfileView({ username }: ProfileViewProps) {
       isOwnProfile,
       isFollowingProfile,
       viewerFollowingIds,
+      patchProfileCache,
+      bumpDataRevision,
       t.profile,
     ],
   );
@@ -504,6 +736,8 @@ export function ProfileView({ username }: ProfileViewProps) {
       }
 
       setProfile(res.data);
+      patchProfileCache((prev) => ({ ...prev, profile: res.data }));
+      bumpDataRevision();
       await refreshCurrentUser();
       toast.success(
         nextValue
@@ -513,7 +747,15 @@ export function ProfileView({ username }: ProfileViewProps) {
     } finally {
       setPrivacyBusy(false);
     }
-  }, [profile, isOwnProfile, privacyBusy, refreshCurrentUser, t.profileSettings]);
+  }, [
+    profile,
+    isOwnProfile,
+    privacyBusy,
+    patchProfileCache,
+    bumpDataRevision,
+    refreshCurrentUser,
+    t.profileSettings,
+  ]);
 
   const handleMessagePeer = useCallback(async () => {
     if (!profile || messagingBusy) return;
@@ -619,6 +861,38 @@ export function ProfileView({ username }: ProfileViewProps) {
       }
     },
     [bumpDataRevision, t.communities],
+  );
+
+  const handleOpenAddPhoto = useCallback(() => {
+    setAddPhotoOpen(true);
+  }, []);
+
+  const handleOpenEventDetail = useCallback(
+    (eventId: EntityId) => {
+      router.push(`/home?event=${encodeURIComponent(eventId)}`);
+    },
+    [router],
+  );
+
+  const handleEventRsvpSync = useCallback(
+    (ev: CampusEvent, status: EventParticipationStatus) => {
+      void handleToggleEventRsvp(ev, status);
+    },
+    [handleToggleEventRsvp],
+  );
+
+  const handleOpenListingDetail = useCallback(
+    (listingId: EntityId) => {
+      router.push(`/connect?listing=${encodeURIComponent(listingId)}`);
+    },
+    [router],
+  );
+
+  const handleCommunityJoinSync = useCallback(
+    (comm: Community) => {
+      void handleToggleCommunityJoin(comm);
+    },
+    [handleToggleCommunityJoin],
   );
 
   const handleSwitchDemoStudent = useCallback(
@@ -880,7 +1154,7 @@ export function ProfileView({ username }: ProfileViewProps) {
               interactionCounts={galleryInteractionCounts}
               isOwnProfile={isOwnProfile}
               onOpenPhoto={setLightboxIndex}
-              onOpenAddPhoto={() => setAddPhotoOpen(true)}
+              onOpenAddPhoto={handleOpenAddPhoto}
             />
           </div>
 
@@ -922,12 +1196,8 @@ export function ProfileView({ username }: ProfileViewProps) {
                   host={eventHostsById.get(event.hostId)}
                   isGoing={viewerGoingEventIds.has(event.id)}
                   isBusy={rsvpBusyIds.has(event.id)}
-                  onOpenDetail={(eventId) =>
-                    router.push(`/home?event=${encodeURIComponent(eventId)}`)
-                  }
-                  onToggleRsvp={(ev, status) => {
-                    void handleToggleEventRsvp(ev, status);
-                  }}
+                  onOpenDetail={handleOpenEventDetail}
+                  onToggleRsvp={handleEventRsvpSync}
                 />
               ))}
             </div>
@@ -964,11 +1234,7 @@ export function ProfileView({ username }: ProfileViewProps) {
                   myRequestStatus={
                     viewerRequestStatusByListingId.get(listing.id) ?? null
                   }
-                  onOpenDetail={(listingId) =>
-                    router.push(
-                      `/connect?listing=${encodeURIComponent(listingId)}`,
-                    )
-                  }
+                  onOpenDetail={handleOpenListingDetail}
                 />
               ))}
             </div>
@@ -1000,13 +1266,11 @@ export function ProfileView({ username }: ProfileViewProps) {
                   <CommunityCard
                     key={comm.id}
                     community={comm}
-                    sampleMembers={meta?.sampleMembers ?? []}
+                    sampleMembers={meta?.sampleMembers ?? EMPTY_SAMPLE_MEMBERS}
                     facultyCount={meta?.facultyCount ?? 1}
                     isJoined={viewerJoinedCommunityIds.has(comm.id)}
                     isBusy={communityBusyIds.has(comm.id)}
-                    onToggleJoin={(c) => {
-                      void handleToggleCommunityJoin(c);
-                    }}
+                    onToggleJoin={handleCommunityJoinSync}
                   />
                 );
               })}
@@ -1381,93 +1645,127 @@ export function ProfileView({ username }: ProfileViewProps) {
         </section>
       )}
 
-      {/* Followers / Following Modal */}
-      <FollowListModal
-        open={followModalOpen}
-        activeTab={followModalTab}
-        profile={profile}
-        viewerId={currentUser?.id ?? null}
-        isOwnProfile={isOwnProfile}
-        followersCount={followersCount}
-        followingCount={followingCount}
-        viewerFollowingIds={viewerFollowingIds}
-        busyUserIds={followBusyIds}
-        onTabChange={setFollowModalTab}
-        onOpenChange={setFollowModalOpen}
-        onToggleFollowUser={(targetUser) => {
-          void handleToggleFollowUser(targetUser);
-        }}
-      />
+      {/* Followers / Following Modal (dynamically loaded when opened) */}
+      {followModalOpen && (
+        <FollowListModal
+          open={followModalOpen}
+          activeTab={followModalTab}
+          profile={profile}
+          viewerId={currentUser?.id ?? null}
+          isOwnProfile={isOwnProfile}
+          followersCount={followersCount}
+          followingCount={followingCount}
+          viewerFollowingIds={viewerFollowingIds}
+          busyUserIds={followBusyIds}
+          onTabChange={setFollowModalTab}
+          onOpenChange={setFollowModalOpen}
+          onToggleFollowUser={(targetUser) => {
+            void handleToggleFollowUser(targetUser);
+          }}
+        />
+      )}
 
-      {/* Split-Screen Editorial Lightbox (Shared by Showcase Slideshow & Gallery Grid) */}
-      <GalleryLightbox
-        items={galleryItems}
-        activeIndex={lightboxIndex}
-        author={profile}
-        viewerId={currentUser?.id ?? (supabaseMode ? null : "u0")}
-        isOwnProfile={isOwnProfile}
-        events={events}
-        listings={listings}
-        interactionCounts={galleryInteractionCounts}
-        onInteractionSummaryChange={handleInteractionSummaryChange}
-        onIndexChange={setLightboxIndex}
-        onEdit={
-          isOwnProfile
-            ? (item) => {
-                setEditingGalleryItem(item);
-                setAddPhotoOpen(true);
-              }
-            : undefined
-        }
-        onDeleted={(deletedId) => {
-          setGalleryItems((prev) =>
-            prev.filter((item) => item.id !== deletedId),
-          );
-          setGalleryInteractionCounts((prev) => {
-            const next = { ...prev };
-            delete next[deletedId];
-            return next;
-          });
-        }}
-      />
-
-      {/* Own-Profile Dialogs */}
-      {isOwnProfile && (
-        <>
-          <EditProfileDialog
-            open={editOpen}
-            profile={profile}
-            onOpenChange={setEditOpen}
-            onSaved={(updated) => setProfile(updated)}
-          />
-          <AddGalleryPhotoModal
-            open={addPhotoOpen}
-            editingItem={editingGalleryItem}
-            onOpenChange={(open) => {
-              setAddPhotoOpen(open);
-              if (!open) setEditingGalleryItem(null);
-            }}
-            onAdded={(newItem) => {
-              setGalleryItems((prev) => [newItem, ...prev]);
-              setGalleryInteractionCounts((prev) => ({
+      {/* Split-Screen Editorial Lightbox (dynamically loaded when opened) */}
+      {lightboxIndex !== null && (
+        <GalleryLightbox
+          items={galleryItems}
+          activeIndex={lightboxIndex}
+          author={profile}
+          viewerId={currentUser?.id ?? (supabaseMode ? null : "u0")}
+          isOwnProfile={isOwnProfile}
+          events={events}
+          listings={listings}
+          interactionCounts={galleryInteractionCounts}
+          onInteractionSummaryChange={handleInteractionSummaryChange}
+          onIndexChange={setLightboxIndex}
+          onEdit={
+            isOwnProfile
+              ? (item) => {
+                  setEditingGalleryItem(item);
+                  setAddPhotoOpen(true);
+                }
+              : undefined
+          }
+          onDeleted={(deletedId) => {
+            setGalleryItems((prev) =>
+              prev.filter((item) => item.id !== deletedId),
+            );
+            setGalleryInteractionCounts((prev) => {
+              const next = { ...prev };
+              delete next[deletedId];
+              return next;
+            });
+            patchProfileCache((prev) => {
+              const nextCounts = { ...prev.galleryInteractionCounts };
+              delete nextCounts[deletedId];
+              return {
                 ...prev,
-                [newItem.id]: {
-                  photoId: newItem.id,
-                  likeCount: 0,
-                  commentCount: 0,
-                  isLikedByMe: false,
-                },
-              }));
-            }}
-            onUpdated={(updatedItem) =>
-              setGalleryItems((prev) =>
-                prev.map((item) =>
-                  item.id === updatedItem.id ? updatedItem : item,
+                galleryItems: prev.galleryItems.filter(
+                  (item) => item.id !== deletedId,
                 ),
-              )
-            }
-          />
-        </>
+                galleryInteractionCounts: nextCounts,
+              };
+            });
+          }}
+        />
+      )}
+
+      {/* Own-Profile Dialogs (dynamically loaded when opened) */}
+      {isOwnProfile && editOpen && (
+        <EditProfileDialog
+          open={editOpen}
+          profile={profile}
+          onOpenChange={setEditOpen}
+          onSaved={(updated) => {
+            setProfile(updated);
+            patchProfileCache((prev) => ({ ...prev, profile: updated }));
+            bumpDataRevision();
+          }}
+        />
+      )}
+      {isOwnProfile && addPhotoOpen && (
+        <AddGalleryPhotoModal
+          open={addPhotoOpen}
+          editingItem={editingGalleryItem}
+          onOpenChange={(open) => {
+            setAddPhotoOpen(open);
+            if (!open) setEditingGalleryItem(null);
+          }}
+          onAdded={(newItem) => {
+            const initialSummary: GalleryInteractionSummary = {
+              photoId: newItem.id,
+              likeCount: 0,
+              commentCount: 0,
+              isLikedByMe: false,
+            };
+            setGalleryItems((prev) => [newItem, ...prev]);
+            setGalleryInteractionCounts((prev) => ({
+              ...prev,
+              [newItem.id]: initialSummary,
+            }));
+            patchProfileCache((prev) => ({
+              ...prev,
+              galleryItems: [newItem, ...prev.galleryItems],
+              galleryInteractionCounts: {
+                ...prev.galleryInteractionCounts,
+                [newItem.id]: initialSummary,
+              },
+            }));
+          }}
+          onUpdated={(updatedItem) => {
+            setGalleryItems((prev) =>
+              prev.map((item) =>
+                item.id === updatedItem.id ? updatedItem : item,
+              ),
+            );
+            patchProfileCache((prev) => ({
+              ...prev,
+              galleryItems: prev.galleryItems.map((item) =>
+                item.id === updatedItem.id ? updatedItem : item,
+              ),
+            }));
+          }}
+        />
       )}
     </div>
   );

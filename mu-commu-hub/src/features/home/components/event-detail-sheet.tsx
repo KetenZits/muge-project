@@ -36,6 +36,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { useMediaUrl } from "@/hooks/use-media-url";
 import { useTranslation } from "@/hooks/use-translation";
+import { getTextLang, THAI_SAFE_WRAP } from "@/lib/thai-text";
 import { cn } from "@/lib/utils";
 import {
   chatService,
@@ -414,7 +415,13 @@ export function EventDetailSheet({
                   <SheetDescription className="inline-flex items-center rounded-[6px] border border-slate-900/[0.08] bg-[#F4F6F9] px-2 py-0.5 text-xs font-normal text-slate-600 dark:border-white/[0.08] dark:bg-[#18181B] dark:text-zinc-300">
                     {t.events.categories[event.category]}
                   </SheetDescription>
-                  <SheetTitle className="text-xl leading-snug font-medium text-slate-900 dark:text-[#FAFAFA] sm:text-2xl">
+                  <SheetTitle
+                    lang={getTextLang(event.title)}
+                    className={cn(
+                      THAI_SAFE_WRAP,
+                      "text-xl leading-snug font-medium text-slate-900 dark:text-[#FAFAFA] sm:text-2xl",
+                    )}
+                  >
                     {event.title}
                   </SheetTitle>
                 </div>
@@ -508,7 +515,13 @@ export function EventDetailSheet({
                   <h3 className="text-sm font-medium text-slate-900 dark:text-[#FAFAFA]">
                     {t.events.detailAboutHeading}
                   </h3>
-                  <p className="whitespace-pre-line text-sm leading-[1.6] font-normal text-slate-600 dark:text-zinc-300">
+                  <p
+                    lang={getTextLang(event.description)}
+                    className={cn(
+                      THAI_SAFE_WRAP,
+                      "whitespace-pre-line text-sm leading-[1.6] font-normal text-slate-600 dark:text-zinc-300",
+                    )}
+                  >
                     {event.description}
                   </p>
                 </div>

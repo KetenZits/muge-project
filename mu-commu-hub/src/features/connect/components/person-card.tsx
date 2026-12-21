@@ -1,5 +1,6 @@
 "use client";
 
+import { memo, useMemo } from "react";
 import Link from "next/link";
 import {
   GraduationCap,
@@ -10,6 +11,7 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useMediaUrl } from "@/hooks/use-media-url";
 import { useTranslation } from "@/hooks/use-translation";
+import { getTextLang, THAI_SAFE_WRAP } from "@/lib/thai-text";
 import { cn } from "@/lib/utils";
 import type { EntityId, UserProfile } from "@/types";
 
@@ -28,7 +30,7 @@ function getInitials(name: string): string {
     .join("");
 }
 
-export function PersonCard({
+export const PersonCard = memo(function PersonCard({
   person,
   viewerInterests,
   isMessaging,
@@ -37,12 +39,14 @@ export function PersonCard({
   const { t } = useTranslation();
   const avatarSrc = useMediaUrl(person.avatarUrl);
 
-  const viewerSet = new Set(
-    viewerInterests.map((item) => item.toLocaleLowerCase()),
-  );
-  const sharedInterests = person.interests.filter((interest) =>
-    viewerSet.has(interest.toLocaleLowerCase()),
-  );
+  const sharedInterests = useMemo(() => {
+    const viewerSet = new Set(
+      viewerInterests.map((item) => item.toLocaleLowerCase()),
+    );
+    return person.interests.filter((interest) =>
+      viewerSet.has(interest.toLocaleLowerCase()),
+    );
+  }, [viewerInterests, person.interests]);
 
   return (
     <article
@@ -94,7 +98,13 @@ export function PersonCard({
 
         {/* 2-line Bio */}
         {person.bio && (
-          <p className="line-clamp-2 text-sm leading-relaxed font-normal text-slate-500 dark:text-[#85858B]">
+          <p
+            lang={getTextLang(person.bio)}
+            className={cn(
+              THAI_SAFE_WRAP,
+              "line-clamp-2 text-sm leading-relaxed font-normal text-slate-500 dark:text-[#85858B]",
+            )}
+          >
             {person.bio}
           </p>
         )}
@@ -212,4 +222,4 @@ export function PersonCard({
       </div>
     </article>
   );
-}
+});

@@ -28,6 +28,7 @@ import {
 import { formatFullDate } from "@/features/home/date-utils";
 import { useMediaUrl } from "@/hooks/use-media-url";
 import { useTranslation } from "@/hooks/use-translation";
+import { getTextLang, THAI_SAFE_WRAP } from "@/lib/thai-text";
 import { cn } from "@/lib/utils";
 import { userService } from "@/services";
 import { useUiStore } from "@/stores/ui-store";
@@ -178,7 +179,13 @@ function GalleryCommentRow({
             })}
           </span>
         </div>
-        <p className="mt-1 break-words whitespace-pre-wrap text-[13px] leading-5 text-slate-600 dark:text-zinc-300">
+        <p
+          lang={getTextLang(comment.content)}
+          className={cn(
+            THAI_SAFE_WRAP,
+            "mt-1 whitespace-pre-wrap text-[13px] leading-5 text-slate-600 dark:text-zinc-300",
+          )}
+        >
           {comment.content}
         </p>
       </div>
@@ -917,7 +924,11 @@ export function GalleryLightbox({
                 {currentItem?.caption && (
                   <p
                     data-testid="gallery-lightbox-caption"
-                    className="whitespace-pre-line text-sm leading-[1.6] text-slate-800 dark:text-zinc-200"
+                    lang={getTextLang(currentItem.caption)}
+                    className={cn(
+                      THAI_SAFE_WRAP,
+                      "whitespace-pre-line text-sm leading-[1.6] text-slate-800 dark:text-zinc-200",
+                    )}
                   >
                     {currentItem.caption}
                   </p>

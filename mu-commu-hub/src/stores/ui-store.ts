@@ -104,6 +104,9 @@ export const useUiStore = create<UiState>()(
       setLocale: (locale) => {
         const previous = get().locale;
         setClientLocaleCookie(locale);
+        if (typeof document !== "undefined") {
+          document.documentElement.lang = locale;
+        }
         set({ locale });
         if (previous !== locale && typeof window !== "undefined") {
           void adminService
@@ -124,6 +127,9 @@ export const useUiStore = create<UiState>()(
         const previous = get().locale;
         const next: Locale = previous === "th" ? "en" : "th";
         setClientLocaleCookie(next);
+        if (typeof document !== "undefined") {
+          document.documentElement.lang = next;
+        }
         set({ locale: next });
         if (typeof window !== "undefined") {
           void adminService

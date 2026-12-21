@@ -22,6 +22,7 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useMediaUrl } from "@/hooks/use-media-url";
 import { useTranslation } from "@/hooks/use-translation";
+import { getTextLang, THAI_SAFE_WRAP } from "@/lib/thai-text";
 import { cn } from "@/lib/utils";
 import { useUiStore } from "@/stores/ui-store";
 import type { GalleryItem, OpenToOption, UserProfile } from "@/types";
@@ -265,10 +266,12 @@ export function ProfileHeader({
 
             {/* Row 2: Bio */}
             {hasBio && (
-              <div className="mt-3">
+              <div className="mt-3 min-w-0">
                 <p
                   data-testid="profile-bio"
+                  lang={getTextLang(profile.bio)}
                   className={cn(
+                    THAI_SAFE_WRAP,
                     "whitespace-pre-line text-sm leading-[1.6] text-slate-600 dark:text-zinc-300",
                     !bioExpanded &&
                       isLongBio &&

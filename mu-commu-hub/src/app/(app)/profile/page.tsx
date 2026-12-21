@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { PageSkeleton } from "@/components/shared/loading-skeleton";
+import { ProfileRouteSkeleton } from "@/components/shared/loading-skeleton";
 import { useAuthStore } from "@/stores/auth-store";
 
 export default function ProfileIndexPage() {
@@ -16,5 +16,5 @@ export default function ProfileIndexPage() {
     router.replace(`/profile/${encodeURIComponent(targetUsername)}`);
   }, [isInitialized, currentUser?.username, router]);
 
-  return <PageSkeleton />;
+  return <ProfileRouteSkeleton />;
 }

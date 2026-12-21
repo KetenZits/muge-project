@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { memo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   CalendarDays,
@@ -17,6 +17,7 @@ import { CreatorActionMenu } from "@/components/shared/creator-action-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useMediaUrl } from "@/hooks/use-media-url";
 import { useTranslation } from "@/hooks/use-translation";
+import { getTextLang, THAI_SAFE_WRAP } from "@/lib/thai-text";
 import { cn } from "@/lib/utils";
 import { chatService, eventService } from "@/services";
 import { useAuthStore } from "@/stores/auth-store";
@@ -50,7 +51,7 @@ function getInitials(name?: string): string {
     .join("");
 }
 
-export function EventCard({
+export const EventCard = memo(function EventCard({
   event,
   host,
   isGoing,
@@ -268,11 +269,15 @@ export function EventCard({
           <h3 className="text-base leading-snug font-medium text-slate-900 dark:text-[#FAFAFA]">
             <button
               type="button"
+              lang={getTextLang(event.title)}
               onClick={(e) => {
                 e.stopPropagation();
                 onOpenDetail(event.id);
               }}
-              className="line-clamp-2 text-left transition-colors duration-150 group-hover:text-[#17468C] dark:group-hover:text-white focus-visible:rounded-[6px]"
+              className={cn(
+                THAI_SAFE_WRAP,
+                "line-clamp-2 text-left transition-colors duration-150 group-hover:text-[#17468C] dark:group-hover:text-white focus-visible:rounded-[6px]",
+              )}
             >
               {event.title}
             </button>
@@ -433,4 +438,4 @@ export function EventCard({
       )}
     </article>
   );
-}
+});
