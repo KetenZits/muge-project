@@ -11,9 +11,11 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { toast } from "sonner";
+import { useAdminGate } from "@/components/admin/admin-access-gate";
 import { PageSkeleton } from "@/components/shared/loading-skeleton";
 import { useTranslation } from "@/hooks/use-translation";
 import { useUrlState } from "@/hooks/use-url-state";
+import { isSupabaseMode } from "@/lib/config/data-mode";
 import { cn } from "@/lib/utils";
 import {
   REPORT_PRIORITIES,
@@ -23,6 +25,12 @@ import {
 } from "@/lib/validation";
 import { adminService, reportService, userService } from "@/services";
 import { useAuthStore } from "@/stores/auth-store";
+import {
+  dedupeOpsRequest,
+  isOpsCacheFresh,
+  isOpsCacheUsable,
+  useOpsCacheStore,
+} from "@/stores/ops-cache-store";
 import { useUiStore } from "@/stores/ui-store";
 import type {
   ContentReport,
@@ -109,14 +117,31 @@ function statusTone(status: ReportStatus): string {
 
 export function AdminReportsView() {
   const { t, locale } = useTranslation();
+  const gate = useAdminGate();
   const [urlState, setUrlState, resetUrlState] = useUrlState(URL_DEFAULTS);
   const isInitialized = useAuthStore((s) => s.isInitialized);
+  const currentUser = useAuthStore((s) => s.currentUser);
   const dataRevision = useUiStore((s) => s.dataRevision);
   const bumpDataRevision = useUiStore((s) => s.bumpDataRevision);
 
-  const [allReports, setAllReports] = useState<ContentReport[]>([]);
-  const [userMap, setUserMap] = useState<Map<string, UserProfile>>(new Map());
-  const [loading, setLoading] = useState(true);
+  const opsUserId = gate?.gateStatus.userId ?? currentUser?.id ?? "u0";
+  const canFetchOps =
+    isInitialized || (isSupabaseMode() && Boolean(gate?.gateStatus.isUnlocked));
+
+  const [allReports, setAllReports] = useState<ContentReport[]>(() => {
+    const entry = useOpsCacheStore.getState().reports;
+    return isOpsCacheUsable(entry, opsUserId) ? entry.data : [];
+  });
+  const [userMap, setUserMap] = useState<Map<string, UserProfile>>(() => {
+    const entry = useOpsCacheStore.getState().usersDirectory;
+    return isOpsCacheUsable(entry, opsUserId)
+      ? new Map(entry.data.map((u) => [u.id, u]))
+      : new Map();
+  });
+  const [loading, setLoading] = useState(() => {
+    const entry = useOpsCacheStore.getState().reports;
+    return !isOpsCacheUsable(entry, opsUserId);
+  });
   const [exportingKind, setExportingKind] = useState<"json" | "csv" | null>(
     null,
   );
@@ -136,21 +161,66 @@ export function AdminReportsView() {
   }, [searchDraft, urlState.q, setUrlState]);
 
   useEffect(() => {
-    if (!isInitialized) return;
+    if (!canFetchOps) return;
     let cancelled = false;
 
     void (async () => {
+      const store = useOpsCacheStore.getState();
+      const cachedReports = store.reports;
+      const cachedUsers = store.usersDirectory;
+
+      if (isOpsCacheUsable(cachedReports, opsUserId)) {
+        setAllReports(cachedReports.data);
+        setLoading(false);
+      }
+      if (isOpsCacheUsable(cachedUsers, opsUserId)) {
+        setUserMap(new Map(cachedUsers.data.map((u) => [u.id, u])));
+      }
+
+      const reportsFresh = isOpsCacheFresh(
+        cachedReports,
+        opsUserId,
+        dataRevision,
+      );
+      const usersFresh = isOpsCacheFresh(
+        cachedUsers,
+        opsUserId,
+        dataRevision,
+        60_000,
+      );
+
+      if (reportsFresh && usersFresh) {
+        setLoading(false);
+        return;
+      }
+
       const [reportsRes, usersRes] = await Promise.all([
-        reportService.listReports(),
-        userService.searchUsers({ pageSize: 100 }),
+        reportsFresh
+          ? Promise.resolve(null)
+          : dedupeOpsRequest(
+              `reports-list:${opsUserId}:${dataRevision}`,
+              () => reportService.listReports(),
+            ),
+        usersFresh
+          ? Promise.resolve(null)
+          : dedupeOpsRequest(
+              `users-dir:${opsUserId}:${dataRevision}`,
+              () => userService.searchUsers({ pageSize: 100, sortBy: "name_asc" }),
+            ),
       ]);
       if (cancelled) return;
 
-      if (reportsRes.success) {
+      if (reportsRes?.success) {
         setAllReports(reportsRes.data);
+        useOpsCacheStore
+          .getState()
+          .setReports(reportsRes.data, opsUserId, dataRevision);
       }
-      if (usersRes.success) {
+      if (usersRes?.success) {
         setUserMap(new Map(usersRes.data.items.map((u) => [u.id, u])));
+        useOpsCacheStore
+          .getState()
+          .setUsersDirectory(usersRes.data.items, opsUserId, dataRevision);
       }
       setLoading(false);
     })();
@@ -158,7 +228,7 @@ export function AdminReportsView() {
     return () => {
       cancelled = true;
     };
-  }, [isInitialized, dataRevision]);
+  }, [canFetchOps, opsUserId, dataRevision]);
 
   const counts = useMemo(() => {
     let open = 0;

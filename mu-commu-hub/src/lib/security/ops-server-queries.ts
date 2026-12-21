@@ -8,32 +8,12 @@ import { writeServerAuditLog, type OpsSessionContext } from "@/lib/security/serv
 import { getSupabaseAdminClient } from "@/lib/supabase/admin";
 import {
   mapAuditLogRowToDomain,
-  mapCommunityPostRowToDomain,
-  mapCommunityRowToDomain,
-  mapConnectListingRowToDomain,
-  mapConnectRequestRowToDomain,
-  mapConversationRowToDomain,
-  mapEventRowToDomain,
-  mapEventRsvpRowToDomain,
-  mapGalleryItemRowToDomain,
-  mapMessageRowToDomain,
-  mapProfileRowToUserProfile,
   mapReportRowToDomain,
   type AuditLogRow,
-  type CommunityMembershipRow,
-  type CommunityPostRow,
-  type CommunityRow,
-  type ConnectListingRow,
-  type ConnectRequestRow,
-  type ConversationRow,
-  type EventRow,
-  type EventRsvpRow,
-  type GalleryItemRow,
-  type MessageRow,
-  type ProfileRow,
   type ReportRow,
 } from "@/lib/supabase/mappers";
 import type {
+  AdminSidebarCounts,
   ListAuditLogsFilters,
   ListReportsFilters,
 } from "@/services/contracts";
@@ -207,8 +187,116 @@ async function estimateSupabaseStorageFootprint(): Promise<{
 }
 
 /**
- * Computes the complete `AdminOverviewStats` snapshot across all PostgreSQL tables
- * and Supabase Storage using `SUPABASE_SERVICE_ROLE_KEY`.
+ * Ultra-lightweight 3-query SQL HEAD count for Operations Console sidebar badges
+ * (`activeReports`, `urgentReports`, `logs24h`). Zero row payloads transferred.
+ */
+export async function computeServerSidebarCounts(): Promise<AdminSidebarCounts> {
+  const admin = getSupabaseAdminClient();
+  const since24h = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+
+  const [activeReportsRes, urgentReportsRes, logs24hRes] = await Promise.all([
+    admin
+      .from("reports")
+      .select("id", { count: "exact", head: true })
+      .in("status", ["open", "investigating"]),
+    admin
+      .from("reports")
+      .select("id", { count: "exact", head: true })
+      .in("status", ["open", "investigating"])
+      .in("priority", ["high", "critical"]),
+    admin
+      .from("audit_logs")
+      .select("id", { count: "exact", head: true })
+      .gte("timestamp", since24h),
+  ]);
+
+  return {
+    activeReports: activeReportsRes.count ?? 0,
+    urgentReports: urgentReportsRes.count ?? 0,
+    logs24h: logs24hRes.count ?? 0,
+  };
+}
+
+interface NarrowProfileStatsRow {
+  id: string;
+  username: string;
+  display_name: string;
+  avatar_url: string | null;
+  faculty: string;
+  year: number;
+  role: string;
+  moderation_status: string;
+}
+
+interface NarrowEventStatsRow {
+  id: string;
+  mode: string;
+  category: string;
+  status: string;
+  capacity: number | null;
+  current_participants_count: number;
+  host_id: string;
+}
+
+interface NarrowEventRsvpStatsRow {
+  event_id: string;
+  user_id: string;
+}
+
+interface NarrowCommunityStatsRow {
+  id: string;
+  slug: string;
+  name: string;
+  category: string;
+  member_count: number;
+}
+
+interface NarrowMembershipStatsRow {
+  community_id: string;
+  user_id: string;
+}
+
+interface NarrowPostStatsRow {
+  community_id: string;
+  is_pinned: boolean;
+}
+
+interface NarrowListingStatsRow {
+  mode: string;
+  status: string;
+}
+
+interface NarrowRequestStatsRow {
+  status: string;
+}
+
+interface NarrowConversationStatsRow {
+  type: string;
+}
+
+interface NarrowReportStatsRow {
+  status: string;
+  priority: string;
+  reason: string;
+  target_type: string;
+}
+
+interface NarrowAuditLogStatsRow {
+  timestamp: string;
+  category: string;
+  action: string;
+  severity: string;
+  actor_id: string | null;
+  route: string | null;
+  locale: string | null;
+  target_label: string | null;
+  metadata: Record<string, unknown> | null;
+}
+
+/**
+ * Computes the complete `AdminOverviewStats` snapshot across PostgreSQL tables
+ * using narrow column projections + SQL `head: true, count: 'exact'` queries
+ * in a single `Promise.all` wave (eliminating full-table `SELECT *` dumps).
  */
 export async function computeServerOverviewStats(
   rangeDays: 7 | 14 | 30 = 14,
@@ -217,7 +305,7 @@ export async function computeServerOverviewStats(
 
   const [
     profilesRes,
-    galleryRes,
+    galleryCountRes,
     eventsRes,
     rsvpsRes,
     communitiesRes,
@@ -226,54 +314,88 @@ export async function computeServerOverviewStats(
     listingsRes,
     requestsRes,
     conversationsRes,
-    messagesRes,
+    totalMessagesCountRes,
+    photoMessagesCountRes,
     logsRes,
     reportsRes,
     storageFootprint,
   ] = await Promise.all([
-    admin.from("profiles").select("*").returns<ProfileRow[]>(),
-    admin.from("gallery_items").select("*").returns<GalleryItemRow[]>(),
-    admin.from("events").select("*").returns<EventRow[]>(),
-    admin.from("event_rsvps").select("*").returns<EventRsvpRow[]>(),
-    admin.from("communities").select("*").returns<CommunityRow[]>(),
+    admin
+      .from("profiles")
+      .select(
+        "id, username, display_name, avatar_url, faculty, year, role, moderation_status",
+      )
+      .returns<NarrowProfileStatsRow[]>(),
+    admin.from("gallery_items").select("id", { count: "exact", head: true }),
+    admin
+      .from("events")
+      .select(
+        "id, mode, category, status, capacity, current_participants_count, host_id",
+      )
+      .returns<NarrowEventStatsRow[]>(),
+    admin
+      .from("event_rsvps")
+      .select("event_id, user_id")
+      .eq("status", "going")
+      .returns<NarrowEventRsvpStatsRow[]>(),
+    admin
+      .from("communities")
+      .select("id, slug, name, category, member_count")
+      .returns<NarrowCommunityStatsRow[]>(),
     admin
       .from("community_memberships")
-      .select("*")
-      .returns<CommunityMembershipRow[]>(),
-    admin.from("community_posts").select("*").returns<CommunityPostRow[]>(),
-    admin.from("connect_listings").select("*").returns<ConnectListingRow[]>(),
-    admin.from("connect_requests").select("*").returns<ConnectRequestRow[]>(),
-    admin.from("conversations").select("*").returns<ConversationRow[]>(),
-    admin.from("messages").select("*").returns<MessageRow[]>(),
+      .select("community_id, user_id")
+      .returns<NarrowMembershipStatsRow[]>(),
+    admin
+      .from("community_posts")
+      .select("community_id, is_pinned")
+      .returns<NarrowPostStatsRow[]>(),
+    admin
+      .from("connect_listings")
+      .select("mode, status")
+      .returns<NarrowListingStatsRow[]>(),
+    admin
+      .from("connect_requests")
+      .select("status")
+      .returns<NarrowRequestStatsRow[]>(),
+    admin
+      .from("conversations")
+      .select("type")
+      .returns<NarrowConversationStatsRow[]>(),
+    admin.from("messages").select("id", { count: "exact", head: true }),
+    admin
+      .from("messages")
+      .select("id", { count: "exact", head: true })
+      .not("image_url", "is", null),
     admin
       .from("audit_logs")
-      .select("*")
+      .select(
+        "timestamp, category, action, severity, actor_id, route, locale, target_label, metadata",
+      )
       .order("timestamp", { ascending: false })
       .limit(5000)
-      .returns<AuditLogRow[]>(),
-    admin.from("reports").select("*").returns<ReportRow[]>(),
+      .returns<NarrowAuditLogStatsRow[]>(),
+    admin
+      .from("reports")
+      .select("status, priority, reason, target_type")
+      .returns<NarrowReportStatsRow[]>(),
     estimateSupabaseStorageFootprint(),
   ]);
 
-  const users = (profilesRes.data ?? []).map(mapProfileRowToUserProfile);
-  const galleryItems = (galleryRes.data ?? []).map(mapGalleryItemRowToDomain);
-  const events = (eventsRes.data ?? []).map(mapEventRowToDomain);
-  const eventParticipations = (rsvpsRes.data ?? []).map(mapEventRsvpRowToDomain);
-  const communities = (communitiesRes.data ?? []).map(mapCommunityRowToDomain);
+  const users = profilesRes.data ?? [];
+  const totalGalleryItems = galleryCountRes.count ?? 0;
+  const events = eventsRes.data ?? [];
+  const goingParticipations = rsvpsRes.data ?? [];
+  const communities = communitiesRes.data ?? [];
   const communityMembers = membershipsRes.data ?? [];
-  const communityPosts = (postsRes.data ?? []).map(mapCommunityPostRowToDomain);
-  const connectListings = (listingsRes.data ?? []).map(
-    mapConnectListingRowToDomain,
-  );
-  const connectRequests = (requestsRes.data ?? []).map(
-    mapConnectRequestRowToDomain,
-  );
-  const conversations = (conversationsRes.data ?? []).map(
-    mapConversationRowToDomain,
-  );
-  const messages = (messagesRes.data ?? []).map(mapMessageRowToDomain);
-  const auditLogs = (logsRes.data ?? []).map(mapAuditLogRowToDomain);
-  const reports = (reportsRes.data ?? []).map(mapReportRowToDomain);
+  const communityPosts = postsRes.data ?? [];
+  const connectListings = listingsRes.data ?? [];
+  const connectRequests = requestsRes.data ?? [];
+  const conversations = conversationsRes.data ?? [];
+  const totalMessages = totalMessagesCountRes.count ?? 0;
+  const photoMessages = photoMessagesCountRes.count ?? 0;
+  const auditLogs = logsRes.data ?? [];
+  const reports = reportsRes.data ?? [];
 
   const now = new Date();
   const nowMs = now.getTime();
@@ -291,12 +413,13 @@ export async function computeServerOverviewStats(
   const roleBreakdown = { admin: 0, personnel: 0, user: 0 };
 
   for (const u of users) {
-    const st = u.moderationStatus ?? "active";
+    const st = u.moderation_status ?? "active";
     if (st === "suspended") usersSuspended++;
     else if (st === "warned") usersWarned++;
     else usersActive++;
 
-    const role = u.role ?? "user";
+    const role =
+      u.role === "admin" || u.role === "personnel" ? u.role : "user";
     roleBreakdown[role]++;
 
     if (u.faculty) {
@@ -331,18 +454,12 @@ export async function computeServerOverviewStats(
       (eventCategoryMap.get(ev.category) ?? 0) + 1,
     );
 
-    if (ev.maxParticipants && ev.maxParticipants > 0) {
-      fillRateSum += Math.min(
-        1,
-        ev.currentParticipantsCount / ev.maxParticipants,
-      );
+    if (ev.capacity && ev.capacity > 0) {
+      fillRateSum += Math.min(1, ev.current_participants_count / ev.capacity);
       cappedEventsCount++;
     }
   }
 
-  const goingParticipations = eventParticipations.filter(
-    (p) => p.status === "going",
-  );
   const avgFillRate =
     cappedEventsCount > 0
       ? Math.round((fillRateSum / cappedEventsCount) * 100)
@@ -361,10 +478,10 @@ export async function computeServerOverviewStats(
   let pinnedPosts = 0;
   for (const p of communityPosts) {
     postsByCommunity.set(
-      p.communityId,
-      (postsByCommunity.get(p.communityId) ?? 0) + 1,
+      p.community_id,
+      (postsByCommunity.get(p.community_id) ?? 0) + 1,
     );
-    if (p.isPinned) pinnedPosts++;
+    if (p.is_pinned) pinnedPosts++;
   }
 
   const facultiesByCommunity = new Map<EntityId, Set<string>>();
@@ -377,14 +494,14 @@ export async function computeServerOverviewStats(
   }
 
   const topCommunities: TopCommunityStat[] = [...communities]
-    .sort((a, b) => b.memberCount - a.memberCount)
+    .sort((a, b) => b.member_count - a.member_count)
     .slice(0, 8)
     .map((c) => ({
       id: c.id,
       slug: c.slug,
       name: c.name,
-      category: c.category,
-      memberCount: c.memberCount,
+      category: c.category as TopCommunityStat["category"],
+      memberCount: c.member_count,
       postCount: postsByCommunity.get(c.id) ?? 0,
       facultyCount: facultiesByCommunity.get(c.id)?.size ?? 0,
     }));
@@ -397,16 +514,16 @@ export async function computeServerOverviewStats(
   const facultiesByEvent = new Map<EntityId, Set<string>>();
   for (const ev of events) {
     const set = new Set<string>();
-    const hostFaculty = userById.get(ev.hostId)?.faculty;
+    const hostFaculty = userById.get(ev.host_id)?.faculty;
     if (hostFaculty) set.add(hostFaculty);
     facultiesByEvent.set(ev.id, set);
   }
   for (const ep of goingParticipations) {
-    const faculty = userById.get(ep.userId)?.faculty;
+    const faculty = userById.get(ep.user_id)?.faculty;
     if (!faculty) continue;
-    const set = facultiesByEvent.get(ep.eventId) ?? new Set<string>();
+    const set = facultiesByEvent.get(ep.event_id) ?? new Set<string>();
     set.add(faculty);
-    facultiesByEvent.set(ep.eventId, set);
+    facultiesByEvent.set(ep.event_id, set);
   }
   const crossFacultyEventsCount = events.filter(
     (ev) => (facultiesByEvent.get(ev.id)?.size ?? 0) >= 2,
@@ -450,7 +567,6 @@ export async function computeServerOverviewStats(
     else if (conv.type === "event_group") eventGroupConvs++;
     else teamGroupConvs++;
   }
-  const photoMessages = messages.filter((m) => Boolean(m.imageUrl)).length;
 
   // 7. Reports breakdown
   const reportsByReason = Object.fromEntries(
@@ -482,11 +598,12 @@ export async function computeServerOverviewStats(
       highOrCriticalOpen++;
     }
 
-    reportsByReason[rep.reason] = (reportsByReason[rep.reason] ?? 0) + 1;
-    reportsByTargetType[rep.targetType] =
-      (reportsByTargetType[rep.targetType] ?? 0) + 1;
-    reportsByPriority[rep.priority] =
-      (reportsByPriority[rep.priority] ?? 0) + 1;
+    const rKey = rep.reason as ReportReason;
+    if (rKey in reportsByReason) reportsByReason[rKey]++;
+    const tKey = rep.target_type as ReportTargetType;
+    if (tKey in reportsByTargetType) reportsByTargetType[tKey]++;
+    const pKey = rep.priority as ReportPriority;
+    if (pKey in reportsByPriority) reportsByPriority[pKey]++;
   }
 
   // 8. Audit logs & daily trends
@@ -552,8 +669,10 @@ export async function computeServerOverviewStats(
       }
     }
 
-    logsByCategory[log.category] = (logsByCategory[log.category] ?? 0) + 1;
-    logsBySeverity[log.severity] = (logsBySeverity[log.severity] ?? 0) + 1;
+    const cat = log.category as AuditCategory;
+    if (cat in logsByCategory) logsByCategory[cat]++;
+    const sev = log.severity as AuditSeverity;
+    if (sev in logsBySeverity) logsBySeverity[sev]++;
 
     if (log.locale === "en") localeSplit.en++;
     else localeSplit.th++;
@@ -569,17 +688,17 @@ export async function computeServerOverviewStats(
       const rawQ =
         typeof log.metadata?.query === "string"
           ? log.metadata.query
-          : log.targetLabel;
+          : log.target_label;
       const cleanQ = rawQ?.trim().toLocaleLowerCase();
       if (cleanQ) {
         searchCounts.set(cleanQ, (searchCounts.get(cleanQ) ?? 0) + 1);
       }
     }
 
-    if (log.actorId && userById.has(log.actorId)) {
+    if (log.actor_id && userById.has(log.actor_id)) {
       actorActionCounts.set(
-        log.actorId,
-        (actorActionCounts.get(log.actorId) ?? 0) + 1,
+        log.actor_id,
+        (actorActionCounts.get(log.actor_id) ?? 0) + 1,
       );
     }
   }
@@ -589,15 +708,19 @@ export async function computeServerOverviewStats(
     .slice(0, 10)
     .map(([uid, actionCount]) => {
       const u = userById.get(uid)!;
+      const standing =
+        u.moderation_status === "suspended" || u.moderation_status === "warned"
+          ? u.moderation_status
+          : "active";
       return {
         id: u.id,
         username: u.username,
-        displayName: u.displayName,
-        avatarUrl: u.avatarUrl,
-        faculty: u.faculty,
+        displayName: u.display_name,
+        avatarUrl: u.avatar_url,
+        faculty: u.faculty ?? "",
         year: u.year,
         actionCount,
-        moderationStatus: u.moderationStatus ?? "active",
+        moderationStatus: standing,
       };
     });
 
@@ -650,11 +773,11 @@ export async function computeServerOverviewStats(
       directConversations: directConvs,
       eventGroupConversations: eventGroupConvs,
       teamGroupConversations: teamGroupConvs,
-      totalMessages: messages.length,
+      totalMessages,
       photoMessages,
     },
     media: {
-      totalGalleryItems: galleryItems.length,
+      totalGalleryItems,
       totalMediaBlobs: storageFootprint.totalObjects,
       estimatedStorageBytes: storageFootprint.totalBytes,
     },
@@ -691,17 +814,28 @@ export async function computeServerOverviewStats(
   };
 }
 
-/** Indexed PostgreSQL query for `audit_logs` supporting all `ListAuditLogsFilters`. */
+const AUDIT_LOG_COLUMNS =
+  "id, timestamp, category, action, severity, actor_id, actor_name, actor_faculty, target_type, target_id, target_label, route, locale, metadata, client_context";
+
+/**
+ * Indexed PostgreSQL query for `audit_logs` supporting all `ListAuditLogsFilters`.
+ * Uses true SQL `.range()` + `{ count: "exact" }` when paginated without free-text
+ * search (99% of calls, transferring 20–25 rows instead of 2,000).
+ */
 export async function queryServerAuditLogs(
   filters?: ListAuditLogsFilters,
   options?: { unpaginated?: boolean },
 ): Promise<{ all: AuditLogEntry[]; paginated: PaginatedResult<AuditLogEntry> }> {
   const admin = getSupabaseAdminClient();
+  const q = filters?.q?.trim() ?? "";
+  const page = Math.max(1, Math.floor(filters?.page ?? 1));
+  const pageSize = Math.max(1, Math.min(100, Math.floor(filters?.pageSize ?? 25)));
+  const useSqlPagination = !options?.unpaginated && q.length === 0;
+
   let queryBuilder = admin
     .from("audit_logs")
-    .select("*")
-    .order("timestamp", { ascending: false })
-    .limit(2000);
+    .select(AUDIT_LOG_COLUMNS, useSqlPagination ? { count: "exact" } : undefined)
+    .order("timestamp", { ascending: false });
 
   if (filters?.category && filters.category !== "all") {
     queryBuilder = queryBuilder.eq("category", filters.category);
@@ -728,14 +862,36 @@ export async function queryServerAuditLogs(
     }
   }
 
-  const { data, error } = await queryBuilder.returns<AuditLogRow[]>();
+  if (useSqlPagination) {
+    const offset = (page - 1) * pageSize;
+    const { data, count, error } = await queryBuilder
+      .range(offset, offset + pageSize - 1)
+      .returns<AuditLogRow[]>();
+    if (error) {
+      throw new Error(error.message || "Could not load audit logs.");
+    }
+
+    const items = (data ?? []).map(mapAuditLogRowToDomain);
+    const total = count ?? offset + items.length;
+    return {
+      all: items,
+      paginated: {
+        items,
+        total,
+        page,
+        pageSize,
+        hasMore: offset + items.length < total,
+      },
+    };
+  }
+
+  const { data, error } = await queryBuilder.limit(2000).returns<AuditLogRow[]>();
   if (error) {
     throw new Error(error.message || "Could not load audit logs.");
   }
 
   let rows = (data ?? []).map(mapAuditLogRowToDomain);
 
-  const q = filters?.q?.trim() ?? "";
   if (q) {
     rows = rows.filter((l) =>
       matchesAnyText(
@@ -758,10 +914,7 @@ export async function queryServerAuditLogs(
 
   const paginated = options?.unpaginated
     ? paginate(rows, { page: 1, pageSize: Math.max(1, rows.length) })
-    : paginate(rows, {
-        page: filters?.page ?? 1,
-        pageSize: filters?.pageSize ?? 25,
-      });
+    : paginate(rows, { page, pageSize });
 
   return { all: rows, paginated };
 }

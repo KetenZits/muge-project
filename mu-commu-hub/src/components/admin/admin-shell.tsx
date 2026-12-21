@@ -30,9 +30,16 @@ import {
 } from "@/components/ui/sheet";
 import { useMediaUrl } from "@/hooks/use-media-url";
 import { useTranslation } from "@/hooks/use-translation";
+import { isSupabaseMode } from "@/lib/config/data-mode";
 import { cn } from "@/lib/utils";
 import { adminService } from "@/services";
+import type { AdminSidebarCounts } from "@/services/contracts";
 import { useAuthStore } from "@/stores/auth-store";
+import {
+  dedupeOpsRequest,
+  isOpsCacheFresh,
+  useOpsCacheStore,
+} from "@/stores/ops-cache-store";
 import { useUiStore } from "@/stores/ui-store";
 import type { UserRole } from "@/types";
 import { useAdminGate } from "./admin-access-gate";
@@ -88,11 +95,11 @@ const ADMIN_NAV_ITEMS: readonly AdminNavItem[] = [
   },
 ];
 
-interface SidebarCounts {
-  activeReports: number;
-  urgentReports: number;
-  logs24h: number;
-}
+const EMPTY_SIDEBAR_COUNTS: AdminSidebarCounts = {
+  activeReports: 0,
+  urgentReports: 0,
+  logs24h: 0,
+};
 
 const TOPBAR_CTRL_CLASS =
   "border-zinc-200/90 bg-white text-zinc-700 hover:border-zinc-300 hover:bg-zinc-100 hover:text-zinc-950 dark:border-white/[0.08] dark:bg-[#141419] dark:text-zinc-300 dark:hover:border-white/15 dark:hover:bg-[#1C1C23] dark:hover:text-white";
@@ -117,7 +124,7 @@ function AdminSidebarBody({
   onNavigate,
 }: {
   pathname: string;
-  counts: SidebarCounts;
+  counts: AdminSidebarCounts;
   operatorRole: UserRole;
   operatorName?: string | null;
   operatorUsername?: string | null;
@@ -353,31 +360,21 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 
   const operatorRole: UserRole =
     gate?.gateStatus.role ?? currentUser?.role ?? "user";
+  const operatorName =
+    currentUser?.displayName ?? gate?.gateStatus.displayName ?? null;
+  const operatorUsername =
+    currentUser?.username ?? gate?.gateStatus.username ?? null;
+  const opsUserId = gate?.gateStatus.userId ?? currentUser?.id ?? "u0";
+  const canFetchOps =
+    isInitialized || (isSupabaseMode() && Boolean(gate?.gateStatus.isUnlocked));
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
-  const [counts, setCounts] = useState<SidebarCounts>({
-    activeReports: 0,
-    urgentReports: 0,
-    logs24h: 0,
-  });
-
-  useEffect(() => {
-    if (!isInitialized) return;
-    let cancelled = false;
-    void (async () => {
-      const res = await adminService.getOverviewStats(7);
-      if (cancelled || !res.success) return;
-      setCounts({
-        activeReports: res.data.reports.open + res.data.reports.investigating,
-        urgentReports: res.data.reports.highOrCriticalOpen,
-        logs24h: res.data.logs.last24h,
-      });
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [isInitialized, dataRevision]);
+  const cachedSidebarCounts = useOpsCacheStore((s) => s.sidebarCounts);
+  const counts: AdminSidebarCounts =
+    cachedSidebarCounts && cachedSidebarCounts.userId === opsUserId
+      ? cachedSidebarCounts.data
+      : EMPTY_SIDEBAR_COUNTS;
 
   const activeNavKey = pathname.startsWith(`${ADMIN_BASE_PATH}/reports`)
     ? "reports"
@@ -388,6 +385,31 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         : pathname.startsWith(`${ADMIN_BASE_PATH}/roles`)
           ? "roles"
           : "overview";
+
+  useEffect(() => {
+    if (!canFetchOps) return;
+    // On Overview, `AdminOverviewView` fetches overview stats and populates
+    // `sidebarCounts` directly in `useOpsCacheStore`, eliminating duplicate stats calls.
+    if (activeNavKey === "overview") return;
+
+    const cached = useOpsCacheStore.getState().sidebarCounts;
+    if (isOpsCacheFresh(cached, opsUserId, dataRevision)) return;
+
+    let cancelled = false;
+    void (async () => {
+      const res = await dedupeOpsRequest(
+        `sidebar-counts:${opsUserId}:${dataRevision}`,
+        () => adminService.getSidebarCounts(),
+      );
+      if (cancelled || !res.success) return;
+      useOpsCacheStore
+        .getState()
+        .setSidebarCounts(res.data, opsUserId, dataRevision);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [canFetchOps, activeNavKey, opsUserId, dataRevision]);
 
   const handleRefresh = () => {
     setRefreshing(true);
@@ -414,8 +436,8 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           pathname={pathname}
           counts={counts}
           operatorRole={operatorRole}
-          operatorName={currentUser?.displayName}
-          operatorUsername={currentUser?.username}
+          operatorName={operatorName}
+          operatorUsername={operatorUsername}
           avatarSrc={avatarSrc}
           onLockConsole={handleLock}
         />
@@ -438,8 +460,8 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             pathname={pathname}
             counts={counts}
             operatorRole={operatorRole}
-            operatorName={currentUser?.displayName}
-            operatorUsername={currentUser?.username}
+            operatorName={operatorName}
+            operatorUsername={operatorUsername}
             avatarSrc={avatarSrc}
             onLockConsole={handleLock}
             onNavigate={() => setMobileMenuOpen(false)}
@@ -551,21 +573,21 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
               <span className="hidden xl:inline">{t.admin.rbac.lockConsole}</span>
             </button>
 
-            {currentUser && (
+            {operatorUsername && (
               <div className="hidden items-center gap-2 rounded-[10px] border border-zinc-200/90 bg-white py-1 pr-2.5 pl-1.5 dark:border-white/[0.08] dark:bg-[#141419] md:flex">
                 <Avatar className="size-7 ring-1 ring-zinc-200 dark:ring-white/10">
                   {avatarSrc && (
                     <AvatarImage
                       src={avatarSrc}
-                      alt={currentUser.displayName}
+                      alt={operatorName ?? operatorUsername}
                     />
                   )}
                   <AvatarFallback className="bg-zinc-200 text-[10px] font-bold text-zinc-900 dark:bg-white/10 dark:text-zinc-100">
-                    {getInitials(currentUser.displayName)}
+                    {getInitials(operatorName ?? operatorUsername)}
                   </AvatarFallback>
                 </Avatar>
                 <span className="max-w-[92px] truncate text-xs font-semibold text-zinc-800 dark:text-zinc-200">
-                  @{currentUser.username}
+                  @{operatorUsername}
                 </span>
                 <RoleBadge
                   role={operatorRole}

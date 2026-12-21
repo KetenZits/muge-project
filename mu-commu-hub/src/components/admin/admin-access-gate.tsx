@@ -35,9 +35,13 @@ import { isSupabaseMode } from "@/lib/config/data-mode";
 import { cn } from "@/lib/utils";
 import { adminService } from "@/services";
 import { useAuthStore } from "@/stores/auth-store";
+import { useOpsCacheStore } from "@/stores/ops-cache-store";
 import { useUiStore } from "@/stores/ui-store";
 import type { ConsoleGateStatus } from "@/types";
 import { RoleBadge } from "./role-badge";
+
+const VAULT_RECHECK_INTERVAL_MS = 60_000;
+const VAULT_FOCUS_COOLDOWN_MS = 15_000;
 
 interface AdminGateContextValue {
   gateStatus: ConsoleGateStatus;
@@ -75,25 +79,41 @@ const VAULT_ICON_BTN_CLASS =
  * - Layer 2 (RBAC Role Gate): active user has role `'admin' | 'personnel'` and is not suspended.
  * - Layer 3 (Operations Vault Password Gate): valid ephemeral `sessionStorage` unlock token.
  */
-export function AdminAccessGate({ children }: { children: React.ReactNode }) {
+export function AdminAccessGate({
+  children,
+  initialGateStatus = null,
+}: {
+  children: React.ReactNode;
+  initialGateStatus?: ConsoleGateStatus | null;
+}) {
   const pathname = usePathname();
   const { t, locale, toggleLocale } = useTranslation();
   const isInitialized = useAuthStore((s) => s.isInitialized);
   const currentUser = useAuthStore((s) => s.currentUser);
   const refreshCurrentUser = useAuthStore((s) => s.refreshCurrentUser);
-  const dataRevision = useUiStore((s) => s.dataRevision);
   const bumpDataRevision = useUiStore((s) => s.bumpDataRevision);
   const avatarSrc = useMediaUrl(currentUser?.avatarUrl);
 
-  const [gateStatus, setGateStatus] = useState<ConsoleGateStatus | null>(null);
+  const [gateStatus, setGateStatus] = useState<ConsoleGateStatus | null>(
+    () => initialGateStatus,
+  );
   const [passcode, setPasscode] = useState("");
   const [showPasscode, setShowPasscode] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [lockoutSeconds, setLockoutSeconds] = useState(0);
+  const [lockoutSeconds, setLockoutSeconds] = useState(() =>
+    computeRemainingSeconds(initialGateStatus?.lockedUntil ?? null),
+  );
 
   const deniedLoggedKeyRef = useRef<string | null>(null);
-  const wasUnlockedRef = useRef(false);
+  const wasUnlockedRef = useRef(Boolean(initialGateStatus?.isUnlocked));
+  const ssrHydratedRef = useRef(Boolean(initialGateStatus));
+  const lastFocusCheckRef = useRef<number>(0);
+  const lastVerifiedIdentityRef = useRef<string | null>(
+    initialGateStatus?.userId
+      ? `${initialGateStatus.userId}:${initialGateStatus.role}:${initialGateStatus.isSuspended}`
+      : null,
+  );
 
   const syncFreshProfileIfStale = useCallback(
     (next: ConsoleGateStatus) => {
@@ -117,6 +137,9 @@ export function AdminAccessGate({ children }: { children: React.ReactNode }) {
     if (!res.success) return;
 
     const next = res.data;
+    if (!next.isAuthorizedRole || !next.isUnlocked) {
+      useOpsCacheStore.getState().clearAll();
+    }
     if (
       wasUnlockedRef.current &&
       next.isAuthorizedRole &&
@@ -126,6 +149,9 @@ export function AdminAccessGate({ children }: { children: React.ReactNode }) {
       toast.info(t.admin.gate.sessionExpiredToast);
     }
     wasUnlockedRef.current = next.isUnlocked;
+    lastVerifiedIdentityRef.current = next.userId
+      ? `${next.userId}:${next.role}:${next.isSuspended}`
+      : null;
     setGateStatus(next);
     setLockoutSeconds(computeRemainingSeconds(next.lockedUntil));
     syncFreshProfileIfStale(next);
@@ -133,11 +159,29 @@ export function AdminAccessGate({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!isInitialized) return;
+
+    // Skip redundant mount round-trip when SSR layout already verified live status for the same identity
+    if (ssrHydratedRef.current) {
+      ssrHydratedRef.current = false;
+      const liveIdentityKey = currentUser
+        ? `${currentUser.id}:${currentUser.role ?? "user"}:${currentUser.moderationStatus === "suspended"}`
+        : null;
+      if (liveIdentityKey === lastVerifiedIdentityRef.current) {
+        return;
+      }
+    }
+
     let cancelled = false;
     void (async () => {
       const res = await adminService.getConsoleGateStatus();
       if (cancelled || !res.success) return;
+      if (!res.data.isAuthorizedRole || !res.data.isUnlocked) {
+        useOpsCacheStore.getState().clearAll();
+      }
       wasUnlockedRef.current = res.data.isUnlocked;
+      lastVerifiedIdentityRef.current = res.data.userId
+        ? `${res.data.userId}:${res.data.role}:${res.data.isSuspended}`
+        : null;
       setGateStatus(res.data);
       setLockoutSeconds(computeRemainingSeconds(res.data.lockedUntil));
       syncFreshProfileIfStale(res.data);
@@ -147,27 +191,30 @@ export function AdminAccessGate({ children }: { children: React.ReactNode }) {
     };
   }, [
     isInitialized,
-    currentUser?.id,
-    currentUser?.role,
-    currentUser?.moderationStatus,
-    dataRevision,
+    currentUser,
     syncFreshProfileIfStale,
   ]);
 
   useEffect(() => {
-    if (!isInitialized) return;
+    if (!isInitialized && !gateStatus) return;
+    if (lastFocusCheckRef.current === 0 && gateStatus) {
+      lastFocusCheckRef.current = Date.now();
+    }
     const handleFocus = () => {
+      const now = Date.now();
+      if (now - lastFocusCheckRef.current < VAULT_FOCUS_COOLDOWN_MS) return;
+      lastFocusCheckRef.current = now;
       void refreshGateStatus();
     };
     window.addEventListener("focus", handleFocus);
     const interval = window.setInterval(() => {
       void refreshGateStatus();
-    }, 15_000);
+    }, VAULT_RECHECK_INTERVAL_MS);
     return () => {
       window.removeEventListener("focus", handleFocus);
       window.clearInterval(interval);
     };
-  }, [isInitialized, refreshGateStatus]);
+  }, [isInitialized, gateStatus, refreshGateStatus]);
 
   useEffect(() => {
     if (!gateStatus?.lockedUntil) return;
@@ -210,6 +257,7 @@ export function AdminAccessGate({ children }: { children: React.ReactNode }) {
   }, [isInitialized, gateStatus, pathname]);
 
   const handleLockConsole = useCallback(async () => {
+    useOpsCacheStore.getState().clearAll();
     await adminService.lockConsole();
     wasUnlockedRef.current = false;
     setPasscode("");
@@ -261,8 +309,9 @@ export function AdminAccessGate({ children }: { children: React.ReactNode }) {
     }
   };
 
-  // Initial loading shield (never flashes AdminShell)
-  if (!isInitialized || !gateStatus) {
+  // Initial loading shield (never flashes AdminShell).
+  // In Supabase mode, SSR `initialGateStatus` unlocks Frame 0 without blocking on client auth init.
+  if (!gateStatus || (!isSupabaseMode() && !isInitialized)) {
     return (
       <div
         data-testid="admin-gate-loading"

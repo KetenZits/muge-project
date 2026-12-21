@@ -25,6 +25,7 @@ import type {
   AdminModerationListingRow,
   AdminModerationPostRow,
   AdminModerationUserRow,
+  AdminSidebarCounts,
   ExportDatasetOptions,
   IAdminService,
   ListAuditLogsFilters,
@@ -58,6 +59,7 @@ import type {
   UserRole,
 } from "@/types";
 import { recordAuditLogSafe, writeAuditLog } from "./audit-writer";
+import { useOpsCacheStore } from "@/stores/ops-cache-store";
 import {
   fail,
   handleServiceError,
@@ -409,6 +411,7 @@ export class LocalAdminService implements IAdminService {
   async lockConsole(): Promise<ApiResponse<{ locked: true }>> {
     try {
       clearConsoleUnlockSession();
+      useOpsCacheStore.getState().clearAll();
       await writeAuditLog({
         category: "admin",
         action: "admin.gate.lock",
@@ -1161,6 +1164,57 @@ export class LocalAdminService implements IAdminService {
         error,
         "Could not compute platform overview statistics.",
       );
+    }
+  }
+
+  async getSidebarCounts(): Promise<ApiResponse<AdminSidebarCounts>> {
+    try {
+      await ensureSeeded();
+      const guard = await requireStaffActor("admin.sidebar.counts");
+      if (!guard.ok) return guard.response;
+
+      const db = getV7Db();
+      const cutoff24h = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+      const [reports, logs24h] = await Promise.all([
+        db.reports.toArray(),
+        db.auditLogs.where("timestamp").aboveOrEqual(cutoff24h).count(),
+      ]);
+
+      let activeReports = 0;
+      let urgentReports = 0;
+      for (const rep of reports) {
+        if (rep.status === "open" || rep.status === "investigating") {
+          activeReports += 1;
+          if (rep.priority === "high" || rep.priority === "critical") {
+            urgentReports += 1;
+          }
+        }
+      }
+
+      return ok({ activeReports, urgentReports, logs24h });
+    } catch (error) {
+      return handleServiceError(error, "Could not load sidebar badge counts.");
+    }
+  }
+
+  async listRoleUsers(): Promise<ApiResponse<AdminModerationUserRow[]>> {
+    try {
+      await ensureSeeded();
+      const guard = await requireAdminActor("admin.roles.list");
+      if (!guard.ok) return guard.response;
+
+      const db = getV7Db();
+      const users = await db.users.toArray();
+      const rows: AdminModerationUserRow[] = users
+        .map((u) => ({
+          ...u,
+          openReportsCount: 0,
+          totalReportsCount: 0,
+        }))
+        .sort((a, b) => a.displayName.localeCompare(b.displayName));
+      return ok(rows);
+    } catch (error) {
+      return handleServiceError(error, "Could not load campus user directory.");
     }
   }
 

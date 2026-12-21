@@ -3,6 +3,8 @@ import type {
   AdminExportKind,
   AdminExportPayload,
   AdminModerationContentSnapshot,
+  AdminModerationUserRow,
+  AdminSidebarCounts,
   ExportDatasetOptions,
   IAdminService,
   ListAuditLogsFilters,
@@ -14,6 +16,7 @@ import type {
   VerifyConsolePasswordResult,
 } from "@/services/contracts";
 import { ok } from "@/services/local/helpers";
+import { useOpsCacheStore } from "@/stores/ops-cache-store";
 import { useUiStore } from "@/stores/ui-store";
 import type {
   AdminOverviewStats,
@@ -93,6 +96,7 @@ export class SupabaseAdminService implements IAdminService {
 
   async lockConsole(): Promise<ApiResponse<{ locked: true }>> {
     clearConsoleUnlockSession();
+    useOpsCacheStore.getState().clearAll();
     return callServerApi<{ locked: true }>("/api/ops/vault/lock", {
       method: "POST",
     });
@@ -162,6 +166,19 @@ export class SupabaseAdminService implements IAdminService {
   ): Promise<ApiResponse<AdminOverviewStats>> {
     return callServerApi<AdminOverviewStats>(
       `/api/ops/stats?range=${encodeURIComponent(String(rangeDays))}`,
+      { method: "GET" },
+    );
+  }
+
+  async getSidebarCounts(): Promise<ApiResponse<AdminSidebarCounts>> {
+    return callServerApi<AdminSidebarCounts>("/api/ops/sidebar-counts", {
+      method: "GET",
+    });
+  }
+
+  async listRoleUsers(): Promise<ApiResponse<AdminModerationUserRow[]>> {
+    return callServerApi<AdminModerationUserRow[]>(
+      "/api/ops/content?scope=users",
       { method: "GET" },
     );
   }

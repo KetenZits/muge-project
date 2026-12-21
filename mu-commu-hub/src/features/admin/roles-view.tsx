@@ -36,10 +36,17 @@ import {
 import { useMediaUrl } from "@/hooks/use-media-url";
 import { useTranslation } from "@/hooks/use-translation";
 import { useUrlState } from "@/hooks/use-url-state";
+import { isSupabaseMode } from "@/lib/config/data-mode";
 import { cn } from "@/lib/utils";
 import { adminService } from "@/services";
 import type { AdminModerationUserRow } from "@/services/contracts";
 import { useAuthStore } from "@/stores/auth-store";
+import {
+  dedupeOpsRequest,
+  isOpsCacheFresh,
+  isOpsCacheUsable,
+  useOpsCacheStore,
+} from "@/stores/ops-cache-store";
 import { useUiStore } from "@/stores/ui-store";
 import type { AuditLogEntry, AuditSeverity, UserRole } from "@/types";
 import {
@@ -232,10 +239,22 @@ export function AdminRolesView() {
   const operatorRole: UserRole =
     gate?.gateStatus.role ?? normalizeRole(currentUser?.role);
   const isAdmin = operatorRole === "admin";
+  const opsUserId = gate?.gateStatus.userId ?? currentUser?.id ?? "u0";
+  const canFetchOps =
+    isInitialized || (isSupabaseMode() && Boolean(gate?.gateStatus.isUnlocked));
 
-  const [users, setUsers] = useState<AdminModerationUserRow[]>([]);
-  const [securityLogs, setSecurityLogs] = useState<AuditLogEntry[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [users, setUsers] = useState<AdminModerationUserRow[]>(() => {
+    const entry = useOpsCacheStore.getState().rolesUsers;
+    return isOpsCacheUsable(entry, opsUserId) ? entry.data : [];
+  });
+  const [securityLogs, setSecurityLogs] = useState<AuditLogEntry[]>(() => {
+    const entry = useOpsCacheStore.getState().rolesSecurityLogs;
+    return isOpsCacheUsable(entry, opsUserId) ? entry.data : [];
+  });
+  const [loading, setLoading] = useState(() => {
+    const entry = useOpsCacheStore.getState().rolesUsers;
+    return !isOpsCacheUsable(entry, opsUserId);
+  });
   const [searchDraft, setSearchDraft] = useState<string | null>(null);
   const searchInputValue = searchDraft ?? urlState.q;
 
@@ -262,8 +281,9 @@ export function AdminRolesView() {
 
   // Deduplicated audit log if a non-admin (`personnel`) hits `/wingardiumleviosa/roles` directly
   useEffect(() => {
-    if (!isInitialized || isAdmin) return;
-    const dedupeKey = `${currentUser?.id ?? "unknown"}:${operatorRole}:/wingardiumleviosa/roles`;
+    if (!canFetchOps || isAdmin) return;
+    const actorId = gate?.gateStatus.userId ?? currentUser?.id ?? "unknown";
+    const dedupeKey = `${actorId}:${operatorRole}:/wingardiumleviosa/roles`;
     if (deniedRouteLoggedRef.current === dedupeKey) return;
     deniedRouteLoggedRef.current = dedupeKey;
 
@@ -271,7 +291,7 @@ export function AdminRolesView() {
       category: "admin",
       action: "admin.access.denied",
       severity: "warn",
-      actorId: currentUser?.id ?? "anonymous",
+      actorId: gate?.gateStatus.userId ?? currentUser?.id ?? "anonymous",
       targetType: "route",
       targetId: "/wingardiumleviosa/roles",
       targetLabel: `Admin-only route blocked for ${operatorRole}`,
@@ -282,7 +302,7 @@ export function AdminRolesView() {
         actorRole: operatorRole,
       },
     });
-  }, [isInitialized, isAdmin, currentUser?.id, operatorRole]);
+  }, [canFetchOps, isAdmin, gate?.gateStatus.userId, currentUser?.id, operatorRole]);
 
   // Debounced URL search sync
   useEffect(() => {
@@ -296,32 +316,71 @@ export function AdminRolesView() {
     return () => window.clearTimeout(timer);
   }, [searchDraft, urlState.q, setUrlState]);
 
-  // Load directory + security audit logs ONLY when operator is confirmed Admin
+  // Load directory (lightweight users-only scope) + security audit logs ONLY when operator is confirmed Admin
   useEffect(() => {
-    if (!isInitialized || !isAdmin) return;
+    if (!canFetchOps || !isAdmin) return;
     let cancelled = false;
     void (async () => {
-      const [contentRes, logsRes] = await Promise.all([
-        adminService.listModerationContent(),
-        adminService.listLogs({ category: "admin", page: 1, pageSize: 50 }),
+      const store = useOpsCacheStore.getState();
+      const cachedUsers = store.rolesUsers;
+      const cachedSecLogs = store.rolesSecurityLogs;
+
+      if (isOpsCacheUsable(cachedUsers, opsUserId)) {
+        setUsers(cachedUsers.data);
+        setLoading(false);
+      }
+      if (isOpsCacheUsable(cachedSecLogs, opsUserId)) {
+        setSecurityLogs(cachedSecLogs.data);
+      }
+
+      const usersFresh = isOpsCacheFresh(cachedUsers, opsUserId, dataRevision);
+      const logsFresh = isOpsCacheFresh(cachedSecLogs, opsUserId, dataRevision);
+      if (usersFresh && logsFresh) {
+        setLoading(false);
+        return;
+      }
+
+      const [usersRes, logsRes] = await Promise.all([
+        usersFresh
+          ? Promise.resolve(null)
+          : dedupeOpsRequest(
+              `roles-users:${opsUserId}:${dataRevision}`,
+              () => adminService.listRoleUsers(),
+            ),
+        logsFresh
+          ? Promise.resolve(null)
+          : dedupeOpsRequest(
+              `roles-security-logs:${opsUserId}:${dataRevision}`,
+              () =>
+                adminService.listLogs({
+                  category: "admin",
+                  page: 1,
+                  pageSize: 50,
+                }),
+            ),
       ]);
       if (cancelled) return;
-      if (contentRes.success) {
-        setUsers(contentRes.data.users);
+      if (usersRes?.success) {
+        setUsers(usersRes.data);
+        useOpsCacheStore
+          .getState()
+          .setRolesUsers(usersRes.data, opsUserId, dataRevision);
       }
-      if (logsRes.success) {
-        setSecurityLogs(
-          logsRes.data.items
-            .filter((entry) => isSecurityAuditAction(entry.action))
-            .slice(0, 12),
-        );
+      if (logsRes?.success) {
+        const filtered = logsRes.data.items
+          .filter((entry) => isSecurityAuditAction(entry.action))
+          .slice(0, 12);
+        setSecurityLogs(filtered);
+        useOpsCacheStore
+          .getState()
+          .setRolesSecurityLogs(filtered, opsUserId, dataRevision);
       }
       setLoading(false);
     })();
     return () => {
       cancelled = true;
     };
-  }, [isInitialized, isAdmin, dataRevision]);
+  }, [canFetchOps, isAdmin, opsUserId, dataRevision]);
 
   const roleCounts = useMemo(() => {
     const counts = { admin: 0, personnel: 0, user: 0 };
@@ -359,7 +418,7 @@ export function AdminRolesView() {
   // ============================================================================
   // STRICT ADMIN-ONLY ROUTE GUARD (Personnel blocked cleanly)
   // ============================================================================
-  if (isInitialized && !isAdmin) {
+  if (canFetchOps && !isAdmin) {
     return (
       <BentoCard
         as="section"
@@ -791,7 +850,7 @@ export function AdminRolesView() {
               <RoleDirectoryRow
                 key={user.id}
                 user={user}
-                isSelf={user.id === currentUser?.id}
+                isSelf={user.id === (gate?.gateStatus.userId ?? currentUser?.id)}
                 onSelectChangeRole={openChangeRoleDialog}
               />
             ))}

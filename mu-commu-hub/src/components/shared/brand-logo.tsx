@@ -77,6 +77,7 @@ export function BrandLogo({
           alt={imageAlt}
           width={px}
           height={px}
+          loading={forceTheme === "auto" ? "lazy" : undefined}
           decoding="async"
           data-brand-logo-variant="light"
           className={cn(
@@ -92,6 +93,7 @@ export function BrandLogo({
           alt={imageAlt}
           width={px}
           height={px}
+          loading={forceTheme === "auto" ? "lazy" : undefined}
           decoding="async"
           data-brand-logo-variant="dark"
           className={cn(

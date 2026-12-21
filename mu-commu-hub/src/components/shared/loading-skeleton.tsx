@@ -229,3 +229,94 @@ export function MessagesRouteSkeleton() {
     </div>
   );
 }
+
+const OPS_CARD =
+  "overflow-hidden rounded-[20px] border border-zinc-200/80 bg-white dark:border-white/[0.08] dark:bg-[#121216]";
+const OPS_BAR = "bg-zinc-100 dark:bg-[#18181D]";
+
+/** Tailored Obsidian Monochrome skeleton for Operations Console routes */
+export function AdminRouteSkeleton({
+  variant = "table",
+}: {
+  variant?: "overview" | "table";
+}) {
+  if (variant === "overview") {
+    return (
+      <div
+        role="status"
+        aria-busy="true"
+        aria-label="Loading operations overview"
+        className="space-y-6"
+      >
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div className="space-y-2">
+            <Skeleton className={cn(OPS_BAR, "h-7 w-52 rounded-[8px]")} />
+            <Skeleton className={cn(OPS_BAR, "h-4 w-72 rounded-[6px]")} />
+          </div>
+          <Skeleton className={cn(OPS_BAR, "h-11 w-48 rounded-[12px]")} />
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {Array.from({ length: 4 }).map((_, idx) => (
+            <div key={idx} className={cn(OPS_CARD, "space-y-3 p-5")}>
+              <Skeleton className={cn(OPS_BAR, "h-4 w-28 rounded-[6px]")} />
+              <Skeleton className={cn(OPS_BAR, "h-8 w-20 rounded-[8px]")} />
+              <Skeleton className={cn(OPS_BAR, "h-3 w-36 rounded-[6px]")} />
+            </div>
+          ))}
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+          <div className={cn(OPS_CARD, "space-y-4 p-5")}>
+            <Skeleton className={cn(OPS_BAR, "h-5 w-44 rounded-[6px]")} />
+            <Skeleton className={cn(OPS_BAR, "h-56 w-full rounded-[12px]")} />
+          </div>
+          <div className={cn(OPS_CARD, "space-y-4 p-5")}>
+            <Skeleton className={cn(OPS_BAR, "h-5 w-40 rounded-[6px]")} />
+            <Skeleton className={cn(OPS_BAR, "h-56 w-full rounded-[12px]")} />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      role="status"
+      aria-busy="true"
+      aria-label="Loading operations view"
+      className="space-y-5"
+    >
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="space-y-2">
+          <Skeleton className={cn(OPS_BAR, "h-7 w-48 rounded-[8px]")} />
+          <Skeleton className={cn(OPS_BAR, "h-4 w-72 rounded-[6px]")} />
+        </div>
+        <div className="flex gap-2">
+          <Skeleton className={cn(OPS_BAR, "h-11 w-24 rounded-[10px]")} />
+          <Skeleton className={cn(OPS_BAR, "h-11 w-24 rounded-[10px]")} />
+        </div>
+      </div>
+
+      <div className={cn(OPS_CARD, "p-4")}>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <Skeleton className={cn(OPS_BAR, "h-11 w-full rounded-[8px]")} />
+          <Skeleton className={cn(OPS_BAR, "h-11 w-full rounded-[8px]")} />
+          <Skeleton className={cn(OPS_BAR, "h-11 w-full rounded-[8px]")} />
+        </div>
+      </div>
+
+      <div className={cn(OPS_CARD, "divide-y divide-zinc-200/70 dark:divide-white/[0.06]")}>
+        {Array.from({ length: 5 }).map((_, idx) => (
+          <div key={idx} className="flex items-center justify-between gap-4 px-5 py-4">
+            <div className="min-w-0 flex-1 space-y-2">
+              <Skeleton className={cn(OPS_BAR, "h-4 w-56 rounded-[6px]")} />
+              <Skeleton className={cn(OPS_BAR, "h-3.5 w-80 max-w-full rounded-[6px]")} />
+            </div>
+            <Skeleton className={cn(OPS_BAR, "h-8 w-24 shrink-0 rounded-[8px]")} />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}

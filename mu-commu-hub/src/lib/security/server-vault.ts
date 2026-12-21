@@ -8,6 +8,7 @@ import {
   CONSOLE_SECURITY_SETTING_KEY,
   DEFAULT_CONSOLE_PASSCODE,
   DEFAULT_CONSOLE_TIMEOUT_MINUTES,
+  MAX_CONSOLE_FAILED_ATTEMPTS,
 } from "@/lib/security/console-crypto";
 import {
   OPS_VAULT_COOKIE_NAME,
@@ -30,6 +31,7 @@ import type {
   AuditClientContext,
   AuditSeverity,
   AuditTargetType,
+  ConsoleGateStatus,
   ConsoleSecurityConfig,
   Locale,
   UserRole,
@@ -372,12 +374,29 @@ export async function resolveAuthenticatedServerIdentity(): Promise<ServerProfil
   };
 }
 
+function toServerProfileIdentity(
+  profileRow: RawServerProfileRow,
+): ServerProfileIdentity {
+  return {
+    id: profileRow.id,
+    username: profileRow.username,
+    displayName: profileRow.display_name,
+    faculty: profileRow.faculty ?? "",
+    role: normalizeUserRole(profileRow.role),
+    moderationStatus: normalizeModerationStatus(profileRow.moderation_status),
+  };
+}
+
 /**
  * Reusable 3-layer Operations Console server guard for ALL `/api/ops/*` endpoints:
  * 1. Valid Supabase Auth JWT (`supabase.auth.getUser()`).
  * 2. Live PostgreSQL `public.profiles` check (`role IN ('admin','personnel')`, not suspended;
  *    and `role === 'admin'` when `requireAdmin: true`).
  * 3. Valid HMAC-SHA256 signed `mu_ops_vault` httpOnly cookie matching both `userId` and live `role`.
+ *
+ * Fast path: when a valid HMAC vault cookie is present, we parallelize `auth.getUser()`
+ * with the live `public.profiles` lookup for `payload.userId` (cutting 2 sequential RTTs to 1)
+ * while still verifying JWT authenticity, live role, and non-suspended standing authoritatively.
  */
 export async function requireOpsSession(options?: {
   requireAdmin?: boolean;
@@ -387,7 +406,46 @@ export async function requireOpsSession(options?: {
     return { ok: false, response: disabled };
   }
 
-  const identity = await resolveAuthenticatedServerIdentity();
+  const cookieStore = await cookies();
+  const rawCookie = cookieStore.get(OPS_VAULT_COOKIE_NAME)?.value;
+  const payload = verifyVaultCookie(rawCookie, getVaultCookieSecret());
+
+  let identity: ServerProfileIdentity | null = null;
+
+  if (payload) {
+    const supabase = await createSupabaseServerClient();
+    const admin = getSupabaseAdminClient();
+    const [authRes, profileRes] = await Promise.all([
+      supabase.auth.getUser(),
+      admin
+        .from("profiles")
+        .select("id, username, display_name, faculty, role, moderation_status")
+        .eq("id", payload.userId)
+        .maybeSingle<RawServerProfileRow>(),
+    ]);
+
+    const user = authRes.error ? null : authRes.data.user;
+    if (!user) {
+      return {
+        ok: false,
+        response: apiErrorResponse(
+          "UNAUTHORIZED",
+          "Authentication required to access Operations Console endpoints.",
+          401,
+        ),
+      };
+    }
+
+    if (user.id === payload.userId && profileRes.data) {
+      identity = toServerProfileIdentity(profileRes.data);
+    } else {
+      // Cookie belongs to a different account or profile lookup missed: resolve cleanly for live JWT user
+      identity = await resolveAuthenticatedServerIdentity();
+    }
+  } else {
+    identity = await resolveAuthenticatedServerIdentity();
+  }
+
   if (!identity) {
     return {
       ok: false,
@@ -449,10 +507,6 @@ export async function requireOpsSession(options?: {
     };
   }
 
-  const cookieStore = await cookies();
-  const rawCookie = cookieStore.get(OPS_VAULT_COOKIE_NAME)?.value;
-  const payload = verifyVaultCookie(rawCookie, getVaultCookieSecret());
-
   if (
     !payload ||
     payload.userId !== identity.id ||
@@ -476,5 +530,157 @@ export async function requireOpsSession(options?: {
       profile: identity,
       cookiePayload: payload,
     },
+  };
+}
+
+/**
+ * Shared authoritative Operations Vault status resolver used by BOTH:
+ * - `GET /api/ops/vault/status`
+ * - SSR `src/app/wingardiumleviosa/layout.tsx` (eliminating the client auth -> vault waterfall)
+ *
+ * When a valid HMAC vault cookie is present, parallelizes JWT verification,
+ * live `public.profiles` check, and `system_settings` lookup into a single RTT.
+ */
+export async function resolveServerVaultGateStatus(options?: {
+  logDeniedAccess?: boolean;
+  route?: string;
+}): Promise<{ status: ConsoleGateStatus; shouldClearCookie: boolean }> {
+  const nowMs = Date.now();
+  const cookieStore = await cookies();
+  const rawCookie = cookieStore.get(OPS_VAULT_COOKIE_NAME)?.value;
+  const payload = verifyVaultCookie(rawCookie, getVaultCookieSecret(), nowMs);
+
+  let identity: ServerProfileIdentity | null = null;
+  let preloadedConfig: ConsoleSecurityConfig | null = null;
+
+  if (payload) {
+    const supabase = await createSupabaseServerClient();
+    const admin = getSupabaseAdminClient();
+    const [authRes, profileRes, configRes] = await Promise.all([
+      supabase.auth.getUser(),
+      admin
+        .from("profiles")
+        .select("id, username, display_name, faculty, role, moderation_status")
+        .eq("id", payload.userId)
+        .maybeSingle<RawServerProfileRow>(),
+      ensureServerVaultConfig(),
+    ]);
+
+    preloadedConfig = configRes;
+    const user = authRes.error ? null : authRes.data.user;
+    if (user) {
+      if (user.id === payload.userId && profileRes.data) {
+        identity = toServerProfileIdentity(profileRes.data);
+      } else {
+        identity = await resolveAuthenticatedServerIdentity();
+      }
+    }
+  } else {
+    identity = await resolveAuthenticatedServerIdentity();
+  }
+
+  if (!identity) {
+    return {
+      status: {
+        userId: null,
+        username: null,
+        displayName: null,
+        role: "user",
+        isAuthorizedRole: false,
+        isSuspended: false,
+        isUnlocked: false,
+        sessionExpiresAt: null,
+        sessionTimeoutMinutes: DEFAULT_CONSOLE_TIMEOUT_MINUTES,
+        failedAttempts: 0,
+        remainingAttempts: 0,
+        lockedUntil: null,
+        passwordUpdatedAt: "",
+      },
+      shouldClearCookie: Boolean(rawCookie),
+    };
+  }
+
+  const isSuspended = identity.moderationStatus === "suspended";
+  const isStaff = identity.role === "admin" || identity.role === "personnel";
+  const isAuthorizedRole = isStaff && !isSuspended;
+
+  if (!isAuthorizedRole) {
+    if (options?.logDeniedAccess) {
+      await writeServerAuditLog({
+        category: "admin",
+        action: "admin.access.denied",
+        severity: "warn",
+        actorId: identity.id,
+        actorName: identity.displayName,
+        actorFaculty: identity.faculty,
+        targetType: "route",
+        targetId: "/wingardiumleviosa",
+        targetLabel: `Blocked /wingardiumleviosa (${identity.role}${isSuspended ? ", suspended" : ""})`,
+        route: options.route ?? "/api/ops/vault/status",
+        metadata: {
+          layer: "server_layer2_role_gate",
+          role: identity.role,
+          isSuspended,
+        },
+      });
+    }
+
+    return {
+      status: {
+        userId: identity.id,
+        username: identity.username,
+        displayName: identity.displayName,
+        role: identity.role,
+        isAuthorizedRole: false,
+        isSuspended,
+        isUnlocked: false,
+        sessionExpiresAt: null,
+        sessionTimeoutMinutes: DEFAULT_CONSOLE_TIMEOUT_MINUTES,
+        failedAttempts: 0,
+        remainingAttempts: 0,
+        lockedUntil: null,
+        passwordUpdatedAt: "",
+      },
+      shouldClearCookie: true,
+    };
+  }
+
+  const config = preloadedConfig ?? (await ensureServerVaultConfig());
+  const lockMs = config.lockedUntil ? Date.parse(config.lockedUntil) : null;
+  const isLockedOut = Boolean(
+    lockMs !== null && !Number.isNaN(lockMs) && lockMs > nowMs,
+  );
+  const effectiveLockedUntil = isLockedOut ? config.lockedUntil : null;
+  const effectiveFailedAttempts =
+    !isLockedOut && config.lockedUntil ? 0 : config.failedAttempts;
+  const remainingAttempts = isLockedOut
+    ? 0
+    : Math.max(0, MAX_CONSOLE_FAILED_ATTEMPTS - effectiveFailedAttempts);
+
+  const isUnlocked = Boolean(
+    payload &&
+      payload.userId === identity.id &&
+      payload.role === identity.role,
+  );
+  const sessionExpiresAt =
+    isUnlocked && payload ? new Date(payload.exp).toISOString() : null;
+
+  return {
+    status: {
+      userId: identity.id,
+      username: identity.username,
+      displayName: identity.displayName,
+      role: identity.role,
+      isAuthorizedRole: true,
+      isSuspended: false,
+      isUnlocked,
+      sessionExpiresAt,
+      sessionTimeoutMinutes: config.sessionTimeoutMinutes,
+      failedAttempts: effectiveFailedAttempts,
+      remainingAttempts,
+      lockedUntil: effectiveLockedUntil,
+      passwordUpdatedAt: config.passwordUpdatedAt,
+    },
+    shouldClearCookie: Boolean(rawCookie && !isUnlocked),
   };
 }

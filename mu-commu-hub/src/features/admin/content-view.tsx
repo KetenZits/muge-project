@@ -38,6 +38,7 @@ import {
 import { useMediaUrl } from "@/hooks/use-media-url";
 import { useTranslation } from "@/hooks/use-translation";
 import { useUrlState } from "@/hooks/use-url-state";
+import { isSupabaseMode } from "@/lib/config/data-mode";
 import { cn } from "@/lib/utils";
 import { adminService } from "@/services";
 import type {
@@ -46,6 +47,12 @@ import type {
   AdminModerationUserRow,
 } from "@/services/contracts";
 import { useAuthStore } from "@/stores/auth-store";
+import {
+  dedupeOpsRequest,
+  isOpsCacheFresh,
+  isOpsCacheUsable,
+  useOpsCacheStore,
+} from "@/stores/ops-cache-store";
 import { useUiStore } from "@/stores/ui-store";
 import type {
   EntityId,
@@ -408,10 +415,19 @@ export function AdminContentView() {
     (currentUser?.role === "admin" || currentUser?.role === "personnel"
       ? currentUser.role
       : "user");
+  const opsUserId = gate?.gateStatus.userId ?? currentUser?.id ?? "u0";
+  const canFetchOps =
+    isInitialized || (isSupabaseMode() && Boolean(gate?.gateStatus.isUnlocked));
 
   const [snapshot, setSnapshot] =
-    useState<AdminModerationContentSnapshot | null>(null);
-  const [loading, setLoading] = useState(true);
+    useState<AdminModerationContentSnapshot | null>(() => {
+      const entry = useOpsCacheStore.getState().contentSnapshot;
+      return isOpsCacheUsable(entry, opsUserId) ? entry.data : null;
+    });
+  const [loading, setLoading] = useState(() => {
+    const entry = useOpsCacheStore.getState().contentSnapshot;
+    return !isOpsCacheUsable(entry, opsUserId);
+  });
   const [searchDraft, setSearchDraft] = useState<string | null>(null);
   const searchInputValue = searchDraft ?? urlState.q;
   const [pendingAction, setPendingAction] = useState<PendingAction | null>(
@@ -432,20 +448,35 @@ export function AdminContentView() {
   }, [searchDraft, urlState.q, setUrlState]);
 
   useEffect(() => {
-    if (!isInitialized) return;
+    if (!canFetchOps) return;
     let cancelled = false;
     void (async () => {
-      const res = await adminService.listModerationContent();
+      const cached = useOpsCacheStore.getState().contentSnapshot;
+      if (isOpsCacheUsable(cached, opsUserId)) {
+        setSnapshot(cached.data);
+        setLoading(false);
+      }
+      if (isOpsCacheFresh(cached, opsUserId, dataRevision)) {
+        setLoading(false);
+        return;
+      }
+      const res = await dedupeOpsRequest(
+        `content-snapshot:${opsUserId}:${dataRevision}`,
+        () => adminService.listModerationContent(),
+      );
       if (cancelled) return;
       if (res.success) {
         setSnapshot(res.data);
+        useOpsCacheStore
+          .getState()
+          .setContentSnapshot(res.data, opsUserId, dataRevision);
       }
       setLoading(false);
     })();
     return () => {
       cancelled = true;
     };
-  }, [isInitialized, dataRevision]);
+  }, [canFetchOps, opsUserId, dataRevision]);
 
   const queryLower = urlState.q.trim().toLocaleLowerCase();
 
@@ -795,7 +826,7 @@ export function AdminContentView() {
                   key={user.id}
                   user={user}
                   operatorRole={operatorRole}
-                  currentUserId={currentUser?.id ?? null}
+                  currentUserId={gate?.gateStatus.userId ?? currentUser?.id ?? null}
                   onAction={setPendingAction}
                 />
               ))}

@@ -77,6 +77,7 @@ export type {
   AdminModerationListingRow,
   AdminModerationGalleryRow,
   AdminModerationContentSnapshot,
+  AdminSidebarCounts,
   IAdminService,
 } from "./admin";
 

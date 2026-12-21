@@ -129,6 +129,12 @@ export interface AdminModerationContentSnapshot {
   gallery: AdminModerationGalleryRow[];
 }
 
+export interface AdminSidebarCounts {
+  activeReports: number;
+  urgentReports: number;
+  logs24h: number;
+}
+
 export interface ExportDatasetOptions {
   rangeDays?: 7 | 14 | 30;
   logFilters?: Omit<ListAuditLogsFilters, "page" | "pageSize">;
@@ -194,6 +200,12 @@ export interface IAdminService {
   getOverviewStats(
     rangeDays?: 7 | 14 | 30,
   ): Promise<ApiResponse<AdminOverviewStats>>;
+
+  /** Lightweight 3-count query for Operations Console sidebar notification badges. */
+  getSidebarCounts(): Promise<ApiResponse<AdminSidebarCounts>>;
+
+  /** Admin-only lightweight user directory for Role Management (avoids fetching all content tables). */
+  listRoleUsers(): Promise<ApiResponse<AdminModerationUserRow[]>>;
 
   /** Resolves live target content preview for a moderation report without exposing DB tables to UI. */
   resolveReportTargetPreview(

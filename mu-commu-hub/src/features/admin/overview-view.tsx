@@ -12,15 +12,23 @@ import {
   Search,
 } from "lucide-react";
 import { toast } from "sonner";
+import { useAdminGate } from "@/components/admin/admin-access-gate";
 import { ADMIN_BASE_PATH } from "@/components/admin/admin-shell";
 import { PageSkeleton } from "@/components/shared/loading-skeleton";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useMediaUrl } from "@/hooks/use-media-url";
 import { useTranslation } from "@/hooks/use-translation";
 import { useUrlState } from "@/hooks/use-url-state";
+import { isSupabaseMode } from "@/lib/config/data-mode";
 import { cn } from "@/lib/utils";
 import { adminService } from "@/services";
 import { useAuthStore } from "@/stores/auth-store";
+import {
+  dedupeOpsRequest,
+  isOpsCacheFresh,
+  isOpsCacheUsable,
+  useOpsCacheStore,
+} from "@/stores/ops-cache-store";
 import { useUiStore } from "@/stores/ui-store";
 import type {
   AdminOverviewStats,
@@ -177,38 +185,88 @@ function LeaderboardUserRow({
 
 export function AdminOverviewView() {
   const { t, locale } = useTranslation();
+  const gate = useAdminGate();
   const [urlState, setUrlState] = useUrlState(URL_DEFAULTS);
   const rangeDays = parseRangeDays(urlState.range);
 
   const isInitialized = useAuthStore((s) => s.isInitialized);
+  const currentUser = useAuthStore((s) => s.currentUser);
   const dataRevision = useUiStore((s) => s.dataRevision);
   const bumpDataRevision = useUiStore((s) => s.bumpDataRevision);
 
-  const [stats, setStats] = useState<AdminOverviewStats | null>(null);
-  const [recentLogs, setRecentLogs] = useState<AuditLogEntry[]>([]);
+  const opsUserId = gate?.gateStatus.userId ?? currentUser?.id ?? "u0";
+  const canFetchOps =
+    isInitialized || (isSupabaseMode() && Boolean(gate?.gateStatus.isUnlocked));
+
+  const [stats, setStats] = useState<AdminOverviewStats | null>(() => {
+    const entry = useOpsCacheStore.getState().statsByRange[rangeDays];
+    return isOpsCacheUsable(entry, opsUserId) ? entry.data : null;
+  });
+  const [recentLogs, setRecentLogs] = useState<AuditLogEntry[]>(() => {
+    const entry = useOpsCacheStore.getState().recentOverviewLogs;
+    return isOpsCacheUsable(entry, opsUserId) ? entry.data : [];
+  });
   const [auditFilter, setAuditFilter] = useState<"all" | AuditCategory>("all");
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => {
+    const entry = useOpsCacheStore.getState().statsByRange[rangeDays];
+    return !isOpsCacheUsable(entry, opsUserId);
+  });
   const [exportingKind, setExportingKind] = useState<"json" | "csv" | null>(
     null,
   );
   const handleReportsSpotlight = useBentoSpotlight<HTMLAnchorElement>();
 
   useEffect(() => {
-    if (!isInitialized) return;
+    if (!canFetchOps) return;
     let cancelled = false;
 
     void (async () => {
+      const store = useOpsCacheStore.getState();
+      const cachedStats = store.statsByRange[rangeDays];
+      const cachedLogs = store.recentOverviewLogs;
+
+      if (isOpsCacheUsable(cachedStats, opsUserId)) {
+        setStats(cachedStats.data);
+        setLoading(false);
+      }
+      if (isOpsCacheUsable(cachedLogs, opsUserId)) {
+        setRecentLogs(cachedLogs.data);
+      }
+
+      const statsFresh = isOpsCacheFresh(cachedStats, opsUserId, dataRevision);
+      const logsFresh = isOpsCacheFresh(cachedLogs, opsUserId, dataRevision);
+      if (statsFresh && logsFresh) {
+        setLoading(false);
+        return;
+      }
+
       const [statsRes, logsRes] = await Promise.all([
-        adminService.getOverviewStats(rangeDays),
-        adminService.listLogs({ page: 1, pageSize: 20 }),
+        statsFresh
+          ? Promise.resolve(null)
+          : dedupeOpsRequest(
+              `overview-stats:${opsUserId}:${rangeDays}:${dataRevision}`,
+              () => adminService.getOverviewStats(rangeDays),
+            ),
+        logsFresh
+          ? Promise.resolve(null)
+          : dedupeOpsRequest(
+              `overview-recent-logs:${opsUserId}:${dataRevision}`,
+              () => adminService.listLogs({ page: 1, pageSize: 20 }),
+            ),
       ]);
       if (cancelled) return;
 
-      if (statsRes.success) {
+      if (statsRes?.success) {
         setStats(statsRes.data);
+        useOpsCacheStore
+          .getState()
+          .setOverviewStats(rangeDays, statsRes.data, opsUserId, dataRevision);
       }
-      if (logsRes.success) {
+      if (logsRes?.success) {
         setRecentLogs(logsRes.data.items);
+        useOpsCacheStore
+          .getState()
+          .setRecentOverviewLogs(logsRes.data.items, opsUserId, dataRevision);
       }
       setLoading(false);
     })();
@@ -216,7 +274,7 @@ export function AdminOverviewView() {
     return () => {
       cancelled = true;
     };
-  }, [isInitialized, rangeDays, dataRevision]);
+  }, [canFetchOps, opsUserId, rangeDays, dataRevision]);
 
   const filteredRecentLogs = useMemo(() => {
     const list =

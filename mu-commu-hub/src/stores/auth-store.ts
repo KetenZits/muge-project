@@ -22,6 +22,7 @@ import {
 import { dictionaries } from "@/locales";
 import { adminService, userService } from "@/services";
 import { useDataCacheStore } from "@/stores/data-cache-store";
+import { useOpsCacheStore } from "@/stores/ops-cache-store";
 import { useUiStore } from "@/stores/ui-store";
 import type { EntityId, UserProfile } from "@/types";
 
@@ -302,6 +303,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
       if (error || !user) {
         lastSyncedUserId = null;
         lastProfileSyncAtMs = 0;
+        useOpsCacheStore.getState().clearAll();
         set({
           currentUser: null,
           isOnboarded: false,
@@ -318,6 +320,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
         lastSyncedUserId = null;
         lastProfileSyncAtMs = 0;
         clearConsoleUnlockSession();
+        useOpsCacheStore.getState().clearAll();
         clearPersistedClientAuthCache();
         await bestEffortLockServerVault();
         await supabase.auth.signOut();
@@ -355,6 +358,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
       });
 
       if (roleOrStatusChanged) {
+        useOpsCacheStore.getState().clearAll();
         useUiStore.getState().bumpDataRevision();
       }
 
@@ -376,6 +380,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
         lastSyncedUserId = null;
         lastProfileSyncAtMs = 0;
         clearConsoleUnlockSession();
+        useOpsCacheStore.getState().clearAll();
         set({
           currentUser: null,
           isOnboarded: false,
@@ -526,6 +531,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
         const loaded = await fetchSupabaseProfile(data.user.id);
         if (loaded.suspended) {
           clearConsoleUnlockSession();
+          useOpsCacheStore.getState().clearAll();
           await bestEffortLockServerVault();
           await supabase.auth.signOut();
           set({
@@ -543,6 +549,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
           lastProfileSyncAtMs = Date.now();
         }
 
+        useOpsCacheStore.getState().clearAll();
         set({
           currentUser: loaded.profile,
           isOnboarded: loaded.onboarded,
@@ -690,6 +697,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
 
         if (loaded.suspended) {
           clearConsoleUnlockSession();
+          useOpsCacheStore.getState().clearAll();
           await bestEffortLockServerVault();
           await supabase.auth.signOut();
           set({
@@ -707,6 +715,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
           lastProfileSyncAtMs = Date.now();
         }
 
+        useOpsCacheStore.getState().clearAll();
         set({
           currentUser: loaded.profile,
           isOnboarded: loaded.onboarded,
@@ -772,6 +781,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
 
     signOut: async () => {
       clearConsoleUnlockSession();
+      useOpsCacheStore.getState().clearAll();
       if (!isSupabaseMode()) {
         set({ error: null });
         return;
@@ -788,6 +798,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
       } finally {
         clearPersistedClientAuthCache();
         useDataCacheStore.getState().clearAll();
+        useOpsCacheStore.getState().clearAll();
         set({
           currentUser: null,
           isOnboarded: false,
@@ -809,6 +820,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
       // Immediately invalidate any unlocked Operations Console session when switching accounts.
       clearConsoleUnlockSession();
       useDataCacheStore.getState().clearAll();
+      useOpsCacheStore.getState().clearAll();
       set({ isLoading: true, error: null });
       try {
         await ensureSeeded();
@@ -868,6 +880,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
 
       clearConsoleUnlockSession();
       useDataCacheStore.getState().clearAll();
+      useOpsCacheStore.getState().clearAll();
       set({ isLoading: true, error: null });
       try {
         await resetLocalDatabase();

@@ -13,12 +13,20 @@ import {
   Search,
 } from "lucide-react";
 import { toast } from "sonner";
+import { useAdminGate } from "@/components/admin/admin-access-gate";
 import { PageSkeleton } from "@/components/shared/loading-skeleton";
 import { useTranslation } from "@/hooks/use-translation";
 import { useUrlState } from "@/hooks/use-url-state";
+import { isSupabaseMode } from "@/lib/config/data-mode";
 import { cn } from "@/lib/utils";
 import { adminService, userService } from "@/services";
 import { useAuthStore } from "@/stores/auth-store";
+import {
+  dedupeOpsRequest,
+  isOpsCacheFresh,
+  isOpsCacheUsable,
+  useOpsCacheStore,
+} from "@/stores/ops-cache-store";
 import { useUiStore } from "@/stores/ui-store";
 import type {
   AuditCategory,
@@ -81,54 +89,18 @@ function severityDotClass(severity: AuditSeverity): string {
 
 export function AdminLogsView() {
   const { t } = useTranslation();
+  const gate = useAdminGate();
   const [urlState, setUrlState, resetUrlState] = useUrlState(URL_DEFAULTS);
   const isInitialized = useAuthStore((s) => s.isInitialized);
+  const currentUser = useAuthStore((s) => s.currentUser);
   const dataRevision = useUiStore((s) => s.dataRevision);
   const bumpDataRevision = useUiStore((s) => s.bumpDataRevision);
 
+  const opsUserId = gate?.gateStatus.userId ?? currentUser?.id ?? "u0";
+  const canFetchOps =
+    isInitialized || (isSupabaseMode() && Boolean(gate?.gateStatus.isUnlocked));
+
   const pageNum = Math.max(1, Number.parseInt(urlState.page, 10) || 1);
-
-  const [items, setItems] = useState<AuditLogEntry[]>([]);
-  const [total, setTotal] = useState(0);
-  const [hasMore, setHasMore] = useState(false);
-  const [users, setUsers] = useState<UserProfile[]>([]);
-  const [selectedLogFallback, setSelectedLogFallback] =
-    useState<AuditLogEntry | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [exportingKind, setExportingKind] = useState<"json" | "csv" | null>(
-    null,
-  );
-  const [searchDraft, setSearchDraft] = useState<string | null>(null);
-  const searchInputValue = searchDraft ?? urlState.q;
-
-  useEffect(() => {
-    if (searchDraft === null) return;
-    const timer = window.setTimeout(() => {
-      if (searchDraft !== urlState.q) {
-        setUrlState({ q: searchDraft, page: "1" });
-      }
-      setSearchDraft(null);
-    }, 180);
-    return () => window.clearTimeout(timer);
-  }, [searchDraft, urlState.q, setUrlState]);
-
-  useEffect(() => {
-    if (!isInitialized) return;
-    let cancelled = false;
-    void (async () => {
-      const res = await userService.searchUsers({
-        pageSize: 100,
-        sortBy: "name_asc",
-      });
-      if (!cancelled && res.success) {
-        setUsers(res.data.items);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [isInitialized]);
 
   const queryFilters = useMemo(() => {
     const fromIso = urlState.from
@@ -161,21 +133,121 @@ export function AdminLogsView() {
     urlState.to,
   ]);
 
-  useEffect(() => {
-    if (!isInitialized) return;
-    let cancelled = false;
-
-    void (async () => {
-      const res = await adminService.listLogs({
+  const logsCacheKey = useMemo(
+    () =>
+      JSON.stringify({
         ...queryFilters,
         page: pageNum,
         pageSize: PAGE_SIZE,
-      });
+      }),
+    [queryFilters, pageNum],
+  );
+
+  const [items, setItems] = useState<AuditLogEntry[]>(() => {
+    const entry = useOpsCacheStore.getState().logsByKey[logsCacheKey];
+    return isOpsCacheUsable(entry, opsUserId) ? entry.data.items : [];
+  });
+  const [total, setTotal] = useState(() => {
+    const entry = useOpsCacheStore.getState().logsByKey[logsCacheKey];
+    return isOpsCacheUsable(entry, opsUserId) ? entry.data.total : 0;
+  });
+  const [hasMore, setHasMore] = useState(() => {
+    const entry = useOpsCacheStore.getState().logsByKey[logsCacheKey];
+    return isOpsCacheUsable(entry, opsUserId) ? entry.data.hasMore : false;
+  });
+  const [users, setUsers] = useState<UserProfile[]>(() => {
+    const entry = useOpsCacheStore.getState().usersDirectory;
+    return isOpsCacheUsable(entry, opsUserId) ? entry.data : [];
+  });
+  const [selectedLogFallback, setSelectedLogFallback] =
+    useState<AuditLogEntry | null>(null);
+  const [loading, setLoading] = useState(() => {
+    const entry = useOpsCacheStore.getState().logsByKey[logsCacheKey];
+    return !isOpsCacheUsable(entry, opsUserId);
+  });
+  const [refreshing, setRefreshing] = useState(false);
+  const [exportingKind, setExportingKind] = useState<"json" | "csv" | null>(
+    null,
+  );
+  const [searchDraft, setSearchDraft] = useState<string | null>(null);
+  const searchInputValue = searchDraft ?? urlState.q;
+
+  useEffect(() => {
+    if (searchDraft === null) return;
+    const timer = window.setTimeout(() => {
+      if (searchDraft !== urlState.q) {
+        setUrlState({ q: searchDraft, page: "1" });
+      }
+      setSearchDraft(null);
+    }, 180);
+    return () => window.clearTimeout(timer);
+  }, [searchDraft, urlState.q, setUrlState]);
+
+  useEffect(() => {
+    if (!canFetchOps) return;
+    let cancelled = false;
+    void (async () => {
+      const cachedUsers = useOpsCacheStore.getState().usersDirectory;
+      if (isOpsCacheUsable(cachedUsers, opsUserId)) {
+        setUsers(cachedUsers.data);
+      }
+      if (isOpsCacheFresh(cachedUsers, opsUserId, dataRevision, 60_000)) {
+        return;
+      }
+      const res = await dedupeOpsRequest(
+        `users-dir:${opsUserId}:${dataRevision}`,
+        () =>
+          userService.searchUsers({
+            pageSize: 100,
+            sortBy: "name_asc",
+          }),
+      );
+      if (!cancelled && res.success) {
+        setUsers(res.data.items);
+        useOpsCacheStore
+          .getState()
+          .setUsersDirectory(res.data.items, opsUserId, dataRevision);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [canFetchOps, opsUserId, dataRevision]);
+
+  useEffect(() => {
+    if (!canFetchOps) return;
+    let cancelled = false;
+
+    void (async () => {
+      const cachedPage = useOpsCacheStore.getState().logsByKey[logsCacheKey];
+      if (isOpsCacheUsable(cachedPage, opsUserId)) {
+        setItems(cachedPage.data.items);
+        setTotal(cachedPage.data.total);
+        setHasMore(cachedPage.data.hasMore);
+        setLoading(false);
+      }
+      if (isOpsCacheFresh(cachedPage, opsUserId, dataRevision)) {
+        setLoading(false);
+        return;
+      }
+
+      const res = await dedupeOpsRequest(
+        `logs-page:${opsUserId}:${logsCacheKey}:${dataRevision}`,
+        () =>
+          adminService.listLogs({
+            ...queryFilters,
+            page: pageNum,
+            pageSize: PAGE_SIZE,
+          }),
+      );
       if (cancelled) return;
       if (res.success) {
         setItems(res.data.items);
         setTotal(res.data.total);
         setHasMore(res.data.hasMore);
+        useOpsCacheStore
+          .getState()
+          .setLogsPage(logsCacheKey, res.data, opsUserId, dataRevision);
       }
       setLoading(false);
     })();
@@ -183,7 +255,7 @@ export function AdminLogsView() {
     return () => {
       cancelled = true;
     };
-  }, [isInitialized, queryFilters, pageNum, dataRevision]);
+  }, [canFetchOps, opsUserId, logsCacheKey, queryFilters, pageNum, dataRevision]);
 
   const activeLog = useMemo(() => {
     if (!urlState.log) return null;
