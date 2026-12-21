@@ -1,7 +1,7 @@
 import { getV7Db, isIndexedDbAvailable } from "./v7-db";
 
 export const BLOB_DB_URI_PREFIX = "blob-db://";
-export const MAX_MEDIA_BYTES = 8 * 1024 * 1024; // 8 MB
+export const MAX_MEDIA_BYTES = 8 * 1024 * 1024; // 8 MB (< 10 MB cap)
 export const MAX_MEDIA_DIMENSION = 1440;
 export const ALLOWED_MEDIA_MIME_TYPES = [
   "image/jpeg",
@@ -9,10 +9,117 @@ export const ALLOWED_MEDIA_MIME_TYPES = [
   "image/webp",
 ] as const;
 
+const ALLOWED_IMAGE_EXTENSIONS: ReadonlySet<string> = new Set([
+  "jpg",
+  "jpeg",
+  "png",
+  "webp",
+]);
+
+const BLOCKED_ACTIVE_MIME_TYPES: ReadonlySet<string> = new Set([
+  "image/svg+xml",
+  "text/html",
+  "application/xhtml+xml",
+  "text/xml",
+  "application/xml",
+]);
+
 type AllowedMimeType = (typeof ALLOWED_MEDIA_MIME_TYPES)[number];
 
 function isAllowedMimeType(mime: string): mime is AllowedMimeType {
   return (ALLOWED_MEDIA_MIME_TYPES as readonly string[]).includes(mime);
+}
+
+/**
+ * Sniffs binary magic bytes of the first 12 bytes to confirm a genuine JPEG,
+ * PNG, or WebP payload (blocks renamed `.svg` / HTML / script polyglots).
+ */
+function hasValidImageMagicBytes(bytes: Uint8Array): boolean {
+  if (bytes.length < 12) return false;
+
+  // JPEG: FF D8 FF
+  if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
+    return true;
+  }
+
+  // PNG: 89 50 4E 47 0D 0A 1A 0A
+  if (
+    bytes[0] === 0x89 &&
+    bytes[1] === 0x50 &&
+    bytes[2] === 0x4e &&
+    bytes[3] === 0x47 &&
+    bytes[4] === 0x0d &&
+    bytes[5] === 0x0a &&
+    bytes[6] === 0x1a &&
+    bytes[7] === 0x0a
+  ) {
+    return true;
+  }
+
+  // WebP: "RIFF" (52 49 46 46) .... "WEBP" (57 45 42 50)
+  if (
+    bytes[0] === 0x52 &&
+    bytes[1] === 0x49 &&
+    bytes[2] === 0x46 &&
+    bytes[3] === 0x46 &&
+    bytes[8] === 0x57 &&
+    bytes[9] === 0x45 &&
+    bytes[10] === 0x42 &&
+    bytes[11] === 0x50
+  ) {
+    return true;
+  }
+
+  return false;
+}
+
+/**
+ * Strict upload validation shared across both `local` and `supabase` modes:
+ * - Explicitly blocks SVG/HTML/XML active content (`image/svg+xml`, `.svg`, etc.)
+ * - Enforces MIME (`image/jpeg`, `image/png`, `image/webp`) and extension allowlists
+ * - Enforces raw byte cap (`<= maxBytes`, max 8 MB)
+ * - Verifies JPEG/PNG/WebP magic-byte binary header
+ */
+export async function validateImageFile(
+  file: File,
+  maxBytes: number = MAX_MEDIA_BYTES,
+): Promise<void> {
+  const normalizedMime = file.type.trim().toLowerCase();
+  if (
+    BLOCKED_ACTIVE_MIME_TYPES.has(normalizedMime) ||
+    !isAllowedMimeType(normalizedMime)
+  ) {
+    throw new Error(
+      "Unsupported image format. Please choose a JPEG, PNG, or WebP file.",
+    );
+  }
+
+  const fileName = file.name.trim();
+  const dotIdx = fileName.lastIndexOf(".");
+  if (dotIdx > 0 && dotIdx < fileName.length - 1) {
+    const ext = fileName.slice(dotIdx + 1).toLowerCase();
+    if (!ALLOWED_IMAGE_EXTENSIONS.has(ext)) {
+      throw new Error(
+        "Unsupported file extension. Only .jpg, .jpeg, .png, and .webp images are allowed.",
+      );
+    }
+  }
+
+  if (file.size <= 0) {
+    throw new Error("The selected image file is empty.");
+  }
+
+  if (file.size > maxBytes) {
+    const limitMb = Math.round(maxBytes / (1024 * 1024));
+    throw new Error(`Image exceeds the ${limitMb} MB size limit.`);
+  }
+
+  const headerBuf = await file.slice(0, 12).arrayBuffer();
+  if (!hasValidImageMagicBytes(new Uint8Array(headerBuf))) {
+    throw new Error(
+      "Invalid image file content. Please choose a valid JPEG, PNG, or WebP image.",
+    );
+  }
 }
 
 export function isBlobDbUri(src?: string | null): src is `blob-db://${string}` {
@@ -159,19 +266,7 @@ export async function saveImageBlob(file: File): Promise<string> {
     throw new Error("Local media storage is only available in the browser.");
   }
 
-  if (!isAllowedMimeType(file.type)) {
-    throw new Error(
-      "Unsupported image format. Please choose a JPEG, PNG, or WebP file.",
-    );
-  }
-
-  if (file.size <= 0) {
-    throw new Error("The selected image file is empty.");
-  }
-
-  if (file.size > MAX_MEDIA_BYTES) {
-    throw new Error("Image exceeds the 8 MB size limit.");
-  }
+  await validateImageFile(file, MAX_MEDIA_BYTES);
 
   const processed = await compressImageInBrowser(file);
   const id = createMediaId();

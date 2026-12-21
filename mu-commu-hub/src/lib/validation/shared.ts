@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { sanitizeExternalUrl } from "@/lib/security/url-sanitizer";
 import type {
   ActivityMode,
   CasualConnectCategory,
@@ -97,19 +98,15 @@ export const CONNECT_CATEGORIES = [
   "other",
 ] as const satisfies readonly ConnectCategory[];
 
-/** Validates an http(s) URL while rejecting unsafe schemes like `javascript:`. */
+/** Validates an http(s) URL while rejecting unsafe schemes like `javascript:`, `vbscript:`, or `data:`. */
 export const safeHttpUrlSchema = z
   .string()
   .trim()
   .max(2048, "URL is too long")
-  .refine((value) => {
-    try {
-      const parsed = new URL(value);
-      return parsed.protocol === "https:" || parsed.protocol === "http:";
-    } catch {
-      return false;
-    }
-  }, "Enter a valid http:// or https:// URL");
+  .refine(
+    (value) => sanitizeExternalUrl(value) !== null,
+    "Enter a valid http:// or https:// URL",
+  );
 
 /**
  * Validates image URLs across Phase 2 (local `/images/...`, `blob:` object URLs,

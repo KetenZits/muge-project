@@ -22,6 +22,10 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useMediaUrl } from "@/hooks/use-media-url";
 import { useTranslation } from "@/hooks/use-translation";
+import {
+  buildSafeSocialHref,
+  type SocialPlatform,
+} from "@/lib/security/url-sanitizer";
 import { getTextLang, THAI_SAFE_WRAP } from "@/lib/thai-text";
 import { cn } from "@/lib/utils";
 import { useUiStore } from "@/stores/ui-store";
@@ -60,8 +64,6 @@ export interface ProfileHeaderProps {
   onShare: () => void;
 }
 
-type SocialPlatform = "instagram" | "line" | "github" | "linkedin" | "portfolio";
-
 const SOCIAL_PLATFORM_ICONS: Record<SocialPlatform, LucideIcon> = {
   instagram: AtSign,
   line: MessageSquare,
@@ -83,23 +85,6 @@ function getInitials(name: string): string {
     .slice(0, 2)
     .map((p) => p[0]?.toUpperCase() ?? "")
     .join("");
-}
-
-function buildSafeSocialHref(
-  platform: SocialPlatform,
-  raw: string,
-): string | null {
-  const trimmed = raw.trim();
-  if (!trimmed) return null;
-  if (/^https?:\/\//i.test(trimmed)) return trimmed;
-  const cleanHandle = trimmed.replace(/^@/, "");
-  if (platform === "instagram") {
-    return `https://instagram.com/${encodeURIComponent(cleanHandle)}`;
-  }
-  if (platform === "github") {
-    return `https://github.com/${encodeURIComponent(cleanHandle)}`;
-  }
-  return null;
 }
 
 export function ProfileHeader({

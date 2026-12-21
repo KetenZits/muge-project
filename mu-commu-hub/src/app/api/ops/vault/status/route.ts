@@ -1,9 +1,12 @@
 import { cookies } from "next/headers";
 
-import { MAX_CONSOLE_FAILED_ATTEMPTS } from "@/lib/security/console-crypto";
+import { safeServerError } from "@/lib/security/api-guards";
+import {
+  DEFAULT_CONSOLE_TIMEOUT_MINUTES,
+  MAX_CONSOLE_FAILED_ATTEMPTS,
+} from "@/lib/security/console-crypto";
 import {
   OPS_VAULT_COOKIE_NAME,
-  apiErrorResponse,
   buildVaultCookieOptions,
   ensureServerVaultConfig,
   ensureSupabaseApiEnabled,
@@ -23,7 +26,6 @@ export async function GET() {
 
   try {
     const identity = await resolveAuthenticatedServerIdentity();
-    const config = await ensureServerVaultConfig();
 
     if (!identity) {
       const status: ConsoleGateStatus = {
@@ -35,11 +37,11 @@ export async function GET() {
         isSuspended: false,
         isUnlocked: false,
         sessionExpiresAt: null,
-        sessionTimeoutMinutes: config.sessionTimeoutMinutes,
+        sessionTimeoutMinutes: DEFAULT_CONSOLE_TIMEOUT_MINUTES,
         failedAttempts: 0,
         remainingAttempts: 0,
         lockedUntil: null,
-        passwordUpdatedAt: config.passwordUpdatedAt,
+        passwordUpdatedAt: "",
       };
       return jsonNoStore({
         success: true,
@@ -80,11 +82,11 @@ export async function GET() {
         isSuspended,
         isUnlocked: false,
         sessionExpiresAt: null,
-        sessionTimeoutMinutes: config.sessionTimeoutMinutes,
+        sessionTimeoutMinutes: DEFAULT_CONSOLE_TIMEOUT_MINUTES,
         failedAttempts: 0,
         remainingAttempts: 0,
         lockedUntil: null,
-        passwordUpdatedAt: config.passwordUpdatedAt,
+        passwordUpdatedAt: "",
       };
       const res = jsonNoStore({
         success: true,
@@ -97,6 +99,8 @@ export async function GET() {
       });
       return res;
     }
+
+    const config = await ensureServerVaultConfig();
 
     const nowMs = Date.now();
     const lockMs = config.lockedUntil ? Date.parse(config.lockedUntil) : null;
@@ -153,11 +157,10 @@ export async function GET() {
 
     return res;
   } catch (error) {
-    return apiErrorResponse(
+    return safeServerError(
       "VAULT_STATUS_ERROR",
-      error instanceof Error
-        ? error.message
-        : "Could not inspect server operations vault status.",
+      "Could not inspect server operations vault status.",
+      error,
       500,
     );
   }

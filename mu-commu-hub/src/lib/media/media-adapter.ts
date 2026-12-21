@@ -5,6 +5,7 @@ import {
   deleteImageBlob,
   isBlobDbUri,
   saveImageBlob,
+  validateImageFile,
 } from "@/lib/db/media-store";
 import { getSupabaseBrowserClient } from "@/lib/supabase/browser";
 
@@ -157,21 +158,8 @@ export async function uploadImage(
   file: File,
   bucket: MediaBucket,
 ): Promise<string> {
-  if (!isAllowedMime(file.type)) {
-    throw new Error(
-      "Unsupported image format. Please choose a JPEG, PNG, or WebP file.",
-    );
-  }
-
-  if (file.size <= 0) {
-    throw new Error("The selected image file is empty.");
-  }
-
   const maxBytes = BUCKET_MAX_BYTES[bucket];
-  if (file.size > maxBytes) {
-    const limitMb = Math.round(maxBytes / (1024 * 1024));
-    throw new Error(`Image exceeds the ${limitMb} MB size limit.`);
-  }
+  await validateImageFile(file, maxBytes);
 
   if (!isSupabaseMode()) {
     return saveImageBlob(file);

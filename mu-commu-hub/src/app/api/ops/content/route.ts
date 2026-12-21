@@ -1,6 +1,6 @@
 import { isBlobDbUri } from "@/lib/db/media-store";
+import { safeServerError } from "@/lib/security/api-guards";
 import {
-  apiErrorResponse,
   jsonNoStore,
   requireOpsSession,
 } from "@/lib/security/server-vault";
@@ -169,11 +169,10 @@ export async function GET() {
       meta: { timestamp: new Date().toISOString() },
     });
   } catch (error) {
-    return apiErrorResponse(
+    return safeServerError(
       "OPS_CONTENT_ERROR",
-      error instanceof Error
-        ? error.message
-        : "Could not load campus moderation directory.",
+      "Could not load campus moderation directory.",
+      error,
       500,
     );
   }

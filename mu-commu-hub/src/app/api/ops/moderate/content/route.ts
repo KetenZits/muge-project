@@ -1,5 +1,10 @@
 import { z } from "zod";
 
+import {
+  enforceSameOrigin,
+  readBoundedJsonBody,
+  safeServerError,
+} from "@/lib/security/api-guards";
 import { executeServerModerationAction } from "@/lib/security/ops-server-queries";
 import {
   apiErrorResponse,
@@ -21,22 +26,17 @@ const moderateContentBodySchema = z.object({
 });
 
 export async function POST(request: Request) {
+  const csrfError = enforceSameOrigin(request);
+  if (csrfError) return csrfError;
+
   const guard = await requireOpsSession();
   if (!guard.ok) return guard.response;
 
   try {
-    let rawBody: unknown;
-    try {
-      rawBody = await request.json();
-    } catch {
-      return apiErrorResponse(
-        "VALIDATION_ERROR",
-        "Invalid JSON request body.",
-        400,
-      );
-    }
+    const bodyResult = await readBoundedJsonBody(request, 8 * 1024);
+    if (!bodyResult.ok) return bodyResult.response;
 
-    const parsed = moderateContentBodySchema.safeParse(rawBody);
+    const parsed = moderateContentBodySchema.safeParse(bodyResult.data);
     if (!parsed.success) {
       return apiErrorResponse(
         "VALIDATION_ERROR",
@@ -90,11 +90,10 @@ export async function POST(request: Request) {
       meta: { timestamp: new Date().toISOString() },
     });
   } catch (error) {
-    return apiErrorResponse(
+    return safeServerError(
       "MODERATION_ERROR",
-      error instanceof Error
-        ? error.message
-        : "Could not moderate target content.",
+      "Could not moderate target content.",
+      error,
       500,
     );
   }

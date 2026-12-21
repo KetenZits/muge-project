@@ -1,6 +1,12 @@
 import { z } from "zod";
 
 import {
+  enforceRateLimit,
+  enforceSameOrigin,
+  readBoundedJsonBody,
+  safeServerError,
+} from "@/lib/security/api-guards";
+import {
   buildRfc4180Csv,
   computeServerOverviewStats,
   queryServerAuditLogs,
@@ -65,22 +71,26 @@ const exportBodySchema = z.object({
 });
 
 export async function POST(request: Request) {
+  const csrfError = enforceSameOrigin(request);
+  if (csrfError) return csrfError;
+
   const guard = await requireOpsSession();
   if (!guard.ok) return guard.response;
 
-  try {
-    let rawBody: unknown;
-    try {
-      rawBody = await request.json();
-    } catch {
-      return apiErrorResponse(
-        "VALIDATION_ERROR",
-        "Invalid JSON request body.",
-        400,
-      );
-    }
+  const rateLimitError = enforceRateLimit({
+    namespace: "ops_export_post",
+    key: guard.session.userId,
+    limit: 10,
+    windowMs: 5 * 60 * 1000,
+    message: "Too many export requests. Please wait a few minutes.",
+  });
+  if (rateLimitError) return rateLimitError;
 
-    const parsed = exportBodySchema.safeParse(rawBody);
+  try {
+    const bodyResult = await readBoundedJsonBody(request, 16 * 1024);
+    if (!bodyResult.ok) return bodyResult.response;
+
+    const parsed = exportBodySchema.safeParse(bodyResult.data);
     if (!parsed.success) {
       return apiErrorResponse(
         "VALIDATION_ERROR",
@@ -317,9 +327,10 @@ export async function POST(request: Request) {
       meta: { timestamp: exportedAt },
     });
   } catch (error) {
-    return apiErrorResponse(
+    return safeServerError(
       "OPS_EXPORT_ERROR",
-      error instanceof Error ? error.message : "Could not export admin dataset.",
+      "Could not export admin dataset.",
+      error,
       500,
     );
   }

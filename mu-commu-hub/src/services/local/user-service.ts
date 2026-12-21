@@ -1,4 +1,5 @@
 import { deleteImageBlob, isBlobDbUri } from "@/lib/db/media-store";
+import { sanitizeSocialLinks } from "@/lib/security/url-sanitizer";
 import { getV7Db } from "@/lib/db/v7-db";
 import { DEFAULT_DEMO_USER_ID, getActiveDemoUserId } from "@/lib/db/v7-session";
 import { ensureSeeded } from "@/lib/seed/v7-seed";
@@ -284,7 +285,9 @@ export class LocalUserService implements IUserService {
           ...existing,
           ...cleanProfileData,
           avatarUrl: nextAvatarUrl,
-          socialLinks: cleanProfileData.socialLinks ?? existing.socialLinks,
+          socialLinks: sanitizeSocialLinks(
+            cleanProfileData.socialLinks ?? existing.socialLinks,
+          ),
           showFollowLists:
             cleanProfileData.showFollowLists ?? existing.showFollowLists ?? true,
           updatedAt: new Date().toISOString(),

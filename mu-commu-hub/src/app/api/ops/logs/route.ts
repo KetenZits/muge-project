@@ -1,8 +1,8 @@
 import type { NextRequest } from "next/server";
 
+import { safeServerError } from "@/lib/security/api-guards";
 import { queryServerAuditLogs } from "@/lib/security/ops-server-queries";
 import {
-  apiErrorResponse,
   jsonNoStore,
   requireOpsSession,
 } from "@/lib/security/server-vault";
@@ -59,8 +59,8 @@ export async function GET(request: NextRequest) {
       q: q ?? undefined,
       from: from ?? undefined,
       to: to ?? undefined,
-      page: parsePositiveInt(params.get("page"), 1),
-      pageSize: parsePositiveInt(params.get("pageSize"), 25),
+      page: Math.min(1000, parsePositiveInt(params.get("page"), 1)),
+      pageSize: Math.min(100, parsePositiveInt(params.get("pageSize"), 25)),
     };
 
     const { paginated } = await queryServerAuditLogs(filters);
@@ -70,9 +70,10 @@ export async function GET(request: NextRequest) {
       meta: { timestamp: new Date().toISOString() },
     });
   } catch (error) {
-    return apiErrorResponse(
+    return safeServerError(
       "OPS_LOGS_ERROR",
-      error instanceof Error ? error.message : "Could not load audit logs.",
+      "Could not load audit logs.",
+      error,
       500,
     );
   }

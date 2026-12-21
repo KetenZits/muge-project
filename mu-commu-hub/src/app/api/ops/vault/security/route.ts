@@ -1,6 +1,12 @@
 import { z } from "zod";
 
 import {
+  enforceRateLimit,
+  enforceSameOrigin,
+  readBoundedJsonBody,
+  safeServerError,
+} from "@/lib/security/api-guards";
+import {
   apiErrorResponse,
   buildVaultCookieOptions,
   ensureServerVaultConfig,
@@ -31,22 +37,26 @@ const securityUpdateSchema = z
   );
 
 export async function PATCH(request: Request) {
+  const csrfError = enforceSameOrigin(request);
+  if (csrfError) return csrfError;
+
   const guard = await requireOpsSession({ requireAdmin: true });
   if (!guard.ok) return guard.response;
 
-  try {
-    let rawBody: unknown;
-    try {
-      rawBody = await request.json();
-    } catch {
-      return apiErrorResponse(
-        "VALIDATION_ERROR",
-        "Invalid JSON request body.",
-        400,
-      );
-    }
+  const rateLimitError = enforceRateLimit({
+    namespace: "vault_security_patch",
+    key: guard.session.userId,
+    limit: 8,
+    windowMs: 5 * 60 * 1000,
+    message: "Too many security configuration updates. Please wait a few minutes.",
+  });
+  if (rateLimitError) return rateLimitError;
 
-    const parsed = securityUpdateSchema.safeParse(rawBody);
+  try {
+    const bodyResult = await readBoundedJsonBody(request, 4 * 1024);
+    if (!bodyResult.ok) return bodyResult.response;
+
+    const parsed = securityUpdateSchema.safeParse(bodyResult.data);
     if (!parsed.success) {
       return apiErrorResponse(
         "VALIDATION_ERROR",
@@ -185,11 +195,10 @@ export async function PATCH(request: Request) {
     });
     return res;
   } catch (error) {
-    return apiErrorResponse(
+    return safeServerError(
       "VAULT_SECURITY_UPDATE_ERROR",
-      error instanceof Error
-        ? error.message
-        : "Could not update Operations Vault security settings.",
+      "Could not update Operations Vault security settings.",
+      error,
       500,
     );
   }

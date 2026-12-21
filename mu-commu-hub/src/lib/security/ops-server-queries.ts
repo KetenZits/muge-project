@@ -123,7 +123,11 @@ function formatDayKey(date: Date): string {
 
 function escapeCsvCell(value: unknown): string {
   if (value === null || value === undefined) return "";
-  const str = typeof value === "string" ? value : JSON.stringify(value);
+  let str = typeof value === "string" ? value : JSON.stringify(value);
+  // Neutralize spreadsheet CSV/DDE formula injection (Excel/Sheets/Calc)
+  if (/^[=+\-@\t\r]/.test(str)) {
+    str = `'${str}`;
+  }
   if (/[",\r\n]/.test(str)) {
     return `"${str.replace(/"/g, '""')}"`;
   }
@@ -949,11 +953,12 @@ export async function executeServerModerationAction(params: {
       .eq("id", resolvedUserId);
 
     if (error) {
+      console.error("[MU Connect Ops] moderate_user failed:", error);
       return {
         ok: false,
         status: 500,
         code: "MODERATION_ERROR",
-        message: error.message || "Could not update user standing.",
+        message: "Could not update user standing.",
       };
     }
 
@@ -987,11 +992,12 @@ export async function executeServerModerationAction(params: {
       .eq("id", targetId);
 
     if (error) {
+      console.error("[MU Connect Ops] cancel_event failed:", error);
       return {
         ok: false,
         status: 500,
         code: "MODERATION_ERROR",
-        message: error.message || "Could not cancel event.",
+        message: "Could not cancel event.",
       };
     }
 
@@ -1025,11 +1031,12 @@ export async function executeServerModerationAction(params: {
       .eq("id", targetId);
 
     if (error) {
+      console.error("[MU Connect Ops] close_listing failed:", error);
       return {
         ok: false,
         status: 500,
         code: "MODERATION_ERROR",
-        message: error.message || "Could not close listing.",
+        message: "Could not close listing.",
       };
     }
 
@@ -1068,11 +1075,12 @@ export async function executeServerModerationAction(params: {
       .eq("id", targetId);
 
     if (error) {
+      console.error("[MU Connect Ops] delete_post failed:", error);
       return {
         ok: false,
         status: 500,
         code: "MODERATION_ERROR",
-        message: error.message || "Could not delete community post.",
+        message: "Could not delete community post.",
       };
     }
 
@@ -1115,11 +1123,12 @@ export async function executeServerModerationAction(params: {
       .eq("id", targetId);
 
     if (error) {
+      console.error("[MU Connect Ops] delete_gallery_item failed:", error);
       return {
         ok: false,
         status: 500,
         code: "MODERATION_ERROR",
-        message: error.message || "Could not delete gallery item.",
+        message: "Could not delete gallery item.",
       };
     }
 

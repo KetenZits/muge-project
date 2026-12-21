@@ -1,4 +1,10 @@
 import {
+  enforceRateLimit,
+  enforceSameOrigin,
+  readBoundedJsonBody,
+  safeServerError,
+} from "@/lib/security/api-guards";
+import {
   apiErrorResponse,
   ensureSupabaseApiEnabled,
   jsonNoStore,
@@ -27,6 +33,9 @@ export async function POST(request: Request) {
   const disabled = ensureSupabaseApiEnabled();
   if (disabled) return disabled;
 
+  const csrfError = enforceSameOrigin(request);
+  if (csrfError) return csrfError;
+
   try {
     const identity = await resolveAuthenticatedServerIdentity();
     if (!identity) {
@@ -44,18 +53,19 @@ export async function POST(request: Request) {
       );
     }
 
-    let rawBody: unknown;
-    try {
-      rawBody = await request.json();
-    } catch {
-      return apiErrorResponse(
-        "VALIDATION_ERROR",
-        "Invalid JSON request body.",
-        400,
-      );
-    }
+    const rateLimitError = enforceRateLimit({
+      namespace: "reports_submit",
+      key: identity.id,
+      limit: 10,
+      windowMs: 10 * 60 * 1000,
+      message: "You have submitted too many reports recently. Please wait before trying again.",
+    });
+    if (rateLimitError) return rateLimitError;
 
-    const parsed = createReportSchema.safeParse(rawBody);
+    const bodyResult = await readBoundedJsonBody(request, 16 * 1024);
+    if (!bodyResult.ok) return bodyResult.response;
+
+    const parsed = createReportSchema.safeParse(bodyResult.data);
     if (!parsed.success) {
       return apiErrorResponse(
         "VALIDATION_ERROR",
@@ -91,9 +101,10 @@ export async function POST(request: Request) {
           409,
         );
       }
-      return apiErrorResponse(
+      return safeServerError(
         "REPORT_SUBMIT_ERROR",
-        error.message || "Could not submit your report.",
+        "Could not submit your report.",
+        error,
         500,
       );
     }
@@ -133,9 +144,10 @@ export async function POST(request: Request) {
       201,
     );
   } catch (error) {
-    return apiErrorResponse(
+    return safeServerError(
       "REPORT_SUBMIT_ERROR",
-      error instanceof Error ? error.message : "Could not submit your report.",
+      "Could not submit your report.",
+      error,
       500,
     );
   }

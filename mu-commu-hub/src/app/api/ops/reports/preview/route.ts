@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 
 import { parseStorageUri } from "@/lib/media/media-adapter";
+import { safeServerError } from "@/lib/security/api-guards";
 import {
   apiErrorResponse,
   jsonNoStore,
@@ -412,11 +413,10 @@ export async function GET(request: NextRequest) {
       meta: { timestamp: new Date().toISOString() },
     });
   } catch (error) {
-    return apiErrorResponse(
+    return safeServerError(
       "OPS_PREVIEW_ERROR",
-      error instanceof Error
-        ? error.message
-        : "Could not resolve target content preview.",
+      "Could not resolve target content preview.",
+      error,
       500,
     );
   }

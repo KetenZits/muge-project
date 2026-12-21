@@ -1,6 +1,12 @@
 import { z } from "zod";
 
 import {
+  enforceRateLimit,
+  enforceSameOrigin,
+  readBoundedJsonBody,
+  safeServerError,
+} from "@/lib/security/api-guards";
+import {
   apiErrorResponse,
   jsonNoStore,
   requireOpsSession,
@@ -27,23 +33,26 @@ const changeRoleBodySchema = z.object({
 });
 
 export async function POST(request: Request) {
+  const csrfError = enforceSameOrigin(request);
+  if (csrfError) return csrfError;
+
   // Strictly Admin-only (rejects `personnel` and `user` with 403 + audit log)
   const guard = await requireOpsSession({ requireAdmin: true });
   if (!guard.ok) return guard.response;
 
-  try {
-    let rawBody: unknown;
-    try {
-      rawBody = await request.json();
-    } catch {
-      return apiErrorResponse(
-        "VALIDATION_ERROR",
-        "Invalid JSON request body.",
-        400,
-      );
-    }
+  const rateLimitError = enforceRateLimit({
+    namespace: "ops_roles_post",
+    key: guard.session.userId,
+    limit: 20,
+    windowMs: 5 * 60 * 1000,
+  });
+  if (rateLimitError) return rateLimitError;
 
-    const parsed = changeRoleBodySchema.safeParse(rawBody);
+  try {
+    const bodyResult = await readBoundedJsonBody(request, 8 * 1024);
+    if (!bodyResult.ok) return bodyResult.response;
+
+    const parsed = changeRoleBodySchema.safeParse(bodyResult.data);
     if (!parsed.success) {
       return apiErrorResponse(
         "VALIDATION_ERROR",
@@ -70,9 +79,10 @@ export async function POST(request: Request) {
       .maybeSingle<ProfileRow>();
 
     if (fetchError) {
-      return apiErrorResponse(
+      return safeServerError(
         "ROLE_CHANGE_ERROR",
-        fetchError.message || "Could not load target user profile.",
+        "Could not load target user profile.",
+        fetchError,
         500,
       );
     }
@@ -108,9 +118,10 @@ export async function POST(request: Request) {
       .single<ProfileRow>();
 
     if (updateError) {
-      return apiErrorResponse(
+      return safeServerError(
         "ROLE_CHANGE_ERROR",
-        updateError.message || "Could not update user role.",
+        "Could not update user role.",
+        updateError,
         500,
       );
     }
@@ -141,9 +152,10 @@ export async function POST(request: Request) {
       meta: { timestamp: new Date().toISOString() },
     });
   } catch (error) {
-    return apiErrorResponse(
+    return safeServerError(
       "ROLE_CHANGE_ERROR",
-      error instanceof Error ? error.message : "Could not update user role.",
+      "Could not update user role.",
+      error,
       500,
     );
   }

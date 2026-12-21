@@ -1,3 +1,4 @@
+import { enforceSameOrigin } from "@/lib/security/api-guards";
 import {
   buildVaultCookieOptions,
   ensureSupabaseApiEnabled,
@@ -6,9 +7,12 @@ import {
   writeServerAuditLog,
 } from "@/lib/security/server-vault";
 
-export async function POST() {
+export async function POST(request: Request) {
   const disabled = ensureSupabaseApiEnabled();
   if (disabled) return disabled;
+
+  const csrfError = enforceSameOrigin(request);
+  if (csrfError) return csrfError;
 
   try {
     const identity = await resolveAuthenticatedServerIdentity();

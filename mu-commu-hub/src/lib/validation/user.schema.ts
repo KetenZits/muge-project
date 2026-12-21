@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isSafeSocialHandleOrUrl } from "@/lib/security/url-sanitizer";
 import type {
   AddGalleryItemInput,
   UpdateGalleryItemInput,
@@ -18,8 +19,8 @@ const socialHandleOrUrlSchema = z
   .min(1, "Handle cannot be blank")
   .max(120, "Handle or link is too long")
   .refine(
-    (value) => !/^javascript:/i.test(value) && !/^data:/i.test(value),
-    "Enter a valid handle or profile URL",
+    (value) => isSafeSocialHandleOrUrl(value),
+    "Enter a valid handle or http(s) profile URL",
   );
 
 /** Optional social links block for `/profile/[username]`. */

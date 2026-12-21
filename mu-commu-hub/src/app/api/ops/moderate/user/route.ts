@@ -1,6 +1,11 @@
 import { z } from "zod";
 
 import {
+  enforceSameOrigin,
+  readBoundedJsonBody,
+  safeServerError,
+} from "@/lib/security/api-guards";
+import {
   apiErrorResponse,
   jsonNoStore,
   requireOpsSession,
@@ -19,22 +24,17 @@ const moderateUserBodySchema = z.object({
 });
 
 export async function POST(request: Request) {
+  const csrfError = enforceSameOrigin(request);
+  if (csrfError) return csrfError;
+
   const guard = await requireOpsSession();
   if (!guard.ok) return guard.response;
 
   try {
-    let rawBody: unknown;
-    try {
-      rawBody = await request.json();
-    } catch {
-      return apiErrorResponse(
-        "VALIDATION_ERROR",
-        "Invalid JSON request body.",
-        400,
-      );
-    }
+    const bodyResult = await readBoundedJsonBody(request, 8 * 1024);
+    if (!bodyResult.ok) return bodyResult.response;
 
-    const parsed = moderateUserBodySchema.safeParse(rawBody);
+    const parsed = moderateUserBodySchema.safeParse(bodyResult.data);
     if (!parsed.success) {
       return apiErrorResponse(
         "VALIDATION_ERROR",
@@ -53,9 +53,10 @@ export async function POST(request: Request) {
       .maybeSingle<ProfileRow>();
 
     if (fetchError) {
-      return apiErrorResponse(
+      return safeServerError(
         "MODERATION_ERROR",
-        fetchError.message || "Could not load target student profile.",
+        "Could not load target student profile.",
+        fetchError,
         500,
       );
     }
@@ -107,9 +108,10 @@ export async function POST(request: Request) {
       .single<ProfileRow>();
 
     if (updateError) {
-      return apiErrorResponse(
+      return safeServerError(
         "MODERATION_ERROR",
-        updateError.message || "Could not update user moderation status.",
+        "Could not update user moderation status.",
+        updateError,
         500,
       );
     }
@@ -146,11 +148,10 @@ export async function POST(request: Request) {
       meta: { timestamp: new Date().toISOString() },
     });
   } catch (error) {
-    return apiErrorResponse(
+    return safeServerError(
       "MODERATION_ERROR",
-      error instanceof Error
-        ? error.message
-        : "Could not update user moderation status.",
+      "Could not update user moderation status.",
+      error,
       500,
     );
   }

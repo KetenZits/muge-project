@@ -1,8 +1,8 @@
 import type { NextRequest } from "next/server";
 
+import { safeServerError } from "@/lib/security/api-guards";
 import { queryServerReports } from "@/lib/security/ops-server-queries";
 import {
-  apiErrorResponse,
   jsonNoStore,
   requireOpsSession,
 } from "@/lib/security/server-vault";
@@ -60,7 +60,7 @@ export async function GET(request: NextRequest) {
         typeof parsedLimit === "number" &&
         Number.isFinite(parsedLimit) &&
         parsedLimit > 0
-          ? Math.floor(parsedLimit)
+          ? Math.min(200, Math.floor(parsedLimit))
           : undefined,
     };
 
@@ -71,11 +71,10 @@ export async function GET(request: NextRequest) {
       meta: { timestamp: new Date().toISOString() },
     });
   } catch (error) {
-    return apiErrorResponse(
+    return safeServerError(
       "OPS_REPORTS_ERROR",
-      error instanceof Error
-        ? error.message
-        : "Could not load moderation reports.",
+      "Could not load moderation reports.",
+      error,
       500,
     );
   }

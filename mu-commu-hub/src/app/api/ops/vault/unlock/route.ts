@@ -1,9 +1,15 @@
 import { z } from "zod";
 
 import {
-  CONSOLE_LOCKOUT_SECONDS,
-  MAX_CONSOLE_FAILED_ATTEMPTS,
-} from "@/lib/security/console-crypto";
+  clearVaultLockoutCycles,
+  enforceRateLimit,
+  enforceSameOrigin,
+  getClientIp,
+  readBoundedJsonBody,
+  recordVaultLockoutAndGetSeconds,
+  safeServerError,
+} from "@/lib/security/api-guards";
+import { MAX_CONSOLE_FAILED_ATTEMPTS } from "@/lib/security/console-crypto";
 import {
   apiErrorResponse,
   buildVaultCookieOptions,
@@ -28,19 +34,24 @@ export async function POST(request: Request) {
   const disabled = ensureSupabaseApiEnabled();
   if (disabled) return disabled;
 
-  try {
-    let rawBody: unknown;
-    try {
-      rawBody = await request.json();
-    } catch {
-      return apiErrorResponse(
-        "VALIDATION_ERROR",
-        "Invalid JSON request body.",
-        400,
-      );
-    }
+  const csrfError = enforceSameOrigin(request);
+  if (csrfError) return csrfError;
 
-    const parsed = unlockBodySchema.safeParse(rawBody);
+  const clientIp = getClientIp(request);
+  const ipRateLimit = enforceRateLimit({
+    namespace: "vault_unlock_ip",
+    key: clientIp,
+    limit: 15,
+    windowMs: 5 * 60 * 1000,
+    message: "Too many unlock attempts. Please wait before trying again.",
+  });
+  if (ipRateLimit) return ipRateLimit;
+
+  try {
+    const bodyResult = await readBoundedJsonBody(request, 4 * 1024);
+    if (!bodyResult.ok) return bodyResult.response;
+
+    const parsed = unlockBodySchema.safeParse(bodyResult.data);
     if (!parsed.success) {
       return apiErrorResponse(
         "VALIDATION_ERROR",
@@ -57,6 +68,15 @@ export async function POST(request: Request) {
         401,
       );
     }
+
+    const userRateLimit = enforceRateLimit({
+      namespace: "vault_unlock_user",
+      key: identity.id,
+      limit: 12,
+      windowMs: 5 * 60 * 1000,
+      message: "Too many unlock attempts. Please wait before trying again.",
+    });
+    if (userRateLimit) return userRateLimit;
 
     if (
       (identity.role !== "admin" && identity.role !== "personnel") ||
@@ -110,8 +130,11 @@ export async function POST(request: Request) {
     if (!isValid) {
       const nextFailed = baseFailedAttempts + 1;
       if (nextFailed >= MAX_CONSOLE_FAILED_ATTEMPTS) {
+        const lockoutSeconds = recordVaultLockoutAndGetSeconds(
+          `${identity.id}:${clientIp}`,
+        );
         const nextLockedUntil = new Date(
-          nowMs + CONSOLE_LOCKOUT_SECONDS * 1000,
+          nowMs + lockoutSeconds * 1000,
         ).toISOString();
 
         await saveServerVaultConfig(
@@ -132,11 +155,11 @@ export async function POST(request: Request) {
           actorFaculty: identity.faculty,
           targetType: "system",
           targetId: "console_vault",
-          targetLabel: `Operations Vault locked out for ${CONSOLE_LOCKOUT_SECONDS}s`,
+          targetLabel: `Operations Vault locked out for ${lockoutSeconds}s`,
           route: "/api/ops/vault/unlock",
           metadata: {
             failedAttempts: nextFailed,
-            lockoutSeconds: CONSOLE_LOCKOUT_SECONDS,
+            lockoutSeconds,
             lockedUntil: nextLockedUntil,
           },
         });
@@ -196,7 +219,8 @@ export async function POST(request: Request) {
       });
     }
 
-    // Verified — reset failure counter, issue HMAC-SHA256 signed httpOnly cookie
+    // Verified — reset failure counter & exponential backoff, issue HMAC-SHA256 signed httpOnly cookie
+    clearVaultLockoutCycles(`${identity.id}:${clientIp}`);
     await saveServerVaultConfig(
       {
         ...config,
@@ -264,11 +288,10 @@ export async function POST(request: Request) {
     });
     return res;
   } catch (error) {
-    return apiErrorResponse(
+    return safeServerError(
       "VAULT_UNLOCK_ERROR",
-      error instanceof Error
-        ? error.message
-        : "Could not verify Operations Vault passcode.",
+      "Could not verify Operations Vault passcode.",
+      error,
       500,
     );
   }

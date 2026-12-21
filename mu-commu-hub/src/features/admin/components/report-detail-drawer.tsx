@@ -25,6 +25,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { useMediaUrl } from "@/hooks/use-media-url";
 import { useTranslation } from "@/hooks/use-translation";
+import { sanitizeNextPath } from "@/lib/security/redirect";
 import { cn } from "@/lib/utils";
 import {
   REPORT_PRIORITIES,
@@ -462,17 +463,18 @@ function ReportDetailFormBody({
                   </span>
                 )}
 
-                {preview.deepLink && (
-                  <Link
-                    href={preview.deepLink}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 font-semibold text-zinc-900 hover:underline dark:text-zinc-100"
-                  >
-                    <span>{t.admin.reports.openInApp}</span>
-                    <ArrowUpRight className="size-3.5" aria-hidden="true" />
-                  </Link>
-                )}
+                {preview.deepLink &&
+                  sanitizeNextPath(preview.deepLink, "") !== "" && (
+                    <Link
+                      href={sanitizeNextPath(preview.deepLink, "/home")}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 font-semibold text-zinc-900 hover:underline dark:text-zinc-100"
+                    >
+                      <span>{t.admin.reports.openInApp}</span>
+                      <ArrowUpRight className="size-3.5" aria-hidden="true" />
+                    </Link>
+                  )}
               </div>
             </div>
           )}

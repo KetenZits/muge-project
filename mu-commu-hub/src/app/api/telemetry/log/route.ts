@@ -1,6 +1,13 @@
 import { z } from "zod";
 
 import {
+  enforceRateLimit,
+  enforceSameOrigin,
+  getClientIp,
+  readBoundedJsonBody,
+  safeServerError,
+} from "@/lib/security/api-guards";
+import {
   apiErrorResponse,
   ensureSupabaseApiEnabled,
   jsonNoStore,
@@ -10,6 +17,7 @@ import {
 import type { AuditCategory, AuditSeverity, AuditTargetType, Locale } from "@/types";
 
 const MAX_TELEMETRY_BODY_BYTES = 16 * 1024;
+const MAX_TELEMETRY_METADATA_KEYS = 24;
 
 const AUDIT_CATEGORIES = [
   "auth",
@@ -70,7 +78,13 @@ const telemetryBodySchema = z.object({
   targetLabel: z.string().trim().max(240).optional(),
   route: z.string().trim().max(320).optional(),
   locale: z.enum(LOCALES).optional(),
-  metadata: z.record(z.string(), z.unknown()).optional(),
+  metadata: z
+    .record(z.string().max(64), z.unknown())
+    .refine(
+      (obj) => Object.keys(obj).length <= MAX_TELEMETRY_METADATA_KEYS,
+      "Telemetry metadata contains too many keys.",
+    )
+    .optional(),
   clientContext: z
     .object({
       viewport: z.string().trim().max(40).optional(),
@@ -83,28 +97,19 @@ export async function POST(request: Request) {
   const disabled = ensureSupabaseApiEnabled();
   if (disabled) return disabled;
 
+  const csrfError = enforceSameOrigin(request);
+  if (csrfError) return csrfError;
+
+  const clientIp = getClientIp(request);
+
   try {
-    const rawText = await request.text();
-    if (rawText.length > MAX_TELEMETRY_BODY_BYTES) {
-      return apiErrorResponse(
-        "PAYLOAD_TOO_LARGE",
-        "Telemetry payload exceeds maximum allowed size.",
-        413,
-      );
-    }
+    const bodyResult = await readBoundedJsonBody(
+      request,
+      MAX_TELEMETRY_BODY_BYTES,
+    );
+    if (!bodyResult.ok) return bodyResult.response;
 
-    let rawJson: unknown;
-    try {
-      rawJson = JSON.parse(rawText);
-    } catch {
-      return apiErrorResponse(
-        "VALIDATION_ERROR",
-        "Invalid JSON telemetry payload.",
-        400,
-      );
-    }
-
-    const parsed = telemetryBodySchema.safeParse(rawJson);
+    const parsed = telemetryBodySchema.safeParse(bodyResult.data);
     if (!parsed.success) {
       return apiErrorResponse(
         "VALIDATION_ERROR",
@@ -114,6 +119,15 @@ export async function POST(request: Request) {
     }
 
     const identity = await resolveAuthenticatedServerIdentity();
+
+    const rateLimitError = enforceRateLimit({
+      namespace: identity ? "telemetry_auth" : "telemetry_anon",
+      key: identity ? identity.id : clientIp,
+      limit: identity ? 60 : 20,
+      windowMs: 60 * 1000,
+      message: "Too many telemetry events submitted.",
+    });
+    if (rateLimitError) return rateLimitError;
     const isStaff = Boolean(
       identity &&
         (identity.role === "admin" || identity.role === "personnel") &&
@@ -176,9 +190,10 @@ export async function POST(request: Request) {
       201,
     );
   } catch (error) {
-    return apiErrorResponse(
+    return safeServerError(
       "TELEMETRY_ERROR",
-      error instanceof Error ? error.message : "Could not record telemetry log.",
+      "Could not record telemetry log.",
+      error,
       500,
     );
   }

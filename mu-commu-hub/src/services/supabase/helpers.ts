@@ -149,7 +149,11 @@ export function handleSupabaseError<T = never>(
     return fail<T>("CONFLICT", "This record already exists.");
   }
 
-  return fail<T>("SUPABASE_ERROR", rawMessage || fallbackMessage);
+  // Never expose raw PostgreSQL/PostgREST internals to client UI
+  if (process.env.NODE_ENV !== "production" && rawMessage) {
+    console.warn("[MU Connect Supabase]", pg?.code ?? "ERR", rawMessage);
+  }
+  return fail<T>("SUPABASE_ERROR", fallbackMessage);
 }
 
 function captureClientContext(): AuditClientContext | undefined {

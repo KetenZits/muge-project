@@ -1,3 +1,4 @@
+import { safeServerError } from "@/lib/security/api-guards";
 import {
   apiErrorResponse,
   ensureSupabaseApiEnabled,
@@ -27,12 +28,14 @@ export async function GET() {
       .select("*")
       .eq("reporter_id", identity.id)
       .order("created_at", { ascending: false })
+      .limit(100)
       .returns<ReportRow[]>();
 
     if (error) {
-      return apiErrorResponse(
+      return safeServerError(
         "REPORTS_LOAD_ERROR",
-        error.message || "Could not load your submitted reports.",
+        "Could not load your submitted reports.",
+        error,
         500,
       );
     }
@@ -43,11 +46,10 @@ export async function GET() {
       meta: { timestamp: new Date().toISOString() },
     });
   } catch (error) {
-    return apiErrorResponse(
+    return safeServerError(
       "REPORTS_LOAD_ERROR",
-      error instanceof Error
-        ? error.message
-        : "Could not load your submitted reports.",
+      "Could not load your submitted reports.",
+      error,
       500,
     );
   }

@@ -1,8 +1,8 @@
 import type { NextRequest } from "next/server";
 
+import { safeServerError } from "@/lib/security/api-guards";
 import { computeServerOverviewStats } from "@/lib/security/ops-server-queries";
 import {
-  apiErrorResponse,
   jsonNoStore,
   requireOpsSession,
 } from "@/lib/security/server-vault";
@@ -26,11 +26,10 @@ export async function GET(request: NextRequest) {
       meta: { timestamp: new Date().toISOString() },
     });
   } catch (error) {
-    return apiErrorResponse(
+    return safeServerError(
       "OPS_STATS_ERROR",
-      error instanceof Error
-        ? error.message
-        : "Could not compute platform overview statistics.",
+      "Could not compute platform overview statistics.",
+      error,
       500,
     );
   }

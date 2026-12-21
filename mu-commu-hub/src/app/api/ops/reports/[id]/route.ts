@@ -1,3 +1,8 @@
+import {
+  enforceSameOrigin,
+  readBoundedJsonBody,
+  safeServerError,
+} from "@/lib/security/api-guards";
 import { executeServerModerationAction } from "@/lib/security/ops-server-queries";
 import {
   apiErrorResponse,
@@ -27,9 +32,10 @@ export async function GET(_request: Request, context: ReportRouteContext) {
       .maybeSingle<ReportRow>();
 
     if (error) {
-      return apiErrorResponse(
+      return safeServerError(
         "OPS_REPORT_GET_ERROR",
-        error.message || "Could not load report details.",
+        "Could not load report details.",
+        error,
         500,
       );
     }
@@ -43,33 +49,29 @@ export async function GET(_request: Request, context: ReportRouteContext) {
       meta: { timestamp: new Date().toISOString() },
     });
   } catch (error) {
-    return apiErrorResponse(
+    return safeServerError(
       "OPS_REPORT_GET_ERROR",
-      error instanceof Error ? error.message : "Could not load report details.",
+      "Could not load report details.",
+      error,
       500,
     );
   }
 }
 
 export async function PATCH(request: Request, context: ReportRouteContext) {
+  const csrfError = enforceSameOrigin(request);
+  if (csrfError) return csrfError;
+
   const guard = await requireOpsSession();
   if (!guard.ok) return guard.response;
 
   try {
     const { id } = await context.params;
 
-    let rawBody: unknown;
-    try {
-      rawBody = await request.json();
-    } catch {
-      return apiErrorResponse(
-        "VALIDATION_ERROR",
-        "Invalid JSON request body.",
-        400,
-      );
-    }
+    const bodyResult = await readBoundedJsonBody(request, 16 * 1024);
+    if (!bodyResult.ok) return bodyResult.response;
 
-    const parsed = updateReportStatusSchema.safeParse(rawBody);
+    const parsed = updateReportStatusSchema.safeParse(bodyResult.data);
     if (!parsed.success) {
       return apiErrorResponse(
         "VALIDATION_ERROR",
@@ -86,9 +88,10 @@ export async function PATCH(request: Request, context: ReportRouteContext) {
       .maybeSingle<ReportRow>();
 
     if (fetchError) {
-      return apiErrorResponse(
+      return safeServerError(
         "OPS_REPORT_UPDATE_ERROR",
-        fetchError.message || "Could not load report.",
+        "Could not load report.",
+        fetchError,
         500,
       );
     }
@@ -136,9 +139,10 @@ export async function PATCH(request: Request, context: ReportRouteContext) {
       .single<ReportRow>();
 
     if (updateError) {
-      return apiErrorResponse(
+      return safeServerError(
         "OPS_REPORT_UPDATE_ERROR",
-        updateError.message || "Could not update this report.",
+        "Could not update this report.",
+        updateError,
         500,
       );
     }
@@ -191,9 +195,10 @@ export async function PATCH(request: Request, context: ReportRouteContext) {
       meta: { timestamp: nowIso },
     });
   } catch (error) {
-    return apiErrorResponse(
+    return safeServerError(
       "OPS_REPORT_UPDATE_ERROR",
-      error instanceof Error ? error.message : "Could not update this report.",
+      "Could not update this report.",
+      error,
       500,
     );
   }

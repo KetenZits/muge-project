@@ -1,3 +1,4 @@
+import { sanitizeSocialLinks } from "@/lib/security/url-sanitizer";
 import type {
   ActivityMode,
   AuditCategory,
@@ -503,32 +504,33 @@ function parseSocialLinks(value: Record<string, unknown> | null | undefined): So
   if (!value || typeof value !== "object") {
     return {};
   }
-  const links: SocialLinks = {};
+  const raw: SocialLinks = {};
   if (typeof value.instagram === "string" && value.instagram.length > 0) {
-    links.instagram = value.instagram;
+    raw.instagram = value.instagram;
   }
   if (typeof value.line === "string" && value.line.length > 0) {
-    links.line = value.line;
+    raw.line = value.line;
   }
   if (typeof value.github === "string" && value.github.length > 0) {
-    links.github = value.github;
+    raw.github = value.github;
   }
   if (typeof value.linkedin === "string" && value.linkedin.length > 0) {
-    links.linkedin = value.linkedin;
+    raw.linkedin = value.linkedin;
   }
   if (typeof value.portfolio === "string" && value.portfolio.length > 0) {
-    links.portfolio = value.portfolio;
+    raw.portfolio = value.portfolio;
   }
-  return links;
+  return sanitizeSocialLinks(raw);
 }
 
 function serializeSocialLinks(links: SocialLinks): Record<string, string> {
+  const safe = sanitizeSocialLinks(links);
   const result: Record<string, string> = {};
-  if (links.instagram) result.instagram = links.instagram;
-  if (links.line) result.line = links.line;
-  if (links.github) result.github = links.github;
-  if (links.linkedin) result.linkedin = links.linkedin;
-  if (links.portfolio) result.portfolio = links.portfolio;
+  if (safe.instagram) result.instagram = safe.instagram;
+  if (safe.line) result.line = safe.line;
+  if (safe.github) result.github = safe.github;
+  if (safe.linkedin) result.linkedin = safe.linkedin;
+  if (safe.portfolio) result.portfolio = safe.portfolio;
   return result;
 }
 
