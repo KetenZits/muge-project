@@ -165,7 +165,7 @@ export function MessageComposer({
     !sending;
 
   return (
-    <div className="shrink-0 border-t border-[#E5EBF2] bg-white px-3 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] dark:border-white/[0.08] dark:bg-[#0D0D10] sm:px-5">
+    <div className="shrink-0 border-t border-slate-900/[0.08] bg-white px-3 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] dark:border-white/[0.08] dark:bg-[#111114] sm:px-5">
       <input
         ref={fileInputRef}
         type="file"
@@ -181,9 +181,9 @@ export function MessageComposer({
       {previewUrl && (
         <div
           data-testid="chat-attachment-preview"
-          className="mb-2.5 flex items-center gap-3 rounded-[16px] border border-[#E5EBF2] bg-[#F8FAFC] p-2 dark:border-white/[0.08] dark:bg-[#18181B]"
+          className="mb-2.5 flex items-center gap-3 rounded-[12px] border border-slate-900/[0.08] bg-[#F6F8FB] p-2 dark:border-white/[0.08] dark:bg-[#18181B]"
         >
-          <div className="size-14 shrink-0 overflow-hidden rounded-[8px] border border-[#E5EBF2] bg-white dark:border-white/[0.08] dark:bg-[#111114]">
+          <div className="size-14 shrink-0 overflow-hidden rounded-[8px] border border-slate-900/[0.08] bg-white dark:border-white/[0.08] dark:bg-[#111114]">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={previewUrl}
@@ -198,15 +198,15 @@ export function MessageComposer({
             type="button"
             onClick={handleRemoveAttachment}
             aria-label={t.messages.removeAttachment}
-            className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-[8px] text-slate-500 transition-colors hover:bg-white hover:text-destructive dark:text-zinc-400 dark:hover:bg-white/[0.08]"
+            className="inline-flex size-10 shrink-0 items-center justify-center rounded-[8px] text-slate-500 transition-colors duration-150 hover:bg-white hover:text-rose-600 dark:text-[#85858B] dark:hover:bg-[#222226] dark:hover:text-rose-400"
           >
-            <X className="size-4" aria-hidden="true" />
+            <X className="size-4" strokeWidth={1.5} aria-hidden="true" />
           </button>
         </div>
       )}
 
-      {/* Single Integrated Composer Bar (concentric: 18px outer, 6px padding -> 12px inner controls) */}
-      <div className="flex items-end gap-1.5 rounded-[18px] border border-[#DCE4EE] bg-[#F8FAFC] p-1.5 transition-all focus-within:border-[#17468C]/45 focus-within:bg-white focus-within:ring-2 focus-within:ring-[#17468C]/10 dark:border-white/[0.10] dark:bg-[#18181B] dark:focus-within:border-white/30 dark:focus-within:bg-[#141418] dark:focus-within:ring-white/10">
+      {/* Concentric Composer Shell: 16px outer, 6px padding -> 10px inner controls */}
+      <div className="flex items-end gap-1.5 rounded-[16px] border border-slate-900/[0.10] bg-[#F4F6F9] p-1.5 transition-[background-color,border-color] duration-150 focus-within:border-[#17468C] focus-within:bg-white dark:border-white/[0.08] dark:bg-[#18181B] dark:focus-within:border-white/30">
         {/* Left Inline Triggers: Emoji + Photo */}
         <Popover.Root open={emojiOpen} onOpenChange={setEmojiOpen}>
           <Popover.Trigger asChild>
@@ -214,9 +214,9 @@ export function MessageComposer({
               type="button"
               aria-label={t.messages.emojiPickerLabel}
               data-testid="chat-emoji-trigger"
-              className="inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center rounded-[12px] text-slate-500 transition-colors hover:bg-slate-200/60 hover:text-slate-900 dark:text-zinc-400 dark:hover:bg-white/[0.08] dark:hover:text-white"
+              className="inline-flex size-10 shrink-0 items-center justify-center rounded-[10px] text-slate-500 transition-colors duration-150 hover:bg-white hover:text-slate-900 dark:text-[#85858B] dark:hover:bg-[#222226] dark:hover:text-[#FAFAFA]"
             >
-              <Smile className="size-5" aria-hidden="true" />
+              <Smile className="size-4" strokeWidth={1.5} aria-hidden="true" />
             </button>
           </Popover.Trigger>
           <Popover.Portal>
@@ -224,7 +224,7 @@ export function MessageComposer({
               side="top"
               align="start"
               sideOffset={10}
-              className="z-50 w-60 rounded-[16px] border border-[#E5EBF2] bg-white p-2 shadow-lg dark:border-white/[0.10] dark:bg-[#141418]"
+              className="z-50 w-60 rounded-[16px] border border-slate-900/[0.08] bg-white p-2 shadow-[0_8px_24px_rgba(15,23,42,0.10)] dark:border-white/[0.08] dark:bg-[#111114] dark:shadow-none"
             >
               <div className="grid grid-cols-4 gap-1">
                 {CAMPUS_EMOJIS.map((emoji) => (
@@ -232,7 +232,7 @@ export function MessageComposer({
                     key={emoji}
                     type="button"
                     onClick={() => handleInsertEmoji(emoji)}
-                    className="flex min-h-11 items-center justify-center rounded-[8px] text-xl transition-colors hover:bg-[#EEF4FC] dark:hover:bg-white/[0.08]"
+                    className="flex h-10 items-center justify-center rounded-[8px] text-xl transition-colors duration-150 hover:bg-[#F4F6F9] dark:hover:bg-[#18181B]"
                   >
                     {emoji}
                   </button>
@@ -248,12 +248,20 @@ export function MessageComposer({
           onClick={() => fileInputRef.current?.click()}
           aria-label={t.messages.attachPhoto}
           data-testid="chat-attach-btn"
-          className="inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center rounded-[12px] text-slate-500 transition-colors hover:bg-slate-200/60 hover:text-slate-900 disabled:opacity-45 dark:text-zinc-400 dark:hover:bg-white/[0.08] dark:hover:text-white"
+          className="inline-flex size-10 shrink-0 items-center justify-center rounded-[10px] text-slate-500 transition-colors duration-150 hover:bg-white hover:text-slate-900 disabled:opacity-45 dark:text-[#85858B] dark:hover:bg-[#222226] dark:hover:text-[#FAFAFA]"
         >
           {uploading ? (
-            <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+            <LoaderCircle
+              className="size-4 animate-spin"
+              strokeWidth={1.5}
+              aria-hidden="true"
+            />
           ) : (
-            <ImagePlus className="size-5" aria-hidden="true" />
+            <ImagePlus
+              className="size-4"
+              strokeWidth={1.5}
+              aria-hidden="true"
+            />
           )}
         </button>
 
@@ -268,7 +276,7 @@ export function MessageComposer({
           onKeyDown={handleKeyDown}
           placeholder={t.messages.composerPlaceholder}
           aria-label={t.messages.composerPlaceholder}
-          className="max-h-28 min-h-10 min-w-0 flex-1 resize-none bg-transparent px-1 py-2 text-sm leading-relaxed text-slate-900 placeholder:text-slate-400 focus:outline-none dark:text-zinc-100 dark:placeholder:text-zinc-500"
+          className="max-h-28 min-h-10 min-w-0 flex-1 resize-none bg-transparent px-1 py-2 text-sm leading-relaxed text-slate-900 placeholder:text-slate-400 focus:outline-none dark:text-[#FAFAFA] dark:placeholder:text-[#85858B]"
         />
 
         {/* Right Solid Send Button Inside Bar */}
@@ -280,12 +288,20 @@ export function MessageComposer({
           onClick={() => {
             void handleSend();
           }}
-          className="inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-[12px] bg-[#17468C] px-3.5 text-sm font-medium text-white transition-colors hover:bg-[#0F3672] disabled:bg-slate-200 disabled:text-slate-400 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200 dark:disabled:bg-[#222227] dark:disabled:text-zinc-500 sm:px-4"
+          className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-[10px] bg-[#17468C] px-3.5 text-sm font-medium text-white transition-[background-color,color,transform] duration-150 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] hover:bg-[#0F3672] active:scale-[0.98] disabled:bg-slate-200 disabled:text-slate-400 dark:bg-[#FAFAFA] dark:text-[#09090B] dark:hover:bg-zinc-200 dark:disabled:bg-[#222226] dark:disabled:text-[#64646A] sm:px-4"
         >
           {sending ? (
-            <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+            <LoaderCircle
+              className="size-4 animate-spin"
+              strokeWidth={1.5}
+              aria-hidden="true"
+            />
           ) : (
-            <SendHorizontal className="size-4" aria-hidden="true" />
+            <SendHorizontal
+              className="size-4"
+              strokeWidth={1.5}
+              aria-hidden="true"
+            />
           )}
           <span className="hidden sm:inline">{t.messages.sendLabel}</span>
         </button>

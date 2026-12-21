@@ -50,29 +50,43 @@ function PeerOptionRow({
       disabled={busy}
       data-testid={`new-chat-peer-${peer.username}`}
       onClick={onSelect}
-      className="flex min-h-14 w-full items-center gap-3 rounded-[10px] border border-transparent px-3 py-2 text-left transition-colors hover:border-border-subtle hover:bg-canvas disabled:opacity-60 dark:hover:border-white/[0.08] dark:hover:bg-[#18181B]"
+      className="group flex min-h-14 w-full items-center gap-3 rounded-[10px] border border-transparent px-3 py-2 text-left transition-colors duration-150 hover:border-slate-900/[0.08] hover:bg-[#F6F8FB] disabled:opacity-60 dark:hover:border-white/[0.08] dark:hover:bg-[#18181B]"
     >
-      <Avatar className="size-10 shrink-0 ring-1 ring-border-subtle">
-        {avatarSrc && <AvatarImage src={avatarSrc} alt={peer.displayName} />}
-        <AvatarFallback className="bg-[var(--tint-messages)] text-xs font-bold text-[var(--accent-messages-text)]">
+      <Avatar className="size-10 shrink-0 ring-1 ring-slate-900/[0.08] dark:ring-white/[0.10]">
+        {avatarSrc && (
+          <AvatarImage
+            src={avatarSrc}
+            alt={peer.displayName}
+            loading="lazy"
+          />
+        )}
+        <AvatarFallback className="bg-[#EEF3FA] text-xs font-medium text-[#17468C] dark:bg-[#18181B] dark:text-zinc-200">
           {getInitials(peer.displayName)}
         </AvatarFallback>
       </Avatar>
 
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-semibold text-ink">
+        <p className="truncate text-sm font-medium text-slate-900 dark:text-[#FAFAFA]">
           {peer.displayName}
         </p>
-        <p className="truncate text-xs text-muted-ink">
+        <p className="truncate text-xs font-normal text-slate-500 dark:text-[#85858B]">
           @{peer.username} · {peer.faculty} · {t.common.yearPrefix} {peer.year}
         </p>
       </div>
 
-      <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-[8px] bg-[var(--tint-messages)] text-[var(--accent-messages-text)]">
+      <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-[8px] border border-slate-900/[0.08] bg-[#F4F6F9] text-slate-500 transition-colors duration-150 group-hover:border-[#17468C]/30 group-hover:bg-[#EDF3FB] group-hover:text-[#17468C] dark:border-white/[0.08] dark:bg-[#18181B] dark:text-[#85858B] dark:group-hover:border-white/[0.18] dark:group-hover:text-[#FAFAFA]">
         {busy ? (
-          <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+          <LoaderCircle
+            className="size-4 animate-spin"
+            strokeWidth={1.5}
+            aria-hidden="true"
+          />
         ) : (
-          <MessageCircle className="size-4" aria-hidden="true" />
+          <MessageCircle
+            className="size-4"
+            strokeWidth={1.5}
+            aria-hidden="true"
+          />
         )}
       </span>
     </button>
@@ -140,10 +154,11 @@ function NewChatModalBody({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="shrink-0 border-b border-border-subtle px-5 py-3.5">
+      <div className="shrink-0 border-b border-slate-900/[0.08] px-5 py-3.5 dark:border-white/[0.08]">
         <div className="relative">
           <Search
-            className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-ink"
+            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400 dark:text-[#85858B]"
+            strokeWidth={1.5}
             aria-hidden="true"
           />
           <input
@@ -154,15 +169,19 @@ function NewChatModalBody({
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t.messages.newChatSearchPlaceholder}
             aria-label={t.messages.newChatSearchPlaceholder}
-            className="min-h-11 w-full rounded-[8px] border border-input bg-canvas/80 pr-4 pl-10 text-sm text-ink placeholder:text-muted-ink focus:border-[var(--accent-messages)] focus:bg-surface-card dark:border-white/[0.12] dark:bg-[#18181B] dark:focus:border-white/40 dark:focus:bg-[#18181B]"
+            className="h-10 w-full rounded-[8px] border border-slate-900/[0.10] bg-[#F4F6F9] pr-4 pl-9 text-sm text-slate-900 placeholder:text-slate-400 transition-[background-color,border-color] duration-150 hover:border-slate-900/20 focus:border-[#17468C] focus:bg-white focus:outline-none dark:border-white/[0.08] dark:bg-[#18181B] dark:text-[#FAFAFA] dark:placeholder:text-[#85858B] dark:hover:border-white/[0.16] dark:focus:border-white/30"
           />
         </div>
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto p-3">
         {loading ? (
-          <div className="flex items-center justify-center py-10 text-sm text-muted-ink">
-            <LoaderCircle className="mr-2 size-4 animate-spin" aria-hidden="true" />
+          <div className="flex items-center justify-center py-10 text-sm font-normal text-slate-500 dark:text-[#85858B]">
+            <LoaderCircle
+              className="mr-2 size-4 animate-spin"
+              strokeWidth={1.5}
+              aria-hidden="true"
+            />
             {t.common.loading}
           </div>
         ) : filteredPeers.length === 0 ? (
@@ -202,13 +221,13 @@ export function NewChatModal({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         data-testid="new-chat-modal"
-        className="flex max-h-[85dvh] w-[calc(100%-1.5rem)] max-w-lg flex-col gap-0 overflow-hidden rounded-card border border-border-subtle bg-surface-card p-0 sm:max-w-lg"
+        className="flex max-h-[85dvh] w-[calc(100%-1.5rem)] max-w-lg flex-col gap-0 overflow-hidden rounded-[16px] border border-slate-900/[0.08] bg-white p-0 dark:border-white/[0.08] dark:bg-[#111114] sm:max-w-lg"
       >
-        <DialogHeader className="shrink-0 border-b border-border-subtle px-5 py-4 pr-14">
-          <DialogTitle className="text-lg font-bold tracking-tight text-ink">
+        <DialogHeader className="shrink-0 border-b border-slate-900/[0.08] px-5 py-4 pr-14 dark:border-white/[0.08]">
+          <DialogTitle className="text-lg font-medium tracking-[-0.01em] text-slate-900 dark:text-[#FAFAFA]">
             {t.messages.newChatModalTitle}
           </DialogTitle>
-          <DialogDescription className="text-sm text-muted-ink">
+          <DialogDescription className="text-sm font-normal text-slate-500 dark:text-[#85858B]">
             {t.messages.newChatModalDescription}
           </DialogDescription>
         </DialogHeader>

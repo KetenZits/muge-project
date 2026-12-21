@@ -112,101 +112,104 @@ function ConversationRow({
       aria-current={isSelected ? "true" : undefined}
       onClick={onSelect}
       className={cn(
-        "group relative flex min-h-16 w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors",
+        "group relative flex min-h-[68px] w-full items-center gap-3 rounded-[10px] px-3 py-2.5 text-left transition-colors duration-150",
         isSelected
-          ? "bg-[#EEF4FC] dark:bg-white/[0.08]"
-          : "bg-transparent hover:bg-slate-50 dark:hover:bg-white/[0.04]",
+          ? "bg-[#F4F6F9] dark:bg-[#18181B]"
+          : "bg-transparent hover:bg-[#F6F8FB] dark:hover:bg-white/[0.04]",
       )}
     >
-      {/* Subtle Active Indicator Bar */}
+      {/* Crisp 2px Active Indicator Bar */}
       {isSelected && (
         <span
           aria-hidden="true"
-          className="absolute top-3 bottom-3 left-0 w-[3px] rounded-r-full bg-[#17468C] dark:bg-white"
+          className="absolute top-3 bottom-3 left-0 w-[2px] rounded-r bg-[#17468C] dark:bg-[#FAFAFA]"
         />
       )}
 
-      {/* Circular Avatar or Distinct Group Icon */}
+      {/* Avatar or Quiet Group Monogram Tile */}
       <div className="relative shrink-0">
         {isGroup ? (
-          <div
-            className={cn(
-              "flex size-11 items-center justify-center rounded-full",
-              conversation.type === "event_group"
-                ? "bg-[#E6F4F4] text-[#0F766E] dark:bg-[#18181B] dark:text-zinc-200 dark:ring-1 dark:ring-white/[0.08]"
-                : "bg-[#E0E7FF] text-[#4338CA] dark:bg-[#18181B] dark:text-zinc-200 dark:ring-1 dark:ring-white/[0.08]",
-            )}
-          >
+          <div className="flex size-10 items-center justify-center rounded-[10px] border border-slate-900/[0.08] bg-[#F4F6F9] text-slate-600 dark:border-white/[0.08] dark:bg-[#18181B] dark:text-zinc-300">
             {conversation.type === "event_group" ? (
-              <CalendarDays className="size-5" aria-hidden="true" />
+              <CalendarDays
+                className="size-4"
+                strokeWidth={1.5}
+                aria-hidden="true"
+              />
             ) : (
-              <Users className="size-5" aria-hidden="true" />
+              <Users className="size-4" strokeWidth={1.5} aria-hidden="true" />
             )}
           </div>
         ) : (
-          <Avatar className="size-11 ring-1 ring-slate-200/80 dark:ring-white/[0.10]">
+          <Avatar className="size-10 ring-1 ring-slate-900/[0.08] dark:ring-white/[0.10]">
             {peerAvatarSrc && (
-              <AvatarImage src={peerAvatarSrc} alt={displayTitle} />
+              <AvatarImage
+                src={peerAvatarSrc}
+                alt={displayTitle}
+                loading="lazy"
+              />
             )}
-            <AvatarFallback className="bg-[#EEF4FC] text-xs font-bold text-[#17468C] dark:bg-[#18181B] dark:text-zinc-200">
+            <AvatarFallback className="bg-[#EEF3FA] text-xs font-medium text-[#17468C] dark:bg-[#18181B] dark:text-zinc-200">
               {getInitials(displayTitle)}
             </AvatarFallback>
           </Avatar>
         )}
       </div>
 
-      {/* Tight 2-Line Body */}
-      <div className="min-w-0 flex-1 space-y-0.5">
+      {/* Balanced 2-Line Body (12px Floor for Thai Diacritics) */}
+      <div className="min-w-0 flex-1 space-y-1">
         {/* Line 1: Title + Relative Timestamp */}
         <div className="flex items-baseline justify-between gap-2">
           <p
             className={cn(
               "truncate text-sm",
-              isSelected
-                ? "font-bold text-[#17468C] dark:text-white"
-                : unreadCount > 0
-                  ? "font-bold text-slate-900 dark:text-zinc-50"
-                  : "font-semibold text-slate-900 dark:text-zinc-200",
+              isSelected || unreadCount > 0
+                ? "font-medium text-slate-900 dark:text-[#FAFAFA]"
+                : "font-medium text-slate-800 dark:text-zinc-200",
             )}
           >
             {displayTitle}
           </p>
           <span
             className={cn(
-              "shrink-0 text-[11px] tabular-nums",
+              "shrink-0 text-xs tabular-nums",
               unreadCount > 0
-                ? "font-semibold text-[#17468C] dark:text-zinc-200"
-                : "font-medium text-slate-400 dark:text-zinc-500",
+                ? "font-medium text-[#17468C] dark:text-[#FAFAFA]"
+                : "font-normal text-slate-400 dark:text-[#85858B]",
             )}
           >
             {timestamp}
           </span>
         </div>
 
-        {/* Line 2: Compact Group Micro-Tag (groups only) + Snippet/Draft + Unread Dot/Pill */}
+        {/* Line 2: Quiet 6px-Dot Group Tag + Snippet/Draft + Unread Indicator */}
         <div className="flex items-center justify-between gap-2">
           <div className="flex min-w-0 flex-1 items-center gap-1.5">
             {isGroup && (
-              <span
-                className={cn(
-                  "inline-flex shrink-0 items-center rounded-md px-1.5 py-0.2 text-[10px] font-semibold",
-                  conversation.type === "event_group"
-                    ? "bg-[#E6F4F4] text-[#0F766E] dark:bg-white/[0.08] dark:text-zinc-300"
-                    : "bg-[#E0E7FF] text-[#4338CA] dark:bg-white/[0.08] dark:text-zinc-300",
-                )}
-              >
-                {conversation.type === "event_group"
-                  ? t.messages.eventShortBadge
-                  : t.messages.teamShortBadge}
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-[6px] border border-slate-900/[0.08] bg-white px-1.5 py-0.5 text-xs leading-none font-normal text-slate-600 dark:border-white/[0.08] dark:bg-[#111114] dark:text-zinc-300">
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "size-1.5 shrink-0 rounded-full",
+                    conversation.type === "event_group"
+                      ? "bg-[#0D9488] dark:bg-emerald-400"
+                      : "bg-[#17468C] dark:bg-zinc-400",
+                  )}
+                />
+                <span>
+                  {conversation.type === "event_group"
+                    ? t.messages.eventShortBadge
+                    : t.messages.teamShortBadge}
+                </span>
               </span>
             )}
 
             {hasDraft ? (
               <p
                 data-testid={`conversation-draft-${conversation.id}`}
-                className="truncate text-xs italic text-[#0369A1] dark:text-zinc-300"
+                className="truncate text-xs font-normal text-slate-600 dark:text-zinc-300"
               >
-                <span className="font-semibold not-italic">
+                <span className="font-medium text-[#17468C] dark:text-[#FAFAFA]">
                   {t.messages.draftPrefix}
                 </span>{" "}
                 {draftText.trim()}
@@ -216,24 +219,28 @@ function ConversationRow({
                 className={cn(
                   "flex min-w-0 items-center gap-1 truncate text-xs",
                   unreadCount > 0
-                    ? "font-semibold text-slate-800 dark:text-zinc-200"
-                    : "text-slate-500 dark:text-zinc-400",
+                    ? "font-medium text-slate-800 dark:text-zinc-200"
+                    : "font-normal text-slate-500 dark:text-[#85858B]",
                 )}
               >
                 {isPhotoOnlyPreview && (
-                  <ImageIcon className="size-3.5 shrink-0" aria-hidden="true" />
+                  <ImageIcon
+                    className="size-3.5 shrink-0"
+                    strokeWidth={1.5}
+                    aria-hidden="true"
+                  />
                 )}
                 <span className="truncate">{previewText}</span>
               </p>
             )}
           </div>
 
-          {unreadCount > 0 && (
-            unreadCount === 1 ? (
+          {unreadCount > 0 &&
+            (unreadCount === 1 ? (
               <span
                 data-testid={`conversation-unread-${conversation.id}`}
                 aria-label={`${unreadCount} ${t.messages.unreadBadgeLabel}`}
-                className="inline-flex size-2.5 shrink-0 rounded-full bg-[#17468C] dark:bg-white"
+                className="inline-flex size-2 shrink-0 rounded-full bg-[#17468C] dark:bg-[#FAFAFA]"
               >
                 <span className="sr-only">1</span>
               </span>
@@ -241,12 +248,11 @@ function ConversationRow({
               <span
                 data-testid={`conversation-unread-${conversation.id}`}
                 aria-label={`${unreadCount} ${t.messages.unreadBadgeLabel}`}
-                className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-[#17468C] px-1.5 text-[10px] font-bold tabular-nums text-white dark:bg-white dark:text-zinc-950"
+                className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-[6px] bg-[#17468C] px-1.5 text-xs font-medium tabular-nums text-white dark:bg-[#FAFAFA] dark:text-[#09090B]"
               >
                 {unreadCount > 9 ? "9+" : unreadCount}
               </span>
-            )
-          )}
+            ))}
         </div>
       </div>
     </button>
@@ -280,7 +286,7 @@ export function ConversationList({
   return (
     <aside
       data-testid="conversation-list-pane"
-      className="flex h-full min-h-0 w-full shrink-0 flex-col bg-white dark:bg-[#0D0D10] md:w-[320px] md:border-r md:border-[#E5EBF2] dark:md:border-white/[0.08] lg:w-[350px] xl:w-[370px]"
+      className="flex h-full min-h-0 w-full shrink-0 flex-col bg-white dark:bg-[#111114] md:w-[320px] md:border-r md:border-slate-900/[0.08] dark:md:border-white/[0.08] lg:w-[350px] xl:w-[370px]"
     >
       {/* Compact Inbox Header */}
       <div className="shrink-0 px-4 pt-4 pb-3">
@@ -288,14 +294,14 @@ export function ConversationList({
           <div className="flex min-w-0 items-center gap-2">
             <h1
               data-testid="messages-inbox-heading"
-              className="truncate text-xl font-bold tracking-tight text-slate-900 dark:text-zinc-50"
+              className="truncate text-xl font-medium tracking-[-0.015em] text-slate-900 dark:text-[#FAFAFA]"
             >
               {t.nav.messages}
             </h1>
             {totalUnreadCount > 0 && (
               <span
                 data-testid="messages-inbox-unread-pill"
-                className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-[#17468C] px-1.5 text-[11px] font-bold tabular-nums text-white dark:bg-white dark:text-zinc-950"
+                className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-[6px] bg-[#17468C] px-1.5 text-xs font-medium tabular-nums text-white dark:bg-[#FAFAFA] dark:text-[#09090B]"
               >
                 {totalUnreadCount > 99 ? "99+" : totalUnreadCount}
               </span>
@@ -309,9 +315,13 @@ export function ConversationList({
                 data-testid="messages-new-chat-btn"
                 onClick={onOpenNewChat}
                 aria-label={t.messages.newChat}
-                className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-[10px] border border-[#E5EBF2] bg-white text-slate-700 transition-colors hover:border-[#17468C]/35 hover:bg-slate-50 hover:text-[#17468C] dark:border-white/[0.10] dark:bg-[#18181B] dark:text-zinc-200 dark:hover:border-white/25 dark:hover:bg-[#222227] dark:hover:text-white"
+                className="inline-flex size-10 shrink-0 items-center justify-center rounded-[10px] border border-slate-900/[0.08] bg-white text-slate-600 transition-colors duration-150 hover:border-slate-900/20 hover:bg-[#F4F6F9] hover:text-slate-900 dark:border-white/[0.08] dark:bg-[#18181B] dark:text-zinc-300 dark:hover:border-white/[0.18] dark:hover:bg-[#222226] dark:hover:text-[#FAFAFA]"
               >
-                <SquarePen className="size-[18px]" aria-hidden="true" />
+                <SquarePen
+                  className="size-4"
+                  strokeWidth={1.5}
+                  aria-hidden="true"
+                />
               </button>
             </TooltipTrigger>
             <TooltipContent side="bottom" sideOffset={6}>
@@ -321,11 +331,12 @@ export function ConversationList({
         </div>
       </div>
 
-      {/* Sleek Search & Segmented Filter Controls */}
-      <div className="shrink-0 space-y-2.5 px-4 pb-3">
-        <div className="relative flex h-10 items-center rounded-[10px] border border-transparent bg-[#F4F6F9] transition-colors focus-within:border-[#17468C]/35 focus-within:bg-white dark:border-white/[0.08] dark:bg-[#18181B] dark:focus-within:border-white/30 dark:focus-within:bg-[#141418]">
+      {/* Search & Concentric Segmented Filter Controls */}
+      <div className="shrink-0 space-y-2.5 border-b border-slate-900/[0.08] px-4 pb-3 dark:border-white/[0.08]">
+        <div className="relative flex h-10 items-center rounded-[8px] border border-slate-900/[0.08] bg-[#F4F6F9] transition-[background-color,border-color] duration-150 hover:border-slate-900/20 focus-within:border-[#17468C] focus-within:bg-white dark:border-white/[0.08] dark:bg-[#18181B] dark:hover:border-white/[0.16] dark:focus-within:border-white/30">
           <Search
-            className="pointer-events-none ml-3 size-4 shrink-0 text-slate-400 dark:text-zinc-500"
+            className="pointer-events-none ml-3 size-4 shrink-0 text-slate-400 dark:text-[#85858B]"
+            strokeWidth={1.5}
             aria-hidden="true"
           />
           <input
@@ -335,16 +346,16 @@ export function ConversationList({
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder={t.messages.searchPlaceholder}
             aria-label={t.messages.searchPlaceholder}
-            className="h-full min-w-0 flex-1 bg-transparent pr-2 pl-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none dark:text-zinc-100 dark:placeholder:text-zinc-500"
+            className="h-full min-w-0 flex-1 bg-transparent pr-2 pl-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none dark:text-[#FAFAFA] dark:placeholder:text-[#85858B]"
           />
           {searchQuery && (
             <button
               type="button"
               onClick={() => onSearchChange("")}
               aria-label={t.actions.close}
-              className="mr-1 inline-flex size-8 shrink-0 items-center justify-center rounded-[6px] text-slate-400 hover:bg-slate-200/60 hover:text-slate-700 dark:hover:bg-white/[0.08] dark:hover:text-zinc-200"
+              className="mr-1 inline-flex size-8 shrink-0 items-center justify-center rounded-[6px] text-slate-400 transition-colors duration-150 hover:bg-white hover:text-slate-900 dark:text-[#85858B] dark:hover:bg-[#222226] dark:hover:text-[#FAFAFA]"
             >
-              <X className="size-4" aria-hidden="true" />
+              <X className="size-4" strokeWidth={1.5} aria-hidden="true" />
             </button>
           )}
         </div>
@@ -352,7 +363,7 @@ export function ConversationList({
         <div
           role="tablist"
           aria-label={t.nav.messages}
-          className="grid grid-cols-3 gap-1 rounded-[12px] bg-[#F4F6F9] p-1 dark:bg-[#18181B]"
+          className="grid grid-cols-3 gap-1 rounded-[10px] border border-slate-900/[0.08] bg-[#F4F6F9] p-1 dark:border-white/[0.08] dark:bg-[#18181B]"
         >
           {filterTabs.map((tab) => {
             const active = filter === tab.id;
@@ -365,10 +376,10 @@ export function ConversationList({
                 data-testid={`messages-filter-${tab.id}`}
                 onClick={() => onFilterChange(tab.id)}
                 className={cn(
-                  "min-h-9 rounded-[8px] px-2 text-xs font-semibold transition-all",
+                  "h-8 rounded-[6px] px-2 text-xs font-medium transition-colors duration-150",
                   active
-                    ? "bg-white text-slate-900 shadow-xs dark:bg-white dark:text-zinc-950"
-                    : "text-slate-500 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-zinc-100",
+                    ? "bg-white text-slate-900 shadow-[0_1px_2px_rgba(15,23,42,0.06)] dark:bg-[#FAFAFA] dark:text-[#09090B] dark:shadow-none"
+                    : "text-slate-600 hover:text-slate-900 dark:text-zinc-400 dark:hover:text-[#FAFAFA]",
                 )}
               >
                 {tab.label}
@@ -379,7 +390,7 @@ export function ConversationList({
       </div>
 
       {/* Scrollable Conversation Rows */}
-      <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-4">
+      <div className="min-h-0 flex-1 overflow-y-auto px-2 py-2 pb-4">
         {items.length === 0 ? (
           <div className="p-2">
             <EmptyState
@@ -399,9 +410,13 @@ export function ConversationList({
                   <button
                     type="button"
                     onClick={onOpenNewChat}
-                    className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[#17468C] px-5 text-sm font-semibold text-white hover:bg-[#0F3672] dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
+                    className="inline-flex h-10 items-center gap-2 rounded-[10px] bg-[#17468C] px-4 text-sm font-medium text-white transition-colors duration-150 hover:bg-[#0F3672] dark:bg-[#FAFAFA] dark:text-[#09090B] dark:hover:bg-zinc-200"
                   >
-                    <SquarePen className="size-4" aria-hidden="true" />
+                    <SquarePen
+                      className="size-4"
+                      strokeWidth={1.5}
+                      aria-hidden="true"
+                    />
                     <span>{t.messages.newChat}</span>
                   </button>
                 ) : undefined
@@ -426,10 +441,14 @@ export function ConversationList({
                   data-testid="messages-load-more-conversations-btn"
                   disabled={loadingMoreConversations}
                   onClick={onLoadMoreConversations}
-                  className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full border border-[#E5EBF2] bg-white px-4 text-xs font-semibold text-slate-700 transition-colors hover:border-[#17468C]/35 hover:text-[#17468C] disabled:opacity-60 dark:border-white/[0.10] dark:bg-[#18181B] dark:text-zinc-200 dark:hover:border-white/25 dark:hover:text-white"
+                  className="inline-flex h-9 items-center justify-center gap-1.5 rounded-[8px] border border-slate-900/[0.10] bg-white px-4 text-xs font-medium text-slate-700 transition-colors duration-150 hover:border-slate-900/20 hover:bg-[#F4F6F9] hover:text-slate-900 disabled:opacity-60 dark:border-white/[0.10] dark:bg-[#18181B] dark:text-zinc-200 dark:hover:border-white/[0.18] dark:hover:bg-[#222226] dark:hover:text-[#FAFAFA]"
                 >
                   {loadingMoreConversations && (
-                    <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+                    <Loader2
+                      className="size-3.5 animate-spin"
+                      strokeWidth={1.5}
+                      aria-hidden="true"
+                    />
                   )}
                   <span>
                     {loadingMoreConversations
