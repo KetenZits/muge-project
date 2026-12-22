@@ -19,6 +19,12 @@ export interface VaultCookiePayload {
   role: OpsStaffRole;
   /** Unix epoch milliseconds when this Operations Vault cookie expires. */
   exp: number;
+  /**
+   * Passcode generation token (`system_settings['console_security'].passwordUpdatedAt`).
+   * Rotating the Operations Vault passcode immediately invalidates all cookies
+   * carrying an older or missing `pwdVer`.
+   */
+  pwdVer?: string;
 }
 
 function isPowerOfTwo(n: number): boolean {
@@ -119,6 +125,7 @@ export function signVaultCookie(
       userId: payload.userId,
       role: payload.role,
       exp: payload.exp,
+      ...(payload.pwdVer ? { pwdVer: payload.pwdVer } : {}),
     }),
     "utf8",
   ).toString("base64url");
@@ -175,7 +182,9 @@ export function verifyVaultCookie(
       decoded.userId.length === 0 ||
       (decoded.role !== "admin" && decoded.role !== "personnel") ||
       typeof decoded.exp !== "number" ||
-      !Number.isFinite(decoded.exp)
+      !Number.isFinite(decoded.exp) ||
+      (decoded.pwdVer !== undefined &&
+        (typeof decoded.pwdVer !== "string" || decoded.pwdVer.length === 0))
     ) {
       return null;
     }
@@ -188,6 +197,7 @@ export function verifyVaultCookie(
       userId: decoded.userId,
       role: decoded.role,
       exp: decoded.exp,
+      ...(decoded.pwdVer ? { pwdVer: decoded.pwdVer } : {}),
     };
   } catch {
     return null;

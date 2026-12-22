@@ -162,21 +162,38 @@ async function fetchSupabaseProfile(
 
   const request = (async (): Promise<LoadedSupabaseProfile> => {
     const supabase = getSupabaseBrowserClient();
-    const { data, error } = await supabase
-      .from("profiles")
-      .select(PROFILE_SESSION_COLUMNS)
-      .eq("id", userId)
+
+    // Primary: SECURITY DEFINER `get_my_profile()` RPC (reads own private columns
+    // `email`, `role`, `moderation_status`, `onboarded` after migration 010 revokes
+    // direct table SELECT on those columns from `authenticated`).
+    let row: ProfileRow | null = null;
+    const { data: rpcData, error: rpcError } = await supabase
+      .rpc("get_my_profile")
       .maybeSingle<ProfileRow>();
 
-    if (error || !data) {
+    if (!rpcError && rpcData && rpcData.id === userId) {
+      row = rpcData;
+    } else if (rpcError) {
+      // Graceful fallback for environments where migration 010 has not been run yet
+      const { data: tableData, error: tableError } = await supabase
+        .from("profiles")
+        .select(PROFILE_SESSION_COLUMNS)
+        .eq("id", userId)
+        .maybeSingle<ProfileRow>();
+      if (!tableError && tableData) {
+        row = tableData;
+      }
+    }
+
+    if (!row) {
       return { profile: null, onboarded: false, suspended: false };
     }
 
-    const profile = mapProfileRowToUserProfile(data);
+    const profile = mapProfileRowToUserProfile(row);
     const suspended = profile.moderationStatus === "suspended";
     return {
       profile,
-      onboarded: Boolean(data.onboarded),
+      onboarded: Boolean(row.onboarded),
       suspended,
     };
   })().finally(() => {

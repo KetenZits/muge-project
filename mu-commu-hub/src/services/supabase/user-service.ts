@@ -56,8 +56,37 @@ import {
 const PROFILE_FULL_COLUMNS =
   "id, username, display_name, email, avatar_url, bio, faculty, major, year, interests, skills, open_to, social_links, preferred_locale, role, moderation_status, onboarded, show_follow_lists, created_at, updated_at";
 
+/** Public profile projection for peer profiles — strictly excludes email, role, moderation_status, onboarded & preferred_locale. */
+const PROFILE_PUBLIC_COLUMNS =
+  "id, username, display_name, avatar_url, bio, faculty, major, year, interests, skills, open_to, social_links, show_follow_lists, created_at, updated_at";
+
 const PROFILE_DIRECTORY_COLUMNS =
   "id, username, display_name, avatar_url, bio, faculty, major, year, interests, skills, open_to, created_at, updated_at";
+
+async function fetchOwnFullProfileRow(
+  userId: string,
+): Promise<{ data: ProfileRow | null; error: unknown }> {
+  const supabase = getSupabaseBrowserClient();
+  const { data: rpcData, error: rpcError } = await supabase
+    .rpc("get_my_profile")
+    .maybeSingle<ProfileRow>();
+
+  if (!rpcError && rpcData && rpcData.id === userId) {
+    return { data: rpcData, error: null };
+  }
+
+  if (rpcError) {
+    // Graceful fallback before migration 010 is applied
+    const { data: tableData, error: tableError } = await supabase
+      .from("profiles")
+      .select(PROFILE_FULL_COLUMNS)
+      .eq("id", userId)
+      .maybeSingle<ProfileRow>();
+    return { data: tableData ?? null, error: tableError ?? null };
+  }
+
+  return { data: null, error: null };
+}
 
 const GALLERY_ITEM_COLUMNS =
   "id, user_id, image_url, caption, tags, created_at, updated_at";
@@ -101,13 +130,7 @@ export class SupabaseUserService implements IUserService {
       const userId = await getAuthenticatedUserId();
       if (!userId) return ok(null);
 
-      const supabase = getSupabaseBrowserClient();
-      const { data, error } = await supabase
-        .from("profiles")
-        .select(PROFILE_FULL_COLUMNS)
-        .eq("id", userId)
-        .maybeSingle<ProfileRow>();
-
+      const { data, error } = await fetchOwnFullProfileRow(userId);
       if (error) {
         return handleSupabaseError(error, "Could not load the current user profile.");
       }
@@ -125,16 +148,35 @@ export class SupabaseUserService implements IUserService {
       if (!normalized) return ok(null);
 
       const supabase = getSupabaseBrowserClient();
-      const { data, error } = await supabase
-        .from("profiles")
-        .select(PROFILE_FULL_COLUMNS)
-        .ilike("username", normalized)
-        .maybeSingle<ProfileRow>();
+      const [viewerId, profileRes] = await Promise.all([
+        getAuthenticatedUserId(),
+        supabase
+          .from("profiles")
+          .select(PROFILE_PUBLIC_COLUMNS)
+          .ilike("username", normalized)
+          .maybeSingle<ProfileRow>(),
+      ]);
 
-      if (error) {
-        return handleSupabaseError(error, "Could not load this student profile.");
+      if (profileRes.error) {
+        return handleSupabaseError(
+          profileRes.error,
+          "Could not load this student profile.",
+        );
       }
-      return ok(data ? mapProfileRowToUserProfile(data) : null);
+      if (!profileRes.data) {
+        return ok(null);
+      }
+
+      // Only enrich own private fields (`email`, `role`, `preferred_locale`, `moderation_status`)
+      // when viewing the authenticated caller's own profile; peers receive strictly public columns.
+      if (viewerId && profileRes.data.id === viewerId) {
+        const own = await fetchOwnFullProfileRow(viewerId);
+        if (own.data) {
+          return ok(mapProfileRowToUserProfile(own.data));
+        }
+      }
+
+      return ok(mapProfileRowToUserProfile(profileRes.data));
     } catch (error) {
       return handleSupabaseError(error, "Could not load this student profile.");
     }
@@ -330,11 +372,8 @@ export class SupabaseUserService implements IUserService {
       }
 
       const supabase = getSupabaseBrowserClient();
-      const { data: existingRow, error: fetchError } = await supabase
-        .from("profiles")
-        .select(PROFILE_FULL_COLUMNS)
-        .eq("id", auth.userId)
-        .maybeSingle<ProfileRow>();
+      const { data: existingRow, error: fetchError } =
+        await fetchOwnFullProfileRow(auth.userId);
 
       if (fetchError) {
         return handleSupabaseError(fetchError, "Could not load your profile.");
@@ -406,14 +445,22 @@ export class SupabaseUserService implements IUserService {
         .from("profiles")
         .update(rowPatch)
         .eq("id", auth.userId)
-        .select(PROFILE_FULL_COLUMNS)
+        .select(PROFILE_PUBLIC_COLUMNS)
         .single<ProfileRow>();
 
       if (updateError) {
         return handleSupabaseError(updateError, "Could not update your profile.");
       }
 
-      const finalProfile = mapProfileRowToUserProfile(updatedRow);
+      const finalProfile = mapProfileRowToUserProfile({
+        ...updatedRow,
+        email: existingRow.email,
+        role: existingRow.role,
+        moderation_status: existingRow.moderation_status,
+        onboarded: parsedPatch.data.onboarded ?? existingRow.onboarded,
+        preferred_locale:
+          parsedPatch.data.preferredLocale ?? existingRow.preferred_locale,
+      });
 
       // Best-effort cleanup of replaced or removed avatar in Supabase Storage
       if (

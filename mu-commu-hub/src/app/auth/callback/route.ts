@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 
 import { isSupabaseMode } from "@/lib/config/data-mode";
 import { sanitizeNextPath } from "@/lib/security/redirect";
+import { getSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 /**
@@ -50,11 +51,22 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const { data: profileRow } = await supabase
-      .from("profiles")
-      .select("onboarded, moderation_status")
-      .eq("id", user.id)
-      .maybeSingle<{ onboarded: boolean; moderation_status: string }>();
+    let profileRow: { onboarded: boolean; moderation_status: string } | null =
+      null;
+    try {
+      const admin = getSupabaseAdminClient();
+      const { data } = await admin
+        .from("profiles")
+        .select("onboarded, moderation_status")
+        .eq("id", user.id)
+        .maybeSingle<{ onboarded: boolean; moderation_status: string }>();
+      profileRow = data ?? null;
+    } catch {
+      const { data } = await supabase
+        .rpc("get_my_profile")
+        .maybeSingle<{ onboarded: boolean; moderation_status: string }>();
+      profileRow = data ?? null;
+    }
 
     if (profileRow?.moderation_status === "suspended") {
       await supabase.auth.signOut();

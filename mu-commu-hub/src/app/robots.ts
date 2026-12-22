@@ -6,10 +6,7 @@ export default function robots(): MetadataRoute.Robots {
       userAgent: "*",
       allow: "/",
       disallow: [
-        "/wingardiumleviosa",
-        "/wingardiumleviosa/",
-        "/api/ops/",
-        "/api/telemetry/",
+        "/api/",
         "/auth/",
       ],
     },

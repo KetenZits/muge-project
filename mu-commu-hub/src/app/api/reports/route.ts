@@ -4,6 +4,7 @@ import {
   readBoundedJsonBody,
   safeServerError,
 } from "@/lib/security/api-guards";
+import { resolveAuthoritativeReportTarget } from "@/lib/security/ops-server-queries";
 import {
   apiErrorResponse,
   ensureSupabaseApiEnabled,
@@ -19,6 +20,9 @@ import {
 } from "@/lib/supabase/mappers";
 import { createReportSchema } from "@/lib/validation";
 import type { ReportPriority, ReportReason } from "@/types";
+
+const REPORTER_SAFE_REPORT_COLUMNS =
+  "id, reporter_id, target_type, target_id, target_label, target_owner_id, reason, details, priority, status, resolution_action, reviewed_at, created_at, updated_at";
 
 function deriveInitialPriority(reason: ReportReason): ReportPriority {
   if (reason === "impersonation") return "critical";
@@ -74,6 +78,19 @@ export async function POST(request: Request) {
       );
     }
 
+    const resolvedTarget = await resolveAuthoritativeReportTarget(
+      parsed.data.targetType,
+      parsed.data.targetId,
+      { requesterId: identity.id },
+    );
+    if (!resolvedTarget.ok) {
+      return apiErrorResponse(
+        resolvedTarget.code,
+        resolvedTarget.message,
+        resolvedTarget.status,
+      );
+    }
+
     const priority = deriveInitialPriority(parsed.data.reason);
     const admin = getSupabaseAdminClient();
     const { data, error } = await admin
@@ -83,15 +100,15 @@ export async function POST(request: Request) {
           reporterId: identity.id,
           targetType: parsed.data.targetType,
           targetId: parsed.data.targetId,
-          targetLabel: parsed.data.targetLabel,
-          targetOwnerId: parsed.data.targetOwnerId,
+          targetLabel: resolvedTarget.targetLabel,
+          targetOwnerId: resolvedTarget.targetOwnerId ?? undefined,
           reason: parsed.data.reason,
           details: parsed.data.details,
           priority,
         }),
       )
-      .select("*")
-      .single<ReportRow>();
+      .select(REPORTER_SAFE_REPORT_COLUMNS)
+      .single<Omit<ReportRow, "admin_note" | "reviewed_by_id">>();
 
     if (error) {
       if (error.code === "23505") {
@@ -109,7 +126,11 @@ export async function POST(request: Request) {
       );
     }
 
-    const report = mapReportRowToDomain(data);
+    const report = mapReportRowToDomain({
+      ...data,
+      admin_note: null,
+      reviewed_by_id: null,
+    });
     const severity =
       parsed.data.reason === "harassment" ||
       parsed.data.reason === "impersonation"

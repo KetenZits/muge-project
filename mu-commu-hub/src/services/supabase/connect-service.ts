@@ -537,10 +537,16 @@ export class SupabaseConnectService implements IConnectService {
           "You already have an active request for this listing.",
         );
       }
+      if (existing && existing.status === "rejected") {
+        return fail(
+          "REQUEST_REJECTED",
+          "Your previous join request for this listing was declined.",
+        );
+      }
 
       let savedRow: ConnectRequestRow;
       if (existing) {
-        // Re-activate previously withdrawn/rejected request without violating UNIQUE (listing_id, requester_id)
+        // Re-activate previously withdrawn request without violating UNIQUE (listing_id, requester_id)
         const { data: reactivated, error: updateError } = await supabase
           .from("connect_requests")
           .update({

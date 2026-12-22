@@ -240,6 +240,7 @@ export async function POST(request: Request) {
         userId: identity.id,
         role: staffRole,
         exp: expMs,
+        pwdVer: config.passwordUpdatedAt,
       },
       getVaultCookieSecret(),
     );

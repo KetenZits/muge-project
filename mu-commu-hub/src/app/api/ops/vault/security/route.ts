@@ -166,7 +166,8 @@ export async function PATCH(request: Request) {
       });
     }
 
-    // Refresh cookie with updated session expiry
+    // Refresh cookie with updated session expiry & new passcode version token
+    // (immediately invalidating all previously issued cookies from other sessions/devices)
     const maxAgeSeconds = nextTimeout * 60;
     const expMs = nowMs + maxAgeSeconds * 1000;
     const refreshedCookie = signVaultCookie(
@@ -174,6 +175,7 @@ export async function PATCH(request: Request) {
         userId: guard.session.userId,
         role: guard.session.role,
         exp: expMs,
+        pwdVer: nextPasswordUpdatedAt,
       },
       getVaultCookieSecret(),
     );

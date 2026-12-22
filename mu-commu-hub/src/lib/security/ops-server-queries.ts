@@ -991,6 +991,225 @@ export async function queryServerReports(
   return rows;
 }
 
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export type ResolvedReportTargetResult =
+  | {
+      ok: true;
+      targetOwnerId: string | null;
+      targetLabel: string;
+    }
+  | {
+      ok: false;
+      status: number;
+      code: string;
+      message: string;
+    };
+
+/**
+ * Authoritatively resolves a report target against PostgreSQL via `service_role`
+ * so callers can NEVER spoof `targetOwnerId` or `targetLabel` to frame another user.
+ */
+export async function resolveAuthoritativeReportTarget(
+  targetType: ReportTargetType,
+  targetId: string,
+  options?: { requesterId?: string },
+): Promise<ResolvedReportTargetResult> {
+  const cleanId = targetId.trim();
+  if (!UUID_REGEX.test(cleanId)) {
+    return {
+      ok: false,
+      status: 400,
+      code: "INVALID_TARGET",
+      message: "Invalid report target identifier.",
+    };
+  }
+
+  const admin = getSupabaseAdminClient();
+
+  if (targetType === "user") {
+    const { data } = await admin
+      .from("profiles")
+      .select("id, username, display_name")
+      .eq("id", cleanId)
+      .maybeSingle<{ id: string; username: string; display_name: string }>();
+
+    if (!data) {
+      return {
+        ok: false,
+        status: 404,
+        code: "NOT_FOUND",
+        message: "Reported student profile was not found.",
+      };
+    }
+
+    return {
+      ok: true,
+      targetOwnerId: data.id,
+      targetLabel: `${data.display_name} (@${data.username})`.slice(0, 180),
+    };
+  }
+
+  if (targetType === "event") {
+    const { data } = await admin
+      .from("events")
+      .select("id, title, host_id")
+      .eq("id", cleanId)
+      .maybeSingle<{ id: string; title: string; host_id: string }>();
+
+    if (!data) {
+      return {
+        ok: false,
+        status: 404,
+        code: "NOT_FOUND",
+        message: "Reported event was not found.",
+      };
+    }
+
+    return {
+      ok: true,
+      targetOwnerId: data.host_id,
+      targetLabel: (data.title || "Campus event").slice(0, 180),
+    };
+  }
+
+  if (targetType === "community_post") {
+    const { data } = await admin
+      .from("community_posts")
+      .select("id, title, author_id")
+      .eq("id", cleanId)
+      .maybeSingle<{ id: string; title: string | null; author_id: string }>();
+
+    if (!data) {
+      return {
+        ok: false,
+        status: 404,
+        code: "NOT_FOUND",
+        message: "Reported community post was not found.",
+      };
+    }
+
+    return {
+      ok: true,
+      targetOwnerId: data.author_id,
+      targetLabel: (data.title?.trim() || "Community post").slice(0, 180),
+    };
+  }
+
+  if (targetType === "connect_listing") {
+    const { data } = await admin
+      .from("connect_listings")
+      .select("id, title, author_id")
+      .eq("id", cleanId)
+      .maybeSingle<{ id: string; title: string; author_id: string }>();
+
+    if (!data) {
+      return {
+        ok: false,
+        status: 404,
+        code: "NOT_FOUND",
+        message: "Reported Connect listing was not found.",
+      };
+    }
+
+    return {
+      ok: true,
+      targetOwnerId: data.author_id,
+      targetLabel: (data.title || "Connect listing").slice(0, 180),
+    };
+  }
+
+  if (targetType === "gallery_item") {
+    const { data } = await admin
+      .from("gallery_items")
+      .select("id, caption, user_id")
+      .eq("id", cleanId)
+      .maybeSingle<{ id: string; caption: string | null; user_id: string }>();
+
+    if (!data) {
+      return {
+        ok: false,
+        status: 404,
+        code: "NOT_FOUND",
+        message: "Reported gallery photo was not found.",
+      };
+    }
+
+    return {
+      ok: true,
+      targetOwnerId: data.user_id,
+      targetLabel: (data.caption?.trim() || "Gallery photo").slice(0, 180),
+    };
+  }
+
+  if (targetType === "conversation") {
+    const { data } = await admin
+      .from("conversations")
+      .select("id, type, title, participant_ids, reference_id")
+      .eq("id", cleanId)
+      .maybeSingle<{
+        id: string;
+        type: string;
+        title: string | null;
+        participant_ids: string[] | null;
+        reference_id: string | null;
+      }>();
+
+    const participants = Array.isArray(data?.participant_ids)
+      ? data.participant_ids
+      : [];
+
+    // Do not leak whether a private conversation UUID exists to non-participants
+    if (
+      !data ||
+      (options?.requesterId && !participants.includes(options.requesterId))
+    ) {
+      return {
+        ok: false,
+        status: 404,
+        code: "NOT_FOUND",
+        message: "Reported conversation was not found.",
+      };
+    }
+
+    let ownerId: string | null = null;
+    if (data.type === "direct" && options?.requesterId) {
+      ownerId = participants.find((pid) => pid !== options.requesterId) ?? null;
+    } else if (data.type === "event_group" && data.reference_id) {
+      const { data: ev } = await admin
+        .from("events")
+        .select("host_id")
+        .eq("id", data.reference_id)
+        .maybeSingle<{ host_id: string }>();
+      ownerId = ev?.host_id ?? null;
+    } else if (data.type === "team_group" && data.reference_id) {
+      const { data: listing } = await admin
+        .from("connect_listings")
+        .select("author_id")
+        .eq("id", data.reference_id)
+        .maybeSingle<{ author_id: string }>();
+      ownerId = listing?.author_id ?? null;
+    }
+
+    return {
+      ok: true,
+      targetOwnerId: ownerId,
+      targetLabel: (
+        data.title?.trim() ||
+        (data.type === "direct" ? "Direct conversation" : "Group conversation")
+      ).slice(0, 180),
+    };
+  }
+
+  return {
+    ok: false,
+    status: 400,
+    code: "INVALID_TARGET",
+    message: "Unsupported report target type.",
+  };
+}
+
 export type ServerModerationOutcome =
   | {
       ok: true;
@@ -1007,7 +1226,8 @@ export type ServerModerationOutcome =
 
 /**
  * Shared server-side moderation executor enforcing non-self checks,
- * personnel-cannot-moderate-admin hierarchy guards, and Storage cleanup.
+ * authoritative owner re-verification, personnel-cannot-moderate-admin
+ * hierarchy guards, and Storage cleanup.
  */
 export async function executeServerModerationAction(params: {
   session: OpsSessionContext;
@@ -1032,8 +1252,23 @@ export async function executeServerModerationAction(params: {
   const admin = getSupabaseAdminClient();
 
   if (action === "warn_user" || action === "suspend_user") {
-    const resolvedUserId =
-      targetType === "user" ? targetId : (targetOwnerId ?? null);
+    // Re-derive the authoritative owner from the target table whenever the target
+    // still exists; fall back to stored `targetOwnerId` only if the content was
+    // already deleted before sanctioning its owner.
+    let resolvedUserId: string | null = null;
+    if (targetType === "user") {
+      resolvedUserId = targetId;
+    } else {
+      const authoritative = await resolveAuthoritativeReportTarget(
+        targetType,
+        targetId,
+      );
+      if (authoritative.ok && authoritative.targetOwnerId) {
+        resolvedUserId = authoritative.targetOwnerId;
+      } else {
+        resolvedUserId = targetOwnerId ?? null;
+      }
+    }
     if (!resolvedUserId) {
       return {
         ok: false,

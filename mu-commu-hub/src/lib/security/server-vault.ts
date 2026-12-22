@@ -188,8 +188,19 @@ export async function ensureServerVaultConfig(): Promise<ConsoleSecurityConfig> 
   }
 
   const nowIso = new Date().toISOString();
+  const envDefaultPasscode = process.env.OPS_VAULT_DEFAULT_PASSCODE?.trim() ?? "";
+  if (
+    process.env.NODE_ENV === "production" &&
+    envDefaultPasscode.length < 8
+  ) {
+    throw new Error(
+      "[MU Connect] Missing or weak OPS_VAULT_DEFAULT_PASSCODE in production (minimum 8 characters required; local demo fallback is disabled in production).",
+    );
+  }
   const defaultPasscode =
-    process.env.OPS_VAULT_DEFAULT_PASSCODE?.trim() || DEFAULT_CONSOLE_PASSCODE;
+    envDefaultPasscode.length >= 8
+      ? envDefaultPasscode
+      : DEFAULT_CONSOLE_PASSCODE;
   const initialConfig: ConsoleSecurityConfig = {
     passwordHash: hashVaultPasscodeServer(defaultPasscode),
     passwordUpdatedAt: nowIso,
@@ -314,41 +325,44 @@ export async function resolveAuthenticatedServerIdentity(): Promise<ServerProfil
 
   let profileRow: RawServerProfileRow | null = null;
 
-  // Primary lookup: request-scoped authenticated server client (carries verified user JWT)
-  const { data: userScopedRow, error: userScopedError } = await supabase
-    .from("profiles")
-    .select("id, username, display_name, faculty, role, moderation_status")
-    .eq("id", user.id)
-    .maybeSingle<RawServerProfileRow>();
+  // Primary lookup: privileged `service_role` client for the already-verified JWT `user.id`.
+  // Works reliably even when column-level privileges revoke `role`/`moderation_status`
+  // from direct `authenticated` client queries on `public.profiles`.
+  let adminErrorMessage: string | null = null;
+  try {
+    const admin = getSupabaseAdminClient();
+    const { data: adminRow, error: adminError } = await admin
+      .from("profiles")
+      .select("id, username, display_name, faculty, role, moderation_status")
+      .eq("id", user.id)
+      .maybeSingle<RawServerProfileRow>();
 
-  if (userScopedRow) {
-    profileRow = userScopedRow;
-  } else {
-    // Secondary fallback: privileged `service_role` client
-    try {
-      const admin = getSupabaseAdminClient();
-      const { data: adminRow, error: adminError } = await admin
-        .from("profiles")
-        .select("id, username, display_name, faculty, role, moderation_status")
-        .eq("id", user.id)
-        .maybeSingle<RawServerProfileRow>();
+    if (adminRow) {
+      profileRow = adminRow;
+    } else if (adminError) {
+      adminErrorMessage = adminError.message;
+    }
+  } catch (adminInitErr) {
+    adminErrorMessage =
+      adminInitErr instanceof Error ? adminInitErr.message : String(adminInitErr);
+  }
 
-      if (adminRow) {
-        profileRow = adminRow;
-      } else if (userScopedError || adminError) {
-        console.error(
-          "[MU Connect] Could not load public.profiles row in resolveAuthenticatedServerIdentity:",
-          {
-            userId: user.id,
-            userScopedError: userScopedError?.message ?? null,
-            adminError: adminError?.message ?? null,
-          },
-        );
-      }
-    } catch (adminInitErr) {
+  // Secondary fallback: request-scoped `get_my_profile` RPC if `service_role` lookup failed
+  if (!profileRow) {
+    const { data: rpcRow, error: rpcError } = await supabase
+      .rpc("get_my_profile")
+      .maybeSingle<RawServerProfileRow>();
+
+    if (rpcRow) {
+      profileRow = rpcRow;
+    } else if (adminErrorMessage || rpcError) {
       console.error(
-        "[MU Connect] Admin client fallback failed in resolveAuthenticatedServerIdentity:",
-        adminInitErr instanceof Error ? adminInitErr.message : adminInitErr,
+        "[MU Connect] Could not load public.profiles row in resolveAuthenticatedServerIdentity:",
+        {
+          userId: user.id,
+          adminError: adminErrorMessage,
+          rpcError: rpcError?.message ?? null,
+        },
       );
     }
   }
@@ -411,19 +425,22 @@ export async function requireOpsSession(options?: {
   const payload = verifyVaultCookie(rawCookie, getVaultCookieSecret());
 
   let identity: ServerProfileIdentity | null = null;
+  let preloadedConfig: ConsoleSecurityConfig | null = null;
 
   if (payload) {
     const supabase = await createSupabaseServerClient();
     const admin = getSupabaseAdminClient();
-    const [authRes, profileRes] = await Promise.all([
+    const [authRes, profileRes, configRes] = await Promise.all([
       supabase.auth.getUser(),
       admin
         .from("profiles")
         .select("id, username, display_name, faculty, role, moderation_status")
         .eq("id", payload.userId)
         .maybeSingle<RawServerProfileRow>(),
+      ensureServerVaultConfig(),
     ]);
 
+    preloadedConfig = configRes;
     const user = authRes.error ? null : authRes.data.user;
     if (!user) {
       return {
@@ -507,10 +524,14 @@ export async function requireOpsSession(options?: {
     };
   }
 
+  const activeConfig = preloadedConfig ?? (await ensureServerVaultConfig());
+
   if (
     !payload ||
     payload.userId !== identity.id ||
-    payload.role !== identity.role
+    payload.role !== identity.role ||
+    !payload.pwdVer ||
+    payload.pwdVer !== activeConfig.passwordUpdatedAt
   ) {
     return {
       ok: false,
@@ -660,7 +681,9 @@ export async function resolveServerVaultGateStatus(options?: {
   const isUnlocked = Boolean(
     payload &&
       payload.userId === identity.id &&
-      payload.role === identity.role,
+      payload.role === identity.role &&
+      payload.pwdVer &&
+      payload.pwdVer === config.passwordUpdatedAt,
   );
   const sessionExpiresAt =
     isUnlocked && payload ? new Date(payload.exp).toISOString() : null;
