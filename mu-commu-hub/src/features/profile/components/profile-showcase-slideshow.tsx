@@ -52,6 +52,8 @@ function SlideshowSlideLayer({
         <img
           src={resolvedUrl}
           alt={item.caption || "Showcase photo"}
+          loading={isActive ? "eager" : "lazy"}
+          decoding="async"
           className="size-full object-cover"
         />
       )}
@@ -84,6 +86,16 @@ export function ProfileShowcaseSlideshow({
   const count = items.length;
   const activeIndex = count > 0 ? ((rawIndex % count) + count) % count : 0;
   const activeItem = count > 0 ? items[activeIndex] : null;
+  const nextIndex = count > 1 ? (activeIndex + 1) % count : null;
+
+  // Mount only the active slide plus at most 1 preloaded next slide (never all 60)
+  const mountedSlides: Array<{ item: GalleryItem; idx: number }> = [];
+  if (count > 0) {
+    mountedSlides.push({ item: items[activeIndex], idx: activeIndex });
+    if (nextIndex !== null && nextIndex !== activeIndex) {
+      mountedSlides.push({ item: items[nextIndex], idx: nextIndex });
+    }
+  }
 
   useEffect(() => {
     if (typeof window === "undefined" || !window.matchMedia) return;
@@ -171,7 +183,7 @@ export function ProfileShowcaseSlideshow({
         onMouseEnter={() => setIsHovered(true)}
         onMouseLeave={() => setIsHovered(false)}
       >
-        {items.map((item, idx) => (
+        {mountedSlides.map(({ item, idx }) => (
           <SlideshowSlideLayer
             key={item.id}
             item={item}
@@ -228,8 +240,8 @@ export function ProfileShowcaseSlideshow({
       }}
       className="group relative aspect-[16/9] w-full overflow-hidden rounded-[12px] border border-slate-900/[0.08] bg-slate-950 dark:border-white/[0.08] dark:bg-[#09090B]"
     >
-      {/* Crossfading Photo Slides */}
-      {items.map((item, idx) => (
+      {/* Crossfading Photo Slides (active + 1 preloaded next slide only) */}
+      {mountedSlides.map(({ item, idx }) => (
         <SlideshowSlideLayer
           key={item.id}
           item={item}

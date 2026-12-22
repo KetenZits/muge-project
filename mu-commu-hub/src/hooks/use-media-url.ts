@@ -2,12 +2,13 @@
 
 import { useEffect, useState } from "react";
 import { isSupabaseMode } from "@/lib/config/data-mode";
-import { getImageBlob, isBlobDbUri } from "@/lib/db/media-store";
+import { isBlobDbUri } from "@/lib/media/image-validation";
 import { isStorageUri, parseStorageUri } from "@/lib/media/media-adapter";
 import { getSupabaseBrowserClient } from "@/lib/supabase/browser";
 
 const SIGNED_URL_EXPIRY_SECONDS = 3600; // 60 min server expiry
 const SIGNED_URL_CACHE_TTL_MS = 45 * 60 * 1000; // 45 min client cache TTL
+const MAX_SIGNED_URL_CACHE_ENTRIES = 250;
 
 interface CachedSignedUrl {
   url: string;
@@ -16,6 +17,16 @@ interface CachedSignedUrl {
 
 const signedUrlCache = new Map<string, CachedSignedUrl>();
 const signedUrlInFlight = new Map<string, Promise<string | null>>();
+
+/**
+ * Clears all cached private `chat-media` signed URLs from memory.
+ * Called on sign-out, account suspension, and account switch to prevent
+ * cross-session media leaks on shared devices.
+ */
+export function clearSignedUrlCache(): void {
+  signedUrlCache.clear();
+  signedUrlInFlight.clear();
+}
 
 function readCachedSignedUrl(uri: string): string | null {
   const cached = signedUrlCache.get(uri);
@@ -48,6 +59,10 @@ async function resolveStorageSignedUrl(uri: string): Promise<string | null> {
         return null;
       }
 
+      if (signedUrlCache.size >= MAX_SIGNED_URL_CACHE_ENTRIES) {
+        const oldestKey = signedUrlCache.keys().next().value;
+        if (oldestKey) signedUrlCache.delete(oldestKey);
+      }
       signedUrlCache.set(uri, {
         url: data.signedUrl,
         expiresAt: Date.now() + SIGNED_URL_CACHE_TTL_MS,
@@ -85,31 +100,35 @@ export function useMediaUrl(src?: string | null): string | null {
     if (!src) return;
 
     if (isLocalBlob) {
-      let cancelled = false;
-      let objectUrl: string | null = null;
+      if (process.env.NEXT_PUBLIC_DATA_MODE !== "supabase") {
+        let cancelled = false;
+        let objectUrl: string | null = null;
 
-      void getImageBlob(src)
-        .then((blob) => {
-          if (cancelled) return;
-          if (!blob) {
-            setResolved({ key: src, url: null });
-            return;
-          }
-          objectUrl = URL.createObjectURL(blob);
-          setResolved({ key: src, url: objectUrl });
-        })
-        .catch(() => {
-          if (!cancelled) {
-            setResolved({ key: src, url: null });
-          }
-        });
+        void import("@/lib/db/media-store")
+          .then(({ getImageBlob }) => getImageBlob(src))
+          .then((blob) => {
+            if (cancelled) return;
+            if (!blob) {
+              setResolved({ key: src, url: null });
+              return;
+            }
+            objectUrl = URL.createObjectURL(blob);
+            setResolved({ key: src, url: objectUrl });
+          })
+          .catch(() => {
+            if (!cancelled) {
+              setResolved({ key: src, url: null });
+            }
+          });
 
-      return () => {
-        cancelled = true;
-        if (objectUrl) {
-          URL.revokeObjectURL(objectUrl);
-        }
-      };
+        return () => {
+          cancelled = true;
+          if (objectUrl) {
+            URL.revokeObjectURL(objectUrl);
+          }
+        };
+      }
+      return;
     }
 
     if (isPrivateStorage) {

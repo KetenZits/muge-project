@@ -59,6 +59,28 @@ export function clearChatDraft(
   return saveChatDraft(userId, conversationId, "");
 }
 
+/**
+ * Removes all persisted chat draft entries (`mu-connect-v7-chat-drafts:*`)
+ * from `localStorage` on sign-out, account switch, suspension, or demo reset.
+ */
+export function clearAllChatDrafts(): void {
+  if (typeof window === "undefined") return;
+  try {
+    const keysToRemove: string[] = [];
+    for (let i = 0; i < window.localStorage.length; i += 1) {
+      const key = window.localStorage.key(i);
+      if (key && key.startsWith(DRAFT_KEY_PREFIX)) {
+        keysToRemove.push(key);
+      }
+    }
+    for (const key of keysToRemove) {
+      window.localStorage.removeItem(key);
+    }
+  } catch {
+    // Ignore restricted storage environments
+  }
+}
+
 function isSameCalendarDay(a: Date, b: Date): boolean {
   return (
     a.getFullYear() === b.getFullYear() &&

@@ -44,6 +44,22 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
+  const { pathname, search } = request.nextUrl;
+  const allCookies = request.cookies.getAll();
+  const hasSupabaseAuthCookie = allCookies.some(
+    (c) => c.name.startsWith("sb-") && c.value.length > 0,
+  );
+
+  // Fast-path: anonymous visitors hitting public entry (`/`, `/login`) without any
+  // Supabase session cookie skip a needless network round-trip to GoTrue.
+  if (
+    !hasSupabaseAuthCookie &&
+    !isProtectedStudentRoute(pathname) &&
+    !isOpsConsoleRoute(pathname)
+  ) {
+    return NextResponse.next();
+  }
+
   const { url, anonKey } = assertSupabasePublicEnv();
   let response = NextResponse.next({ request });
 
@@ -68,8 +84,6 @@ export async function proxy(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const { pathname, search } = request.nextUrl;
-
   const redirectPreservingCookies = (targetUrl: URL): NextResponse => {
     const redirectResponse = NextResponse.redirect(targetUrl);
     response.cookies.getAll().forEach((cookie) => {
@@ -93,8 +107,33 @@ export async function proxy(request: NextRequest) {
     return redirectPreservingCookies(loginUrl);
   }
 
-  // Already authenticated user visiting /login -> redirect safely to ?next= or /home
+  // Already authenticated user visiting /login -> redirect safely to ?next= or /home,
+  // EXCEPT never bounce suspended accounts or `?error=account_suspended` into a loop.
   if (user && pathname === "/login") {
+    if (request.nextUrl.searchParams.get("error") === "account_suspended") {
+      await supabase.auth.signOut();
+      return response;
+    }
+
+    // Verify account standing before redirecting away from /login
+    let isSuspended = false;
+    try {
+      const { data: ownRow } = await supabase
+        .rpc("get_my_profile")
+        .maybeSingle<{ moderation_status?: string }>();
+      if (ownRow?.moderation_status === "suspended") {
+        isSuspended = true;
+      }
+    } catch {
+      // Ignore transient RPC lookup failure; client auth store also enforces standing
+    }
+
+    if (isSuspended) {
+      await supabase.auth.signOut();
+      const suspendedUrl = new URL("/login?error=account_suspended", request.url);
+      return redirectPreservingCookies(suspendedUrl);
+    }
+
     const nextPath = sanitizeNextPath(
       request.nextUrl.searchParams.get("next"),
       "/home",
@@ -107,6 +146,8 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon\\.ico|logo/|images/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|woff2?)$).*)",
+    // Exclude `/api/**` because every API route handler enforces its own
+    // authoritative server-side JWT/RBAC/Vault verification (cuts 1 Auth RTT per API call).
+    "/((?!_next/static|_next/image|api/|favicon\\.ico|logo/|images/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|woff2?)$).*)",
   ],
 };

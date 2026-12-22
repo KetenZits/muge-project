@@ -1,4 +1,3 @@
-import { isSupabaseMode } from "@/lib/config/data-mode";
 import type {
   IAdminService,
   IChatService,
@@ -9,59 +8,87 @@ import type {
   IServiceRegistry,
   IUserService,
 } from "@/services/contracts";
-import { LocalAdminService } from "./local/admin-service";
-import { LocalChatService } from "./local/chat-service";
-import { LocalCommunityService } from "./local/community-service";
-import { LocalConnectService } from "./local/connect-service";
-import { LocalEventService } from "./local/event-service";
-import { LocalReportService } from "./local/report-service";
-import { LocalUserService } from "./local/user-service";
-import { SupabaseAdminService } from "./supabase/admin-service";
-import { SupabaseChatService } from "./supabase/chat-service";
-import { SupabaseCommunityService } from "./supabase/community-service";
-import { SupabaseConnectService } from "./supabase/connect-service";
-import { SupabaseEventService } from "./supabase/event-service";
-import { SupabaseReportService } from "./supabase/report-service";
-import { SupabaseUserService } from "./supabase/user-service";
 
 /**
- * MU Connect V7 — Single Dual-Mode Service Facade (All 7 Domain Contracts).
+ * MU Connect V7 — Compile-Time Split Dual-Mode Service Facade (All 7 Domain Contracts).
  *
- * - Default (`NEXT_PUBLIC_DATA_MODE=local` or unset): binds all 7 contracts to
- *   pure Dexie/IndexedDB (`mu-connect-v7`) with zero Supabase env vars required.
- * - Cloud (`NEXT_PUBLIC_DATA_MODE=supabase`): switches all 7 contracts to
- *   PostgreSQL + RLS + atomic RPCs + Realtime + 3-layer server-enforced `/api/ops/*`
- *   with zero changes required in UI pages, components, or stores.
+ * Uses inline `process.env.NEXT_PUBLIC_DATA_MODE === "supabase"` branching so Next.js /
+ * Webpack dead-code-eliminates the unused adapter graph at build time:
+ * - In `supabase` production builds: ZERO `Local*Service`, `Dexie`, or `v7-seed.ts` code
+ *   is bundled into client chunks.
+ * - In `local` builds: ZERO `Supabase*Service` client code is bundled.
  */
-const useSupabase = isSupabaseMode();
+let resolvedRegistry: IServiceRegistry | null = null;
+let registryPromise: Promise<IServiceRegistry> | null = null;
 
-export const userService: IUserService = useSupabase
-  ? new SupabaseUserService()
-  : new LocalUserService();
+function loadRegistry(): Promise<IServiceRegistry> {
+  if (resolvedRegistry) {
+    return Promise.resolve(resolvedRegistry);
+  }
+  if (!registryPromise) {
+    const loader =
+      process.env.NEXT_PUBLIC_DATA_MODE === "supabase"
+        ? import("./registry-supabase").then((m) => m.supabaseServices)
+        : import("./registry-local").then((m) => m.localServices);
 
-export const eventService: IEventService = useSupabase
-  ? new SupabaseEventService()
-  : new LocalEventService();
+    registryPromise = loader.then((reg) => {
+      resolvedRegistry = reg;
+      return reg;
+    });
+  }
+  return registryPromise;
+}
 
-export const communityService: ICommunityService = useSupabase
-  ? new SupabaseCommunityService()
-  : new LocalCommunityService();
+function createAsyncServiceProxy<K extends keyof IServiceRegistry>(
+  domain: K,
+): IServiceRegistry[K] {
+  return new Proxy({} as IServiceRegistry[K], {
+    get(_target, prop) {
+      if (typeof prop !== "string") return undefined;
+      return (...args: unknown[]) => {
+        if (resolvedRegistry) {
+          const service = resolvedRegistry[domain] as unknown as Record<
+            string,
+            (...methodArgs: unknown[]) => unknown
+          >;
+          const method = service[prop];
+          if (typeof method !== "function") {
+            return Promise.reject(
+              new Error(
+                `[MU Connect] Service method ${String(domain)}.${prop} is not a function.`,
+              ),
+            );
+          }
+          return method.apply(service, args);
+        }
 
-export const connectService: IConnectService = useSupabase
-  ? new SupabaseConnectService()
-  : new LocalConnectService();
+        return loadRegistry().then((registry) => {
+          const service = registry[domain] as unknown as Record<
+            string,
+            (...methodArgs: unknown[]) => unknown
+          >;
+          const method = service[prop];
+          if (typeof method !== "function") {
+            throw new Error(
+              `[MU Connect] Service method ${String(domain)}.${prop} is not a function.`,
+            );
+          }
+          return method.apply(service, args);
+        });
+      };
+    },
+  });
+}
 
-export const chatService: IChatService = useSupabase
-  ? new SupabaseChatService()
-  : new LocalChatService();
-
-export const reportService: IReportService = useSupabase
-  ? new SupabaseReportService()
-  : new LocalReportService();
-
-export const adminService: IAdminService = useSupabase
-  ? new SupabaseAdminService()
-  : new LocalAdminService();
+export const userService: IUserService = createAsyncServiceProxy("users");
+export const eventService: IEventService = createAsyncServiceProxy("events");
+export const communityService: ICommunityService =
+  createAsyncServiceProxy("communities");
+export const connectService: IConnectService =
+  createAsyncServiceProxy("connect");
+export const chatService: IChatService = createAsyncServiceProxy("chat");
+export const reportService: IReportService = createAsyncServiceProxy("reports");
+export const adminService: IAdminService = createAsyncServiceProxy("admin");
 
 export const services: IServiceRegistry = {
   users: userService,

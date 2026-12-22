@@ -1781,7 +1781,10 @@ export const en: TranslationDictionary = {
       lockoutTitle: "Temporarily Locked",
       lockoutMessagePrefix: "Too many failed attempts. Try again in",
       lockoutSecondsSuffix: "s",
-      demoPasscodeHint: "Local demo default passcode: mu-ops-2026",
+      demoPasscodeHint:
+        process.env.NEXT_PUBLIC_DATA_MODE === "supabase"
+          ? null
+          : "Local demo default passcode: mu-ops-2026",
       serverVaultBadge: null,
       returnToCampusApp: "Return to Campus App",
       unlockedToast: "Operations Console unlocked.",

@@ -930,31 +930,46 @@ export class SupabaseCommunityService implements ICommunityService {
       }
       if (uniqueIds.length === 0) return ok(grouped);
 
+      // Bound per-community sample to 8 rows (sufficient for 3–4 mini-avatars +
+      // faculty diversity badge) and execute in small parallel batches so we never
+      // hit PostgREST's 1,000-row cap or trigger HTTP 414 profile `.in()` fan-out.
+      const MEMBERS_SAMPLE_PER_COMMUNITY = 8;
+      const BATCH_SIZE = 8;
       const supabase = getSupabaseBrowserClient();
-      const { data, error } = await supabase
-        .from("community_memberships")
-        .select(COMMUNITY_MEMBERSHIP_COLUMNS)
-        .in("community_id", uniqueIds)
-        .order("joined_at", { ascending: true })
-        .returns<CommunityMembershipRow[]>();
 
-      if (error) {
-        return handleSupabaseError(error, "Could not load community members.");
-      }
+      for (let i = 0; i < uniqueIds.length; i += BATCH_SIZE) {
+        const batch = uniqueIds.slice(i, i + BATCH_SIZE);
+        const results = await Promise.all(
+          batch.map((communityId) =>
+            supabase
+              .from("community_memberships")
+              .select(COMMUNITY_MEMBERSHIP_COLUMNS)
+              .eq("community_id", communityId)
+              .order("joined_at", { ascending: true })
+              .limit(MEMBERS_SAMPLE_PER_COMMUNITY)
+              .returns<CommunityMembershipRow[]>(),
+          ),
+        );
 
-      for (const row of data ?? []) {
-        const mapped = mapCommunityMembershipRowToDomain(row);
-        const bucket = grouped[mapped.communityId];
-        if (bucket) bucket.push(mapped);
-      }
-
-      for (const id of uniqueIds) {
-        grouped[id].sort((a, b) => {
-          if (a.role !== b.role) {
-            return a.role === "moderator" ? -1 : 1;
+        for (let idx = 0; idx < batch.length; idx += 1) {
+          const communityId = batch[idx];
+          const res = results[idx];
+          if (res.error) {
+            return handleSupabaseError(
+              res.error,
+              "Could not load community members.",
+            );
           }
-          return Date.parse(a.joinedAt) - Date.parse(b.joinedAt);
-        });
+
+          const mapped = (res.data ?? []).map(mapCommunityMembershipRowToDomain);
+          mapped.sort((a, b) => {
+            if (a.role !== b.role) {
+              return a.role === "moderator" ? -1 : 1;
+            }
+            return Date.parse(a.joinedAt) - Date.parse(b.joinedAt);
+          });
+          grouped[communityId] = mapped;
+        }
       }
 
       return ok(grouped);

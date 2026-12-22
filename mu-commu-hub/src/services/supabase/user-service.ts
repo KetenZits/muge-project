@@ -94,6 +94,64 @@ const GALLERY_ITEM_COLUMNS =
 const GALLERY_COMMENT_COLUMNS = "id, photo_id, user_id, content, created_at";
 
 const MAX_DIRECTORY_SCAN_LIMIT = 200;
+const GET_BY_IDS_CHUNK_SIZE = 60;
+const VIEWER_RELEVANCE_CACHE_TTL_MS = 60_000;
+
+let cachedViewerRelevanceProfile: {
+  userId: string;
+  profile: UserProfile;
+  fetchedAt: number;
+} | null = null;
+
+function sanitizePostgrestSearchTerm(raw: string): string {
+  return raw
+    .trim()
+    .replace(/[,()\\*"']/g, " ")
+    .replace(/[%_]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+async function resolveViewerProfileForRelevance(
+  viewerId: string | null,
+  pageItems: readonly UserProfile[],
+): Promise<UserProfile | null> {
+  if (!viewerId) return null;
+  const fromPage = pageItems.find((u) => u.id === viewerId);
+  if (fromPage) {
+    cachedViewerRelevanceProfile = {
+      userId: viewerId,
+      profile: fromPage,
+      fetchedAt: Date.now(),
+    };
+    return fromPage;
+  }
+
+  if (
+    cachedViewerRelevanceProfile &&
+    cachedViewerRelevanceProfile.userId === viewerId &&
+    Date.now() - cachedViewerRelevanceProfile.fetchedAt <
+      VIEWER_RELEVANCE_CACHE_TTL_MS
+  ) {
+    return cachedViewerRelevanceProfile.profile;
+  }
+
+  const supabase = getSupabaseBrowserClient();
+  const { data } = await supabase
+    .from("profiles")
+    .select(PROFILE_DIRECTORY_COLUMNS)
+    .eq("id", viewerId)
+    .maybeSingle<ProfileRow>();
+
+  if (!data) return null;
+  const mapped = mapProfileRowToUserProfile(data);
+  cachedViewerRelevanceProfile = {
+    userId: viewerId,
+    profile: mapped,
+    fetchedAt: Date.now(),
+  };
+  return mapped;
+}
 
 function computeRelevanceScore(
   candidate: UserProfile,
@@ -188,19 +246,34 @@ export class SupabaseUserService implements IUserService {
       if (uniqueIds.length === 0) return ok([]);
 
       const supabase = getSupabaseBrowserClient();
-      const { data, error } = await supabase
-        .from("profiles")
-        .select(PROFILE_DIRECTORY_COLUMNS)
-        .in("id", uniqueIds)
-        .returns<ProfileRow[]>();
-
-      if (error) {
-        return handleSupabaseError(error, "Could not load student profiles.");
+      const chunks: EntityId[][] = [];
+      for (let i = 0; i < uniqueIds.length; i += GET_BY_IDS_CHUNK_SIZE) {
+        chunks.push(uniqueIds.slice(i, i + GET_BY_IDS_CHUNK_SIZE));
       }
 
-      const byId = new Map(
-        (data ?? []).map((row) => [row.id, mapProfileRowToUserProfile(row)]),
+      const chunkResults = await Promise.all(
+        chunks.map((chunk) =>
+          supabase
+            .from("profiles")
+            .select(PROFILE_DIRECTORY_COLUMNS)
+            .in("id", chunk)
+            .returns<ProfileRow[]>(),
+        ),
       );
+
+      const byId = new Map<EntityId, UserProfile>();
+      for (const res of chunkResults) {
+        if (res.error) {
+          return handleSupabaseError(
+            res.error,
+            "Could not load student profiles.",
+          );
+        }
+        for (const row of res.data ?? []) {
+          byId.set(row.id, mapProfileRowToUserProfile(row));
+        }
+      }
+
       const ordered = uniqueIds
         .map((id) => byId.get(id))
         .filter((u): u is UserProfile => u !== undefined);
@@ -215,8 +288,6 @@ export class SupabaseUserService implements IUserService {
   ): Promise<ApiResponse<PaginatedResult<UserProfile>>> {
     try {
       const supabase = getSupabaseBrowserClient();
-      const viewerId = await getAuthenticatedUserId();
-
       const query = filters?.query?.trim() ?? "";
       const faculty = filters?.faculty?.trim() ?? "";
       const major = filters?.major?.trim() ?? "";
@@ -230,17 +301,15 @@ export class SupabaseUserService implements IUserService {
         1,
         Math.min(100, Math.floor(filters?.pageSize ?? 24)),
       );
-      const needsClientFilteringOrRelevance =
-        Boolean(
-          query ||
-            (faculty && faculty !== "all") ||
-            major ||
-            interest ||
-            skill,
-        ) || sortBy === "relevance";
+      const offset = (page - 1) * pageSize;
 
-      if (!needsClientFilteringOrRelevance) {
-        const offset = (page - 1) * pageSize;
+      // Only case-insensitive array-element substring filters (`interest` / `skill`)
+      // require scanning a bounded filtered slice in JS. All normal directory pages
+      // (including `sortBy: "relevance"` and "Load more" pagination) use true SQL
+      // `.range()` + `{ count: "exact" }` so we never re-fetch 200 rows or cap at 200 users.
+      const needsArraySubstringScan = Boolean(interest || skill);
+
+      if (!needsArraySubstringScan) {
         let pagedQuery = supabase
           .from("profiles")
           .select(PROFILE_DIRECTORY_COLUMNS, { count: "exact" });
@@ -251,22 +320,70 @@ export class SupabaseUserService implements IUserService {
         if (openTo) {
           pagedQuery = pagedQuery.contains("open_to", [openTo]);
         }
-        if (sortBy === "newest") {
-          pagedQuery = pagedQuery.order("created_at", { ascending: false });
-        } else {
+        if (faculty && faculty !== "all") {
+          const safeFaculty = sanitizePostgrestSearchTerm(faculty);
+          if (safeFaculty) {
+            pagedQuery = pagedQuery.ilike("faculty", `%${safeFaculty}%`);
+          }
+        }
+        if (major) {
+          const safeMajor = sanitizePostgrestSearchTerm(major);
+          if (safeMajor) {
+            pagedQuery = pagedQuery.ilike("major", `%${safeMajor}%`);
+          }
+        }
+        if (query) {
+          const safeQ = sanitizePostgrestSearchTerm(query);
+          if (safeQ) {
+            pagedQuery = pagedQuery.or(
+              `display_name.ilike.%${safeQ}%,username.ilike.%${safeQ}%,faculty.ilike.%${safeQ}%,major.ilike.%${safeQ}%,bio.ilike.%${safeQ}%`,
+            );
+          }
+        }
+
+        if (sortBy === "name_asc") {
           pagedQuery = pagedQuery.order("display_name", { ascending: true });
+        } else {
+          pagedQuery = pagedQuery
+            .order("created_at", { ascending: false })
+            .order("id", { ascending: true });
         }
 
-        const { data, count, error } = await pagedQuery
-          .range(offset, offset + pageSize - 1)
-          .returns<ProfileRow[]>();
+        const [viewerId, queryRes] = await Promise.all([
+          sortBy === "relevance"
+            ? getAuthenticatedUserId()
+            : Promise.resolve(null),
+          pagedQuery
+            .range(offset, offset + pageSize - 1)
+            .returns<ProfileRow[]>(),
+        ]);
 
-        if (error) {
-          return handleSupabaseError(error, "Could not search students.");
+        if (queryRes.error) {
+          return handleSupabaseError(
+            queryRes.error,
+            "Could not search students.",
+          );
         }
 
-        const items = (data ?? []).map(mapProfileRowToUserProfile);
-        const total = count ?? offset + items.length;
+        let items = (queryRes.data ?? []).map(mapProfileRowToUserProfile);
+        if (sortBy === "relevance" && items.length > 1) {
+          const viewer = await resolveViewerProfileForRelevance(
+            viewerId,
+            items,
+          );
+          if (viewer) {
+            items = [...items].sort((a, b) => {
+              const diff =
+                computeRelevanceScore(b, viewer) -
+                computeRelevanceScore(a, viewer);
+              return diff !== 0
+                ? diff
+                : a.displayName.localeCompare(b.displayName);
+            });
+          }
+        }
+
+        const total = queryRes.count ?? offset + items.length;
         return ok({
           items,
           total,
@@ -275,6 +392,9 @@ export class SupabaseUserService implements IUserService {
           hasMore: offset + items.length < total,
         });
       }
+
+      const viewerId =
+        sortBy === "relevance" ? await getAuthenticatedUserId() : null;
 
       let queryBuilder = supabase
         .from("profiles")
@@ -287,6 +407,18 @@ export class SupabaseUserService implements IUserService {
       if (openTo) {
         queryBuilder = queryBuilder.contains("open_to", [openTo]);
       }
+      if (faculty && faculty !== "all") {
+        const safeFaculty = sanitizePostgrestSearchTerm(faculty);
+        if (safeFaculty) {
+          queryBuilder = queryBuilder.ilike("faculty", `%${safeFaculty}%`);
+        }
+      }
+      if (major) {
+        const safeMajor = sanitizePostgrestSearchTerm(major);
+        if (safeMajor) {
+          queryBuilder = queryBuilder.ilike("major", `%${safeMajor}%`);
+        }
+      }
 
       const { data, error } = await queryBuilder.returns<ProfileRow[]>();
       if (error) {
@@ -294,9 +426,7 @@ export class SupabaseUserService implements IUserService {
       }
 
       const allUsers = (data ?? []).map(mapProfileRowToUserProfile);
-      const viewer = viewerId
-        ? (allUsers.find((u) => u.id === viewerId) ?? null)
-        : null;
+      const viewer = await resolveViewerProfileForRelevance(viewerId, allUsers);
 
       const filtered = allUsers.filter((user) => {
         if (

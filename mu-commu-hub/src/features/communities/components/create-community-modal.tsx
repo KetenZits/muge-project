@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, useWatch } from "react-hook-form";
@@ -61,8 +61,24 @@ function CommunityFormContent({
   const isEditing = Boolean(editingCommunity);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const [newlyUploadedUris, setNewlyUploadedUris] = useState<string[]>([]);
+  const pendingUploadedUrisRef = useRef<Set<string>>(new Set());
+  const isMountedRef = useRef(true);
   const [uploadingImage, setUploadingImage] = useState(false);
+
+  // Clean up any newly uploaded, unsaved cover on X / Escape / backdrop / route dismiss
+  useEffect(() => {
+    isMountedRef.current = true;
+    const pendingUris = pendingUploadedUrisRef.current;
+    return () => {
+      isMountedRef.current = false;
+      for (const uri of pendingUris) {
+        if (isManagedMediaUri(uri)) {
+          void deleteImage(uri);
+        }
+      }
+      pendingUris.clear();
+    };
+  }, []);
   const [tagsText, setTagsText] = useState(
     editingCommunity ? editingCommunity.tags.join(", ") : "",
   );
@@ -107,24 +123,32 @@ function CommunityFormContent({
     try {
       const previous = getValues("coverImageUrl");
       const uploadedUri = await uploadImage(file, "event-covers");
-      setNewlyUploadedUris((prev) => [
-        ...prev.filter((u) => u !== previous),
-        uploadedUri,
-      ]);
+      if (!isMountedRef.current) {
+        if (isManagedMediaUri(uploadedUri)) {
+          void deleteImage(uploadedUri);
+        }
+        return;
+      }
+      pendingUploadedUrisRef.current.add(uploadedUri);
       setValue("coverImageUrl", uploadedUri, { shouldValidate: true });
       if (
         previous &&
-        newlyUploadedUris.includes(previous) &&
+        pendingUploadedUrisRef.current.has(previous) &&
         isManagedMediaUri(previous)
       ) {
+        pendingUploadedUrisRef.current.delete(previous);
         void deleteImage(previous);
       }
     } catch (err) {
-      toast.error(
-        err instanceof Error ? err.message : t.createEvent.imageErrorToast,
-      );
+      if (isMountedRef.current) {
+        toast.error(
+          err instanceof Error ? err.message : t.createEvent.imageErrorToast,
+        );
+      }
     } finally {
-      setUploadingImage(false);
+      if (isMountedRef.current) {
+        setUploadingImage(false);
+      }
     }
   };
 
@@ -133,21 +157,21 @@ function CommunityFormContent({
     setValue("coverImageUrl", null, { shouldValidate: true });
     if (
       previous &&
-      newlyUploadedUris.includes(previous) &&
+      pendingUploadedUrisRef.current.has(previous) &&
       isManagedMediaUri(previous)
     ) {
-      setNewlyUploadedUris((prev) => prev.filter((u) => u !== previous));
+      pendingUploadedUrisRef.current.delete(previous);
       void deleteImage(previous);
     }
   };
 
   const handleCancel = () => {
-    for (const uri of newlyUploadedUris) {
+    for (const uri of pendingUploadedUrisRef.current) {
       if (isManagedMediaUri(uri)) {
         void deleteImage(uri);
       }
     }
-    setNewlyUploadedUris([]);
+    pendingUploadedUrisRef.current.clear();
     onClose();
   };
 
@@ -169,7 +193,7 @@ function CommunityFormContent({
         return;
       }
 
-      setNewlyUploadedUris([]);
+      pendingUploadedUrisRef.current.clear();
       bumpDataRevision();
       onClose();
       toast.success(t.creatorCrud.communityUpdatedToast);
@@ -182,7 +206,7 @@ function CommunityFormContent({
       return;
     }
 
-    setNewlyUploadedUris([]);
+    pendingUploadedUrisRef.current.clear();
     bumpDataRevision();
     onClose();
     toast.success(t.creatorCrud.communityCreatedToast);
@@ -193,7 +217,9 @@ function CommunityFormContent({
 
   return (
     <form
-      onSubmit={handleSubmit(onSubmit)}
+      onSubmit={(e) => {
+        void handleSubmit(onSubmit)(e);
+      }}
       noValidate
       className="flex min-h-0 flex-1 flex-col"
     >

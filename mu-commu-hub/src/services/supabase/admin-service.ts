@@ -1,4 +1,4 @@
-import { clearConsoleUnlockSession } from "@/lib/security/console-crypto";
+import { clearConsoleUnlockSession } from "@/lib/security/console-session";
 import type {
   AdminExportKind,
   AdminExportPayload,

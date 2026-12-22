@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, useWatch } from "react-hook-form";
 import {
@@ -160,7 +160,21 @@ function EditProfileForm({
 
   const [activeSection, setActiveSection] = useState<SectionKey>("identity");
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
-  const [tempUploadedUri, setTempUploadedUri] = useState<string | null>(null);
+  const tempUploadedUriRef = useRef<string | null>(null);
+  const isMountedRef = useRef(true);
+
+  // Clean up any unsaved uploaded avatar on X / Escape / backdrop / route dismiss
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+      const pending = tempUploadedUriRef.current;
+      if (pending && isManagedMediaUri(pending)) {
+        void deleteImage(pending);
+      }
+      tempUploadedUriRef.current = null;
+    };
+  }, []);
 
   const {
     register,
@@ -233,9 +247,15 @@ function EditProfileForm({
 
     setUploadingAvatar(true);
     try {
-      const previousTemp = tempUploadedUri;
+      const previousTemp = tempUploadedUriRef.current;
       const nextUri = await uploadImage(file, "avatars");
-      setTempUploadedUri(nextUri);
+      if (!isMountedRef.current) {
+        if (isManagedMediaUri(nextUri)) {
+          void deleteImage(nextUri);
+        }
+        return;
+      }
+      tempUploadedUriRef.current = nextUri;
       setValue("avatarUrl", nextUri, {
         shouldDirty: true,
         shouldValidate: true,
@@ -244,18 +264,23 @@ function EditProfileForm({
         void deleteImage(previousTemp);
       }
     } catch (err) {
-      toast.error(
-        err instanceof Error ? err.message : t.editProfile.saveErrorToast,
-      );
+      if (isMountedRef.current) {
+        toast.error(
+          err instanceof Error ? err.message : t.editProfile.saveErrorToast,
+        );
+      }
     } finally {
-      setUploadingAvatar(false);
+      if (isMountedRef.current) {
+        setUploadingAvatar(false);
+      }
     }
   };
 
   const handleRemoveAvatar = () => {
-    if (tempUploadedUri && isManagedMediaUri(tempUploadedUri)) {
-      void deleteImage(tempUploadedUri);
-      setTempUploadedUri(null);
+    const pending = tempUploadedUriRef.current;
+    if (pending && isManagedMediaUri(pending)) {
+      void deleteImage(pending);
+      tempUploadedUriRef.current = null;
     }
     setValue("avatarUrl", null, { shouldDirty: true, shouldValidate: true });
   };
@@ -301,8 +326,10 @@ function EditProfileForm({
   };
 
   const handleCancel = () => {
-    if (tempUploadedUri && isManagedMediaUri(tempUploadedUri)) {
-      void deleteImage(tempUploadedUri);
+    const pending = tempUploadedUriRef.current;
+    if (pending && isManagedMediaUri(pending)) {
+      void deleteImage(pending);
+      tempUploadedUriRef.current = null;
     }
     onClose();
   };
@@ -352,7 +379,7 @@ function EditProfileForm({
       void deleteImage(profile.avatarUrl);
     }
 
-    setTempUploadedUri(null);
+    tempUploadedUriRef.current = null;
     await refreshCurrentUser();
     bumpDataRevision();
     onSaved(res.data);

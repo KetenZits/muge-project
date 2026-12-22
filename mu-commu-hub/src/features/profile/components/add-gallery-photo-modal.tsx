@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ImagePlus, LoaderCircle } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -61,7 +61,23 @@ function AddGalleryPhotoForm({
   const bumpDataRevision = useUiStore((s) => s.bumpDataRevision);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const newlyUploadedUrisRef = useRef<Set<string>>(new Set());
+  const isMountedRef = useRef(true);
   const isEditing = Boolean(editingItem);
+
+  // Clean up any newly uploaded, unsaved gallery photos on X / Escape / backdrop / route dismiss
+  useEffect(() => {
+    isMountedRef.current = true;
+    const pendingUris = newlyUploadedUrisRef.current;
+    return () => {
+      isMountedRef.current = false;
+      for (const uri of pendingUris) {
+        if (isManagedMediaUri(uri)) {
+          void deleteImage(uri);
+        }
+      }
+      pendingUris.clear();
+    };
+  }, []);
 
   const [imageUri, setImageUri] = useState<string>(editingItem?.imageUrl ?? "");
   const [caption, setCaption] = useState(editingItem?.caption ?? "");
@@ -84,6 +100,12 @@ function AddGalleryPhotoForm({
     try {
       const previous = imageUri;
       const nextUri = await uploadImage(file, "gallery");
+      if (!isMountedRef.current) {
+        if (isManagedMediaUri(nextUri)) {
+          void deleteImage(nextUri);
+        }
+        return;
+      }
       newlyUploadedUrisRef.current.add(nextUri);
       setImageUri(nextUri);
       if (
@@ -95,11 +117,15 @@ function AddGalleryPhotoForm({
         void deleteImage(previous);
       }
     } catch (err) {
-      toast.error(
-        err instanceof Error ? err.message : t.gallery.addErrorToast,
-      );
+      if (isMountedRef.current) {
+        toast.error(
+          err instanceof Error ? err.message : t.gallery.addErrorToast,
+        );
+      }
     } finally {
-      setUploading(false);
+      if (isMountedRef.current) {
+        setUploading(false);
+      }
     }
   };
 

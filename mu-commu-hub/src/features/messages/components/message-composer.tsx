@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import {
   ImagePlus,
@@ -53,6 +53,8 @@ export function MessageComposer({
   const { t } = useTranslation();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const stagedImageUriRef = useRef<string | null>(null);
+  const isMountedRef = useRef(true);
 
   const [text, setText] = useState(initialDraft);
   const [attachedImageUri, setAttachedImageUri] = useState<string | null>(null);
@@ -60,6 +62,19 @@ export function MessageComposer({
   const [sending, setSending] = useState(false);
   const [emojiPickerLoaded, setEmojiPickerLoaded] = useState(false);
   const [emojiOpen, setEmojiOpen] = useState(false);
+
+  // Clean up any staged, unsent chat attachment if the user switches rooms or leaves `/messages`
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+      const unsent = stagedImageUriRef.current;
+      if (unsent && isManagedMediaUri(unsent)) {
+        void deleteImage(unsent);
+      }
+      stagedImageUriRef.current = null;
+    };
+  }, []);
 
   const previewUrl = useMediaUrl(attachedImageUri);
 
@@ -91,25 +106,38 @@ export function MessageComposer({
 
     setUploading(true);
     try {
-      const previous = attachedImageUri;
+      const previous = stagedImageUriRef.current;
       const uri = await uploadImage(file, "chat-media");
+      if (!isMountedRef.current) {
+        if (isManagedMediaUri(uri)) {
+          void deleteImage(uri);
+        }
+        return;
+      }
+      stagedImageUriRef.current = uri;
       setAttachedImageUri(uri);
       if (previous && isManagedMediaUri(previous)) {
         void deleteImage(previous);
       }
     } catch (err) {
-      toast.error(
-        err instanceof Error ? err.message : t.messages.uploadErrorToast,
-      );
+      if (isMountedRef.current) {
+        toast.error(
+          err instanceof Error ? err.message : t.messages.uploadErrorToast,
+        );
+      }
     } finally {
-      setUploading(false);
+      if (isMountedRef.current) {
+        setUploading(false);
+      }
     }
   };
 
   const handleRemoveAttachment = () => {
-    if (attachedImageUri && isManagedMediaUri(attachedImageUri)) {
-      void deleteImage(attachedImageUri);
+    const staged = stagedImageUriRef.current;
+    if (staged && isManagedMediaUri(staged)) {
+      void deleteImage(staged);
     }
+    stagedImageUriRef.current = null;
     setAttachedImageUri(null);
   };
 
@@ -136,6 +164,7 @@ export function MessageComposer({
         return;
       }
 
+      stagedImageUriRef.current = null;
       setText("");
       setAttachedImageUri(null);
       if (textareaRef.current) {

@@ -277,7 +277,7 @@ export function ProfileView({ username }: ProfileViewProps) {
         userService.getGallery(targetId, { pageSize: 60 }),
         eventService.listUserEvents(targetId, "going"),
         eventService.listEvents({ hostId: targetId, pageSize: 50 }),
-        viewerId
+        !viewingSelf && viewerId
           ? eventService.listUserEvents(viewerId, "going")
           : Promise.resolve(null),
         connectService.listListings({
@@ -290,13 +290,13 @@ export function ProfileView({ username }: ProfileViewProps) {
           memberId: targetId,
           pageSize: 50,
         }),
-        viewerId
+        !viewingSelf && viewerId
           ? communityService.listCommunities({
               memberId: viewerId,
               pageSize: 50,
             })
           : Promise.resolve(null),
-        viewingSelf
+        viewingSelf && !supabaseMode
           ? userService.searchUsers({ pageSize: 50, sortBy: "name_asc" })
           : Promise.resolve(null),
         userService.getFollowCounts(targetId),
@@ -520,15 +520,19 @@ export function ProfileView({ username }: ProfileViewProps) {
                 : {},
             events: mergedEvents,
             eventHostsById: Array.from(usersById.entries()),
-            viewerGoingEventIds:
-              viewerGoingRes && viewerGoingRes.success
+            viewerGoingEventIds: viewingSelf
+              ? joinedEventsRes.success
+                ? joinedEventsRes.data.map((ev) => ev.id)
+                : []
+              : viewerGoingRes && viewerGoingRes.success
                 ? viewerGoingRes.data.map((ev) => ev.id)
                 : [],
             listings: listingsRes.success ? listingsRes.data.items : [],
             viewerRequestStatusByListingId: reqEntries,
             communities: loadedCommunities,
-            viewerJoinedCommunityIds:
-              viewerCommunitiesRes && viewerCommunitiesRes.success
+            viewerJoinedCommunityIds: viewingSelf
+              ? loadedCommunities.map((c) => c.id)
+              : viewerCommunitiesRes && viewerCommunitiesRes.success
                 ? viewerCommunitiesRes.data.items.map((c) => c.id)
                 : [],
             communitySocialMeta: socialEntries,

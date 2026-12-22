@@ -132,8 +132,24 @@ function EventFormContent({
   const isEditing = Boolean(editingEvent);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const [newlyUploadedUris, setNewlyUploadedUris] = useState<string[]>([]);
+  const pendingUploadedUrisRef = useRef<Set<string>>(new Set());
+  const isMountedRef = useRef(true);
   const [uploadingImage, setUploadingImage] = useState(false);
+
+  // Ensure any newly uploaded, unsaved cover is cleaned up on X / Escape / backdrop / route dismiss
+  useEffect(() => {
+    isMountedRef.current = true;
+    const pendingUris = pendingUploadedUrisRef.current;
+    return () => {
+      isMountedRef.current = false;
+      for (const uri of pendingUris) {
+        if (isManagedMediaUri(uri)) {
+          void deleteImage(uri);
+        }
+      }
+      pendingUris.clear();
+    };
+  }, []);
 
   const initialDefaults: CreateEventSchemaInput = editingEvent
     ? {
@@ -203,24 +219,32 @@ function EventFormContent({
     try {
       const previous = getValues("coverImageUrl");
       const uploadedUri = await uploadImage(file, "event-covers");
-      setNewlyUploadedUris((prev) => [
-        ...prev.filter((u) => u !== previous),
-        uploadedUri,
-      ]);
+      if (!isMountedRef.current) {
+        if (isManagedMediaUri(uploadedUri)) {
+          void deleteImage(uploadedUri);
+        }
+        return;
+      }
+      pendingUploadedUrisRef.current.add(uploadedUri);
       setValue("coverImageUrl", uploadedUri, { shouldValidate: true });
       if (
         previous &&
-        newlyUploadedUris.includes(previous) &&
+        pendingUploadedUrisRef.current.has(previous) &&
         isManagedMediaUri(previous)
       ) {
+        pendingUploadedUrisRef.current.delete(previous);
         void deleteImage(previous);
       }
     } catch (err) {
-      toast.error(
-        err instanceof Error ? err.message : t.createEvent.imageErrorToast,
-      );
+      if (isMountedRef.current) {
+        toast.error(
+          err instanceof Error ? err.message : t.createEvent.imageErrorToast,
+        );
+      }
     } finally {
-      setUploadingImage(false);
+      if (isMountedRef.current) {
+        setUploadingImage(false);
+      }
     }
   };
 
@@ -229,21 +253,21 @@ function EventFormContent({
     setValue("coverImageUrl", null, { shouldValidate: true });
     if (
       previous &&
-      newlyUploadedUris.includes(previous) &&
+      pendingUploadedUrisRef.current.has(previous) &&
       isManagedMediaUri(previous)
     ) {
-      setNewlyUploadedUris((prev) => prev.filter((u) => u !== previous));
+      pendingUploadedUrisRef.current.delete(previous);
       void deleteImage(previous);
     }
   };
 
   const handleCancel = () => {
-    for (const uri of newlyUploadedUris) {
+    for (const uri of pendingUploadedUrisRef.current) {
       if (isManagedMediaUri(uri)) {
         void deleteImage(uri);
       }
     }
-    setNewlyUploadedUris([]);
+    pendingUploadedUrisRef.current.clear();
     onClose();
   };
 
@@ -259,7 +283,7 @@ function EventFormContent({
         toast.error(res.error.message || t.creatorCrud.eventUpdateErrorToast);
         return;
       }
-      setNewlyUploadedUris([]);
+      pendingUploadedUrisRef.current.clear();
       bumpDataRevision();
       onClose();
       toast.success(t.creatorCrud.eventUpdatedToast);
@@ -272,7 +296,7 @@ function EventFormContent({
       return;
     }
 
-    setNewlyUploadedUris([]);
+    pendingUploadedUrisRef.current.clear();
     const created = res.data;
     const dateKey = toLocalDateKey(created.startAt);
     const createdFromCommunity = Boolean(defaultCommunityId);
@@ -289,7 +313,9 @@ function EventFormContent({
 
   return (
     <form
-      onSubmit={handleSubmit(onSubmit)}
+      onSubmit={(e) => {
+        void handleSubmit(onSubmit)(e);
+      }}
       noValidate
       className="flex min-h-0 flex-1 flex-col"
     >

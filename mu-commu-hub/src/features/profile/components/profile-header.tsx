@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import {
   AtSign,
   Briefcase,
@@ -85,6 +85,26 @@ function getInitials(name: string): string {
     .slice(0, 2)
     .map((p) => p[0]?.toUpperCase() ?? "")
     .join("");
+}
+
+function subscribeDesktopLg(callback: () => void): () => void {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+    return () => {};
+  }
+  const mq = window.matchMedia("(min-width: 1024px)");
+  mq.addEventListener("change", callback);
+  return () => mq.removeEventListener("change", callback);
+}
+
+function getIsDesktopLgSnapshot(): boolean {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+    return true;
+  }
+  return window.matchMedia("(min-width: 1024px)").matches;
+}
+
+function getIsDesktopLgServerSnapshot(): null {
+  return null;
 }
 
 export function ProfileHeader({
@@ -179,6 +199,11 @@ export function ProfileHeader({
     },
   ];
 
+  const isDesktopLg = useSyncExternalStore(
+    subscribeDesktopLg,
+    getIsDesktopLgSnapshot,
+    getIsDesktopLgServerSnapshot,
+  );
   const hasBio = Boolean(profile.bio && profile.bio.trim());
   const isLongBio = (profile.bio?.trim().length ?? 0) > 135;
 
@@ -187,16 +212,23 @@ export function ProfileHeader({
       data-testid="profile-header"
       className="overflow-hidden rounded-[16px] border border-slate-900/[0.08] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-white/[0.08] dark:bg-[#111114] dark:shadow-none"
     >
-      {/* Mobile Editorial Cover Banner Slideshow (< lg) */}
+      {/* Mobile Editorial Cover Banner Slideshow (< lg) — mounted strictly on mobile viewports */}
       <div className="lg:hidden">
-        <ProfileShowcaseSlideshow
-          variant="banner"
-          items={galleryItems}
-          profile={profile}
-          isOwnProfile={isOwnProfile}
-          onSelectPhoto={onOpenPhoto}
-          onOpenAddPhoto={onOpenAddPhoto}
-        />
+        {isDesktopLg === false ? (
+          <ProfileShowcaseSlideshow
+            variant="banner"
+            items={galleryItems}
+            profile={profile}
+            isOwnProfile={isOwnProfile}
+            onSelectPhoto={onOpenPhoto}
+            onOpenAddPhoto={onOpenAddPhoto}
+          />
+        ) : (
+          <div
+            aria-hidden="true"
+            className="h-44 w-full rounded-t-[16px] bg-[#F4F6F9] dark:bg-[#18181B] sm:h-48"
+          />
+        )}
       </div>
 
       {/* Main Content Container: Concentric Sheet on Mobile, 2-Column Editorial Split on Desktop */}
@@ -586,16 +618,23 @@ export function ProfileHeader({
 
           {/* RIGHT COLUMN (Desktop 7 cols): Showcase Frame + Unboxed Hairline Interests & Skills */}
           <div className="min-w-0 lg:col-span-7">
-            {/* Desktop Posted-Photos Showcase Slideshow */}
+            {/* Desktop Posted-Photos Showcase Slideshow (>= lg) — mounted strictly on desktop viewports */}
             <div className="hidden lg:block">
-              <ProfileShowcaseSlideshow
-                variant="card"
-                items={galleryItems}
-                profile={profile}
-                isOwnProfile={isOwnProfile}
-                onSelectPhoto={onOpenPhoto}
-                onOpenAddPhoto={onOpenAddPhoto}
-              />
+              {isDesktopLg === true ? (
+                <ProfileShowcaseSlideshow
+                  variant="card"
+                  items={galleryItems}
+                  profile={profile}
+                  isOwnProfile={isOwnProfile}
+                  onSelectPhoto={onOpenPhoto}
+                  onOpenAddPhoto={onOpenAddPhoto}
+                />
+              ) : (
+                <div
+                  aria-hidden="true"
+                  className="aspect-[16/9] w-full rounded-[12px] border border-slate-900/[0.08] bg-[#F4F6F9] dark:border-white/[0.08] dark:bg-[#18181B]"
+                />
+              )}
             </div>
 
             {/* Unboxed Hairline-Separated Interests & Skills Dossier Rows */}

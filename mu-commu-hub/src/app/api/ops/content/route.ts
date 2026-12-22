@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 
-import { isBlobDbUri } from "@/lib/db/media-store";
+import { isBlobDbUri } from "@/lib/media/image-validation";
 import { safeServerError } from "@/lib/security/api-guards";
 import {
   jsonNoStore,

@@ -3,7 +3,6 @@
 import { createContext, useEffect, useSyncExternalStore } from "react";
 import { Toaster } from "sonner";
 import { TelemetryTracker } from "@/components/telemetry-tracker";
-import { registerV7WindowBridge } from "@/lib/db/v7-dev-bridge";
 import {
   DEFAULT_LOCALE,
   getClientLocaleCookie,
@@ -86,7 +85,14 @@ export function ClientProviders({
   );
 
   useEffect(() => {
-    registerV7WindowBridge();
+    // Only expose the local Dexie/demo diagnostic bridge in non-Supabase local mode;
+    // compile-time `process.env.NEXT_PUBLIC_DATA_MODE` check strips `v7-dev-bridge`
+    // and `v7-seed` completely from production Supabase client bundles.
+    if (process.env.NEXT_PUBLIC_DATA_MODE !== "supabase") {
+      void import("@/lib/db/v7-dev-bridge").then((m) =>
+        m.registerV7WindowBridge(),
+      );
+    }
     void useAuthStore.getState().initialize();
 
     const storeState = useUiStore.getState();

@@ -2,11 +2,9 @@ import { isSupabaseMode } from "@/lib/config/data-mode";
 import {
   ALLOWED_MEDIA_MIME_TYPES,
   compressImageInBrowser,
-  deleteImageBlob,
   isBlobDbUri,
-  saveImageBlob,
   validateImageFile,
-} from "@/lib/db/media-store";
+} from "@/lib/media/image-validation";
 import { getSupabaseBrowserClient } from "@/lib/supabase/browser";
 
 export type MediaBucket = "avatars" | "gallery" | "event-covers" | "chat-media";
@@ -161,7 +159,8 @@ export async function uploadImage(
   const maxBytes = BUCKET_MAX_BYTES[bucket];
   await validateImageFile(file, maxBytes);
 
-  if (!isSupabaseMode()) {
+  if (process.env.NEXT_PUBLIC_DATA_MODE !== "supabase") {
+    const { saveImageBlob } = await import("@/lib/db/media-store");
     return saveImageBlob(file);
   }
 
@@ -228,7 +227,10 @@ export async function deleteImage(urlOrRef: string): Promise<void> {
   if (!urlOrRef) return;
 
   if (isBlobDbUri(urlOrRef)) {
-    await deleteImageBlob(urlOrRef);
+    if (process.env.NEXT_PUBLIC_DATA_MODE !== "supabase") {
+      const { deleteImageBlob } = await import("@/lib/db/media-store");
+      await deleteImageBlob(urlOrRef);
+    }
     return;
   }
 

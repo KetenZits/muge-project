@@ -2,6 +2,9 @@
 
 import { toast } from "sonner";
 import { create } from "zustand";
+import { clearAllChatDrafts } from "@/features/messages/draft-storage";
+import { clearSignedUrlCache } from "@/hooks/use-media-url";
+import { resetUnreadCountStore } from "@/hooks/use-unread-count";
 import {
   isMahidolEmailEnforced,
   isSupabaseMode,
@@ -11,9 +14,8 @@ import {
   V7_USER_ID_STORAGE_KEY,
   setActiveDemoUserId,
 } from "@/lib/db/v7-session";
-import { clearConsoleUnlockSession } from "@/lib/security/console-crypto";
+import { clearConsoleUnlockSession } from "@/lib/security/console-session";
 import { isMahidolEmail } from "@/lib/security/email-policy";
-import { ensureSeeded, resetLocalDatabase } from "@/lib/seed/v7-seed";
 import { getSupabaseBrowserClient } from "@/lib/supabase/browser";
 import {
   mapProfileRowToUserProfile,
@@ -122,6 +124,15 @@ const INITIAL_SYNC_DEDUP_MS = 3_000;
 
 const PROFILE_SESSION_COLUMNS =
   "id, username, display_name, email, avatar_url, bio, faculty, major, year, interests, skills, open_to, social_links, preferred_locale, role, moderation_status, onboarded, show_follow_lists, created_at, updated_at";
+
+function clearAllClientSessionCaches(): void {
+  clearConsoleUnlockSession();
+  useDataCacheStore.getState().clearAll();
+  useOpsCacheStore.getState().clearAll();
+  clearSignedUrlCache();
+  clearAllChatDrafts();
+  resetUnreadCountStore();
+}
 
 function clearPersistedClientAuthCache(): void {
   if (typeof window === "undefined") return;
@@ -320,7 +331,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
       if (error || !user) {
         lastSyncedUserId = null;
         lastProfileSyncAtMs = 0;
-        useOpsCacheStore.getState().clearAll();
+        clearAllClientSessionCaches();
         set({
           currentUser: null,
           isOnboarded: false,
@@ -336,8 +347,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
       if (loaded.suspended) {
         lastSyncedUserId = null;
         lastProfileSyncAtMs = 0;
-        clearConsoleUnlockSession();
-        useOpsCacheStore.getState().clearAll();
+        clearAllClientSessionCaches();
         clearPersistedClientAuthCache();
         await bestEffortLockServerVault();
         await supabase.auth.signOut();
@@ -396,8 +406,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
       if (event === "SIGNED_OUT" || !session?.user) {
         lastSyncedUserId = null;
         lastProfileSyncAtMs = 0;
-        clearConsoleUnlockSession();
-        useOpsCacheStore.getState().clearAll();
+        clearAllClientSessionCaches();
         set({
           currentUser: null,
           isOnboarded: false,
@@ -442,7 +451,10 @@ export const useAuthStore = create<AuthState>((set, get) => {
           return;
         }
 
-        await ensureSeeded();
+        if (process.env.NEXT_PUBLIC_DATA_MODE !== "supabase") {
+          const { ensureSeeded } = await import("@/lib/seed/v7-seed");
+          await ensureSeeded();
+        }
         const res = await userService.getCurrentUser();
         if (res.success) {
           set({
@@ -547,8 +559,8 @@ export const useAuthStore = create<AuthState>((set, get) => {
 
         const loaded = await fetchSupabaseProfile(data.user.id);
         if (loaded.suspended) {
-          clearConsoleUnlockSession();
-          useOpsCacheStore.getState().clearAll();
+          clearAllClientSessionCaches();
+          clearPersistedClientAuthCache();
           await bestEffortLockServerVault();
           await supabase.auth.signOut();
           set({
@@ -566,7 +578,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
           lastProfileSyncAtMs = Date.now();
         }
 
-        useOpsCacheStore.getState().clearAll();
+        clearAllClientSessionCaches();
         set({
           currentUser: loaded.profile,
           isOnboarded: loaded.onboarded,
@@ -713,8 +725,8 @@ export const useAuthStore = create<AuthState>((set, get) => {
         }
 
         if (loaded.suspended) {
-          clearConsoleUnlockSession();
-          useOpsCacheStore.getState().clearAll();
+          clearAllClientSessionCaches();
+          clearPersistedClientAuthCache();
           await bestEffortLockServerVault();
           await supabase.auth.signOut();
           set({
@@ -732,7 +744,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
           lastProfileSyncAtMs = Date.now();
         }
 
-        useOpsCacheStore.getState().clearAll();
+        clearAllClientSessionCaches();
         set({
           currentUser: loaded.profile,
           isOnboarded: loaded.onboarded,
@@ -797,8 +809,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
     },
 
     signOut: async () => {
-      clearConsoleUnlockSession();
-      useOpsCacheStore.getState().clearAll();
+      clearAllClientSessionCaches();
       if (!isSupabaseMode()) {
         set({ error: null });
         return;
@@ -814,8 +825,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
         await supabase.auth.signOut();
       } finally {
         clearPersistedClientAuthCache();
-        useDataCacheStore.getState().clearAll();
-        useOpsCacheStore.getState().clearAll();
+        clearAllClientSessionCaches();
         set({
           currentUser: null,
           isOnboarded: false,
@@ -829,111 +839,117 @@ export const useAuthStore = create<AuthState>((set, get) => {
     },
 
     switchDemoUser: async (userId: EntityId) => {
-      if (isSupabaseMode()) {
-        return get().currentUser;
+      if (process.env.NEXT_PUBLIC_DATA_MODE !== "supabase") {
+        if (isSupabaseMode()) {
+          return get().currentUser;
+        }
+
+        const previousUserId = get().currentUser?.id ?? null;
+        // Immediately invalidate unlocked Operations Console session, caches, signed URLs & drafts.
+        clearAllClientSessionCaches();
+        set({ isLoading: true, error: null });
+        try {
+          const { ensureSeeded } = await import("@/lib/seed/v7-seed");
+          await ensureSeeded();
+          setActiveDemoUserId(userId);
+          const res = await userService.getCurrentUser();
+          if (res.success) {
+            set({
+              currentUser: res.data,
+              isInitialized: true,
+              isLoading: false,
+              error: null,
+            });
+            useUiStore.getState().bumpDataRevision();
+            if (res.data) {
+              void adminService
+                .recordLog({
+                  category: "auth",
+                  action: "auth.demo.switch",
+                  severity: "info",
+                  actorId: res.data.id,
+                  actorName: res.data.displayName,
+                  actorFaculty: res.data.faculty,
+                  targetType: "user",
+                  targetId: res.data.id,
+                  targetLabel: res.data.displayName,
+                  metadata: {
+                    fromUserId: previousUserId,
+                    toUserId: res.data.id,
+                  },
+                })
+                .catch(() => {});
+            }
+            return res.data;
+          }
+          setActiveDemoUserId(DEFAULT_DEMO_USER_ID);
+          set({ isLoading: false, error: res.error.message });
+          return null;
+        } catch (err) {
+          set({
+            isLoading: false,
+            error:
+              err instanceof Error
+                ? err.message
+                : "Could not switch demo student account.",
+          });
+          return null;
+        }
       }
 
-      const previousUserId = get().currentUser?.id ?? null;
-      // Immediately invalidate any unlocked Operations Console session when switching accounts.
-      clearConsoleUnlockSession();
-      useDataCacheStore.getState().clearAll();
-      useOpsCacheStore.getState().clearAll();
-      set({ isLoading: true, error: null });
-      try {
-        await ensureSeeded();
-        setActiveDemoUserId(userId);
-        const res = await userService.getCurrentUser();
-        if (res.success) {
-          set({
-            currentUser: res.data,
-            isInitialized: true,
-            isLoading: false,
-            error: null,
-          });
-          useUiStore.getState().bumpDataRevision();
-          if (res.data) {
-            void adminService
-              .recordLog({
-                category: "auth",
-                action: "auth.demo.switch",
-                severity: "info",
-                actorId: res.data.id,
-                actorName: res.data.displayName,
-                actorFaculty: res.data.faculty,
-                targetType: "user",
-                targetId: res.data.id,
-                targetLabel: res.data.displayName,
-                metadata: {
-                  fromUserId: previousUserId,
-                  toUserId: res.data.id,
-                },
-              })
-              .catch(() => {});
-          }
-          return res.data;
-        }
-        setActiveDemoUserId(DEFAULT_DEMO_USER_ID);
-        set({ isLoading: false, error: res.error.message });
-        return null;
-      } catch (err) {
-        set({
-          isLoading: false,
-          error:
-            err instanceof Error
-              ? err.message
-              : "Could not switch demo student account.",
-        });
-        return null;
-      }
+      return get().currentUser;
     },
 
     resetDemoData: async () => {
-      if (isSupabaseMode()) {
-        return false;
-      }
-
-      const locale = useUiStore.getState().locale;
-      const t = dictionaries[locale];
-
-      clearConsoleUnlockSession();
-      useDataCacheStore.getState().clearAll();
-      useOpsCacheStore.getState().clearAll();
-      set({ isLoading: true, error: null });
-      try {
-        await resetLocalDatabase();
-        const res = await userService.getCurrentUser();
-        if (res.success) {
-          set({
-            currentUser: res.data,
-            isInitialized: true,
-            isLoading: false,
-            error: null,
-          });
-          useUiStore.getState().bumpDataRevision();
-          toast.success(t.common.resetDemoDataSuccess);
-          void adminService
-            .recordLog({
-              category: "auth",
-              action: "auth.demo.reset",
-              severity: "warn",
-              actorId: res.data?.id ?? DEFAULT_DEMO_USER_ID,
-              targetType: "system",
-              targetId: "mu-connect-v7",
-              targetLabel: "Reset local demo database",
-            })
-            .catch(() => {});
-          return true;
+      if (process.env.NEXT_PUBLIC_DATA_MODE !== "supabase") {
+        if (isSupabaseMode()) {
+          return false;
         }
-        set({ isLoading: false, error: res.error.message });
-        toast.error(t.common.resetDemoDataError);
-        return false;
-      } catch (err) {
-        const message =
-          err instanceof Error ? err.message : t.common.resetDemoDataError;
-        set({ isLoading: false, error: message });
-        toast.error(t.common.resetDemoDataError);
-        return false;
+
+        const locale = useUiStore.getState().locale;
+        const t = dictionaries[locale];
+
+        clearAllClientSessionCaches();
+        set({ isLoading: true, error: null });
+        try {
+          const { resetLocalDatabase } = await import("@/lib/seed/v7-seed");
+          await resetLocalDatabase();
+          const res = await userService.getCurrentUser();
+          if (res.success) {
+            set({
+              currentUser: res.data,
+              isInitialized: true,
+              isLoading: false,
+              error: null,
+            });
+            useUiStore.getState().bumpDataRevision();
+            toast.success(t.common.resetDemoDataSuccess);
+            void adminService
+              .recordLog({
+                category: "auth",
+                action: "auth.demo.reset",
+                severity: "warn",
+                actorId: res.data?.id ?? DEFAULT_DEMO_USER_ID,
+                targetType: "system",
+                targetId: "mu-connect-v7",
+                targetLabel: "Reset local demo database",
+              })
+              .catch(() => {});
+            return true;
+          }
+          set({ isLoading: false, error: res.error.message });
+          toast.error(t.common.resetDemoDataError);
+          return false;
+        } catch (err) {
+          const message =
+            err instanceof Error ? err.message : t.common.resetDemoDataError;
+          set({ isLoading: false, error: message });
+          toast.error(t.common.resetDemoDataError);
+          return false;
+        }
       }
+
+      return false;
     },
   };
 });

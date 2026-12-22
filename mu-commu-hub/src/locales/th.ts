@@ -1780,7 +1780,10 @@ export const th: TranslationDictionary = {
       lockoutTitle: "ถูกล็อกชั่วคราว",
       lockoutMessagePrefix: "กรอกรหัสผิดเกินกำหนด กรุณารออีก",
       lockoutSecondsSuffix: "วินาที",
-      demoPasscodeHint: "รหัสผ่านเริ่มต้นสำหรับโหมดทดสอบในเครื่อง: mu-ops-2026",
+      demoPasscodeHint:
+        process.env.NEXT_PUBLIC_DATA_MODE === "supabase"
+          ? null
+          : "รหัสผ่านเริ่มต้นสำหรับโหมดทดสอบในเครื่อง: mu-ops-2026",
       serverVaultBadge: null,
       returnToCampusApp: "กลับสู่แอปนักศึกษา",
       unlockedToast: "ปลดล็อกคอนโซลผู้ดูแลระบบเรียบร้อยแล้ว",

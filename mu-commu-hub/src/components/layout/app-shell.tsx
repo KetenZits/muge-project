@@ -2,10 +2,12 @@
 
 import { useEffect } from "react";
 import dynamic from "next/dynamic";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { useTranslation } from "@/hooks/use-translation";
+import { isSupabaseMode } from "@/lib/config/data-mode";
 import { cn } from "@/lib/utils";
+import { useAuthStore } from "@/stores/auth-store";
 import { useUiStore } from "@/stores/ui-store";
 import { AppSidebar } from "./app-sidebar";
 import { AppTopbar } from "./app-topbar";
@@ -60,7 +62,11 @@ const ReportContentModal = dynamic(
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
   const { t } = useTranslation();
+  const authInitialized = useAuthStore((s) => s.isInitialized);
+  const currentUser = useAuthStore((s) => s.currentUser);
+  const suspendedNotice = useAuthStore((s) => s.suspendedNotice);
   const toggleSidebar = useUiStore((s) => s.toggleSidebar);
   const setSearchPaletteOpen = useUiStore((s) => s.setSearchPaletteOpen);
   const searchPaletteOpen = useUiStore((s) => s.searchPaletteOpen);
@@ -69,6 +75,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const activeSection = getActiveSection(pathname);
   const isMessagesRoute = pathname === "/messages";
+
+  // Prevent signed-out or mid-session suspended users from staying stranded in `(app)` views
+  useEffect(() => {
+    if (!isSupabaseMode() || !authInitialized || currentUser) return;
+    router.replace(
+      suspendedNotice ? "/login?error=account_suspended" : "/login",
+    );
+  }, [authInitialized, currentUser, suspendedNotice, router]);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
