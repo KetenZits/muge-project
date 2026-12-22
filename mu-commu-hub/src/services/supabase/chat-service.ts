@@ -146,6 +146,33 @@ export class SupabaseChatService implements IChatService {
     }
   }
 
+  async getConversationById(
+    conversationId: EntityId,
+  ): Promise<ApiResponse<Conversation | null>> {
+    try {
+      const auth = await requireAuthenticatedUserId();
+      if (!auth.ok) return auth.response;
+
+      const supabase = getSupabaseBrowserClient();
+      const { data, error } = await supabase
+        .from("conversations")
+        .select(CONVERSATION_COLUMNS)
+        .eq("id", conversationId)
+        .maybeSingle<ConversationRow>();
+
+      if (error) {
+        return handleSupabaseError(error, "Could not load conversation.");
+      }
+      if (!data || !data.participant_ids.includes(auth.userId)) {
+        return ok(null);
+      }
+
+      return ok(mapConversationRowToDomain(data));
+    } catch (error) {
+      return handleSupabaseError(error, "Could not load conversation.");
+    }
+  }
+
   async getMessages(
     conversationId: EntityId,
     filters?: MessageListFilters,

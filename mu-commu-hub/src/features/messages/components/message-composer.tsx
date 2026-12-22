@@ -55,6 +55,13 @@ export function MessageComposer({
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const stagedImageUriRef = useRef<string | null>(null);
   const isMountedRef = useRef(true);
+  const draftTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingDraftRef = useRef<string | null>(null);
+  const onDraftChangeRef = useRef(onDraftChange);
+
+  useEffect(() => {
+    onDraftChangeRef.current = onDraftChange;
+  }, [onDraftChange]);
 
   const [text, setText] = useState(initialDraft);
   const [attachedImageUri, setAttachedImageUri] = useState<string | null>(null);
@@ -63,18 +70,36 @@ export function MessageComposer({
   const [emojiPickerLoaded, setEmojiPickerLoaded] = useState(false);
   const [emojiOpen, setEmojiOpen] = useState(false);
 
-  // Clean up any staged, unsent chat attachment if the user switches rooms or leaves `/messages`
+  // Clean up any staged, unsent chat attachment and flush debounced drafts on unmount / page unload
   useEffect(() => {
     isMountedRef.current = true;
+    const flushPendingDraft = () => {
+      if (draftTimerRef.current !== null) {
+        clearTimeout(draftTimerRef.current);
+        draftTimerRef.current = null;
+      }
+      if (pendingDraftRef.current !== null) {
+        const draftToSave = pendingDraftRef.current;
+        pendingDraftRef.current = null;
+        onDraftChangeRef.current(conversationId, draftToSave);
+      }
+    };
+
+    window.addEventListener("pagehide", flushPendingDraft);
+    window.addEventListener("beforeunload", flushPendingDraft);
+
     return () => {
       isMountedRef.current = false;
+      window.removeEventListener("pagehide", flushPendingDraft);
+      window.removeEventListener("beforeunload", flushPendingDraft);
+      flushPendingDraft();
       const unsent = stagedImageUriRef.current;
       if (unsent && isManagedMediaUri(unsent)) {
         void deleteImage(unsent);
       }
       stagedImageUriRef.current = null;
     };
-  }, []);
+  }, [conversationId]);
 
   const previewUrl = useMediaUrl(attachedImageUri);
 
@@ -84,16 +109,31 @@ export function MessageComposer({
     el.style.height = `${Math.min(el.scrollHeight, 112)}px`;
   };
 
+  const scheduleDraftSave = (next: string) => {
+    pendingDraftRef.current = next;
+    if (draftTimerRef.current !== null) {
+      clearTimeout(draftTimerRef.current);
+    }
+    draftTimerRef.current = setTimeout(() => {
+      draftTimerRef.current = null;
+      const draftToSave = pendingDraftRef.current;
+      pendingDraftRef.current = null;
+      if (draftToSave !== null) {
+        onDraftChangeRef.current(conversationId, draftToSave);
+      }
+    }, 250);
+  };
+
   const handleTextChange = (next: string, el?: HTMLTextAreaElement | null) => {
     setText(next);
-    onDraftChange(conversationId, next);
+    scheduleDraftSave(next);
     syncTextareaHeight(el ?? textareaRef.current);
   };
 
   const handleInsertEmoji = (emoji: string) => {
     const next = `${text}${emoji}`;
     setText(next);
-    onDraftChange(conversationId, next);
+    scheduleDraftSave(next);
     setEmojiOpen(false);
     textareaRef.current?.focus();
     window.requestAnimationFrame(() => syncTextareaHeight(textareaRef.current));
@@ -165,6 +205,11 @@ export function MessageComposer({
       }
 
       stagedImageUriRef.current = null;
+      if (draftTimerRef.current !== null) {
+        clearTimeout(draftTimerRef.current);
+        draftTimerRef.current = null;
+      }
+      pendingDraftRef.current = null;
       setText("");
       setAttachedImageUri(null);
       if (textareaRef.current) {

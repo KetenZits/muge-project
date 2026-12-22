@@ -107,9 +107,9 @@ export function AppTopbar() {
   const pageTitle = getTopbarTitle(pathname, t);
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-2 border-b border-slate-900/[0.08] bg-white/95 px-4 backdrop-blur-sm dark:border-white/[0.08] dark:bg-[#111114]/95 sm:px-6 lg:px-8">
+    <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center justify-between gap-1.5 border-b border-slate-900/[0.08] bg-white/95 px-2.5 backdrop-blur-sm dark:border-white/[0.08] dark:bg-[#111114]/95 min-[375px]:gap-2 min-[375px]:px-4 sm:px-6 lg:px-8">
       {/* Left: Desktop Sidebar Toggle / Mobile Emblem + Calm Page Title */}
-      <div className="flex min-w-0 items-center gap-3">
+      <div className="flex min-w-0 items-center gap-2 sm:gap-3">
         <Tooltip>
           <TooltipTrigger asChild>
             <button
@@ -146,7 +146,7 @@ export function AppTopbar() {
         <Link
           href="/home"
           aria-label="MU Connect"
-          className="inline-flex size-10 shrink-0 items-center justify-center rounded-[10px] lg:hidden"
+          className="inline-flex size-9 shrink-0 items-center justify-center rounded-[10px] min-[375px]:size-10 lg:hidden"
         >
           <BrandLogo size="md" showWordmark={false} />
         </Link>
@@ -157,7 +157,7 @@ export function AppTopbar() {
       </div>
 
       {/* Right: Search, Theme, Language, Mobile Quick +, User Account Menu */}
-      <div className="flex shrink-0 items-center gap-2">
+      <div className="flex shrink-0 items-center gap-1 min-[375px]:gap-2">
         {/* Desktop Search Trigger */}
         <button
           type="button"
@@ -183,7 +183,7 @@ export function AppTopbar() {
           type="button"
           onClick={() => setSearchPaletteOpen(true)}
           aria-label={t.actions.searchPlaceholder}
-          className="inline-flex size-10 items-center justify-center rounded-[10px] text-slate-600 transition-colors duration-150 hover:bg-[#F4F6F9] hover:text-slate-900 dark:text-zinc-300 dark:hover:bg-[#18181B] dark:hover:text-[#FAFAFA] sm:hidden"
+          className="inline-flex size-9 items-center justify-center rounded-[10px] text-slate-600 transition-colors duration-150 hover:bg-[#F4F6F9] hover:text-slate-900 dark:text-zinc-300 dark:hover:bg-[#18181B] dark:hover:text-[#FAFAFA] min-[375px]:size-10 sm:hidden"
         >
           <Search className="size-4" strokeWidth={1.5} aria-hidden="true" />
         </button>
@@ -192,7 +192,7 @@ export function AppTopbar() {
         <ThemeToggle
           variant="icon"
           data-testid="topbar-theme-toggle"
-          className="min-h-10 min-w-10 size-10 rounded-[10px] border-slate-900/[0.08] bg-white text-slate-600 hover:border-slate-900/15 hover:bg-[#F4F6F9] hover:text-slate-900 dark:border-white/[0.08] dark:bg-[#18181B] dark:text-zinc-300 dark:hover:border-white/[0.16] dark:hover:bg-[#222226] dark:hover:text-[#FAFAFA] [&_svg]:size-4 [&_svg]:stroke-[1.5]"
+          className="min-h-9 min-w-9 size-9 rounded-[10px] border-slate-900/[0.08] bg-white text-slate-600 hover:border-slate-900/15 hover:bg-[#F4F6F9] hover:text-slate-900 dark:border-white/[0.08] dark:bg-[#18181B] dark:text-zinc-300 dark:hover:border-white/[0.16] dark:hover:bg-[#222226] dark:hover:text-[#FAFAFA] min-[375px]:min-h-10 min-[375px]:min-w-10 min-[375px]:size-10 [&_svg]:size-4 [&_svg]:stroke-[1.5]"
         />
 
         {/* Language Switcher (TH / EN) */}
@@ -200,7 +200,7 @@ export function AppTopbar() {
           type="button"
           onClick={toggleLocale}
           aria-label={t.actions.switchLanguage}
-          className="inline-flex h-10 items-center gap-2 rounded-[10px] border border-slate-900/[0.08] bg-white px-3 text-xs font-medium text-slate-700 transition-colors duration-150 hover:border-slate-900/15 hover:bg-[#F4F6F9] hover:text-slate-900 dark:border-white/[0.08] dark:bg-[#18181B] dark:text-zinc-200 dark:hover:border-white/[0.16] dark:hover:bg-[#222226] dark:hover:text-[#FAFAFA]"
+          className="inline-flex h-9 items-center gap-1 rounded-[10px] border border-slate-900/[0.08] bg-white px-2 text-xs font-medium text-slate-700 transition-colors duration-150 hover:border-slate-900/15 hover:bg-[#F4F6F9] hover:text-slate-900 dark:border-white/[0.08] dark:bg-[#18181B] dark:text-zinc-200 dark:hover:border-white/[0.16] dark:hover:bg-[#222226] dark:hover:text-[#FAFAFA] min-[375px]:h-10 min-[375px]:gap-2 min-[375px]:px-3"
         >
           <Globe
             className="size-4 shrink-0 text-slate-500 dark:text-[#85858B]"
@@ -216,7 +216,7 @@ export function AppTopbar() {
             <button
               type="button"
               aria-label={t.actions.create}
-              className="inline-flex size-10 items-center justify-center rounded-[10px] bg-[#17468C] text-white transition-[background-color,transform] duration-150 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] hover:bg-[#0F3672] active:scale-[0.98] dark:bg-[#FAFAFA] dark:text-[#09090B] dark:hover:bg-zinc-200 lg:hidden"
+              className="inline-flex size-9 items-center justify-center rounded-[10px] bg-[#17468C] text-white transition-[background-color,transform] duration-150 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] hover:bg-[#0F3672] active:scale-[0.98] dark:bg-[#FAFAFA] dark:text-[#09090B] dark:hover:bg-zinc-200 min-[375px]:size-10 lg:hidden"
             >
               <Plus className="size-4" strokeWidth={1.5} aria-hidden="true" />
             </button>
@@ -282,7 +282,7 @@ export function AppTopbar() {
               type="button"
               aria-label={t.common.accountMenuLabel}
               data-testid="topbar-account-trigger"
-              className="inline-flex size-10 items-center justify-center rounded-[10px] transition-colors duration-150 hover:bg-[#F4F6F9] dark:hover:bg-[#18181B]"
+              className="inline-flex size-9 items-center justify-center rounded-[10px] transition-colors duration-150 hover:bg-[#F4F6F9] dark:hover:bg-[#18181B] min-[375px]:size-10"
             >
               <Avatar className="size-8 ring-1 ring-slate-900/[0.08] dark:ring-white/[0.10]">
                 {avatarSrc && <AvatarImage src={avatarSrc} alt={displayName} />}

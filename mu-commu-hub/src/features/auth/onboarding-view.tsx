@@ -1,9 +1,10 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  AlertCircle,
   ArrowLeft,
   ArrowRight,
   Check,
@@ -11,6 +12,7 @@ import {
   Globe,
   LoaderCircle,
   Plus,
+  RotateCcw,
   User,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -311,12 +313,18 @@ function OnboardingWizard({ user }: { user: UserProfile }) {
     >
       <div className="mx-auto max-w-5xl space-y-5 sm:space-y-7">
         {/* Top Navigation Bar */}
-        <header className="flex items-center justify-between gap-2 sm:gap-4">
+        <header className="flex flex-wrap items-center justify-between gap-2 sm:gap-4">
           <Link
             href="/"
+            aria-label="MU Connect"
             className="inline-flex min-h-11 shrink-0 items-center rounded-xl pr-1"
           >
-            <BrandLogo size="md" />
+            <BrandLogo
+              size="md"
+              showWordmark={false}
+              className="min-[420px]:hidden"
+            />
+            <BrandLogo size="md" className="hidden min-[420px]:inline-flex" />
           </Link>
 
           {/* Desktop Centered 2-Step Interactive Stepper */}
@@ -327,11 +335,11 @@ function OnboardingWizard({ user }: { user: UserProfile }) {
           />
 
           {/* Right Controls: Theme Toggle + TH/EN Pill Toggle + Skip for now */}
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          <div className="flex shrink-0 items-center gap-1 sm:gap-2">
             <ThemeToggle
               variant="icon"
               data-testid="onboarding-theme-toggle"
-              className="rounded-full border-[#D8E1EC] dark:border-white/[0.09]"
+              className="min-h-10 min-w-10 size-10 rounded-full border-[#D8E1EC] dark:border-white/[0.09] sm:min-h-11 sm:min-w-11 sm:size-11"
             />
 
             <button
@@ -339,7 +347,7 @@ function OnboardingWizard({ user }: { user: UserProfile }) {
               data-testid="onboarding-locale-toggle"
               onClick={toggleLocale}
               aria-label={t.actions.switchLanguage}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[#D8E1EC] bg-white px-3.5 text-xs font-semibold text-ink transition-colors hover:border-brand-blue/40 hover:bg-brand-blue-tint hover:text-brand-blue dark:border-white/[0.09] dark:bg-[#141418] dark:text-zinc-200 dark:hover:border-white/20 dark:hover:bg-[#1E1E24] dark:hover:text-white motion-reduce:transition-none"
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-[#D8E1EC] bg-white px-2.5 text-xs font-semibold text-ink transition-colors hover:border-brand-blue/40 hover:bg-brand-blue-tint hover:text-brand-blue dark:border-white/[0.09] dark:bg-[#141418] dark:text-zinc-200 dark:hover:border-white/20 dark:hover:bg-[#1E1E24] dark:hover:text-white sm:min-h-11 sm:px-3.5 motion-reduce:transition-none"
             >
               <Globe className="size-3.5 shrink-0" aria-hidden="true" />
               <span>{locale.toUpperCase()}</span>
@@ -352,7 +360,7 @@ function OnboardingWizard({ user }: { user: UserProfile }) {
               onClick={() => {
                 void handleSkip();
               }}
-              className="inline-flex min-h-11 items-center rounded-xl px-2.5 text-xs font-semibold text-muted-ink transition-colors hover:bg-white hover:text-ink disabled:opacity-60 dark:hover:bg-white/[0.06] sm:px-3 motion-reduce:transition-none"
+              className="inline-flex min-h-10 items-center whitespace-nowrap rounded-xl px-2 text-xs font-semibold text-muted-ink transition-colors hover:bg-white hover:text-ink disabled:opacity-60 dark:hover:bg-white/[0.06] sm:min-h-11 sm:px-3 motion-reduce:transition-none"
             >
               {t.onboarding.skipForNow}
             </button>
@@ -930,13 +938,72 @@ function OnboardingWizard({ user }: { user: UserProfile }) {
 }
 
 export function OnboardingView() {
+  const router = useRouter();
+  const { t } = useTranslation();
   const currentUser = useAuthStore((s) => s.currentUser);
   const authInitialized = useAuthStore((s) => s.isInitialized);
+  const authError = useAuthStore((s) => s.error);
+  const initialize = useAuthStore((s) => s.initialize);
 
-  if (!authInitialized || !currentUser) {
+  const shouldRedirectToLogin =
+    authInitialized && !currentUser && !authError && isSupabaseMode();
+
+  useEffect(() => {
+    if (shouldRedirectToLogin) {
+      router.replace("/login?next=%2Fonboarding");
+    }
+  }, [router, shouldRedirectToLogin]);
+
+  if (!authInitialized || shouldRedirectToLogin) {
     return (
       <div className="mx-auto max-w-5xl px-4 py-12">
         <PageSkeleton />
+      </div>
+    );
+  }
+
+  if (!currentUser) {
+    return (
+      <div className="flex min-h-dvh items-center justify-center bg-canvas px-4 py-12">
+        <div
+          role="alert"
+          className="w-full max-w-md space-y-4 rounded-[16px] border border-slate-900/[0.08] bg-white p-6 text-center shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-white/[0.08] dark:bg-[#111114] dark:shadow-none"
+        >
+          <AlertCircle
+            className="mx-auto size-7 text-destructive"
+            strokeWidth={1.5}
+            aria-hidden="true"
+          />
+          <div className="space-y-1.5">
+            <h1 className="text-base font-medium text-slate-900 dark:text-[#FAFAFA]">
+              {t.login.initErrorTitle}
+            </h1>
+            {authError && (
+              <p className="text-sm font-normal text-slate-500 dark:text-[#85858B]">
+                {authError}
+              </p>
+            )}
+          </div>
+          <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+            <button
+              type="button"
+              onClick={() => {
+                void initialize();
+              }}
+              className="inline-flex h-10 items-center gap-2 rounded-[10px] bg-[#17468C] px-4 text-sm font-medium text-white transition-colors hover:bg-[#0F3672] dark:bg-[#FAFAFA] dark:text-[#09090B] dark:hover:bg-zinc-200"
+            >
+              <RotateCcw className="size-4" strokeWidth={1.5} aria-hidden="true" />
+              <span>{t.login.retryInit}</span>
+            </button>
+            <Link
+              href="/login"
+              className="inline-flex h-10 items-center gap-1.5 rounded-[10px] border border-slate-900/[0.10] bg-[#F4F6F9] px-4 text-sm font-medium text-slate-800 transition-colors hover:bg-[#E9EEF5] dark:border-white/[0.10] dark:bg-[#18181B] dark:text-zinc-200 dark:hover:bg-[#222226]"
+            >
+              <ArrowLeft className="size-4" strokeWidth={1.5} aria-hidden="true" />
+              <span>{t.login.backToSignIn}</span>
+            </Link>
+          </div>
+        </div>
       </div>
     );
   }

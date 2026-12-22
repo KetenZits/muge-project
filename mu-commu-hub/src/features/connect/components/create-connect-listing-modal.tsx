@@ -87,6 +87,30 @@ function defaultSeriousDeadlineIso(): string {
   return d.toISOString();
 }
 
+function extractArrayFieldError(fieldError: unknown): string | undefined {
+  if (!fieldError) return undefined;
+  if (
+    typeof fieldError === "object" &&
+    "message" in fieldError &&
+    typeof (fieldError as { message?: unknown }).message === "string"
+  ) {
+    return (fieldError as { message: string }).message;
+  }
+  if (Array.isArray(fieldError)) {
+    for (const item of fieldError) {
+      if (
+        item &&
+        typeof item === "object" &&
+        "message" in item &&
+        typeof (item as { message?: unknown }).message === "string"
+      ) {
+        return (item as { message: string }).message;
+      }
+    }
+  }
+  return undefined;
+}
+
 function localizeListingError(
   field: keyof CreateConnectListingSchemaInput,
   rawMessage: string | undefined,
@@ -94,15 +118,29 @@ function localizeListingError(
 ): string | undefined {
   if (!rawMessage) return undefined;
   const err = t.createListing.errors;
-  if (field === "title") return err.titleShort;
-  if (field === "description") return err.descriptionShort;
-  if (field === "rolesNeeded") return err.rolesRequired;
+  const isMaxOrDuplicate = /fewer|at most|max|cannot exceed|duplicate|empty/i.test(
+    rawMessage,
+  );
+  if (field === "title") {
+    return isMaxOrDuplicate ? rawMessage : err.titleShort;
+  }
+  if (field === "description") {
+    return isMaxOrDuplicate ? rawMessage : err.descriptionShort;
+  }
+  if (field === "rolesNeeded") {
+    return isMaxOrDuplicate ? rawMessage : err.rolesRequired;
+  }
+  if (field === "skillsNeeded") {
+    return rawMessage;
+  }
   if (field === "deadlineAt") {
     return /future/i.test(rawMessage)
       ? err.deadlineFuture
       : err.deadlineRequired;
   }
-  if (field === "location") return err.locationRequired;
+  if (field === "location") {
+    return isMaxOrDuplicate ? rawMessage : err.locationRequired;
+  }
   if (field === "maxSlots") return err.slotsInvalid;
   if (field === "category") return err.categoryMismatch;
   return rawMessage;
@@ -326,6 +364,7 @@ function CreateConnectListingForm({
           <input
             id="create-listing-title"
             type="text"
+            maxLength={120}
             data-testid="create-listing-title"
             placeholder={
               selectedMode === "serious"
@@ -439,6 +478,7 @@ function CreateConnectListingForm({
             <input
               id="create-listing-location"
               type="text"
+              maxLength={160}
               data-testid="create-listing-location"
               placeholder={t.createListing.locationPlaceholder}
               aria-invalid={Boolean(errors.location)}
@@ -514,7 +554,7 @@ function CreateConnectListingForm({
                 >
                   {localizeListingError(
                     "rolesNeeded",
-                    errors.rolesNeeded.message,
+                    extractArrayFieldError(errors.rolesNeeded),
                     t,
                   )}
                 </p>
@@ -620,11 +660,25 @@ function CreateConnectListingForm({
               });
             }}
             placeholder={t.createListing.skillsPlaceholder}
+            aria-invalid={Boolean(errors.skillsNeeded)}
             className={INPUT_CLASS}
           />
           <p className="text-xs font-normal text-slate-500 dark:text-[#85858B]">
             {t.createListing.skillsHint}
           </p>
+          {errors.skillsNeeded && (
+            <p
+              role="alert"
+              data-testid="create-listing-skills-error"
+              className="text-xs font-medium text-red-600 dark:text-red-400"
+            >
+              {localizeListingError(
+                "skillsNeeded",
+                extractArrayFieldError(errors.skillsNeeded),
+                t,
+              )}
+            </p>
+          )}
         </div>
 
         {/* Description */}
@@ -638,6 +692,7 @@ function CreateConnectListingForm({
           <textarea
             id="create-listing-description"
             rows={4}
+            maxLength={2000}
             data-testid="create-listing-description"
             placeholder={t.createListing.descriptionPlaceholder}
             aria-invalid={Boolean(errors.description)}

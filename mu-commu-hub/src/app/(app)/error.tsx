@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import Link from "next/link";
 import { AlertTriangle, CalendarDays, RotateCcw } from "lucide-react";
 import { useTranslation } from "@/hooks/use-translation";
+import { isSupabaseMode } from "@/lib/config/data-mode";
 
 export default function AppRouteError({
   error,
@@ -31,7 +32,9 @@ export default function AppRouteError({
         {t.errorBoundary.title}
       </h1>
       <p className="mt-2 text-sm leading-relaxed text-muted-ink">
-        {t.errorBoundary.description}
+        {isSupabaseMode()
+          ? t.errorBoundary.cloudDescription
+          : t.errorBoundary.description}
       </p>
 
       <div className="mt-6 flex flex-wrap items-center justify-center gap-3">

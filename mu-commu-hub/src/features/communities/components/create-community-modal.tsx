@@ -33,6 +33,30 @@ import type { Community } from "@/types";
 const INPUT_CLASS =
   "h-11 w-full rounded-[8px] border border-slate-900/[0.10] bg-white px-3.5 text-sm text-slate-900 placeholder:text-slate-400 transition-[border-color] duration-150 hover:border-slate-900/20 focus:border-[#17468C] focus:outline-none dark:border-white/[0.10] dark:bg-[#18181B] dark:text-[#FAFAFA] dark:placeholder:text-[#85858B] dark:hover:border-white/[0.18] dark:focus:border-white/30";
 
+function extractArrayFieldError(fieldError: unknown): string | undefined {
+  if (!fieldError) return undefined;
+  if (
+    typeof fieldError === "object" &&
+    "message" in fieldError &&
+    typeof (fieldError as { message?: unknown }).message === "string"
+  ) {
+    return (fieldError as { message: string }).message;
+  }
+  if (Array.isArray(fieldError)) {
+    for (const item of fieldError) {
+      if (
+        item &&
+        typeof item === "object" &&
+        "message" in item &&
+        typeof (item as { message?: unknown }).message === "string"
+      ) {
+        return (item as { message: string }).message;
+      }
+    }
+  }
+  return undefined;
+}
+
 function parseTagList(raw: string): string[] {
   const seen = new Set<string>();
   const out: string[] = [];
@@ -244,7 +268,10 @@ function CommunityFormContent({
           />
           {errors.name && (
             <p role="alert" className="text-xs font-medium text-red-600 dark:text-red-400">
-              {t.creatorCrud.communityErrors.nameShort}
+              {errors.name.message &&
+              /fewer|at most|max/i.test(errors.name.message)
+                ? errors.name.message
+                : t.creatorCrud.communityErrors.nameShort}
             </p>
           )}
         </div>
@@ -291,7 +318,10 @@ function CommunityFormContent({
           />
           {errors.description && (
             <p role="alert" className="text-xs font-medium text-red-600 dark:text-red-400">
-              {t.creatorCrud.communityErrors.descriptionShort}
+              {errors.description.message &&
+              /fewer|at most|max/i.test(errors.description.message)
+                ? errors.description.message
+                : t.creatorCrud.communityErrors.descriptionShort}
             </p>
           )}
         </div>
@@ -307,6 +337,7 @@ function CommunityFormContent({
           <input
             id="create-community-tags"
             type="text"
+            maxLength={260}
             data-testid="create-community-tags"
             value={tagsText}
             onChange={(e) => {
@@ -316,11 +347,21 @@ function CommunityFormContent({
               });
             }}
             placeholder={t.creatorCrud.communityTagsPlaceholder}
+            aria-invalid={Boolean(errors.tags)}
             className={INPUT_CLASS}
           />
           <p className="text-xs font-normal text-slate-500 dark:text-[#85858B]">
             {t.creatorCrud.communityTagsHint}
           </p>
+          {errors.tags && (
+            <p
+              role="alert"
+              data-testid="create-community-tags-error"
+              className="text-xs font-medium text-red-600 dark:text-red-400"
+            >
+              {extractArrayFieldError(errors.tags)}
+            </p>
+          )}
         </div>
 
         {/* Optional Cover Image */}

@@ -9,6 +9,7 @@ import { useUiStore } from "@/stores/ui-store";
 import type { EntityId } from "@/types";
 
 const REALTIME_DEBOUNCE_MS = 120;
+const LOCAL_ECHO_TTL_MS = 6_000;
 
 interface RealtimeSubscriber {
   onEvent: () => void;
@@ -28,6 +29,79 @@ interface SharedChannelEntry {
  * as soon as the final subscriber unmounts.
  */
 const sharedChannels = new Map<string, SharedChannelEntry>();
+
+/** Monotonic suffix so rapid `convA -> convB -> convA` switches never collide during async `removeChannel`. */
+let channelSeq = 0;
+
+/**
+ * Short-lived registry of messages just sent by the local client so Realtime echoes
+ * (both `messages` INSERT and the DB trigger's `conversations` UPDATE) do not cause
+ * a redundant 5-query reload right after the optimistic/confirmed local update.
+ */
+const locallySentMessageIds = new Map<EntityId, number>();
+const locallySentConvUpdates = new Map<
+  EntityId,
+  { createdAtMs: number; expiresAt: number }
+>();
+
+function pruneLocalEchoMaps(now: number): void {
+  for (const [id, expiresAt] of locallySentMessageIds) {
+    if (expiresAt <= now) locallySentMessageIds.delete(id);
+  }
+  for (const [convId, info] of locallySentConvUpdates) {
+    if (info.expiresAt <= now) locallySentConvUpdates.delete(convId);
+  }
+}
+
+export function registerLocallySentMessage(
+  messageId: EntityId,
+  conversationId: EntityId,
+  createdAt: string,
+): void {
+  const now = Date.now();
+  pruneLocalEchoMaps(now);
+  const expiresAt = now + LOCAL_ECHO_TTL_MS;
+  locallySentMessageIds.set(messageId, expiresAt);
+  const createdAtMs = Date.parse(createdAt);
+  if (!Number.isNaN(createdAtMs)) {
+    locallySentConvUpdates.set(conversationId, { createdAtMs, expiresAt });
+  }
+}
+
+function isLocalMessageEcho(payload: { new?: Record<string, unknown> }): boolean {
+  const id = typeof payload.new?.id === "string" ? payload.new.id : null;
+  if (!id) return false;
+  const now = Date.now();
+  const expiresAt = locallySentMessageIds.get(id);
+  if (expiresAt && expiresAt > now) {
+    locallySentMessageIds.delete(id);
+    return true;
+  }
+  return false;
+}
+
+function isLocalConversationUpdateEcho(payload: {
+  new?: Record<string, unknown>;
+}): boolean {
+  const convId = typeof payload.new?.id === "string" ? payload.new.id : null;
+  const lastAt =
+    typeof payload.new?.last_message_at === "string"
+      ? payload.new.last_message_at
+      : null;
+  if (!convId || !lastAt) return false;
+  const now = Date.now();
+  const expected = locallySentConvUpdates.get(convId);
+  if (!expected || expected.expiresAt <= now) return false;
+  const lastAtMs = Date.parse(lastAt);
+  if (
+    !Number.isNaN(lastAtMs) &&
+    Math.abs(lastAtMs - expected.createdAtMs) <= 1_500
+  ) {
+    locallySentConvUpdates.delete(convId);
+    return true;
+  }
+  return false;
+}
 
 function notifyChannelSubscribers(channelKey: string): void {
   const entry = sharedChannels.get(channelKey);
@@ -122,9 +196,15 @@ export function useChatRealtime(options: UseChatRealtimeOptions = {}): void {
             table: "messages",
           } as const);
 
+      const uniqueTopic = `${channelName}:${++channelSeq}`;
       const channel = supabase
-        .channel(channelName)
-        .on("postgres_changes", messageSubscriptionConfig, () => {
+        .channel(uniqueTopic)
+        .on("postgres_changes", messageSubscriptionConfig, (payload) => {
+          if (
+            isLocalMessageEcho(payload as { new?: Record<string, unknown> })
+          ) {
+            return;
+          }
           notifyChannelSubscribers(channelName);
         })
         .on(
@@ -145,7 +225,14 @@ export function useChatRealtime(options: UseChatRealtimeOptions = {}): void {
             schema: "public",
             table: "conversations",
           },
-          () => {
+          (payload) => {
+            if (
+              isLocalConversationUpdateEcho(
+                payload as { new?: Record<string, unknown> },
+              )
+            ) {
+              return;
+            }
             notifyChannelSubscribers(channelName);
           },
         )

@@ -1071,20 +1071,43 @@ export function ProfileView({ username }: ProfileViewProps) {
 
       {/* Editorial Hairline Tab Bar + Quiet Secondary Add Photo Control */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:border-b sm:border-slate-900/[0.08] dark:sm:border-white/[0.08]">
-        <nav
+        <div
+          role="tablist"
           aria-label={t.nav.profile}
           className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto border-b border-slate-900/[0.08] pb-px [scrollbar-width:none] dark:border-white/[0.08] sm:border-b-0 [&::-webkit-scrollbar]:hidden"
         >
-          {tabs.map((tab) => {
+          {tabs.map((tab, index) => {
             const Icon = tab.icon;
             const active = activeTab === tab.id;
             return (
               <button
                 key={tab.id}
+                id={`profile-tab-${tab.id}`}
                 type="button"
+                role="tab"
+                tabIndex={active ? 0 : -1}
                 data-testid={`profile-tab-${tab.id}`}
-                aria-current={active ? "page" : undefined}
+                aria-selected={active}
+                aria-controls={`profile-panel-${tab.id}`}
                 onClick={() => handleSelectTab(tab.id)}
+                onKeyDown={(e) => {
+                  let nextIndex: number | null = null;
+                  if (e.key === "ArrowRight") {
+                    nextIndex = (index + 1) % tabs.length;
+                  } else if (e.key === "ArrowLeft") {
+                    nextIndex = (index - 1 + tabs.length) % tabs.length;
+                  } else if (e.key === "Home") {
+                    nextIndex = 0;
+                  } else if (e.key === "End") {
+                    nextIndex = tabs.length - 1;
+                  }
+                  if (nextIndex !== null) {
+                    e.preventDefault();
+                    const nextId = tabs[nextIndex].id;
+                    handleSelectTab(nextId);
+                    document.getElementById(`profile-tab-${nextId}`)?.focus();
+                  }
+                }}
                 className={cn(
                   "relative inline-flex h-11 shrink-0 items-center gap-2 px-3 text-sm transition-colors duration-150 sm:px-4",
                   active
@@ -1124,7 +1147,7 @@ export function ProfileView({ username }: ProfileViewProps) {
               </button>
             );
           })}
-        </nav>
+        </div>
 
         {isOwnProfile && (
           <div className="flex shrink-0 justify-end sm:pb-2">
@@ -1148,6 +1171,9 @@ export function ProfileView({ username }: ProfileViewProps) {
       {/* Active Tab Panel */}
       {activeTab === "gallery" && (
         <section
+          role="tabpanel"
+          id="profile-panel-gallery"
+          aria-labelledby="profile-tab-gallery"
           data-testid="profile-panel-gallery"
           className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start lg:gap-8"
         >
@@ -1176,7 +1202,13 @@ export function ProfileView({ username }: ProfileViewProps) {
       )}
 
       {activeTab === "events" && (
-        <section data-testid="profile-panel-events" className="space-y-3">
+        <section
+          role="tabpanel"
+          id="profile-panel-events"
+          aria-labelledby="profile-tab-events"
+          data-testid="profile-panel-events"
+          className="space-y-3"
+        >
           {events.length === 0 ? (
             <EmptyState
               icon={CalendarDays}
@@ -1210,7 +1242,12 @@ export function ProfileView({ username }: ProfileViewProps) {
       )}
 
       {activeTab === "listings" && (
-        <section data-testid="profile-panel-listings">
+        <section
+          role="tabpanel"
+          id="profile-panel-listings"
+          aria-labelledby="profile-tab-listings"
+          data-testid="profile-panel-listings"
+        >
           {listings.length === 0 ? (
             <EmptyState
               icon={Compass}
@@ -1247,7 +1284,12 @@ export function ProfileView({ username }: ProfileViewProps) {
       )}
 
       {activeTab === "communities" && (
-        <section data-testid="profile-panel-communities">
+        <section
+          role="tabpanel"
+          id="profile-panel-communities"
+          aria-labelledby="profile-tab-communities"
+          data-testid="profile-panel-communities"
+        >
           {communities.length === 0 ? (
             <EmptyState
               icon={Users}
@@ -1285,6 +1327,9 @@ export function ProfileView({ username }: ProfileViewProps) {
 
       {activeTab === "settings" && isOwnProfile && (
         <section
+          role="tabpanel"
+          id="profile-panel-settings"
+          aria-labelledby="profile-tab-settings"
           data-testid="profile-settings-panel"
           className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start"
         >

@@ -307,12 +307,13 @@ export function CommunityDetailView({ slug }: { slug: string }) {
         const knownCommunityId =
           useDataCacheStore.getState().communityIdBySlug[slug] ?? null;
 
-        // If we already know the community ID from directory cache, fire all 5 queries in parallel
+        // If we already know the community ID from directory cache, fire all 6 queries in parallel
         const [
           communityRes,
           prefetchedPosts,
           prefetchedMembers,
           prefetchedEvents,
+          prefetchedIsMember,
           prefetchedUserEvents,
         ] = await Promise.all([
           communityService.getBySlug(slug),
@@ -332,6 +333,9 @@ export function CommunityDetailView({ slug }: { slug: string }) {
                 sortBy: "startAt_asc",
               })
             : Promise.resolve(null),
+          knownCommunityId
+            ? communityService.isMember(knownCommunityId, currentUserId)
+            : Promise.resolve(null),
           eventService.listUserEvents(currentUserId, "going"),
         ]);
 
@@ -350,8 +354,13 @@ export function CommunityDetailView({ slug }: { slug: string }) {
         }
 
         const matchedPrefetch = knownCommunityId === community.id;
-        const [postsRes, membersRes, eventsRes] = matchedPrefetch
-          ? [prefetchedPosts!, prefetchedMembers!, prefetchedEvents!]
+        const [postsRes, membersRes, eventsRes, isMemberRes] = matchedPrefetch
+          ? [
+              prefetchedPosts!,
+              prefetchedMembers!,
+              prefetchedEvents!,
+              prefetchedIsMember!,
+            ]
           : await Promise.all([
               communityService.listPosts(community.id, {
                 pageSize: 50,
@@ -363,6 +372,7 @@ export function CommunityDetailView({ slug }: { slug: string }) {
                 pageSize: 50,
                 sortBy: "startAt_asc",
               }),
+              communityService.isMember(community.id, currentUserId),
             ]);
 
         const posts = postsRes.success ? postsRes.data.items : [];
@@ -397,7 +407,10 @@ export function CommunityDetailView({ slug }: { slug: string }) {
           })
           .filter((row): row is ResolvedMemberRow => row !== null);
 
-        const isJoined = memberships.some((m) => m.userId === currentUserId);
+        // Use authoritative single-row `isMember` check so member #101+ never shows as not-joined
+        const isJoined = isMemberRes.success
+          ? isMemberRes.data
+          : memberships.some((m) => m.userId === currentUserId);
 
         const nextSnapshot = {
           forSlug: slug,

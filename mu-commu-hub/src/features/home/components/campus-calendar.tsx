@@ -47,6 +47,14 @@ export function CampusCalendar({
     [viewYear, viewMonth],
   );
 
+  const weeks = useMemo(() => {
+    const rows: (typeof cells)[] = [];
+    for (let i = 0; i < cells.length; i += 7) {
+      rows.push(cells.slice(i, i + 7));
+    }
+    return rows;
+  }, [cells]);
+
   const weekdays = useMemo(() => formatWeekdayShorts(locale), [locale]);
   const monthLabel = useMemo(
     () => formatMonthYear(viewYear, viewMonth, locale),
@@ -163,93 +171,105 @@ export function CampusCalendar({
         </div>
       </div>
 
-      {/* 7-Column Weekday Header */}
-      <div
-        role="row"
-        className="mb-1 grid grid-cols-7 gap-1 text-center"
-      >
-        {weekdays.map((day, idx) => (
-          <div
-            key={idx}
-            role="columnheader"
-            className="py-1 text-xs font-medium text-slate-500 dark:text-[#85858B]"
-          >
-            {day}
-          </div>
-        ))}
-      </div>
-
-      {/* 7-Column Date Grid */}
-      <div
-        role="grid"
-        aria-label={monthLabel}
-        className="grid grid-cols-7 gap-1"
-      >
-        {cells.map((cell) => {
-          const dayEvents = eventsByDate.get(cell.dateKey) ?? [];
-          const isToday = todayKey !== "" && cell.dateKey === todayKey;
-          const isSelected = selectedDate === cell.dateKey;
-          const visibleDots = dayEvents.slice(0, 3);
-
-          const ariaDate = formatFullDate(
-            parseLocalDateKey(cell.dateKey) ??
-              new Date(cell.year, cell.month, cell.dayNumber, 12),
-            locale,
-          );
-          const ariaLabel =
-            dayEvents.length > 0
-              ? `${ariaDate}, ${dayEvents.length} ${t.calendar.moreEventsSr}`
-              : ariaDate;
-
-          return (
-            <button
-              key={cell.dateKey}
-              type="button"
-              data-date={cell.dateKey}
-              data-event-count={dayEvents.length}
-              data-selected={isSelected ? "true" : "false"}
-              aria-label={ariaLabel}
-              aria-pressed={isSelected}
-              onClick={() =>
-                handleCellClick(cell.dateKey, cell.year, cell.month)
-              }
-              className={cn(
-                "relative flex min-h-11 flex-col items-center justify-center gap-1 rounded-[8px] px-1 py-1 text-center tabular-nums transition-colors duration-150 sm:min-h-12",
-                isSelected
-                  ? "bg-[#17468C] font-medium text-white dark:bg-[#FAFAFA] dark:text-[#09090B]"
-                  : isToday
-                    ? "bg-[#EDF3FB] font-medium text-[#17468C] ring-1 ring-inset ring-[#17468C]/35 hover:bg-[#E2ECF9] dark:bg-white/[0.08] dark:text-[#FAFAFA] dark:ring-white/30 dark:hover:bg-white/[0.12]"
-                    : cell.inCurrentMonth
-                      ? "font-normal text-slate-800 hover:bg-[#F4F6F9] dark:text-zinc-200 dark:hover:bg-[#18181B]"
-                      : "font-normal text-slate-400/70 hover:bg-[#F4F6F9]/60 hover:text-slate-600 dark:text-zinc-600 dark:hover:bg-[#18181B]/60 dark:hover:text-zinc-400",
-              )}
+      {/* 7-Column ARIA Calendar Grid (Weekday Header Row + Weekly Rows) */}
+      <div role="grid" aria-label={monthLabel}>
+        <div
+          role="row"
+          className="mb-1 grid grid-cols-7 gap-1 text-center"
+        >
+          {weekdays.map((day, idx) => (
+            <div
+              key={idx}
+              role="columnheader"
+              className="py-1 text-xs font-medium text-slate-500 dark:text-[#85858B]"
             >
-              <span className="text-[13px] leading-none">{cell.dayNumber}</span>
+              {day}
+            </div>
+          ))}
+        </div>
 
-              {/* Dual-Mode Signature 6px Indicator Dots */}
-              <span
-                aria-hidden="true"
-                className="flex h-2 items-center justify-center gap-1"
-              >
-                {visibleDots.map((ev) => (
-                  <span
-                    key={ev.id}
-                    className={cn(
-                      "size-1.5 rounded-full",
-                      isSelected
-                        ? ev.mode === "casual"
-                          ? "bg-teal-200 dark:bg-emerald-600"
-                          : "bg-white/75 dark:bg-zinc-500"
-                        : ev.mode === "casual"
-                          ? "bg-[#0D9488] dark:bg-emerald-400"
-                          : "bg-[#17468C] dark:bg-zinc-400",
-                    )}
-                  />
-                ))}
-              </span>
-            </button>
-          );
-        })}
+        <div className="space-y-1">
+          {weeks.map((week, weekIndex) => (
+            <div
+              key={week[0]?.dateKey ?? weekIndex}
+              role="row"
+              className="grid grid-cols-7 gap-1"
+            >
+              {week.map((cell) => {
+                const dayEvents = eventsByDate.get(cell.dateKey) ?? [];
+                const isToday = todayKey !== "" && cell.dateKey === todayKey;
+                const isSelected = selectedDate === cell.dateKey;
+                const visibleDots = dayEvents.slice(0, 3);
+
+                const ariaDate = formatFullDate(
+                  parseLocalDateKey(cell.dateKey) ??
+                    new Date(cell.year, cell.month, cell.dayNumber, 12),
+                  locale,
+                );
+                const ariaLabel =
+                  dayEvents.length > 0
+                    ? `${ariaDate}, ${dayEvents.length} ${t.calendar.moreEventsSr}`
+                    : ariaDate;
+
+                return (
+                  <div
+                    key={cell.dateKey}
+                    role="gridcell"
+                    aria-selected={isSelected}
+                  >
+                    <button
+                      type="button"
+                      data-date={cell.dateKey}
+                      data-event-count={dayEvents.length}
+                      data-selected={isSelected ? "true" : "false"}
+                      aria-label={ariaLabel}
+                      aria-pressed={isSelected}
+                      onClick={() =>
+                        handleCellClick(cell.dateKey, cell.year, cell.month)
+                      }
+                      className={cn(
+                        "relative flex min-h-11 w-full flex-col items-center justify-center gap-1 rounded-[8px] px-1 py-1 text-center tabular-nums transition-colors duration-150 sm:min-h-12",
+                        isSelected
+                          ? "bg-[#17468C] font-medium text-white dark:bg-[#FAFAFA] dark:text-[#09090B]"
+                          : isToday
+                            ? "bg-[#EDF3FB] font-medium text-[#17468C] ring-1 ring-inset ring-[#17468C]/35 hover:bg-[#E2ECF9] dark:bg-white/[0.08] dark:text-[#FAFAFA] dark:ring-white/30 dark:hover:bg-white/[0.12]"
+                            : cell.inCurrentMonth
+                              ? "font-normal text-slate-800 hover:bg-[#F4F6F9] dark:text-zinc-200 dark:hover:bg-[#18181B]"
+                              : "font-normal text-slate-400/70 hover:bg-[#F4F6F9]/60 hover:text-slate-600 dark:text-zinc-600 dark:hover:bg-[#18181B]/60 dark:hover:text-zinc-400",
+                      )}
+                    >
+                      <span className="text-[13px] leading-none">
+                        {cell.dayNumber}
+                      </span>
+
+                      {/* Dual-Mode Signature 6px Indicator Dots */}
+                      <span
+                        aria-hidden="true"
+                        className="flex h-2 items-center justify-center gap-1"
+                      >
+                        {visibleDots.map((ev) => (
+                          <span
+                            key={ev.id}
+                            className={cn(
+                              "size-1.5 rounded-full",
+                              isSelected
+                                ? ev.mode === "casual"
+                                  ? "bg-teal-200 dark:bg-emerald-600"
+                                  : "bg-white/75 dark:bg-zinc-500"
+                                : ev.mode === "casual"
+                                  ? "bg-[#0D9488] dark:bg-emerald-400"
+                                  : "bg-[#17468C] dark:bg-zinc-400",
+                            )}
+                          />
+                        ))}
+                      </span>
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          ))}
+        </div>
       </div>
 
       {/* Selected Date Active Bar */}

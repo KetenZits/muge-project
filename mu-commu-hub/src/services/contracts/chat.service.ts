@@ -50,6 +50,11 @@ export interface IChatService {
     filters?: ConversationListFilters,
   ): Promise<ApiResponse<PaginatedResult<Conversation>>>;
 
+  /** Retrieve a single conversation by ID if the current student is a participant (for deep-linking beyond Page 1). */
+  getConversationById(
+    conversationId: EntityId,
+  ): Promise<ApiResponse<Conversation | null>>;
+
   /** Retrieve bounded recent messages (or older scrollback page via `before`) within a thread. */
   getMessages(
     conversationId: EntityId,

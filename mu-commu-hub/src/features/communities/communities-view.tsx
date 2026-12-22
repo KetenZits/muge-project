@@ -92,14 +92,26 @@ export function CommunitiesView() {
   const [hasMore, setHasMore] = useState(() => initialCache?.hasMore ?? false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [busyIds, setBusyIds] = useState<Set<EntityId>>(() => new Set());
+  const [searchDraft, setSearchDraft] = useState<string | null>(null);
 
   const categoryFilter: "all" | CommunityCategory = VALID_CATEGORY_SET.has(
     urlState.category,
   )
     ? (urlState.category as CommunityCategory)
     : "all";
-  const searchQuery = urlState.q;
+  const searchQuery = searchDraft ?? urlState.q;
   const joinedOnly = urlState.joined === "1";
+
+  useEffect(() => {
+    if (searchDraft === null) return;
+    const timer = window.setTimeout(() => {
+      if (searchDraft !== urlState.q) {
+        setUrlState({ q: searchDraft });
+      }
+      setSearchDraft(null);
+    }, 220);
+    return () => window.clearTimeout(timer);
+  }, [searchDraft, setUrlState, urlState.q]);
 
   useEffect(() => {
     if (!authInitialized) return;
@@ -254,6 +266,7 @@ export function CommunitiesView() {
   );
 
   const handleClearFilters = useCallback(() => {
+    setSearchDraft(null);
     setUrlState({ q: "", category: "all", joined: "" });
   }, [setUrlState]);
 
@@ -416,7 +429,7 @@ export function CommunitiesView() {
         joinedOnly={joinedOnly}
         joinedCount={joinedIds.size}
         hasActiveFilters={hasActiveFilters}
-        onSearchChange={(q) => setUrlState({ q })}
+        onSearchChange={(q) => setSearchDraft(q)}
         onCategoryChange={(category) => setUrlState({ category })}
         onJoinedOnlyToggle={() =>
           setUrlState({ joined: joinedOnly ? "" : "1" })

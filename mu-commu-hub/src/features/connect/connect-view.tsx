@@ -101,6 +101,9 @@ export function ConnectView() {
   const [myRequests, setMyRequests] = useState<ConnectRequest[]>(
     () => initialCache?.myRequests ?? [],
   );
+  const [requestListings, setRequestListings] = useState<ConnectListing[]>(
+    () => initialCache?.requestListings ?? [],
+  );
   const [users, setUsers] = useState<UserProfile[]>(
     () => initialCache?.users ?? [],
   );
@@ -120,6 +123,7 @@ export function ConnectView() {
   const [detailRefreshKey, setDetailRefreshKey] = useState(0);
   const [withdrawingId, setWithdrawingId] = useState<EntityId | null>(null);
   const [messagingUserId, setMessagingUserId] = useState<EntityId | null>(null);
+  const [searchDraft, setSearchDraft] = useState<string | null>(null);
 
   const activeTab: ConnectTab =
     urlState.tab === "serious" ||
@@ -127,7 +131,18 @@ export function ConnectView() {
     urlState.tab === "mine"
       ? urlState.tab
       : "casual";
-  const searchQuery = urlState.q;
+  const searchQuery = searchDraft ?? urlState.q;
+
+  useEffect(() => {
+    if (searchDraft === null) return;
+    const timer = window.setTimeout(() => {
+      if (searchDraft !== urlState.q) {
+        setUrlState({ q: searchDraft });
+      }
+      setSearchDraft(null);
+    }, 220);
+    return () => window.clearTimeout(timer);
+  }, [searchDraft, setUrlState, urlState.q]);
   const categoryFilter: "all" | ConnectCategory = VALID_CATEGORY_SET.has(
     urlState.category,
   )
@@ -157,6 +172,7 @@ export function ConnectView() {
         setListings(cached.data.listings);
         setMyListings(cached.data.myListings);
         setMyRequests(cached.data.myRequests);
+        setRequestListings(cached.data.requestListings ?? []);
         setUsers(cached.data.users);
         setHasMoreListings(cached.data.hasMoreListings);
         setHasMoreUsers(cached.data.hasMoreUsers);
@@ -170,6 +186,7 @@ export function ConnectView() {
         setListings(cached.data.listings);
         setMyListings(cached.data.myListings);
         setMyRequests(cached.data.myRequests);
+        setRequestListings(cached.data.requestListings ?? []);
         setUsers(cached.data.users);
         setHasMoreListings(cached.data.hasMoreListings);
         setHasMoreUsers(cached.data.hasMoreUsers);
@@ -200,6 +217,12 @@ export function ConnectView() {
         }
 
         const loadedListings = allListingsRes.data.items;
+        const loadedMyListings = myListingsRes.success
+          ? myListingsRes.data.items
+          : [];
+        const loadedMyRequests = myRequestsRes.success
+          ? myRequestsRes.data.items
+          : [];
         const loadedUsers = usersRes.success ? usersRes.data.items : [];
         const existingUserIds = new Set(loadedUsers.map((u) => u.id));
         const sharedUsers = useDataCacheStore.getState().usersById;
@@ -215,17 +238,50 @@ export function ConnectView() {
             missingAuthorIds.push(l.authorId);
           }
         }
-        if (missingAuthorIds.length > 0) {
-          const extraRes = await userService.getByIds(missingAuthorIds);
-          if (extraRes.success) {
-            mergedUsers.push(...extraRes.data);
+
+        // Resolve any listing titles referenced by "My Join Requests" that aren't on Page 1
+        // so raw database UUIDs are never displayed in the UI.
+        const knownListingIds = new Set<EntityId>([
+          ...loadedListings.map((l) => l.id),
+          ...loadedMyListings.map((l) => l.id),
+        ]);
+        const missingRequestListingIds = [
+          ...new Set(
+            loadedMyRequests
+              .map((req) => req.listingId)
+              .filter((id) => !knownListingIds.has(id)),
+          ),
+        ];
+
+        const [extraRes, resolvedRequestListingResults] = await Promise.all([
+          missingAuthorIds.length > 0
+            ? userService.getByIds(missingAuthorIds)
+            : Promise.resolve(null),
+          missingRequestListingIds.length > 0
+            ? Promise.all(
+                missingRequestListingIds.map((id) =>
+                  connectService.getListingById(id),
+                ),
+              )
+            : Promise.resolve([]),
+        ]);
+
+        if (extraRes && extraRes.success) {
+          mergedUsers.push(...extraRes.data);
+        }
+
+        const resolvedRequestListings: ConnectListing[] = [];
+        for (const res of resolvedRequestListingResults) {
+          if (res.success && res.data) {
+            resolvedRequestListings.push(res.data);
           }
         }
 
         const snapshot = {
           listings: loadedListings,
-          myListings: myListingsRes.success ? myListingsRes.data.items : [],
-          myRequests: myRequestsRes.success ? myRequestsRes.data.items : [],
+          myListings: loadedMyListings,
+          myRequests: loadedMyRequests,
+          requestListings: resolvedRequestListings,
           users: mergedUsers,
           hasMoreListings: allListingsRes.data.hasMore,
           hasMoreUsers: usersRes.success ? usersRes.data.hasMore : false,
@@ -248,6 +304,7 @@ export function ConnectView() {
       setHasMoreListings(result.snapshot.hasMoreListings);
       setMyListings(result.snapshot.myListings);
       setMyRequests(result.snapshot.myRequests);
+      setRequestListings(result.snapshot.requestListings);
       setUsers(result.snapshot.users);
       setUsersPage(1);
       setHasMoreUsers(result.snapshot.hasMoreUsers);
@@ -264,10 +321,13 @@ export function ConnectView() {
     [users],
   );
 
-  const listingsById = useMemo(
-    () => new Map<EntityId, ConnectListing>(listings.map((l) => [l.id, l])),
-    [listings],
-  );
+  const listingsById = useMemo(() => {
+    const map = new Map<EntityId, ConnectListing>();
+    for (const l of requestListings) map.set(l.id, l);
+    for (const l of myListings) map.set(l.id, l);
+    for (const l of listings) map.set(l.id, l);
+    return map;
+  }, [listings, myListings, requestListings]);
 
   const handleLoadMoreListings = useCallback(async () => {
     if (loadingMoreListings || !hasMoreListings) return;
@@ -484,6 +544,7 @@ export function ConnectView() {
   );
 
   const handleClearFilters = useCallback(() => {
+    setSearchDraft(null);
     setUrlState({
       q: "",
       category: "all",
@@ -496,6 +557,7 @@ export function ConnectView() {
 
   const handleTabChange = useCallback(
     (tab: ConnectTab) => {
+      setSearchDraft(null);
       setUrlState({
         tab,
         category: "all",
@@ -610,7 +672,7 @@ export function ConnectView() {
         availableSkills={availableSkills}
         hasActiveFilters={hasActiveFilters}
         onTabChange={handleTabChange}
-        onSearchChange={(q) => setUrlState({ q })}
+        onSearchChange={(q) => setSearchDraft(q)}
         onCategoryChange={(category) => setUrlState({ category })}
         onWorkModeChange={(workMode) => setUrlState({ workMode })}
         onFacultyChange={(faculty) => setUrlState({ faculty })}
@@ -657,7 +719,12 @@ export function ConnectView() {
           </button>
         </section>
       ) : activeTab === "casual" || activeTab === "serious" ? (
-        filteredListings.length === 0 ? (
+        <div
+          role="tabpanel"
+          id={`connect-panel-${activeTab}`}
+          aria-labelledby={`connect-tab-${activeTab}`}
+        >
+          {filteredListings.length === 0 ? (
           <EmptyState
             icon={Compass}
             title={t.connect.noListingsTitle}
@@ -754,9 +821,15 @@ export function ConnectView() {
               </div>
             )}
           </section>
-        )
+          )}
+        </div>
       ) : activeTab === "people" ? (
-        filteredPeers.length === 0 ? (
+        <div
+          role="tabpanel"
+          id="connect-panel-people"
+          aria-labelledby="connect-tab-people"
+        >
+          {filteredPeers.length === 0 ? (
           <EmptyState
             icon={Users}
             title={t.connect.noPeopleTitle}
@@ -829,11 +902,14 @@ export function ConnectView() {
               </div>
             )}
           </section>
-        )
+          )}
+        </div>
       ) : (
         /* Tab 4: My Posts & Requests */
         <div
           role="tabpanel"
+          id="connect-panel-mine"
+          aria-labelledby="connect-tab-mine"
           data-testid="connect-mine-panel"
           className="space-y-8"
         >
@@ -959,7 +1035,7 @@ export function ConnectView() {
                         </div>
 
                         <h3 className="truncate text-sm font-medium text-slate-900 dark:text-[#FAFAFA] sm:text-base">
-                          {target?.title ?? req.listingId}
+                          {target?.title ?? t.connect.noListingsTitle}
                         </h3>
                         <p
                           lang={getTextLang(req.message)}

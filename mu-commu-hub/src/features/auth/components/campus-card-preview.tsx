@@ -3,6 +3,7 @@
 import { CheckCircle2, GraduationCap } from "lucide-react";
 import { useMediaUrl } from "@/hooks/use-media-url";
 import { useTranslation } from "@/hooks/use-translation";
+import { isSupabaseMode } from "@/lib/config/data-mode";
 import { cn } from "@/lib/utils";
 import type { OpenToOption, UserProfile } from "@/types";
 import {
@@ -289,9 +290,11 @@ export function CampusCardPreview({
         </div>
       </div>
 
-      <p className="mt-3 px-1 text-center text-[11px] text-muted-ink">
-        {t.onboarding.demoLocalNote}
-      </p>
+      {!isSupabaseMode() && (
+        <p className="mt-3 px-1 text-center text-xs text-muted-ink">
+          {t.onboarding.demoLocalNote}
+        </p>
+      )}
     </aside>
   );
 }

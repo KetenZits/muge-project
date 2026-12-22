@@ -540,7 +540,7 @@ export class SupabaseUserService implements IUserService {
           openTo: parsedPatch.data.openTo ?? existing.openTo,
           socialLinks:
             parsedPatch.data.socialLinks !== undefined
-              ? { ...existing.socialLinks, ...parsedPatch.data.socialLinks }
+              ? parsedPatch.data.socialLinks
               : existing.socialLinks,
           preferredLocale:
             parsedPatch.data.preferredLocale ?? existing.preferredLocale,
@@ -558,15 +558,13 @@ export class SupabaseUserService implements IUserService {
         }
       }
 
-      // Explicitly map ONLY safe editable columns (never sends `role` or `moderation_status`)
+      // Explicitly map ONLY safe editable columns (never sends `role` or `moderation_status`).
+      // Replace `socialLinks` cleanly when provided so cleared links are actually deleted.
       const rowPatch = mapUserProfilePatchToRow({
         ...parsedPatch.data,
         ...(parsedPatch.data.socialLinks !== undefined
           ? {
-              socialLinks: {
-                ...existing.socialLinks,
-                ...parsedPatch.data.socialLinks,
-              },
+              socialLinks: parsedPatch.data.socialLinks,
             }
           : {}),
       });

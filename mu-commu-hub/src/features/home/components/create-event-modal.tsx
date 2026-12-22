@@ -98,9 +98,14 @@ function localizeError(
 ): string | undefined {
   if (!rawMessage) return undefined;
   const err = t.createEvent.errors;
-  if (field === "title") return err.titleShort;
-  if (field === "description") return err.descriptionShort;
-  if (field === "location") return err.locationRequired;
+  const isMaxLength = /fewer|at most|max|cannot exceed/i.test(rawMessage);
+  if (field === "title") return isMaxLength ? rawMessage : err.titleShort;
+  if (field === "description") {
+    return isMaxLength ? rawMessage : err.descriptionShort;
+  }
+  if (field === "location") {
+    return isMaxLength ? rawMessage : err.locationRequired;
+  }
   if (field === "maxParticipants") return err.capacityInvalid;
   if (field === "startAt") {
     return /future/i.test(rawMessage) ? err.startFuture : err.invalidDate;
@@ -387,6 +392,7 @@ function EventFormContent({
           <input
             id="create-event-title"
             type="text"
+            maxLength={120}
             data-testid="create-event-title"
             placeholder={t.createEvent.titlePlaceholder}
             aria-invalid={Boolean(errors.title)}
@@ -581,6 +587,7 @@ function EventFormContent({
             <input
               id="create-event-location"
               type="text"
+              maxLength={160}
               data-testid="create-event-location"
               placeholder={t.createEvent.locationPlaceholder}
               aria-invalid={Boolean(errors.location)}
@@ -682,6 +689,7 @@ function EventFormContent({
           <textarea
             id="create-event-description"
             rows={4}
+            maxLength={2000}
             data-testid="create-event-description"
             placeholder={t.createEvent.descriptionPlaceholder}
             aria-invalid={Boolean(errors.description)}

@@ -122,6 +122,12 @@ export interface ICommunityService {
   /** Permanently delete a community discussion post (strictly restricted to its author). */
   deletePost(postId: EntityId): Promise<ApiResponse<{ id: EntityId }>>;
 
+  /** Check authoritatively whether a student is a member of a community (unbounded by member pagination). */
+  isMember(
+    communityId: EntityId,
+    userId?: EntityId,
+  ): Promise<ApiResponse<boolean>>;
+
   /** List community members with optional faculty and role filtering. */
   listMembers(
     communityId: EntityId,

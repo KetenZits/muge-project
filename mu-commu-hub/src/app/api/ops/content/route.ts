@@ -214,12 +214,16 @@ export async function GET(request: NextRequest) {
     const galleryRows: AdminModerationGalleryRow[] = [...galleryItems]
       .map((item) => {
         const author = userById.get(item.userId);
+        const isManagedUpload =
+          isBlobDbUri(item.imageUrl) ||
+          item.imageUrl.startsWith("storage://") ||
+          item.imageUrl.includes("/storage/v1/object/");
         return {
           ...item,
           authorName: author?.displayName ?? item.userId,
           authorUsername: author?.username ?? item.userId,
           authorFaculty: author?.faculty ?? "",
-          isLocalBlob: isBlobDbUri(item.imageUrl),
+          isLocalBlob: isManagedUpload,
         };
       })
       .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));

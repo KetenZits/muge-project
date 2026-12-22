@@ -919,6 +919,34 @@ export class SupabaseCommunityService implements ICommunityService {
     }
   }
 
+  async isMember(
+    communityId: EntityId,
+    userId?: EntityId,
+  ): Promise<ApiResponse<boolean>> {
+    try {
+      let targetUserId = userId;
+      if (!targetUserId) {
+        const auth = await requireAuthenticatedUserId();
+        if (!auth.ok) return ok(false);
+        targetUserId = auth.userId;
+      }
+
+      const supabase = getSupabaseBrowserClient();
+      const { count, error } = await supabase
+        .from("community_memberships")
+        .select("id", { count: "exact", head: true })
+        .eq("community_id", communityId)
+        .eq("user_id", targetUserId);
+
+      if (error) {
+        return handleSupabaseError(error, "Could not verify community membership.");
+      }
+      return ok((count ?? 0) > 0);
+    } catch (error) {
+      return handleSupabaseError(error, "Could not verify community membership.");
+    }
+  }
+
   async listMembersByCommunityIds(
     communityIds: EntityId[],
   ): Promise<ApiResponse<Record<EntityId, CommunityMember[]>>> {

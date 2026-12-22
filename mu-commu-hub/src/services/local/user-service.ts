@@ -250,7 +250,7 @@ export class LocalUserService implements IUserService {
           openTo: parsedPatch.data.openTo ?? existing.openTo,
           socialLinks:
             parsedPatch.data.socialLinks !== undefined
-              ? { ...existing.socialLinks, ...parsedPatch.data.socialLinks }
+              ? parsedPatch.data.socialLinks
               : existing.socialLinks,
           preferredLocale:
             parsedPatch.data.preferredLocale ?? existing.preferredLocale,

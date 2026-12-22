@@ -113,17 +113,38 @@ export function ConnectFilters({
         aria-label={t.pages.connect.title}
         className="flex items-center gap-1 overflow-x-auto border-b border-slate-900/[0.08] [scrollbar-width:none] dark:border-white/[0.08] [&::-webkit-scrollbar]:hidden"
       >
-        {tabs.map((tab) => {
+        {tabs.map((tab, index) => {
           const Icon = tab.icon;
           const selected = activeTab === tab.key;
           return (
             <button
               key={tab.key}
+              id={`connect-tab-${tab.key}`}
               type="button"
               role="tab"
+              tabIndex={selected ? 0 : -1}
               data-testid={`connect-tab-${tab.key}`}
               aria-selected={selected}
+              aria-controls={`connect-panel-${tab.key}`}
               onClick={() => onTabChange(tab.key)}
+              onKeyDown={(e) => {
+                let nextIndex: number | null = null;
+                if (e.key === "ArrowRight") {
+                  nextIndex = (index + 1) % tabs.length;
+                } else if (e.key === "ArrowLeft") {
+                  nextIndex = (index - 1 + tabs.length) % tabs.length;
+                } else if (e.key === "Home") {
+                  nextIndex = 0;
+                } else if (e.key === "End") {
+                  nextIndex = tabs.length - 1;
+                }
+                if (nextIndex !== null) {
+                  e.preventDefault();
+                  const nextKey = tabs[nextIndex].key;
+                  onTabChange(nextKey);
+                  document.getElementById(`connect-tab-${nextKey}`)?.focus();
+                }
+              }}
               className={cn(
                 "relative inline-flex h-11 shrink-0 items-center gap-2 border-b-2 px-3 text-sm font-medium whitespace-nowrap transition-colors duration-150 sm:px-3.5",
                 selected

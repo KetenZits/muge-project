@@ -42,6 +42,7 @@ export interface ConnectCacheSnapshot {
   listings: ConnectListing[];
   myListings: ConnectListing[];
   myRequests: ConnectRequest[];
+  requestListings: ConnectListing[];
   users: UserProfile[];
   hasMoreListings: boolean;
   hasMoreUsers: boolean;

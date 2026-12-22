@@ -5,8 +5,12 @@ import dynamic from "next/dynamic";
 import { AlertCircle, RotateCcw, Send } from "lucide-react";
 import { EmptyState } from "@/components/shared/empty-state";
 import { MessagesRouteSkeleton } from "@/components/shared/loading-skeleton";
-import { useChatRealtime } from "@/hooks/use-chat-realtime";
+import {
+  registerLocallySentMessage,
+  useChatRealtime,
+} from "@/hooks/use-chat-realtime";
 import { useTranslation } from "@/hooks/use-translation";
+import { syncUnreadCountTotal } from "@/hooks/use-unread-count";
 import { useUrlState } from "@/hooks/use-url-state";
 import { cn } from "@/lib/utils";
 import { chatService, userService } from "@/services";
@@ -141,9 +145,14 @@ export function MessagesView() {
 
     void (async () => {
       const cached = useDataCacheStore.getState().messages;
+      const activeMissingFromCachedList = Boolean(
+        activeConversationId &&
+          !cached?.data.conversations.some((c) => c.id === activeConversationId),
+      );
       const activeNeedsFetch = Boolean(
         activeConversationId &&
-          (!cached?.data.messagesByConvId[activeConversationId] ||
+          (activeMissingFromCachedList ||
+            !cached?.data.messagesByConvId[activeConversationId] ||
             (cached.data.unreadByConvId[activeConversationId] ?? 0) > 0),
       );
       if (
@@ -209,7 +218,18 @@ export function MessagesView() {
           return { error: convRes.error.message } as const;
         }
 
-        const loadedConversations = convRes.data.items;
+        let loadedConversations = convRes.data.items;
+        // Deep-link resilience: if `?conversation=<id>` is valid but older than Page 1 (30 threads), fetch it directly
+        if (
+          activeConversationId &&
+          !loadedConversations.some((c) => c.id === activeConversationId)
+        ) {
+          const singleConvRes =
+            await chatService.getConversationById(activeConversationId);
+          if (singleConvRes.success && singleConvRes.data) {
+            loadedConversations = [singleConvRes.data, ...loadedConversations];
+          }
+        }
         const nextUnreadMap: Record<EntityId, number> = unreadRes.success
           ? { ...unreadRes.data.byConversationId }
           : {};
@@ -365,8 +385,13 @@ export function MessagesView() {
       setDraftsByConvId(loadedDrafts);
       setLoading(false);
 
+      // Update sidebar/mobile unread badge directly without bumping `dataRevision` (prevents 2x reload loop)
       if (result.markedAnyRead) {
-        bumpDataRevision();
+        syncUnreadCountTotal(
+          currentUserId,
+          result.nextTotalUnread,
+          dataRevision,
+        );
       }
     })();
 
@@ -381,7 +406,6 @@ export function MessagesView() {
     conversationsPage,
     dataRevision,
     retryCount,
-    bumpDataRevision,
   ]);
 
   const enrichedItems: EnrichedConversationItem[] = useMemo(() => {
@@ -619,6 +643,13 @@ export function MessagesView() {
 
   const handleMessageSent = useCallback(
     (message: Message) => {
+      // Suppress Realtime self-echo so sending a message never triggers a redundant full reload
+      registerLocallySentMessage(
+        message.id,
+        message.conversationId,
+        message.createdAt,
+      );
+
       setMessagesByConvId((prev) => ({
         ...prev,
         [message.conversationId]: mergeMessagesChronologically(
@@ -643,9 +674,43 @@ export function MessagesView() {
         );
         return next;
       });
-      bumpDataRevision();
+
+      // Keep the SWR messages cache immediately warm without bumping `dataRevision`
+      const cachedEntry = useDataCacheStore.getState().messages;
+      if (cachedEntry && cachedEntry.userId === currentUserId) {
+        const prevData = cachedEntry.data;
+        const nextConversations = prevData.conversations
+          .map((c) =>
+            c.id === message.conversationId
+              ? {
+                  ...c,
+                  lastMessageAt: message.createdAt,
+                  lastMessagePreview: preview || c.lastMessagePreview,
+                  updatedAt: message.createdAt,
+                }
+              : c,
+          )
+          .sort(
+            (a, b) => Date.parse(b.lastMessageAt) - Date.parse(a.lastMessageAt),
+          );
+        useDataCacheStore.getState().setMessages(
+          {
+            ...prevData,
+            conversations: nextConversations,
+            messagesByConvId: {
+              ...prevData.messagesByConvId,
+              [message.conversationId]: mergeMessagesChronologically(
+                prevData.messagesByConvId[message.conversationId] ?? [],
+                [message],
+              ),
+            },
+          },
+          currentUserId,
+          dataRevision,
+        );
+      }
     },
-    [bumpDataRevision],
+    [currentUserId, dataRevision],
   );
 
   const handleConversationCreated = useCallback(

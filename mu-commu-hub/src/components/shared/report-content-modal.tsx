@@ -202,7 +202,7 @@ function ReportContentForm({ target, onClose }: ReportContentFormProps) {
             </label>
             <span
               className={cn(
-                "text-[11px] font-medium tabular-nums",
+                "text-xs font-medium tabular-nums",
                 detailsLen > 0 && detailsLen < 10
                   ? "text-amber-700 dark:text-amber-300"
                   : detailsLen >= 900
@@ -231,7 +231,7 @@ function ReportContentForm({ target, onClose }: ReportContentFormProps) {
               {detailsErrorMessage}
             </p>
           ) : (
-            <p className="text-[11px] text-slate-500 dark:text-zinc-400">
+            <p className="text-xs text-slate-500 dark:text-zinc-400">
               {t.reports.detailsMinHint}
             </p>
           )}

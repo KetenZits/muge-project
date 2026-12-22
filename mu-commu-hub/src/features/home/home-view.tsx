@@ -60,6 +60,46 @@ const HOME_URL_DEFAULTS = {
 
 const VALID_CATEGORY_SET = new Set<string>(EVENT_CATEGORIES);
 const EVENTS_PAGE_SIZE = 24;
+const PAST_EVENTS_PREVIEW_SIZE = 12;
+
+function getMonthBoundsIso(year: number, month: number): {
+  startIso: string;
+  endIso: string;
+} {
+  const start = new Date(year, month, 1, 0, 0, 0, 0);
+  const end = new Date(year, month + 1, 0, 23, 59, 59, 999);
+  return { startIso: start.toISOString(), endIso: end.toISOString() };
+}
+
+function getUpcomingFloorIso(now: Date = new Date()): string {
+  const startOfCurrentMonth = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    1,
+    0,
+    0,
+    0,
+    0,
+  );
+  return new Date(
+    Math.min(
+      now.getTime() - 24 * 60 * 60 * 1000,
+      startOfCurrentMonth.getTime(),
+    ),
+  ).toISOString();
+}
+
+function mergeEventsById(
+  base: readonly CampusEvent[],
+  incoming: readonly CampusEvent[],
+): CampusEvent[] {
+  const map = new Map<EntityId, CampusEvent>();
+  for (const ev of base) map.set(ev.id, ev);
+  for (const ev of incoming) map.set(ev.id, ev);
+  return Array.from(map.values()).sort(
+    (a, b) => Date.parse(a.startAt) - Date.parse(b.startAt),
+  );
+}
 
 function matchesSearch(event: CampusEvent, host: UserProfile | undefined, query: string): boolean {
   const needle = query.trim().normalize("NFC").toLocaleLowerCase();
@@ -117,6 +157,7 @@ export function HomeView() {
   );
   const [detailRefreshKey, setDetailRefreshKey] = useState(0);
   const [pastExpanded, setPastExpanded] = useState(false);
+  const [searchDraft, setSearchDraft] = useState<string | null>(null);
 
   // Validated URL filter values
   const modeFilter: "all" | ActivityMode =
@@ -128,8 +169,19 @@ export function HomeView() {
   )
     ? (urlState.category as EventCategory)
     : "all";
-  const searchQuery = urlState.q;
+  const searchQuery = searchDraft ?? urlState.q;
   const goingOnly = urlState.mine === "1";
+
+  useEffect(() => {
+    if (searchDraft === null) return;
+    const timer = window.setTimeout(() => {
+      if (searchDraft !== urlState.q) {
+        setUrlState({ q: searchDraft });
+      }
+      setSearchDraft(null);
+    }, 220);
+    return () => window.clearTimeout(timer);
+  }, [searchDraft, setUrlState, urlState.q]);
   const selectedDateObj = urlState.date
     ? parseLocalDateKey(urlState.date)
     : null;
@@ -190,20 +242,36 @@ export function HomeView() {
       setLoadError(null);
       const dedupeKey = `home:${currentUserId}:${dataRevision}:${retryCount}`;
       const result = await dedupeRequest(dedupeKey, async () => {
-        const [eventsRes, userEventsRes] = await Promise.all([
+        const now = new Date();
+        const nowIso = now.toISOString();
+        const upcomingFloorIso = getUpcomingFloorIso(now);
+
+        // Query upcoming + current-month events with a lower bound so Page 1 is
+        // never starved by >24 historical past events, alongside a bounded recent-past slice.
+        const [upcomingRes, recentPastRes, userEventsRes] = await Promise.all([
           eventService.listEvents({
             page: 1,
             pageSize: EVENTS_PAGE_SIZE,
             sortBy: "startAt_asc",
+            startFrom: upcomingFloorIso,
+          }),
+          eventService.listEvents({
+            page: 1,
+            pageSize: PAST_EVENTS_PREVIEW_SIZE,
+            sortBy: "startAt_desc",
+            startTo: nowIso,
           }),
           eventService.listUserEvents(currentUserId, "going"),
         ]);
 
-        if (!eventsRes.success) {
-          return { error: eventsRes.error.message } as const;
+        if (!upcomingRes.success) {
+          return { error: upcomingRes.error.message } as const;
         }
 
-        const loadedEvents = eventsRes.data.items;
+        const loadedEvents = mergeEventsById(
+          upcomingRes.data.items,
+          recentPastRes.success ? recentPastRes.data.items : [],
+        );
         const goingIds = userEventsRes.success
           ? userEventsRes.data.map((e) => e.id)
           : [];
@@ -232,7 +300,7 @@ export function HomeView() {
           events: loadedEvents,
           hostsById: hostEntries,
           goingEventIds: goingIds,
-          hasMoreEvents: eventsRes.data.hasMore,
+          hasMoreEvents: upcomingRes.data.hasMore,
         };
         useDataCacheStore
           .getState()
@@ -261,6 +329,57 @@ export function HomeView() {
       cancelled = true;
     };
   }, [authInitialized, currentUserId, dataRevision, retryCount]);
+
+  // Fetch events for any newly paged calendar month so dots & date agenda stay complete
+  useEffect(() => {
+    if (!authInitialized) return;
+    const isInitialMonth =
+      viewYear === fallbackNow.getFullYear() &&
+      viewMonth === fallbackNow.getMonth();
+    if (isInitialMonth) return;
+
+    let cancelled = false;
+    const { startIso, endIso } = getMonthBoundsIso(viewYear, viewMonth);
+
+    void (async () => {
+      const monthRes = await dedupeRequest(
+        `home-month:${currentUserId}:${viewYear}-${viewMonth}:${dataRevision}`,
+        () =>
+          eventService.listEvents({
+            page: 1,
+            pageSize: 50,
+            sortBy: "startAt_asc",
+            startFrom: startIso,
+            startTo: endIso,
+          }),
+      );
+      if (cancelled || !monthRes.success || monthRes.data.items.length === 0) {
+        return;
+      }
+
+      const monthEvents = monthRes.data.items;
+      setEvents((prev) => mergeEventsById(prev, monthEvents));
+
+      const sharedUsers = useDataCacheStore.getState().usersById;
+      const missingHostIds = [
+        ...new Set(monthEvents.map((e) => e.hostId)),
+      ].filter((id) => !sharedUsers[id]);
+      if (missingHostIds.length > 0) {
+        const hostsRes = await userService.getByIds(missingHostIds);
+        if (!cancelled && hostsRes.success && hostsRes.data.length > 0) {
+          setHostsById((prev) => {
+            const next = new Map(prev);
+            for (const u of hostsRes.data) next.set(u.id, u);
+            return next;
+          });
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [authInitialized, currentUserId, dataRevision, fallbackNow, viewYear, viewMonth]);
 
   // Filter events for the Calendar dots & list (everything except selectedDate)
   const baseFilteredEvents = useMemo(() => {
@@ -332,6 +451,7 @@ export function HomeView() {
   );
 
   const handleClearFilters = useCallback(() => {
+    setSearchDraft(null);
     setUrlState({
       q: "",
       mode: "all",
@@ -350,6 +470,7 @@ export function HomeView() {
         page: nextPage,
         pageSize: EVENTS_PAGE_SIZE,
         sortBy: "startAt_asc",
+        startFrom: getUpcomingFloorIso(),
       });
       if (!res.success) return;
 
@@ -372,10 +493,7 @@ export function HomeView() {
         }
       }
 
-      setEvents((prev) => {
-        const seen = new Set(prev.map((e) => e.id));
-        return [...prev, ...nextEvents.filter((e) => !seen.has(e.id))];
-      });
+      setEvents((prev) => mergeEventsById(prev, nextEvents));
       setEventsPage(nextPage);
       setHasMoreEvents(res.data.hasMore);
     } finally {
@@ -494,7 +612,7 @@ export function HomeView() {
         category={categoryFilter}
         goingOnly={goingOnly}
         hasActiveFilters={hasActiveFilters}
-        onSearchChange={(q) => setUrlState({ q })}
+        onSearchChange={(q) => setSearchDraft(q)}
         onModeChange={(mode) => setUrlState({ mode })}
         onCategoryChange={(category) => setUrlState({ category })}
         onGoingOnlyToggle={() =>

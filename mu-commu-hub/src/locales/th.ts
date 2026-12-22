@@ -946,6 +946,8 @@ export const th: TranslationDictionary = {
     title: "เกิดข้อผิดพลาดขึ้น",
     description:
       "เกิดข้อผิดพลาดระหว่างโหลดหน้านี้ ข้อมูลตัวอย่างในเครื่องของคุณยังคงปลอดภัย ลองโหลดใหม่อีกครั้งหรือกลับไปที่ปฏิทินกิจกรรม",
+    cloudDescription:
+      "เกิดข้อผิดพลาดระหว่างโหลดหน้านี้ ข้อมูลบัญชีและกิจกรรมของคุณยังคงปลอดภัย ลองโหลดใหม่อีกครั้งหรือกลับไปที่ปฏิทินกิจกรรม",
     tryAgain: "ลองใหม่อีกครั้ง",
     backToCalendar: "กลับไปปฏิทินกิจกรรม",
     notFoundTitle: "ไม่พบหน้าที่คุณต้องการ",
@@ -1378,7 +1380,10 @@ export const th: TranslationDictionary = {
     governanceGroupLabel: "การกำกับดูแล",
     directLinkBadge: "คอนโซลเข้าถึงตรง",
     localModeTitle: "โหมดเทเลเมทรีในเครื่อง",
-    localModeSubtitle: "พร้อมเชื่อมต่อระบบสิทธิ์ Backend RBAC ในเฟส 6",
+    localModeSubtitle:
+      process.env.NEXT_PUBLIC_DATA_MODE === "supabase"
+        ? "เชื่อมต่อ Supabase Postgres และระบบยืนยันคอนโซลสด"
+        : "โหมดทดสอบข้อมูลในเครื่อง (IndexedDB)",
     liveTelemetryBadge: "ข้อมูลสดจาก IndexedDB",
     openMenuLabel: "เปิดเมนูคอนโซล",
     closeMenuLabel: "ปิดเมนูคอนโซล",
@@ -1584,7 +1589,7 @@ export const th: TranslationDictionary = {
       contentCapabilities: [
         "ตรวจสอบสถานะบัญชีนักศึกษา (ปกติ ตักเตือน ระงับชั่วคราว)",
         "ตรวจสอบกิจกรรม โพสต์ปักหมุด และตำแหน่งว่างในประกาศรับทีม",
-        "ติดตามปริมาณไฟล์สื่อใน IndexedDB เพื่อเตรียมย้ายสู่ระบบจัดเก็บเฟส 6",
+        "ติดตามปริมาณไฟล์สื่อและจัดการรูปภาพแกลเลอรีที่ละเมิดกฎชุมชน",
       ],
     },
     reports: {
@@ -1714,6 +1719,7 @@ export const th: TranslationDictionary = {
       openInApp: "เปิดดู",
       pinnedLabel: "ปักหมุด",
       localBlobBadge: "ไฟล์ในเครื่อง",
+      cloudStorageBadge: "พื้นที่จัดเก็บคลาวด์",
       staticAssetBadge: "ไฟล์ตัวอย่าง",
       emptyTitle: "ไม่พบรายการที่ตรงกัน",
       emptyDescription: "ลองเปลี่ยนคำค้นหาหรือตัวกรองสถานะ",
@@ -1842,7 +1848,9 @@ export const th: TranslationDictionary = {
       roleChangeErrorToast: "ไม่สามารถเปลี่ยนบทบาทผู้ใช้ได้ในขณะนี้",
       securityTitle: "ความปลอดภัยคอนโซลและนโยบายรหัสผ่าน",
       securitySubtitle:
-        "เปลี่ยนรหัสผ่านคอนโซล (เก็บรหัสแบบ SHA-256 Hash เท่านั้น) และกำหนดเวลาล็อกเซสชันอัตโนมัติ",
+        process.env.NEXT_PUBLIC_DATA_MODE === "supabase"
+          ? "เปลี่ยนรหัสผ่านคอนโซล (เข้ารหัสด้วย Salted scrypt และยกเลิกเซสชันเดิมทันที) พร้อมกำหนดเวลาล็อกเซสชันอัตโนมัติ"
+          : "เปลี่ยนรหัสผ่านคอนโซล (เก็บแบบแฮชเข้ารหัสเท่านั้น) และกำหนดเวลาล็อกเซสชันอัตโนมัติ",
       rotatePasscodeHeading: "เปลี่ยนรหัสผ่านคอนโซล",
       currentPasscodeLabel: "รหัสผ่านปัจจุบัน",
       newPasscodeLabel: "รหัสผ่านใหม่ (อย่างน้อย 8 ตัวอักษร)",

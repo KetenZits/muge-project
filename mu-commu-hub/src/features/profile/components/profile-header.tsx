@@ -440,7 +440,7 @@ export function ProfileHeader({
             {/* Row 5: Open Hairline-Ruled 4-Stat Ledger */}
             <div
               data-testid="profile-stats-cluster"
-              className="mt-4 grid grid-cols-4 divide-x divide-slate-900/[0.08] border-y border-slate-900/[0.08] dark:divide-white/[0.08] dark:border-white/[0.08]"
+              className="mt-4 grid grid-cols-2 gap-px border-y border-slate-900/[0.08] bg-slate-900/[0.08] dark:border-white/[0.08] dark:bg-white/[0.08] min-[360px]:grid-cols-4"
             >
               {statItems.map((stat) => (
                 <button
@@ -448,7 +448,7 @@ export function ProfileHeader({
                   type="button"
                   data-testid={`profile-stat-${stat.key}`}
                   onClick={stat.onClick}
-                  className="flex min-h-12 min-w-0 flex-col items-center justify-center px-1 py-3 text-center transition-colors duration-150 hover:bg-[#F4F6F9] dark:hover:bg-[#18181B]"
+                  className="flex min-h-12 min-w-0 flex-col items-center justify-center bg-white px-1.5 py-3 text-center transition-colors duration-150 hover:bg-[#F4F6F9] dark:bg-[#111114] dark:hover:bg-[#18181B]"
                 >
                   <span
                     data-testid={`profile-stat-${stat.key}-value`}
@@ -464,14 +464,14 @@ export function ProfileHeader({
             </div>
 
             {/* Row 6: Unified Control Actions */}
-            <div className="mt-4 flex items-center gap-2">
+            <div className="mt-4 flex flex-wrap items-center gap-2">
               {isOwnProfile ? (
                 <>
                   <button
                     type="button"
                     data-testid="profile-edit-btn"
                     onClick={onOpenEdit}
-                    className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-[10px] bg-[#17468C] px-4 text-sm font-medium text-white transition-[background-color,transform] duration-150 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] hover:bg-[#0F3672] active:scale-[0.98] dark:bg-[#FAFAFA] dark:text-[#09090B] dark:hover:bg-zinc-200"
+                    className="inline-flex h-11 min-w-[100px] flex-1 items-center justify-center gap-2 rounded-[10px] bg-[#17468C] px-3 text-sm font-medium text-white transition-[background-color,transform] duration-150 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] hover:bg-[#0F3672] active:scale-[0.98] dark:bg-[#FAFAFA] dark:text-[#09090B] dark:hover:bg-zinc-200 sm:px-4"
                   >
                     <Pencil
                       className="size-4 shrink-0"
@@ -484,7 +484,7 @@ export function ProfileHeader({
                     type="button"
                     data-testid="profile-share-btn"
                     onClick={onShare}
-                    className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-[10px] border border-slate-900/[0.10] bg-[#F4F6F9] px-4 text-sm font-medium text-slate-800 transition-[background-color,border-color,transform] duration-150 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] hover:bg-[#E9EEF5] active:scale-[0.98] dark:border-white/[0.10] dark:bg-[#18181B] dark:text-zinc-200 dark:hover:bg-[#222226]"
+                    className="inline-flex h-11 min-w-[100px] flex-1 items-center justify-center gap-2 rounded-[10px] border border-slate-900/[0.10] bg-[#F4F6F9] px-3 text-sm font-medium text-slate-800 transition-[background-color,border-color,transform] duration-150 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] hover:bg-[#E9EEF5] active:scale-[0.98] dark:border-white/[0.10] dark:bg-[#18181B] dark:text-zinc-200 dark:hover:bg-[#222226] sm:px-4"
                   >
                     <Share2
                       className="size-4 shrink-0 text-slate-500 dark:text-[#85858B]"
@@ -519,7 +519,7 @@ export function ProfileHeader({
                     onMouseLeave={() => setFollowHovered(false)}
                     onClick={onToggleFollow}
                     className={cn(
-                      "inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-[10px] px-4 text-sm font-medium transition-[background-color,border-color,color,transform] duration-150 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] active:scale-[0.98] disabled:opacity-60",
+                      "inline-flex h-11 min-w-[96px] flex-1 items-center justify-center gap-2 rounded-[10px] px-3 text-sm font-medium transition-[background-color,border-color,color,transform] duration-150 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] active:scale-[0.98] disabled:opacity-60 sm:px-4",
                       isFollowing
                         ? followHovered
                           ? "border border-rose-600/25 bg-rose-50 text-rose-700 dark:border-rose-500/35 dark:bg-rose-500/12 dark:text-rose-300"
@@ -559,7 +559,7 @@ export function ProfileHeader({
                     data-testid="profile-message-btn"
                     disabled={isMessaging}
                     onClick={onMessage}
-                    className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-[10px] border border-slate-900/[0.10] bg-[#F4F6F9] px-4 text-sm font-medium text-slate-800 transition-[background-color,transform] duration-150 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] hover:bg-[#E9EEF5] active:scale-[0.98] disabled:opacity-60 dark:border-white/[0.10] dark:bg-[#18181B] dark:text-zinc-200 dark:hover:bg-[#222226]"
+                    className="inline-flex h-11 min-w-[96px] flex-1 items-center justify-center gap-2 rounded-[10px] border border-slate-900/[0.10] bg-[#F4F6F9] px-3 text-sm font-medium text-slate-800 transition-[background-color,transform] duration-150 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] hover:bg-[#E9EEF5] active:scale-[0.98] disabled:opacity-60 dark:border-white/[0.10] dark:bg-[#18181B] dark:text-zinc-200 dark:hover:bg-[#222226] sm:px-4"
                   >
                     {isMessaging ? (
                       <LoaderCircle
@@ -693,7 +693,7 @@ export function ProfileHeader({
                         >
                           <span>{interest}</span>
                           {isShared && (
-                            <span className="text-[11px] font-normal text-[#A5812D] dark:text-zinc-400">
+                            <span className="text-xs font-normal text-[#A5812D] dark:text-zinc-400">
                               · {t.profile.sharedBadge}
                             </span>
                           )}
@@ -755,7 +755,7 @@ export function ProfileHeader({
                         >
                           <span>{skill}</span>
                           {isShared && (
-                            <span className="text-[11px] font-normal text-[#A5812D] dark:text-zinc-400">
+                            <span className="text-xs font-normal text-[#A5812D] dark:text-zinc-400">
                               · {t.profile.sharedBadge}
                             </span>
                           )}

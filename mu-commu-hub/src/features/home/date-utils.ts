@@ -16,6 +16,23 @@ function intlLocale(locale: Locale): string {
   return locale === "th" ? "th-TH" : "en-US";
 }
 
+const dateFormatterCache = new Map<string, Intl.DateTimeFormat>();
+const weekdayShortsCache = new Map<Locale, readonly string[]>();
+
+function getCachedDateTimeFormat(
+  locale: Locale,
+  variant: string,
+  options: Intl.DateTimeFormatOptions,
+): Intl.DateTimeFormat {
+  const key = `${locale}:${variant}`;
+  let formatter = dateFormatterCache.get(key);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat(intlLocale(locale), options);
+    dateFormatterCache.set(key, formatter);
+  }
+  return formatter;
+}
+
 /** Formats a Date or ISO timestamp into a local `YYYY-MM-DD` key (timezone-safe for UTC+7). */
 export function toLocalDateKey(input: Date | string): string {
   const date = typeof input === "string" ? new Date(input) : input;
@@ -69,27 +86,31 @@ export function formatMonthYear(
   locale: Locale,
 ): string {
   const date = new Date(year, monthIndex, 15, 12, 0, 0);
-  return new Intl.DateTimeFormat(intlLocale(locale), {
+  return getCachedDateTimeFormat(locale, "monthYear", {
     month: "long",
     year: "numeric",
   }).format(date);
 }
 
 /** Returns Monday–Sunday localized short weekday labels. */
-export function formatWeekdayShorts(locale: Locale): string[] {
-  const fmt = new Intl.DateTimeFormat(intlLocale(locale), {
+export function formatWeekdayShorts(locale: Locale): readonly string[] {
+  const cached = weekdayShortsCache.get(locale);
+  if (cached) return cached;
+  const fmt = getCachedDateTimeFormat(locale, "weekdayShort", {
     weekday: "short",
   });
   // 2026-01-05 is a Monday
-  return Array.from({ length: 7 }, (_, i) =>
+  const labels = Array.from({ length: 7 }, (_, i) =>
     fmt.format(new Date(2026, 0, 5 + i, 12, 0, 0)),
   );
+  weekdayShortsCache.set(locale, labels);
+  return labels;
 }
 
 export function formatFullDate(input: Date | string, locale: Locale): string {
   const date = typeof input === "string" ? new Date(input) : input;
   if (Number.isNaN(date.getTime())) return "";
-  return new Intl.DateTimeFormat(intlLocale(locale), {
+  return getCachedDateTimeFormat(locale, "fullDate", {
     weekday: "short",
     day: "numeric",
     month: "short",
@@ -105,11 +126,14 @@ export function formatShortDateChip(
   if (Number.isNaN(date.getTime())) {
     return { day: "--", month: "---", weekday: "" };
   }
-  const tag = intlLocale(locale);
   return {
     day: String(date.getDate()),
-    month: new Intl.DateTimeFormat(tag, { month: "short" }).format(date),
-    weekday: new Intl.DateTimeFormat(tag, { weekday: "short" }).format(date),
+    month: getCachedDateTimeFormat(locale, "monthShort", {
+      month: "short",
+    }).format(date),
+    weekday: getCachedDateTimeFormat(locale, "weekdayShort", {
+      weekday: "short",
+    }).format(date),
   };
 }
 
@@ -122,7 +146,7 @@ export function formatTimeRange(
   const end = new Date(endAt);
   if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return "";
 
-  const fmt = new Intl.DateTimeFormat(intlLocale(locale), {
+  const fmt = getCachedDateTimeFormat(locale, "time24h", {
     hour: "2-digit",
     minute: "2-digit",
     hour12: false,

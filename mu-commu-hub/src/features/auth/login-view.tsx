@@ -607,18 +607,18 @@ export function LoginView() {
           Right Auth Workspace
           Top utility bar + Dead-center Auth Card + Balanced bottom spacer
          ==================================================================== */}
-      <main className="flex min-h-dvh flex-col justify-between px-5 py-5 sm:px-8 lg:col-span-6 lg:min-h-0 lg:px-10 lg:py-4">
+      <main className="flex min-h-dvh flex-col justify-between px-4 py-5 sm:px-8 lg:col-span-6 lg:min-h-0 lg:px-10 lg:py-4">
         {/* Top Utility Bar */}
-        <div className="flex h-11 w-full items-center justify-between gap-2">
+        <div className="flex min-h-11 w-full items-center justify-between gap-2">
           <Link
             href="/"
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-[12px] px-2.5 text-sm font-medium text-slate-600 transition-colors hover:bg-[#EEF4FC] hover:text-[#17468C] dark:text-zinc-400 dark:hover:bg-white/[0.06] dark:hover:text-zinc-100"
+            className="inline-flex min-h-11 min-w-0 items-center gap-1.5 rounded-[12px] px-2 text-xs font-medium text-slate-600 transition-colors hover:bg-[#EEF4FC] hover:text-[#17468C] dark:text-zinc-400 dark:hover:bg-white/[0.06] dark:hover:text-zinc-100 sm:px-2.5 sm:text-sm"
           >
             <ArrowLeft className="size-4 shrink-0" aria-hidden="true" />
-            <span>{t.login.backToWelcome}</span>
+            <span className="truncate">{t.login.backToWelcome}</span>
           </Link>
 
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <ThemeToggle
               variant="icon"
               data-testid="login-theme-toggle"
@@ -629,7 +629,7 @@ export function LoginView() {
               data-testid="login-locale-toggle"
               onClick={toggleLocale}
               aria-label={t.actions.switchLanguage}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-[12px] border border-[#D8E5F5] bg-white px-3 text-xs font-semibold text-slate-700 transition-colors hover:border-[#17468C]/35 hover:bg-[#EEF4FC] hover:text-[#17468C] dark:border-white/[0.08] dark:bg-[#141418] dark:text-zinc-200 dark:hover:border-white/20 dark:hover:bg-[#1E1E24] dark:hover:text-white"
+              className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-[12px] border border-[#D8E5F5] bg-white px-2.5 text-xs font-semibold text-slate-700 transition-colors hover:border-[#17468C]/35 hover:bg-[#EEF4FC] hover:text-[#17468C] dark:border-white/[0.08] dark:bg-[#141418] dark:text-zinc-200 dark:hover:border-white/20 dark:hover:bg-[#1E1E24] dark:hover:text-white sm:px-3"
             >
               <Globe className="size-4 shrink-0" aria-hidden="true" />
               <span>{locale.toUpperCase()}</span>
@@ -902,7 +902,6 @@ export function LoginView() {
                   )}
 
                   <form
-                    autoComplete="off"
                     onSubmit={(e) => {
                       void handleSupabaseSubmit(e);
                     }}
@@ -923,7 +922,7 @@ export function LoginView() {
                           required
                           minLength={2}
                           maxLength={60}
-                          autoComplete="off"
+                          autoComplete="name"
                           placeholder={t.login.displayNamePlaceholder}
                           value={displayName}
                           onChange={(e) => {
@@ -945,7 +944,7 @@ export function LoginView() {
                         name="email"
                         type="email"
                         required
-                        autoComplete="off"
+                        autoComplete="email"
                         placeholder={t.login.emailPlaceholder}
                         value={email}
                         onChange={(e) => {
@@ -975,7 +974,9 @@ export function LoginView() {
                           required
                           minLength={authTab === "signup" ? 8 : 1}
                           autoComplete={
-                            authTab === "signup" ? "new-password" : "off"
+                            authTab === "signup"
+                              ? "new-password"
+                              : "current-password"
                           }
                           placeholder={
                             authTab === "signin"
@@ -1132,7 +1133,6 @@ export function LoginView() {
                 )}
 
                 <form
-                  autoComplete="off"
                   onSubmit={(e) => {
                     void handleLocalSubmit(e);
                   }}
@@ -1148,7 +1148,7 @@ export function LoginView() {
                       name="email"
                       type="email"
                       required
-                      autoComplete="off"
+                      autoComplete="email"
                       placeholder={t.login.emailPlaceholder}
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
@@ -1167,7 +1167,7 @@ export function LoginView() {
                         name="password"
                         type={showPassword ? "text" : "password"}
                         required
-                        autoComplete="off"
+                        autoComplete="current-password"
                         placeholder={t.login.passwordPlaceholder}
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}

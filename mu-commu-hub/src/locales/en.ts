@@ -947,6 +947,8 @@ export const en: TranslationDictionary = {
     title: "Something went wrong",
     description:
       "An unexpected issue occurred while loading this page. Your local demo data is safe — try again or return to the Campus Calendar.",
+    cloudDescription:
+      "An unexpected issue occurred while loading this page. Your account and campus data are safe — try again or return to the Campus Calendar.",
     tryAgain: "Try again",
     backToCalendar: "Back to Calendar",
     notFoundTitle: "Page not found",
@@ -1379,7 +1381,10 @@ export const en: TranslationDictionary = {
     governanceGroupLabel: "Governance",
     directLinkBadge: "Direct-link console",
     localModeTitle: "Local Telemetry Mode",
-    localModeSubtitle: "Ready for Phase 6 Backend Auth & RBAC",
+    localModeSubtitle:
+      process.env.NEXT_PUBLIC_DATA_MODE === "supabase"
+        ? "Live Supabase Postgres & Vault Security"
+        : "Local IndexedDB sandbox mode",
     liveTelemetryBadge: "Live IndexedDB Telemetry",
     openMenuLabel: "Open console navigation",
     closeMenuLabel: "Close console navigation",
@@ -1585,7 +1590,7 @@ export const en: TranslationDictionary = {
       contentCapabilities: [
         "Review student moderation standings (Active, Warned, Suspended)",
         "Audit campus events, pinned community posts, and active recruitment slots",
-        "Monitor local IndexedDB media blob footprint before Phase 6 storage migration",
+        "Monitor campus media storage footprint and remove policy-violating gallery uploads",
       ],
     },
     reports: {
@@ -1715,6 +1720,7 @@ export const en: TranslationDictionary = {
       openInApp: "Open",
       pinnedLabel: "Pinned",
       localBlobBadge: "Local Blob",
+      cloudStorageBadge: "Cloud Storage",
       staticAssetBadge: "Static Asset",
       emptyTitle: "No matching items",
       emptyDescription: "Try a different search keyword or status filter.",
@@ -1843,7 +1849,9 @@ export const en: TranslationDictionary = {
       roleChangeErrorToast: "Could not update user role.",
       securityTitle: "Console Security & Password Policy",
       securitySubtitle:
-        "Rotate the shared Operations Vault passcode (stored as SHA-256 hash) and configure auto-lock session timeout.",
+        process.env.NEXT_PUBLIC_DATA_MODE === "supabase"
+          ? "Rotate the shared Operations Vault passcode (salted scrypt hash, immediately invalidates prior vault sessions) and configure auto-lock session timeout."
+          : "Rotate the Operations Vault passcode (stored as a cryptographic hash) and configure auto-lock session timeout.",
       rotatePasscodeHeading: "Rotate Console Passcode",
       currentPasscodeLabel: "Current passcode",
       newPasscodeLabel: "New passcode (min 8 characters)",

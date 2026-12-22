@@ -118,6 +118,25 @@ function handleSharedFocusOrVisibility(): void {
   });
 }
 
+/**
+ * Updates the shared unread badge total directly (e.g. right after `MessagesView`
+ * marks a thread read) without bumping `dataRevision` and causing a second fetch loop.
+ */
+export function syncUnreadCountTotal(
+  userId: EntityId,
+  total: number,
+  dataRevision?: number,
+): void {
+  if (useAuthStore.getState().currentUser?.id !== userId) return;
+  useUnreadCountStore.setState({
+    unreadCount: Math.max(0, total),
+    isLoading: false,
+    userId,
+    dataRevision: dataRevision ?? useUiStore.getState().dataRevision,
+    fetchedAt: Date.now(),
+  });
+}
+
 /** Clears cached unread count state immediately on sign-out, switch, or suspension. */
 export function resetUnreadCountStore(): void {
   inFlightKey = null;

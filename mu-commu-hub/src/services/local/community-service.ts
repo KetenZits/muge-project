@@ -733,6 +733,28 @@ export class LocalCommunityService implements ICommunityService {
     }
   }
 
+  async isMember(
+    communityId: EntityId,
+    userId?: EntityId,
+  ): Promise<ApiResponse<boolean>> {
+    try {
+      await ensureSeeded();
+      const targetUserId = userId ?? getActiveDemoUserId();
+      if (!targetUserId) return ok(false);
+
+      const db = getV7Db();
+      const count = await db.communityMembers
+        .where("communityId")
+        .equals(communityId)
+        .filter((m) => m.userId === targetUserId)
+        .count();
+
+      return ok(count > 0);
+    } catch (error) {
+      return handleServiceError(error, "Could not verify community membership.");
+    }
+  }
+
   async listMembersByCommunityIds(
     communityIds: EntityId[],
   ): Promise<ApiResponse<Record<EntityId, CommunityMember[]>>> {

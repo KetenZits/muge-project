@@ -341,7 +341,9 @@ function GalleryModerationCard({
           )}
         >
           {item.isLocalBlob
-            ? t.admin.content.localBlobBadge
+            ? isSupabaseMode()
+              ? t.admin.content.cloudStorageBadge
+              : t.admin.content.localBlobBadge
             : t.admin.content.staticAssetBadge}
         </span>
       </div>

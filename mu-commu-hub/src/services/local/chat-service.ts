@@ -120,6 +120,51 @@ export class LocalChatService implements IChatService {
     }
   }
 
+  async getConversationById(
+    conversationId: EntityId,
+  ): Promise<ApiResponse<Conversation | null>> {
+    try {
+      await ensureSeeded();
+      const db = getV7Db();
+      const userId = getActiveDemoUserId();
+
+      const conv = await db.conversations.get(conversationId);
+      if (!conv || !conv.participantIds.includes(userId)) {
+        return ok(null);
+      }
+
+      if (!conv.lastMessagePreview) {
+        const msgs = await db.messages
+          .where("conversationId")
+          .equals(conversationId)
+          .toArray();
+        let latest: Message | undefined;
+        for (const msg of msgs) {
+          if (
+            !latest ||
+            Date.parse(msg.createdAt) >= Date.parse(latest.createdAt)
+          ) {
+            latest = msg;
+          }
+        }
+        if (latest) {
+          const preview = latest.content.trim()
+            ? latest.content.trim().slice(0, 120)
+            : latest.imageUrl
+              ? "[Photo]"
+              : "";
+          if (preview) {
+            return ok({ ...conv, lastMessagePreview: preview });
+          }
+        }
+      }
+
+      return ok(conv);
+    } catch (error) {
+      return handleServiceError(error, "Could not load conversation.");
+    }
+  }
+
   async getMessages(
     conversationId: EntityId,
     filters?: MessageListFilters,

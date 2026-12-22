@@ -882,6 +882,7 @@ export interface TranslationDictionary {
   errorBoundary: {
     title: string;
     description: string;
+    cloudDescription: string;
     tryAgain: string;
     backToCalendar: string;
     notFoundTitle: string;
@@ -1454,6 +1455,7 @@ export interface TranslationDictionary {
       openInApp: string;
       pinnedLabel: string;
       localBlobBadge: string;
+      cloudStorageBadge: string;
       staticAssetBadge: string;
       emptyTitle: string;
       emptyDescription: string;

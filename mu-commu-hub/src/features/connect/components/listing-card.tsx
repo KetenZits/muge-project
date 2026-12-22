@@ -45,13 +45,20 @@ function getInitials(name?: string): string {
     .join("");
 }
 
+const deadlineFormatterCache = new Map<Locale, Intl.DateTimeFormat>();
+
 function formatDeadline(iso: string, locale: Locale): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "";
-  return new Intl.DateTimeFormat(locale === "th" ? "th-TH" : "en-US", {
-    day: "numeric",
-    month: "short",
-  }).format(date);
+  let fmt = deadlineFormatterCache.get(locale);
+  if (!fmt) {
+    fmt = new Intl.DateTimeFormat(locale === "th" ? "th-TH" : "en-US", {
+      day: "numeric",
+      month: "short",
+    });
+    deadlineFormatterCache.set(locale, fmt);
+  }
+  return fmt.format(date);
 }
 
 export const ConnectListingCard = memo(function ConnectListingCard({
